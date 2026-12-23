@@ -1,5 +1,6 @@
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/gfx/vulkan/guest_indices.h"
+#include "any360/gfx/vulkan/resolve_cpu.h"
 #include "any360/gfx/vulkan/write_back.h"
 #include "any360/gfx/vulkan/draw_extent.h"
 #include "any360/gfx/vulkan/system_constants.h"
@@ -25,9 +26,13 @@
 
 namespace any360::gfx::vk {
 namespace {
-// Bytes a texel of a resolve image: the four-component 16-bit formats 8, the others 4.
+// Bytes a texel of a resolve image: the four-component 16-bit formats 8, R8 (k_8) 1, R16_UINT (k_1_5_5_5) 2, the
+// others 4.
 uint32_t ResolveElementBytes(VkFormat format) {
-  return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16A16_UNORM ? 8 : 4;
+  return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16A16_UNORM ? 8
+         : format == VK_FORMAT_R8_UNORM                                                  ? 1
+         : format == VK_FORMAT_R16_UINT                                                  ? 2
+                                                                                         : 4;
 }
 // The texture formats a colour resolve writes (the reference's kResolvable formats).
 bool ResolvableFormat(uint32_t format) {
@@ -543,10 +548,17 @@ bool VulkanRenderer::Initialize() {
           continue;
         }
         ++stats_.resolve_read_waits;
+        const uint64_t start = Diagnosing() ? ClockNow() : 0;
+        const bool flushes = !r.stale && r.write_back->pending.load(std::memory_order_acquire) &&
+                             r.pending_batch == current_ && batch_open_;
         if (r.stale) {
           WriteBackResolved(base, r);
         } else {
           WaitPendingWriteBack(r);
+        }
+        if (Diagnosing()) {
+          ReadWait& wait = read_waits_[{base, begin}];
+          ++wait.count, wait.flushes += flushes, wait.ns += ClockNs(ClockNow() - start);
         }
       }
     }
@@ -683,6 +695,12 @@ bool VulkanRenderer::Initialize() {
     f.vkGetPhysicalDeviceFormatProperties(device_.physical(), VK_FORMAT_R16G16B16A16_UNORM, &unorm16);
     fixed16_storage_ = (unorm16.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) &&
                        device_.storage_image_extended_formats();
+    VkFormatProperties uint16{};
+    f.vkGetPhysicalDeviceFormatProperties(device_.physical(), VK_FORMAT_R16_UINT, &uint16);
+    const VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
+                                        VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT |
+                                        VK_FORMAT_FEATURE_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
+    storage_1555_ = (uint16.optimalTilingFeatures & needed) == needed && device_.storage_image_extended_formats();
   }
   // Host MSAA: the most samples up to the asked count that colour, depth and stencil targets all have.
   {
@@ -1041,6 +1059,11 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
   const size_t colour_depth_over = colour.depth_over_row;
   bool carried = false;
   std::vector<std::pair<Surface*, size_t>> whole_rows;  // (surface, its group's tile row) it took whole
+  struct Run {
+    int64_t row, rows, column0, column1;
+  };
+  std::vector<Run> runs;
+  std::vector<VkClearRect> rects;
   for (auto& [key, d] : surfaces_) {
     if (!d || d.get() == skip || d.get() == &colour || !d->image.image) continue;
     // Colour surfaces of other pitches or formats (their own groups) too, where a host texel is the EDRAM word's
@@ -1055,10 +1078,7 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
     const int64_t depth_base = key.base, depth_end = depth_base + depth_rows * depth_tiles;
     if (depth_end <= first_tile || depth_base >= last_tile) continue;
     // Its tile rows' runs of columns the clear covers, as rectangles (tile rows with the same run joined).
-    struct Run {
-      int64_t row, rows, column0, column1;
-    };
-    std::vector<Run> runs;
+    runs.clear();
     auto add = [&](int64_t tile0, int64_t tile1) {  // tiles [tile0, tile1) of EDRAM, all of them the clear's
       tile0 = std::max(tile0, depth_base), tile1 = std::min(tile1, depth_end);
       while (tile0 < tile1) {
@@ -1081,7 +1101,7 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
       for (int64_t r = r0; r < r1; ++r) add(colour_base + r * colour_tiles + c0, colour_base + r * colour_tiles + c1);
     }
     // The rectangles in host pixels, and the box around them.
-    std::vector<VkClearRect> rects;
+    rects.clear();
     int32_t box[4] = {INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN};
     for (const Run& run : runs) {
       const int32_t x = int32_t(run.column0) * 80 * sc;
@@ -1182,11 +1202,13 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
     }
   }
   if (!carried) return;
+  std::vector<std::pair<Surface*, size_t>> taken = whole_rows;
+  std::sort(taken.begin(), taken.end());
   for (const auto& [s, row] : whole_rows) {
     const EdramGroup& g = *s->group;
     Surface* writer = g.writer[row];
     if (writer == s || !writer) continue;
-    const bool writer_took_it = std::find(whole_rows.begin(), whole_rows.end(), std::make_pair(writer, row)) != whole_rows.end();
+    const bool writer_took_it = std::binary_search(taken.begin(), taken.end(), std::make_pair(writer, row));
     if (writer_took_it && row >= s->row0 && row - s->row0 < s->have.size()) s->have[row - s->row0] = g.version[row];
   }
   // The cleared colour holds the same word: a depth surface of its pitch marked over it above has nothing to convert.
@@ -1960,6 +1982,19 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   DropSamples(depth, depth_top, depth_top + height, width >= depth.image.width);
   EndRendering();
   const VkCommandBuffer cb = Record();
+  // With resolve timing: each step timed apart (as other work), under a name of its own.
+  const uint16_t outer_tag = gpu_tag_;
+  const std::string words_tag = resolve_timing_ ? "colour words into depth " + std::to_string(depth.key.base) + "/" +
+                                                      std::to_string(depth.key.format) + " rows " + std::to_string(depth_row) +
+                                                      "-" + std::to_string(depth_row + rows) +
+                                                      (gpu_tag_path_ ? " (a resolve's clear)" : "") + " |"
+                                                : std::string();
+  auto part = [&](const char* name) {
+    if (!resolve_timing_) return;
+    gpu_tag_ = GpuTag(words_tag + name);
+    GpuMark(batch(), cb, kGpuOther);
+  };
+  part("colour out");
   // The colour surface's samples into its single-sample image, then its words copied out.
   ResolveSamples(cb, colour, 0, colour_top, int32_t(width), colour_top + height);
   Transition(cb, colour.image, colour.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -1986,12 +2021,14 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   const bool host_unorm = depth.image.format == VK_FORMAT_D24_UNORM_S8_UINT, float24 = depth.key.format == 1;
   const uint32_t push[5] = {uint32_t(texels), host_unorm ? (float24 ? 7u : 4u) : (float24 ? 6u : 5u), 0u,
                             uint32_t(depth_bytes / 4), uint32_t((depth_bytes + stencil_bytes) / 4)};
+  part("compute");
   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_);
   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_layout_, 0, 1, &depth_word_set_, 0, nullptr);
   f.vkCmdPushConstants(cb, depth_word_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), push);
   f.vkCmdDispatch(cb, uint32_t((texels + 63) / 64), 1, 1);
   // The depth and stencil into the depth surface's rows, each tile's halves swapped (a depth tile's layout): by a draw
   // where the device exports stencil, else copied.
+  part("into depth");
   const VkPipeline words_pipeline = depth_copy_draw_ && device_.stencil_export() ? DepthWordsPipeline(depth.image.format) : VK_NULL_HANDLE;
   if (words_pipeline) {
     barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
@@ -2028,6 +2065,7 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   w[3] = std::max(w[3], depth_top + height);
   ++stats_.edram_alias_copies;
   ++stats_.edram_colour_to_depth;
+  gpu_tag_ = outer_tag;
   return true;
 }
 
@@ -5796,6 +5834,17 @@ bool VulkanRenderer::SizeBatchRings(Batch& b) {
 
 void VulkanRenderer::Flush() {
   if (!batch_open_) return;
+  struct SiteTimer {
+    FlushSite* site = nullptr;
+    uint64_t start = 0;
+    ~SiteTimer() {
+      if (site) ++site->count, site->ns += ClockNs(ClockNow() - start);
+    }
+  } site_timer;
+  if (Diagnosing()) {
+    site_timer.site = &flush_sites_[reinterpret_cast<uintptr_t>(__builtin_return_address(0))];
+    site_timer.start = ClockNow();
+  }
   Timer submit_timer(stats_.ns_submit);
   Timer flush_timer(stats_.ns_flush);
   const Functions& f = device_.fn();
@@ -6158,7 +6207,12 @@ void VulkanRenderer::WaitBatch(uint32_t index) {
 
 void VulkanRenderer::WaitIdle() {
   ++stats_.idle_waits;
+  const uint64_t start = Diagnosing() ? ClockNow() : 0;
   for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+  if (start) {
+    FlushSite& site = idle_wait_sites_[reinterpret_cast<uintptr_t>(__builtin_return_address(0))];
+    ++site.count, site.ns += ClockNs(ClockNow() - start);
+  }
 }
 
 size_t VulkanRenderer::batches_in_flight() {
@@ -6236,6 +6290,7 @@ void VulkanRenderer::Complete() {
         ReportCheckpoints();
       }
     }
+    b.signalled = std::chrono::steady_clock::now();
     complete_phase_ = 4;
     FinishBatch(b);
     complete_phase_ = 5;
@@ -6274,11 +6329,16 @@ void VulkanRenderer::OcclusionQuery(bool end, uint32_t address) {
     batch().queries.push_back(std::move(query));  // with the batch that holds its last draws
   } else {
     // Its draws, if any, are in batches submitted already: after the last of them.
-    WhenDone([this, query = std::move(query)] { WriteQuery(query); });
+    WhenDone([this, query = std::move(query)] {
+      const auto now = std::chrono::steady_clock::now();
+      WriteQuery(query, now, now);
+      if (progress_listener_) progress_listener_();
+    });
   }
 }
 
-void VulkanRenderer::WriteQuery(const Batch::Query& query) {
+void VulkanRenderer::WriteQuery(const Batch::Query& query, std::chrono::steady_clock::time_point submitted,
+                                std::chrono::steady_clock::time_point signalled) {
   uint64_t samples = 0;
   for (uint32_t part : query.parts) {
     uint64_t count = 0;
@@ -6298,21 +6358,33 @@ void VulkanRenderer::WriteQuery(const Batch::Query& query) {
     std::memcpy(physical_ + query.address, counts, sizeof(counts));
     GuestMemoryWritten(query.address, query.address + uint32_t(sizeof(counts)));
   }
-  const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - query.ended);
+  const auto written = std::chrono::steady_clock::now();
+  const auto us = [](std::chrono::steady_clock::duration d) {
+    return uint32_t(std::clamp<int64_t>(std::chrono::duration_cast<std::chrono::microseconds>(d).count(), 0, UINT32_MAX));
+  };
+  const QueryTiming timing{us(written - query.ended), us(submitted - query.ended), us(signalled - submitted),
+                           us(written - signalled)};
   std::lock_guard lock(query_latency_mutex_);
   if (query_latency_us_.size() < kQueryLatencies) {
-    query_latency_us_.push_back(uint32_t(std::clamp<int64_t>(us.count(), 0, UINT32_MAX)));
+    query_latency_us_.push_back(timing);
   } else {
     ++query_latency_dropped_;
   }
 }
 
-void VulkanRenderer::TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dropped) {
+void VulkanRenderer::TakeQueryTimings(std::vector<QueryTiming>& out, uint64_t& dropped) {
   out.clear();
   std::lock_guard lock(query_latency_mutex_);
   out.swap(query_latency_us_);
   dropped = query_latency_dropped_;
   query_latency_dropped_ = 0;
+}
+
+void VulkanRenderer::TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dropped) {
+  std::vector<QueryTiming> timings;
+  TakeQueryTimings(timings, dropped);
+  out.resize(timings.size());
+  for (size_t i = 0; i < timings.size(); ++i) out[i] = timings[i].total;
 }
 
 void VulkanRenderer::GpuMark(Batch& b, VkCommandBuffer cb, GpuKind kind) {
@@ -6330,14 +6402,17 @@ void VulkanRenderer::GpuMark(Batch& b, VkCommandBuffer cb, GpuKind kind) {
   const uint32_t n = b.marks.fetch_add(1, std::memory_order_relaxed);
   if (n >= kGpuMarks) return;  // the rest of the batch counted with the last kind
   b.mark_kinds[n] = kind;
+  b.mark_tags[n] = kind == kGpuDraws ? 0 : gpu_tag_;
   device_.fn().vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, gpu_marks_,
                                     kGpuMarks * uint32_t(&b - batches_.data()) + n);
 }
 
 void VulkanRenderer::FinishBatch(Batch& b) {
-  for (const Batch::Query& query : b.queries) WriteQuery(query);
-  b.queries.clear();
   const uint32_t index = uint32_t(&b - batches_.data());
+  for (const Batch::Query& query : b.queries) WriteQuery(query, submitted_at_[index], b.signalled);
+  // A batch released at its submission has already run its fences' actions: what waits on the counts wakes here.
+  if (!b.queries.empty() && progress_listener_) progress_listener_();
+  b.queries.clear();
   stats_.ns_gpu_latency += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                         std::chrono::steady_clock::now() - submitted_at_[index]).count());
   if (timestamps_) {
@@ -6355,11 +6430,25 @@ void VulkanRenderer::FinishBatch(Batch& b) {
       if (device_.fn().vkGetQueryPoolResults(device_.device(), gpu_marks_, kGpuMarks * index, marks, marks * 8,
                                              values.data(), 8, VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
         std::vector<std::pair<uint64_t, uint8_t>> order(marks);
-        for (uint32_t i = 0; i < marks; ++i) order[i] = {values[i], b.mark_kinds[i]};
+        std::vector<std::pair<uint64_t, uint16_t>> tagged;
+        for (uint32_t i = 0; i < marks; ++i) {
+          order[i] = {values[i], b.mark_kinds[i]};
+          if (resolve_timing_) tagged.push_back({values[i], b.mark_tags[i]});
+        }
         std::sort(order.begin(), order.end());
         for (uint32_t i = 0; i < marks; ++i) {
           const uint64_t end = i + 1 < marks ? order[i + 1].first : stamps[1];
           if (end > order[i].first) stats_.ns_gpu_kind[order[i].second] += uint64_t(double(end - order[i].first) * period);
+        }
+        if (!tagged.empty()) {
+          std::sort(tagged.begin(), tagged.end());
+          std::lock_guard lock(gpu_tag_mutex_);
+          for (size_t i = 0; i < tagged.size(); ++i) {
+            const uint64_t end = i + 1 < tagged.size() ? tagged[i + 1].first : stamps[1];
+            if (!tagged[i].second || end <= tagged[i].first) continue;
+            if (gpu_tag_ns_.size() <= tagged[i].second) gpu_tag_ns_.resize(tagged[i].second + 1);
+            gpu_tag_ns_[tagged[i].second] += uint64_t(double(end - tagged[i].first) * period);
+          }
         }
         // ANY360_DRAW_TIMING: each draw's interval, to the next time stamp of any kind, by its pixel shader.
         const uint32_t draws = uint32_t(b.timing_keys.size());
@@ -6434,56 +6523,6 @@ namespace {
 constexpr uint32_t kRbCopyControl = 0x2318, kRbCopyDestBase = 0x2319, kRbCopyDestPitch = 0x231A, kRbCopyDestInfo = 0x231B,
                    kRbDepthClear = 0x231D, kRbColorClear = 0x231E, kRbColorClearLo = 0x231F;
 
-uint16_t FloatToHalf(float f) {
-  // Round-to-nearest-even IEEE half (finite values; the resolve path carries what the target holds).
-  const uint32_t b = std::bit_cast<uint32_t>(f);
-  const uint32_t sign = (b >> 16) & 0x8000;
-  int32_t exponent = int32_t((b >> 23) & 0xFF) - 127 + 15;
-  uint32_t mantissa = b & 0x7FFFFF;
-  if (exponent <= 0) return uint16_t(sign);
-  if (exponent >= 31) return uint16_t(sign | 0x7C00);
-  uint32_t half = sign | uint32_t(exponent) << 10 | mantissa >> 13;
-  const uint32_t rest = mantissa & 0x1FFF;
-  if (rest > 0x1000 || (rest == 0x1000 && (half & 1))) ++half;
-  return uint16_t(half);
-}
-float HalfToFloat(uint16_t h) {
-  const uint32_t sign = uint32_t(h & 0x8000) << 16, exponent = (h >> 10) & 0x1F, mantissa = h & 0x3FF;
-  if (!exponent) return std::bit_cast<float>(sign) + (sign ? -1.0f : 1.0f) * float(mantissa) / 16777216.0f;
-  if (exponent == 31) return std::bit_cast<float>(sign | 0x7F800000 | mantissa << 13);
-  return std::bit_cast<float>(sign | (exponent - 15 + 127) << 23 | mantissa << 13);
-}
-// `count` A2B10G10R10 words (red in the low bits) to one R8G8B8A8 texel: each component as 0...1 (10 bits, the
-// alpha 2), summed, times `factor` (2^bias / count), clamped to 0...1 and rounded to nearest 8-bit value.
-void TenBitToUnorm8(const uint32_t* words, uint32_t count, float factor, uint8_t* out) {
-  float sum[4] = {};
-  for (uint32_t s = 0; s < count; ++s) {
-    for (uint32_t c = 0; c < 3; ++c) sum[c] += float((words[s] >> (10 * c)) & 0x3FF) * (1.0f / 1023.0f);
-    sum[3] += float(words[s] >> 30) * (1.0f / 3.0f);
-  }
-  for (uint32_t c = 0; c < 4; ++c) out[c] = uint8_t(std::floor(std::clamp(sum[c] * factor, 0.0f, 1.0f) * 255.0f + 0.5f));
-}
-// Endian128 of RB_COPY_DEST_INFO on a 32- or 64-bit element (as little-endian bytes in `bytes`).
-// SSSE3's byte shuffle (every x86-64 CPU this runs on has it; the build targets the baseline).
-#if defined(__clang__) || defined(__GNUC__)
-__attribute__((target("ssse3")))
-#endif
-__m128i ShuffleBytes(__m128i v, __m128i mask) {
-  return _mm_shuffle_epi8(v, mask);
-}
-
-void SwapElement(uint8_t* bytes, uint32_t size, uint32_t endian) {
-  if (endian >= 1 && endian <= 3) {
-    for (uint32_t i = 0; i < size; i += 4) {
-      uint32_t v;
-      std::memcpy(&v, bytes + i, 4);
-      v = GpuSwap(v, Endian(endian));
-      std::memcpy(bytes + i, &v, 4);
-    }
-  } else if (endian == 4 && size == 8) {  // 8 in 64
-    std::reverse(bytes, bytes + 8);
-  }
-}
 }  // namespace
 
 bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
@@ -6504,8 +6543,7 @@ bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, in
                  offset_y = (sample_y > scale_ ? sample & 1 : 0) * scale_ + centre;
   const VkDeviceSize depth_bytes = VkDeviceSize(samples_wide) * samples_high * 4;
   Buffer readback;
-  if (!CreateBuffer(device_, depth_bytes + VkDeviceSize(samples_wide) * samples_high, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                    true, readback)) {
+  if (!AcquireReadback(depth_bytes + VkDeviceSize(samples_wide) * samples_high, readback)) {
     return Fail("resolve readback buffer");
   }
   const bool ok = device_.Submit([&](VkCommandBuffer cb) {
@@ -6543,7 +6581,7 @@ bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, in
       }
     }
   }
-  DestroyBuffer(device_, readback);
+  ReleaseReadback(readback);
   return ok ? true : Fail("depth resolve copy");
 }
 
@@ -6579,10 +6617,13 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   // Half-float images can take an exponent bias in place (ScaleOnGpu: a storage image).
   // So can k_16_16_16_16 ones, written by the conversion (Fixed16Pass), and the half-float and 8-bit images a
   // k_16_16_16_16 target is converted into the same way.
+  // So are k_1_5_5_5 ones (R16_UINT) from a k_8_8_8_8 target, the samples, the bias and the swap with them.
   const bool fixed_source = !surface.key.depth && surface.image.format == VK_FORMAT_R16G16B16A16_SNORM;
-  const bool fixed16 = format == VK_FORMAT_R16G16B16A16_UNORM ||
+  const bool to_1555 = format == VK_FORMAT_R16_UINT;
+  const bool fixed16 = format == VK_FORMAT_R16G16B16A16_UNORM || to_1555 ||
                        (fixed_source && (format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R8G8B8A8_UNORM));
-  const Fixed16Mode fixed16_mode = format == VK_FORMAT_R16G16B16A16_UNORM    ? kFixed16ToUnorm16
+  const Fixed16Mode fixed16_mode = to_1555                                   ? (swap_red_blue ? kRgba8To1555Swapped : kRgba8To1555)
+                                   : format == VK_FORMAT_R16G16B16A16_UNORM    ? kFixed16ToUnorm16
                                    : format == VK_FORMAT_R16G16B16A16_SFLOAT ? kFixed16ToHalf
                                    : swap_red_blue                           ? kFixed16ToUnorm8Swapped
                                                                              : kFixed16ToUnorm8;
@@ -6714,17 +6755,23 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
       uint32_t size[2];
       int32_t pixel[2], scale, samples;
       float bias;
+      int32_t first;  // the first sample taken (k_1_5_5_5)
     } push{{x0 * int32_t(sample_x) * s, y0 * int32_t(sample_y) * s},
            {dx0 * s, dy0 * s},
            {width * uint32_t(s), height * uint32_t(s)},
            {int32_t(sample_x) * s, int32_t(sample_y) * s},
            s,
-           int32_t(sample_x * sample_y),
-           std::ldexp(1.0f, bias)};
+           one_sample >= 0 ? 1 : int32_t(sample_x * sample_y),
+           std::ldexp(1.0f, bias),
+           std::max(one_sample, 0)};
+    if (to_1555) push.bias = std::ldexp(1.0f, bias) / float(push.samples);  // the k_1_5_5_5 pass takes 2^bias / samples
     f.vkCmdPushConstants(cb, fixed16_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
     f.vkCmdDispatch(cb, (width * uint32_t(s) + 7) / 8, (height * uint32_t(s) + 7) / 8, 1);
     if (half_bias) {
       ++stats_.half_bias_resolves, ++stats_.resolves_biased_on_gpu;
+    } else if (to_1555) {
+      ++stats_.resolves_1555_on_gpu;
+      if (bias) ++stats_.resolves_biased_on_gpu;
     } else {
       ++stats_.resolves_fixed16_on_gpu;
       if (fixed16_mode != kFixed16ToUnorm16) ++stats_.resolves_fixed16_converted;
@@ -6856,8 +6903,44 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   return true;
 }
 
+uint16_t VulkanRenderer::GpuTag(const std::string& name) {
+  std::lock_guard lock(gpu_tag_mutex_);
+  const auto known = std::find(gpu_tag_names_.begin(), gpu_tag_names_.end(), name);
+  if (known != gpu_tag_names_.end()) return uint16_t(known - gpu_tag_names_.begin());
+  if (gpu_tag_names_.size() >= UINT16_MAX) return 0;
+  gpu_tag_names_.push_back(name);
+  return uint16_t(gpu_tag_names_.size() - 1);
+}
+
+void VulkanRenderer::GpuPart(VkCommandBuffer cb, GpuKind kind, const char* part, bool mark) {
+  if (resolve_timing_ && gpu_tag_path_) {
+    gpu_tag_ = GpuTag(gpu_tag_names_[gpu_tag_path_] + " |" + part);
+  } else if (!mark) {
+    return;
+  }
+  GpuMark(batch(), cb, kind);
+}
+
+std::map<std::string, uint64_t> VulkanRenderer::ResolvePathGpuNs() const {
+  std::map<std::string, uint64_t> out;
+  std::lock_guard lock(gpu_tag_mutex_);
+  for (size_t i = 1; i < gpu_tag_ns_.size() && i < gpu_tag_names_.size(); ++i) out[gpu_tag_names_[i]] += gpu_tag_ns_[i];
+  return out;
+}
+
 void VulkanRenderer::Copy(const uint32_t* regs) {
   Timer resolve_timer(stats_.ns_resolves);
+  struct PathTimer {
+    uint64_t* ns = nullptr;
+    uint64_t start = Diagnosing() ? ClockNow() : 0;
+    ~PathTimer() {
+      if (ns) *ns += ClockNs(ClockNow() - start);
+    }
+  } path_timer;
+  struct TagEnd {
+    uint16_t &tag, &path;
+    ~TagEnd() { tag = path = 0; }
+  } tag_end{gpu_tag_, gpu_tag_path_};
   ApplyCpuWrites();  // before a new resolve joins an earlier one's rectangle
   WritingGuestMemoryScope writing;  // what a resolve writes into guest memory is not the CPU's
   const Functions& f = device_.fn();
@@ -7018,34 +7101,44 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       // converts it (Fixed16Pass), the bias and an 8-bit destination's red/blue swap with it (the swapped components
       // in an R8G8B8A8 image: the same bytes). Split/Second's HDR, bloom and luminance chain.
       gpu_format = dest_format == 32 ? VK_FORMAT_R16G16B16A16_SFLOAT : VK_FORMAT_R8G8B8A8_UNORM;
+    } else if (!dest_swap && dest_format == 2 && host_format == VK_FORMAT_R8G8B8A8_UNORM) {
+      gpu_format = VK_FORMAT_R8_UNORM;  // k_8: the first component, as the CPU path packs it
+    } else if (dest_format == 3 && host_format == VK_FORMAT_R8G8B8A8_UNORM && storage_1555_) {
+      // k_1_5_5_5: converted by a compute pass as the CPU path converts it (samples, bias, red/blue swap), into an
+      // R16_UINT image holding the A1R5G5B5 words a k_1_5_5_5 texture's image holds.
+      gpu_format = VK_FORMAT_R16_UINT;
     } else if (dest_format == 7 &&
                (host_format == VK_FORMAT_A8B8G8R8_UNORM_PACK32 || host_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
       // k_2_10_10_10 (a 10-bit front buffer: The Simpsons Game) from a k_2_10_10_10 target, its red/blue swap kept
       // in the image's component order as the 8-bit path does.
       gpu_format = dest_swap ? VK_FORMAT_A2R10G10B10_UNORM_PACK32 : VK_FORMAT_A2B10G10R10_UNORM_PACK32;
     }
-    // An exponent bias on the GPU for half floats only (each component times 2^bias, ScaleOnGpu); any other format
-    // with a bias goes through the CPU path. Mirror's Edge resolves its HDR scene (k_2_10_10_10_FLOAT targets to
+    // An exponent bias on the GPU for half floats (each component times 2^bias, ScaleOnGpu) and k_1_5_5_5 (in its
+    // pass); any other format with a bias goes through the CPU path. Mirror's Edge resolves its HDR scene (k_2_10_10_10_FLOAT targets to
     // k_16_16_16_16_FLOAT, bias -3) every frame: read back on the CPU it ran at 5 frames a second.
     if (dest_bias && !fixed_target && gpu_format != VK_FORMAT_R16G16B16A16_SFLOAT &&
-        gpu_format != VK_FORMAT_R16G16B16A16_UNORM) {
+        gpu_format != VK_FORMAT_R16G16B16A16_UNORM && gpu_format != VK_FORMAT_R16_UINT) {
       gpu_format = VK_FORMAT_UNDEFINED;
     }
-    // One sample: a plain copy only (no bias, no conversion).
-    if (one_sample_2x && (dest_bias || fixed_target || gpu_format == VK_FORMAT_R16G16B16A16_UNORM)) {
+    // One sample: a plain copy only (no bias, no conversion), or the k_1_5_5_5 pass (it takes the sample).
+    if (one_sample_2x && gpu_format != VK_FORMAT_R16_UINT &&
+        (dest_bias || fixed_target || gpu_format == VK_FORMAT_R16G16B16A16_UNORM)) {
       gpu_format = VK_FORMAT_UNDEFINED;
     }
   }
+  if (cpu_resolves_) gpu_format = VK_FORMAT_UNDEFINED;
   // A depth resolve: one sample a pixel, the depth value for the depth texture formats, on the GPU too.
   const bool depth_on_gpu = is_depth && (dest_format == 6 || dest_format == 22 || dest_format == 23 || dest_format == 36);
   const bool on_gpu = gpu_format != VK_FORMAT_UNDEFINED || depth_on_gpu;
-  if (Diagnosing()) {
+  if (Diagnosing() || resolve_timing_) {
     char path[192];
     std::snprintf(path, sizeof(path), "%s %s target format %u (host %d) to format %u%s%s%s, %ux%u",
                   on_gpu ? "GPU" : "CPU", is_depth ? "depth" : "colour", source_key.format, int(host_format), dest_format,
                   dest_bias ? ", exponent bias" : "", dest_swap ? ", red/blue swap" : "",
                   !msaa ? "" : sample_count == sample_x * sample_y ? ", samples averaged" : ", one sample", width, height);
     ++resolve_paths_[path];
+    path_timer.ns = &resolve_path_ns_[path];
+    if (resolve_timing_) gpu_tag_ = gpu_tag_path_ = GpuTag(path);
   }
   if (depth_on_gpu) {
     // Within an earlier depth resolve's image at a whole tile of it: stored there (JoinContainingResolve), at the
@@ -7058,6 +7151,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                            dest_endian, (regs[kPaSuVtxCntl] & 1) == 0, dest_dx, dest_dy)) {
       return;
     }
+    if (resolve_timing_ && gpu_tag_path_ && batch_open_) GpuPart(Record(), kGpuDepthResolves, "after return");
   }
   if (gpu_format != VK_FORMAT_UNDEFINED) {
     // A destination within one an earlier resolve kept on the GPU, at a whole tile of it: that image at the tile's
@@ -7067,7 +7161,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                           (regs[kRbCopyDestPitch] >> 16) & 0x3FFF);
     if (!ResolveOnGpu(*surface, x0, y0, width, height, sample_x, sample_y, dest_base, dest_pitch, dest_endian,
                       gpu_format, dest_dx, dest_dy, (regs[kPaSuVtxCntl] & 1) == 0, dest_bias,
-                      fixed_target && dest_swap, one_sample_2x ? int32_t(first_sample) : -1)) {
+                      (fixed_target || gpu_format == VK_FORMAT_R16_UINT) && dest_swap,
+                      one_sample_2x ? int32_t(first_sample) : -1)) {
       return;
     }
   }
@@ -7080,10 +7175,12 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                               (dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) ||
                               (dest_format == 36 && gpu_format == VK_FORMAT_R32_SFLOAT) ||
                               (dest_format == 7 && gpu_format != VK_FORMAT_UNDEFINED) ||
+                              (dest_format == 2 && gpu_format == VK_FORMAT_R8_UNORM) ||
+                              (dest_format == 3 && gpu_format == VK_FORMAT_R16_UINT) ||
                               (dest_format == 26 && gpu_format == VK_FORMAT_R16G16B16A16_UNORM) ||
                               (fixed_target && (dest_format == 32 || dest_format == 6) && gpu_format != VK_FORMAT_UNDEFINED);
   const bool read_back = writes &&
-      (!on_gpu || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : 4) <= kReadBackMaxBytes ||
+      (!on_gpu || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : dest_format == 2 ? 1 : dest_format == 3 ? 2 : 4) <= kReadBackMaxBytes ||
                                      (front_buffers_.count(dest_base) && !front_on_gpu_.count(dest_base)))));
   if (read_back && on_gpu) {
     // Its write into guest memory recorded in the batch, done when the batch has run (no wait here).
@@ -7109,47 +7206,21 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       return;
     }
   } else {
-    const VkFormat host = surface->image.format;
+    const VkFormat format = surface->image.format;
+    const ResolveHost host = format == VK_FORMAT_R8G8B8A8_UNORM            ? ResolveHost::kRgba8
+                             : format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 ? ResolveHost::kRgb10A2
+                             : format == VK_FORMAT_R16G16B16A16_SFLOAT      ? ResolveHost::kRgba16Float
+                             : format == VK_FORMAT_R16G16B16A16_SNORM       ? ResolveHost::kRgba16Snorm
+                                                                            : ResolveHost::kOther;
     uint32_t dest_bytes = 0, source_bytes = 0;
-    // k_16_16_16_16 targets are held at a 32nd of their -32...32 range (snorm -1...1, as the reference does). A
-    // resolve to a k_16_16_16_16 texture writes the value times 2^bias as 16-bit unorm, clamped to 0...1, as the
-    // reference packs it (Call of Duty: Black Ops's HDR chain, 256x152 and 128x80 with a bias of 11; the raw words
-    // kept before were 64 times too dark and negatives read back bright, the levels green).
-    const bool fixed16 = dest_format == 26 && host == VK_FORMAT_R16G16B16A16_SNORM;
-    // A k_16_16_16_16 target into a k_16_16_16_16_FLOAT or k_8_8_8_8 texture, as the reference converts it (below).
-    const bool fixed_convert = host == VK_FORMAT_R16G16B16A16_SNORM && (dest_format == 32 || dest_format == 6);
-    // A k_2_10_10_10 target into a k_8_8_8_8 texture: each component to 8 bits (below), as the GPU path's blit does.
-    const bool ten_to_8 = dest_format == 6 && host == VK_FORMAT_A2B10G10R10_UNORM_PACK32;
-    // An 8_8_8_8 or half-float target into a k_8, k_1_5_5_5, k_2_10_10_10 or k_16_16_16_16 texture (and a half-float
-    // one into k_8_8_8_8), as the reference's resolve packs it: the samples averaged as floats, times 2^bias, red and
-    // blue swapped when asked, then k_8 its first component and the others all four, clamped to 0...1 and rounded to
-    // 8 bits (k_8, k_8_8_8_8: red in the low byte), 5:5:5:1 (red in the low bits), 10:10:10:2 or 16 bits each.
-    // Fable II resolves 8_8_8_8 targets to k_1_5_5_5; Far Cry 3 its half-float targets to k_16_16_16_16 with a bias;
-    // Grand Theft Auto IV a k_2_10_10_10_FLOAT_AS_16_16_16_16 target to k_8_8_8_8 with red and blue swapped.
-    const bool half_to_8 = dest_format == 6 && host == VK_FORMAT_R16G16B16A16_SFLOAT;
-    const bool unorm_convert = !fixed_convert &&
-                               (((dest_format == 2 || dest_format == 3 || dest_format == 7 || dest_format == 26) &&
-                                 (host == VK_FORMAT_R8G8B8A8_UNORM || host == VK_FORMAT_R16G16B16A16_SFLOAT)) ||
-                                half_to_8);
-    if (unorm_convert) {
-      dest_bytes = dest_format == 2 ? 1 : dest_format == 3 ? 2 : dest_format == 26 ? 8 : 4;
-      source_bytes = host == VK_FORMAT_R8G8B8A8_UNORM ? 4 : 8;
-    } else if (fixed16) {
-      dest_bytes = 8, source_bytes = 8;
-    } else if (fixed_convert) {
-      dest_bytes = dest_format == 32 ? 8 : 4, source_bytes = 8;
-    } else if ((dest_format == 6 && host == VK_FORMAT_R8G8B8A8_UNORM) || ten_to_8) {
-      dest_bytes = 4, source_bytes = 4;  // k_8_8_8_8 from an 8_8_8_8 or 2_10_10_10 target
-    } else if (dest_format == 32 && host == VK_FORMAT_R16G16B16A16_SFLOAT) {
-      dest_bytes = 8, source_bytes = 8;  // k_16_16_16_16_FLOAT from a 16_16_16_16_FLOAT target
-    } else {
-      Fail("resolve from host format " + std::to_string(host) + " to format " + std::to_string(dest_format) + " (not yet)");
+    bool unorm_convert = false;
+    if (!CpuResolveSizes(host, dest_format, dest_bytes, source_bytes, &unorm_convert)) {
+      Fail("resolve from host format " + std::to_string(format) + " to format " + std::to_string(dest_format) + " (not yet)");
       return;
     }
     const uint32_t samples_wide = width * host_x, samples_high = height * host_y;
     Buffer readback;
-    if (!CreateBuffer(device_, VkDeviceSize(samples_wide) * samples_high * source_bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                      true, readback)) {
+    if (!AcquireReadback(VkDeviceSize(samples_wide) * samples_high * source_bytes, readback)) {
       Fail("resolve readback buffer");
       return;
     }
@@ -7163,232 +7234,19 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       region.imageExtent = {samples_wide, samples_high, 1};
       f.vkCmdCopyImageToBuffer(cb, surface->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
     });
-    std::vector<uint8_t> resolved;
-    if (ok && unorm_convert) {
-      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
-      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
-      const uint32_t bpp_log2 = dest_bytes == 1 ? 0 : dest_bytes == 2 ? 1 : dest_bytes == 4 ? 2 : 3;
-      for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          float value[4] = {};
-          for (uint32_t s = 0; s < sample_count; ++s) {
-            const uint32_t sample = first_sample + s;
-            const uint8_t* texel = samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
-                                              (sample >> 1) * scale_) * source_bytes;
-            for (uint32_t c = 0; c < 4; ++c) {
-              if (source_bytes == 4) {
-                value[c] += float(texel[c]) * (1.0f / 255.0f);
-              } else {
-                uint16_t half;
-                std::memcpy(&half, texel + 2 * c, 2);
-                value[c] += HalfToFloat(half);
-              }
-            }
-          }
-          for (float& v : value) v = std::clamp(v * factor, 0.0f, 1.0f);
-          if (dest_swap) std::swap(value[0], value[2]);
-          const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(uint32_t(y0) + y),
-                                                                      dest_pitch, bpp_log2));
-          if (dest_format == 2) {
-            if (address < mirror_bytes_) physical_[address] = uint8_t(std::floor(value[0] * 255.0f + 0.5f));
-            continue;
-          }
-          const auto unorm = [&](uint32_t c, float max) { return uint32_t(std::floor(value[c] * max + 0.5f)); };
-          uint8_t element[8];
-          if (dest_format == 3) {
-            const uint16_t packed = uint16_t(unorm(0, 31.0f) | unorm(1, 31.0f) << 5 | unorm(2, 31.0f) << 10 | unorm(3, 1.0f) << 15);
-            std::memcpy(element, &packed, 2);
-          } else if (dest_format == 26) {
-            for (uint32_t c = 0; c < 4; ++c) {
-              const uint16_t word = uint16_t(unorm(c, 65535.0f));
-              std::memcpy(element + 2 * c, &word, 2);
-            }
-          } else if (dest_format == 6) {
-            for (uint32_t c = 0; c < 4; ++c) element[c] = uint8_t(unorm(c, 255.0f));
-          } else {
-            const uint32_t packed = unorm(0, 1023.0f) | unorm(1, 1023.0f) << 10 | unorm(2, 1023.0f) << 20 | unorm(3, 3.0f) << 30;
-            std::memcpy(element, &packed, 4);
-          }
-          // A 16-bit element swaps 8-in-16 on its own; 8-in-32 and 16-in-32 span two texels (below).
-          if (dest_bytes != 2 || dest_endian == 1) SwapElement(element, dest_bytes, dest_endian);
-          if (address + dest_bytes <= mirror_bytes_) std::memcpy(physical_ + address, element, dest_bytes);
-        }
-      }
-      if (dest_bytes == 2 && (dest_endian == 2 || dest_endian == 3)) {
-        // Each 32-bit word, two texels side by side (an even x and the next, consecutive in the tiled layout; a
-        // resolve's rectangle starts at a multiple of 8).
-        for (uint32_t y = 0; y < height; ++y) {
-          for (uint32_t x = 0; x + 1 < width; x += 2) {
-            const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(uint32_t(y0) + y),
-                                                                        dest_pitch, 1));
-            if (address + 4 > mirror_bytes_) continue;
-            uint32_t word;
-            std::memcpy(&word, physical_ + address, 4);
-            word = GpuSwap(word, Endian(dest_endian));
-            std::memcpy(physical_ + address, &word, 4);
-          }
-        }
-      }
-      ++stats_.resolves_unorm_converted;
-    } else if (ok && fixed_convert) {
-      // Each selected sample's word times 32/32767, no lower than -1, the samples summed in order, times 2^bias /
-      // samples; to half floats, or clamped to 0...1 and rounded to 8 bits; red and blue swapped when asked.
-      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
-      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
-      for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          float value[4] = {};
-          for (uint32_t s = 0; s < sample_count; ++s) {
-            const uint32_t sample = first_sample + s;
-            const uint8_t* texel = samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
-                                              (sample >> 1) * scale_) * source_bytes;
-            for (uint32_t c = 0; c < 4; ++c) {
-              int16_t word;
-              std::memcpy(&word, texel + 2 * c, 2);
-              value[c] += std::max(float(word) * (32.0f / 32767.0f), -1.0f);
-            }
-          }
-          for (float& v : value) v *= factor;
-          if (dest_swap) std::swap(value[0], value[2]);
-          uint8_t element[8];
-          if (dest_format == 32) {
-            for (uint32_t c = 0; c < 4; ++c) {
-              const uint16_t half = FloatToHalf(value[c]);
-              std::memcpy(element + 2 * c, &half, 2);
-            }
-          } else {
-            for (uint32_t c = 0; c < 4; ++c) element[c] = uint8_t(std::floor(std::clamp(value[c], 0.0f, 1.0f) * 255.0f + 0.5f));
-          }
-          SwapElement(element, dest_bytes, dest_endian);
-          const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(uint32_t(y0) + y),
-                                                                      dest_pitch, dest_bytes == 8 ? 3 : 2));
-          if (address + dest_bytes <= mirror_bytes_) std::memcpy(physical_ + address, element, dest_bytes);
-        }
-      }
-    } else if (ok && ten_to_8) {
-      // Each selected sample's components as 0...1 (10 bits, alpha 2), summed, times 2^bias / samples, clamped and
-      // rounded to 8 bits (TenBitToUnorm8); the swap and tiling below.
-      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
-      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
-      resolved.resize(size_t(width) * height * 4);
-      for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          uint32_t words[4] = {};
-          for (uint32_t s = 0; s < sample_count; ++s) {
-            const uint32_t sample = first_sample + s;
-            std::memcpy(&words[s], samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
-                                              (sample >> 1) * scale_) * 4, 4);
-          }
-          TenBitToUnorm8(words, sample_count, factor, resolved.data() + (size_t(y) * width + x) * 4);
-        }
-      }
-    } else if (ok && host_x * host_y > 1) {
-      // One texel a pixel: the selected sample, or the average of the selected samples (8-bit components rounded to
-      // nearest, half floats averaged as floats); of a scaled sample, its top-left host pixel.
-      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
-      resolved.resize(size_t(width) * height * source_bytes);
-      for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          const uint8_t* taken[4];
-          for (uint32_t s = 0; s < sample_count; ++s) {
-            const uint32_t sample = first_sample + s;
-            taken[s] = samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
-                                  (sample >> 1) * scale_) * source_bytes;
-          }
-          uint8_t* out = resolved.data() + (size_t(y) * width + x) * source_bytes;
-          if (source_bytes == 4) {
-            for (uint32_t c = 0; c < 4; ++c) {
-              uint32_t sum = 0;
-              for (uint32_t s = 0; s < sample_count; ++s) sum += taken[s][c];
-              out[c] = uint8_t((sum + sample_count / 2) / sample_count);
-            }
-          } else if (fixed16) {
-            for (uint32_t c = 0; c < 4; ++c) {
-              int32_t sum = 0;
-              for (uint32_t s = 0; s < sample_count; ++s) {
-                int16_t word;
-                std::memcpy(&word, taken[s] + 2 * c, 2);
-                sum += word;
-              }
-              const int16_t word = int16_t(std::lround(float(sum) / float(sample_count)));
-              std::memcpy(out + 2 * c, &word, 2);
-            }
-          } else {
-            for (uint32_t c = 0; c < 4; ++c) {
-              float sum = 0.0f;
-              for (uint32_t s = 0; s < sample_count; ++s) {
-                uint16_t half;
-                std::memcpy(&half, taken[s] + 2 * c, 2);
-                sum += HalfToFloat(half);
-              }
-              const uint16_t half = FloatToHalf(sum / float(sample_count));
-              std::memcpy(out + 2 * c, &half, 2);
-            }
-          }
-        }
-      }
+    if (ok) {
+      CpuResolve cpu;
+      cpu.samples = static_cast<const uint8_t*>(readback.mapped);
+      cpu.host = host;
+      cpu.dest_format = dest_format, cpu.dest_endian = dest_endian, cpu.dest_bias = dest_bias, cpu.dest_swap = dest_swap;
+      cpu.dest_base = dest_base, cpu.dest_pitch = dest_pitch;
+      cpu.x0 = uint32_t(x0), cpu.y0 = uint32_t(y0), cpu.width = width, cpu.height = height;
+      cpu.host_x = host_x, cpu.host_y = host_y, cpu.scale = scale_;
+      cpu.first_sample = first_sample, cpu.sample_count = sample_count;
+      CpuResolveToGuest(physical_, mirror_bytes_, cpu, resolve_scratch_);
+      if (unorm_convert) ++stats_.resolves_unorm_converted;
     }
-    if (ok && !fixed_convert && !unorm_convert) {
-      const uint8_t* src = resolved.empty() ? static_cast<const uint8_t*>(readback.mapped) : resolved.data();
-      const float scale = std::ldexp(1.0f, dest_bias);
-      const uint32_t bpp_log2 = dest_bytes == 8 ? 3 : 2;
-      if (dest_bytes == 4 && !dest_bias && !dest_swap) {
-        // The common case (a 32-bit target copied as it is): in the Xenos tiling, 4 texels starting at a multiple of
-        // 4 in x are contiguous, so rows go 16 bytes at a time; the rows are spread over threads.
-        auto rows = [&](uint32_t first, uint32_t last) {
-          for (uint32_t y = first; y < last; ++y) {
-            const uint32_t ty = uint32_t(y0) + y;
-            for (uint32_t x = 0; x + 4 <= width; x += 4) {
-              const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(ty), dest_pitch, 2));
-              if (address + 16 > mirror_bytes_) continue;
-              uint32_t run[4];
-              std::memcpy(run, src + (size_t(y) * width + x) * 4, 16);
-              for (uint32_t& v : run) v = GpuSwap(v, Endian(dest_endian <= 3 ? dest_endian : 0));
-              std::memcpy(physical_ + address, run, 16);
-            }
-          }
-        };
-        const uint32_t threads = std::clamp<uint32_t>(std::thread::hardware_concurrency(), 1, 8);
-        std::vector<std::thread> workers;
-        const uint32_t step = (height + threads - 1) / threads;
-        for (uint32_t t = 1; t < threads && t * step < height; ++t) workers.emplace_back(rows, t * step, std::min(height, (t + 1) * step));
-        rows(0, std::min(height, step));
-        for (std::thread& w : workers) w.join();
-      } else for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          uint8_t element[8];
-          const uint8_t* texel = src + (size_t(y) * width + x) * source_bytes;
-          if (dest_bytes == 4) {
-            uint8_t c[4];
-            for (int i = 0; i < 4; ++i) {
-              // (A converted 10-bit texel has its bias already.)
-              c[i] = dest_bias && !ten_to_8 ? uint8_t(std::clamp(std::lround(texel[i] * scale), 0L, 255L)) : texel[i];
-            }
-            if (dest_swap) std::swap(c[0], c[2]);
-            std::memcpy(element, c, 4);  // component 0 in the low byte, as the GPU writes
-          } else {
-            uint16_t c[4];
-            std::memcpy(c, texel, 8);
-            if (fixed16) {
-              // The guest value (-32...32, a 32nd of it held) times 2^bias, written as 16-bit unorm: 0...1 to 0...65535.
-              for (uint16_t& w : c) {
-                const float value = float(int16_t(w)) * (32.0f / 32767.0f) * scale;
-                w = uint16_t(std::lround(std::clamp(value, 0.0f, 1.0f) * 65535.0f));
-              }
-            } else if (dest_bias) {
-              for (uint16_t& h : c) h = FloatToHalf(HalfToFloat(h) * scale);
-            }
-            if (dest_swap) std::swap(c[0], c[2]);
-            std::memcpy(element, c, 8);
-          }
-          SwapElement(element, dest_bytes, dest_endian);
-          const uint32_t tx = uint32_t(x0) + x, ty = uint32_t(y0) + y;
-          const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(tx), int32_t(ty), dest_pitch, bpp_log2));
-          if (address + dest_bytes <= mirror_bytes_) std::memcpy(physical_ + address, element, dest_bytes);
-        }
-      }
-    }
-    DestroyBuffer(device_, readback);
+    ReleaseReadback(readback);
     if (!ok) {
       Fail("resolve copy");
       return;
@@ -7402,6 +7260,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     Surface* depth_target =
         clear_depth ? GetSurface({depth_info & 0xFFF, pitch * sample_x, (depth_info >> 16) & 1, 1}) : nullptr;
     if (depth_target) {
+      if (resolve_timing_ && gpu_tag_path_ && batch_open_) GpuPart(Record(), kGpuResolves, "clear: alias sync");
       // The rows the clear leaves keep what is over them; those it covers whole need nothing.
       const bool whole_rows = x0 == 0 && (x0 + int32_t(width)) * int32_t(host_x) >= int32_t(depth_target->image.width);
       SyncAliases(*depth_target, whole_rows ? y0 * int32_t(host_y) : 0, whole_rows ? (y0 + int32_t(height)) * int32_t(host_y) : 0);
@@ -7452,6 +7311,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       const bool as_views = views_2x_ && msaa == 1;
       const int32_t cleared[4] = {x0 * int32_t(host_x), y0 * int32_t(host_y), (x0 + int32_t(width)) * int32_t(host_x),
                                   (y0 + int32_t(height)) * int32_t(host_y)};
+      if (resolve_timing_ && gpu_tag_path_ && batch_open_ && !rendering_open_) GpuPart(Record(), kGpuResolves, "clear: layers");
       for (Surface* t : {color_target, depth_target}) {
         if (t && !UseViews(*t, as_views)) return;
         // Cleared as rows over rows its layers hold newer, the layers not cleared with them (not whole pixel rows):
@@ -7465,7 +7325,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       }
       EndRendering();
       VkCommandBuffer cb = Record();
-      GpuMark(batch(), cb, kGpuResolves);  // a resolve clearing its targets
+      GpuPart(cb, kGpuResolves, "clear", true);  // a resolve clearing its targets
       const int32_t area[4] = {x0 * int32_t(host_x), y0 * int32_t(host_y), (x0 + int32_t(width)) * int32_t(host_x),
                                (y0 + int32_t(height)) * int32_t(host_y)};
       // A clear over all a target holds: one drawn back at one sample may have its samples again.
@@ -7523,6 +7383,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       // Targets drawn as views: their rows cleared too (the same value in both samples' rows), so the rectangle is
       // no longer something the layers hold newer: what reads the rows next copies none of the clear back.
       if (as_views) {
+        GpuPart(cb, kGpuResolves, "clear rows");
         VkRenderingInfo rows{VK_STRUCTURE_TYPE_RENDERING_INFO};
         rows.renderArea = {{area[0], area[1]}, {width * host_x, height * host_y}};
         rows.layerCount = 1;
@@ -7577,6 +7438,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     }
     // The depth surfaces, and the colour surfaces of other pitches and formats, over the EDRAM tiles the colour clear
     // covers hold its word now.
+    if (resolve_timing_ && gpu_tag_path_ && batch_open_) GpuPart(Record(), kGpuResolves, "after clear");
     if (color_target) {
       ClearColourOverDepth(*color_target, x0 * int32_t(sample_x), y0 * int32_t(sample_y),
                            (x0 + int32_t(width)) * int32_t(sample_x), (y0 + int32_t(height)) * int32_t(sample_y),
@@ -7892,6 +7754,7 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
   w.depth = r.depth;
   w.float24 = r.float24;
   w.element = ResolveElementBytes(r.image.format);
+  w.exchange_5_bit_fields = r.image.format == VK_FORMAT_R16_UINT;
   w.signature = r.Signature();
   // A depth resolve's stencil, the low byte of each word, when it kept one over the rectangle.
   w.stencil = w.depth && r.stencil_valid && r.stencil.width >= r.x + r.width && r.stencil.height >= r.y + r.height;
@@ -7982,7 +7845,8 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
     blit.dstOffsets[0] = {int32_t(r.x), int32_t(r.y), 0};
     blit.dstOffsets[1] = {int32_t(r.x + r.width), int32_t(r.y + r.height), 1};
     device_.fn().vkCmdBlitImage(cb, r.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.small.image,
-                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, w.depth ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit,
+                                w.depth || w.exchange_5_bit_fields ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
     Transition(cb, r.small, r.small_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
     source = &r.small;
   }
@@ -8147,6 +8011,7 @@ void VulkanRenderer::FinishWriteBacks(Batch& b) {
     params.base = w.base, params.x = w.x, params.y = w.y, params.width = w.width, params.height = w.height;
     params.pitch = w.pitch, params.endian = w.endian, params.element = w.element, params.depth = w.depth;
     params.float24 = w.float24;
+    params.exchange_5_bit_fields = w.exchange_5_bit_fields;
     params.stencil = w.stencil ? static_cast<const uint8_t*>(w.buffer.mapped) + size_t(w.width) * w.height * w.element : nullptr;
     {
       static const bool bench = std::getenv("ANY360_WRITE_BACK_BENCH") != nullptr;
@@ -8723,7 +8588,7 @@ bool VulkanRenderer::Fixed16Pass(Fixed16Mode mode) {
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
   if (!fixed16_pipeline_layout_) {
-    const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 44};
+    const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 48};
     VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     pipeline_layout_info.setLayoutCount = 1;
     pipeline_layout_info.pSetLayouts = &depth_layout_;
@@ -9054,7 +8919,7 @@ void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format,
   // resolves the second's depth at the base plus x 864's tiled offset; apart, its depth texture found neither image
   // whole and read guest memory, both written back every frame.
   const uint32_t aligned_pitch = (dest_pitch + 31) & ~31u;
-  const uint32_t texel_log2 = ResolveElementBytes(format) == 8 ? 3 : 2;
+  const uint32_t texel_log2 = uint32_t(std::countr_zero(ResolveElementBytes(format)));
   // A front buffer is presented whole from its own base, never a band of another image: two front buffers back to
   // back (Split/Second's, the second's base the first's end) joined, the second showed a stale frame every other
   // swap.
@@ -9192,7 +9057,15 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   // After the draws in the batch. The sample's position in its pixel: bit 0 down, bit 1 right.
   EndRendering();
   VkCommandBuffer cb = Record();
-  GpuMark(batch(), cb, kGpuDepthResolves);
+  {
+    char facts[160] = "source";
+    if (resolve_timing_ && gpu_tag_path_) {
+      std::snprintf(facts, sizeof(facts), "source (layer %d, scale %u, fused %zu, stencil %d, joined %d, layout %d)",
+                    from_views ? int(layer) : -1, s, fused.size(), int(r.stencil.image != VK_NULL_HANDLE), int(keep),
+                    int(from_views ? surface.views_layout : surface.layout));
+    }
+    GpuPart(cb, kGpuDepthResolves, facts, true);
+  }
   if (from_views) {
     // Read in the layer itself (the rows get the layers when something else reads them).
     Transition(cb, surface.views, surface.views_layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
@@ -9204,6 +9077,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
     Transition(cb, surface.image, surface.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
   }
+  GpuPart(cb, kGpuDepthResolves, "dest layout");
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
   // The stencil of the same texels, stored by the same dispatch at the guest's resolution (one host pixel of each
   // guest pixel, as the depth at scale 1): kept beside the depth for the depth words a texture or the write-back makes
@@ -9367,6 +9241,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
     const int32_t stencil_region[6] = {from_views ? centre : 0, from_views ? centre : 0, dx0, dy0, rs, rs};
     f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 56, sizeof(stencil_region), stencil_region);
   }
+  GpuPart(cb, kGpuDepthResolves, "dispatch");
   for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
     if (fuse) {
       // Where the resolve's texel (x0, y0) lands in the texture and the texture's size, then the first store's
@@ -9394,6 +9269,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   // A tile joining an earlier one keeps that one's stencil only if it had one. The image stays in GENERAL: the
   // depth words and the write-back that read it take it to TRANSFER_SRC (a full barrier, only when read).
   r.stencil_valid = with_stencil && (!keep || had_stencil);
+  GpuPart(cb, kGpuDepthResolves, "after");
   if (with_stencil) stencil_stored();
   if (fuse) {
     fused_barrier(VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,

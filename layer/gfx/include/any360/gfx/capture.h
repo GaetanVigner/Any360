@@ -108,9 +108,11 @@ using FrameHandler = std::function<void(uint32_t width, uint32_t height, const u
 // `before_memory`: called before the replay rewrites guest memory (a renderer on another thread finishes first);
 // `memory_written`: for each page whose content the replay changed (as a title's write watch reports CPU writes).
 // `restore_state`: the renderer's state the capture starts from is put back (false: ignored, as before it was kept).
+// `after_kick`: once the command processor has run each kick (stats.ns_kicks already counts it).
 bool Replay(const std::string& path, CommandProcessor& cp, uint8_t* physical, uint64_t bytes, const FrameHandler& frame,
             ReplayStats& stats, std::string& error, const std::function<void()>& before_memory = {},
-            const std::function<void(uint32_t begin, uint32_t end)>& memory_written = {}, bool restore_state = true);
+            const std::function<void(uint32_t begin, uint32_t end)>& memory_written = {}, bool restore_state = true,
+            const std::function<void()>& after_kick = {});
 
 // A fast 64-bit hash of a page (change detection, not security).
 uint64_t PageHash(const uint8_t* page);

@@ -1,0 +1,24 @@
+random resolves: 2500, 0 differ
+k_1_5_5_5 GPU path model against the CPU path: 1524 resolves, 0 differ
+gfx_resolve_cpu_tests: 40 checks, 0 failures
+case                                   reference us       new us       x    ref alloc/B    new alloc/B
+8888->k_8 1120x720 (Fable II)                8848.1        384.8   22.99    0.0/0          0.0/0      
+8888->k_8 8x8 (Fable II)                        0.7          0.2    3.11    0.0/0          0.0/0      
+8888->k_8 16x16 (Fable II)                      2.8          0.7    4.01    0.0/0          0.0/0      
+8888->k_8 64x64 (Fable II)                     45.8          3.4   13.59    0.0/0          0.0/0      
+8888->k_1_5_5_5 swap 256x256                 1164.2        136.6    8.52    0.0/0          0.0/0      
+8888->k_1_5_5_5 swap 128x128                  289.7         35.8    8.09    0.0/0          0.0/0      
+8888->k_1_5_5_5 swap 64x64                     72.8         10.2    7.11    0.0/0          0.0/0      
+8888->k_1_5_5_5 swap 32x32                     18.3          3.5    5.24    0.0/0          0.0/0      
+8888->k_8_8_8_8 1280x720                      513.0         97.5    5.26   13.0/960        0.0/0      
+8888->k_8_8_8_8 swap 1280x720                5383.6        504.2   10.68    0.0/0          0.0/0      
+8888->k_8_8_8_8 2x avg 1120x720              5668.8        160.4   35.34   14.0/3226599    0.0/0      
+8888->k_8 2x avg 1120x720                   10216.1       2104.9    4.85    0.0/0          0.0/0      
+8888->k_2_10_10_10 1280x720                 12991.5       1298.0   10.01    0.0/0          0.0/0      
+half->k_16_16_16_16_F bias 1280x720         19187.1      16896.9    1.14    0.0/0          0.0/0      
+half->k_8_8_8_8 1280x720                    16540.0      12891.2    1.28    0.0/0          0.0/0      
+1010102->k_8_8_8_8 1280x720                  8408.3       1078.3    7.80   14.0/3687399    0.0/0      
+snorm16->k_16_16_16_16 1280x720             26259.3      23862.2    1.10    0.0/0          0.0/0      
+TiledOffset2D: 2.19 ns a call (1120x720 k_8 offsets)
+k_8 1120x720 write-back: WriteTiledSmall 180.3 us, one offset a byte 2008.3 us
+(waits are not in these figures: a resolve on the CPU path also does Flush + WaitIdle and the copy's own submit-and-wait)

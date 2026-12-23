@@ -46,6 +46,7 @@ class AsyncRenderer : public Renderer {
   void GammaRamp(const uint32_t* table, const uint32_t* pwl) override;
   bool CountsSamples() const override { return target_.CountsSamples(); }  // set when the target starts
   void OcclusionQuery(bool end, uint32_t address) override;
+  void SetProgressListener(std::function<void()> listener) override { target_.SetProgressListener(std::move(listener)); }
   // Once what is queued has run (the worker idle), the target's.
   std::vector<uint8_t> SaveState(std::string& summary) override {
     Drain();

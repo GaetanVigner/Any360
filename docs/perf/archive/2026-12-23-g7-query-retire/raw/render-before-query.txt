@@ -1,0 +1,7 @@
+gfx_render_tests: occlusion query latencies 60 and 61 us (bound 439 us)
+gfx_render_tests: query polled, fence after 0 draws: median 107500 polls, kick to fence 22 us, to counts 67 us (renderer: end to submit 0 us, on the GPU 55 us, to write 0 us)
+gfx_render_tests: query polled, fence after 200 draws: median 174010 polls, kick to fence 60 us, to counts 116 us (renderer: end to submit 42 us, on the GPU 63 us, to write 0 us)
+gfx_render_tests: query waited on progress with the GPU 40 ms behind: kick to fence 0.1 ms, to counts 400.6 ms (median of 5; 5 batches released at submission)
+gfx_render_tests: occlusion query over three draws at 1x: 8192 and 4096 samples (full quad 4096), 2 host queries
+gfx_render_tests: occlusion query over three draws at 2x: 8192 and 4096 samples (full quad 4096), 2 host queries
+gfx_render_tests: occlusion query over two passes: 8192 samples (two full quads 8192), 2 host queries

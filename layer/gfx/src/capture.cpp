@@ -190,7 +190,8 @@ void Reader::Close() {
 
 bool Replay(const std::string& path, CommandProcessor& cp, uint8_t* physical, uint64_t bytes, const FrameHandler& frame,
             ReplayStats& stats, std::string& error, const std::function<void()>& before_memory,
-            const std::function<void(uint32_t begin, uint32_t end)>& memory_written, bool restore_state) {
+            const std::function<void(uint32_t begin, uint32_t end)>& memory_written, bool restore_state,
+            const std::function<void()>& after_kick) {
   Reader reader;
   std::vector<uint8_t> state;  // held until the first kick: after the first pages, which would otherwise drop it
   if (!reader.Open(path)) return error = reader.error(), false;
@@ -273,6 +274,7 @@ bool Replay(const std::string& path, CommandProcessor& cp, uint8_t* physical, ui
           g_replaying_kick = false;
           stats.ns_kicks += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
         }
+        if (after_kick) after_kick();
         break;
       case kFrame: {
         const uint32_t width = u32(0), height = u32(4);

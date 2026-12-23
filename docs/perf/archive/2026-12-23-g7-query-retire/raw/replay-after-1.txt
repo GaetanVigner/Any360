@@ -1,0 +1,81 @@
+﻿gfx_replay: renderer state (37873 KB): put back
+gfx_replay: state: renderer state put back: 21 resolves, 16 GPU sources (0 dropped), 25 images (0 not made)
+gfx_replay: state: resolve 12AE2000: image 0 640x360 format 58, pitch 576 endian 2, rect 0,0 560x360, scale 1, stale, memory holds another, stencil -1
+gfx_replay: state: resolve 12BBA000: image 1 288x184 format 58, pitch 288 endian 2, rect 0,0 280x184, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 12BD2000: image 2 320x184 format 58, pitch 320 endian 2, rect 0,0 320x184, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 12BE2000: image 3 1024x1024 format 100, pitch 1024 endian 2, rect 0,0 1024x1024, scale 1, depth, float24, d3d centres, memory holds its own, stencil 4 valid
+gfx_replay: state: resolve 12BF0000: image 5 576x360 format 44, pitch 576 endian 2, rect 0,0 560x360, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 12CC8000: image 6 288x184 format 44, pitch 288 endian 2, rect 0,0 280x184, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 12CFE000: image 7 576x360 format 58, pitch 288 endian 2, rect 0,0 280x184, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 12D34000: image 8 288x184 format 97, pitch 288 endian 1, rect 0,0 280x184, scale 1, stale, memory holds its own, stencil -1
+gfx_replay: state: resolve 12D3A000: image 9 640x360 format 58, pitch 640 endian 2, rect 0,0 640x360, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 12DA0000: image 10 288x184 format 58, pitch 288 endian 2, rect 0,0 280x184, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 12DD6000: image 11 288x184 format 97, pitch 288 endian 1, rect 0,0 280x184, scale 1, stale, memory holds its own, stencil -1
+gfx_replay: state: resolve 12FE2000: image 12 1024x1024 format 100, pitch 1024 endian 2, rect 0,0 1024x1024, scale 1, stale, depth, float24, d3d centres, memory holds none, stencil 13 valid
+gfx_replay: state: resolve 133E2000: image 14 640x768 format 44, pitch 640 endian 2, rect 0,0 640x360, scale 1, stale, memory holds another, stencil -1
+gfx_replay: state: resolve 134D2000: image 15 256x256 format 44, pitch 256 endian 2, rect 0,0 256x256, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 134E2000: image 16 256x704 format 44, pitch 256 endian 2, rect 0,192 256x256, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 199E1000: image 17 1280x720 format 97, pitch 1120 endian 1, rect 0,0 1280x720, scale 1, stale, memory holds none, stencil -1
+gfx_replay: state: resolve 1A02B000: image 18 1120x720 format 100, pitch 1120 endian 2, rect 0,0 1120x720, scale 1, stale, depth, float24, d3d centres, memory holds none, stencil 19 valid
+gfx_replay: state: resolve 1A111000: image 20 1280x720 format 100, pitch 1280 endian 2, rect 0,0 1280x448, scale 1, stale, depth, float24, d3d centres, memory holds none, stencil 21 valid
+gfx_replay: state: resolve 1A350000: image 22 288x184 format 100, pitch 288 endian 2, rect 0,0 280x184, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 1A386000: image 23 288x184 format 100, pitch 288 endian 2, rect 0,0 280x184, scale 1, memory holds its own, stencil -1
+gfx_replay: state: resolve 1ECFF000: image 24 1280x720 format 44, pitch 1280 endian 0, rect 0,0 1280x720, scale 1, stale, memory holds its own, stencil -1
+gfx_replay: state: source 12AE2000: image 0, 640x360 pitch 576 format 58 endian 2, scale 1, written rows 360, order 330365, generation 330365 written 330365
+gfx_replay: state: source 12BBA000: image 1, 288x184 pitch 288 format 58 endian 2, scale 1, written rows 184, order 330369, generation 330369 written 330369
+gfx_replay: state: source 12CC8000: image 6, 288x184 pitch 288 format 44 endian 2, scale 1, written rows 184, order 330367, generation 330367 written 330367
+gfx_replay: state: source 12CFE000: image 7, 576x192 pitch 288 format 58 endian 2, scale 1, written rows 184, order 330372, generation 4611686018427419426 written 330372
+gfx_replay: state: source 12D34000: image 8, 288x184 pitch 288 format 97 endian 1, scale 1, written rows 184, order 330373, generation 330373 written 330373
+gfx_replay: state: source 12DA0000: image 10, 288x184 pitch 288 format 58 endian 2, scale 1, written rows 184, order 330377, generation 330377 written 330377
+gfx_replay: state: source 12DD6000: image 11, 288x184 pitch 288 format 97 endian 1, scale 1, written rows 184, order 330379, generation 330379 written 330379
+gfx_replay: state: source 12FE2000: image 12, 1024x1024 pitch 1024 format 100 endian 2, scale 1, written rows 1024, order 330360, generation 330360 written 330360, depth
+gfx_replay: state: source 133E2000: image 14, 640x768 pitch 640 format 44 endian 2, scale 1, written rows 360, order 324597, generation 324597 written 324597
+gfx_replay: state: source 134D2000: image 15, 256x64 pitch 256 format 44 endian 2, scale 1, written rows 256, order 320426, generation 4611686018427417711 written 320426
+gfx_replay: state: source 134E2000: image 16, 256x704 pitch 256 format 44 endian 2, scale 1, written rows 448, order 320427, generation 320427 written 320427
+gfx_replay: state: source 199E1000: image 17, 1280x720 pitch 1120 format 97 endian 1, scale 1, written rows 720, order 330364, generation 330364 written 330364
+gfx_replay: state: source 1A02B000: image 18, 1120x720 pitch 1120 format 100 endian 2, scale 1, written rows 720, order 330362, generation 330362 written 330362, depth
+gfx_replay: state: source 1A350000: image 22, 288x184 pitch 288 format 100 endian 2, scale 1, written rows 184, order 330374, generation 330374 written 330374
+gfx_replay: state: source 1A386000: image 23, 288x184 pitch 288 format 100 endian 2, scale 1, written rows 184, order 330352, generation 330352 written 330352
+gfx_replay: state: source 1ECFF000: image 24, 1280x720 pitch 1280 format 44 endian 0, scale 1, written rows 720, order 330380, generation 330380 written 330380
+gfx_replay: pass 0: GPU 4.697 ms a frame running batches, 0.212 copying 1.78 MB of guest memory (717 of 717 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 0.732 draws 1.872 resolves 0.245 MSAA resolves 0.000 depth resolves 0.065 texture copies 0.715 write-backs 0.390 2x layer copies 0.524 memexports 0.000
+gfx_replay: pass 0: 1.50 MB queued a frame
+gfx_replay: pass 0: 0.757 ms a frame on the command processor's thread, 171.474 on the renderer's, 156.201 waiting for it
+gfx_replay: pass 0: 2197.42 ms running the kicks (156.958 ms a frame over 14 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 60 kicks (0 stopped early), 63204 pages (0 outside), 0 reference frames, 0 compared, 14 presented
+gfx_replay: 87 waits on the CPU passed
+gfx_replay: queries polled: 15 kicks with query ends (54 ends a kick), kick to counts median 6745 us (p90 43745), of it the command processor's run 322 us and then waiting 6350 us (p90 43550), 356175 polls; 0 waits over 2 s
+gfx_replay: queries' renderer stages (905, last pass): end to counts median 982 us (p90 2084): to submit 204, on the GPU 334 (p90 868), to write 1
+gfx_replay: 2512.5 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 6.2, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 25261 looked up, 7718 made (30.6%), 551.3 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 26221 draws, 5511 skipped, 0 failed; 346 resolves, 130 shaders, 142 pipelines, 20 render targets, 431 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 350 EDRAM alias copies (81 depth into colour, 153 between colour formats, 350 colour clears into depth, 783 rectangles); 338 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 44 times, copied back 14 (75.7 Mpixels; 0 copies a row), 29 resolves from the layers
+gfx_replay: memexports 557 (last pass 557): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 628 idle waits
+gfx_replay: synchronous memexports (last pass): 557 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 61.68 ms, 0.2 MB (0 from pixel shaders, 557 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.21 ms, flush 10.86, wait 49.44, write-back 1.07; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 1783214 (389.1 MB requested); process peak working set 801 MB, peak private 2093 MB
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+    103618  SET_BIN_MASK_LO
+     25874  DRAW_INDX
+     20224  SET_CONSTANT
+     16109  SET_BIN_MASK_HI
+     10055  LOAD_ALU_CONSTANT
+      9988  IM_LOAD
+      6204  DRAW_INDX_2
+      5994  EVENT_WRITE
+      5195  EVENT_WRITE_EXT
+      2116  EVENT_WRITE_ZPD
+      2025  IM_LOAD_IMMEDIATE
+      1503  INVALIDATE_STATE
+      1410  WAIT_REG_MEM
+       980  INDIRECT_BUFFER
+       146  SET_BIN_SELECT_LO
+       132  MEM_WRITE
+        90  EVENT_WRITE_SHD
+        73  INTERRUPT
+        15  SET_BIN_SELECT_HI
+        14  XE_SWAP
+        14  REG_RMW

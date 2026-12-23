@@ -1,0 +1,357 @@
+gfx_replay: pass 0: GPU 38.538 ms a frame running batches, 0.192 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.813 draws 25.004 resolves 4.653 MSAA resolves 0.000 depth resolves 0.983 texture copies 1.688 write-backs 0.163 2x layer copies 2.179 memexports 0.000
+gfx_replay: pass 0: resolve GPU 0.505 ms a frame: GPU colour target format 0 (host 37) to format 6, red/blue swap, 1280x720
+gfx_replay: pass 0: resolve GPU 0.005 ms a frame: GPU colour target format 0 (host 37) to format 6, red/blue swap, 8x8
+gfx_replay: pass 0: resolve GPU 1.714 ms a frame: GPU colour target format 12 (host 97) to format 32, exponent bias, 1280x720
+gfx_replay: pass 0: resolve GPU 0.986 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, 1280x720
+gfx_replay: pass 0: resolve GPU 0.115 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, 32x32
+gfx_replay: pass 0: resolve GPU 0.160 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208
+gfx_replay: pass 0: resolve GPU 0.083 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |after clear
+gfx_replay: pass 0: resolve GPU 0.067 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear
+gfx_replay: pass 0: resolve GPU 0.070 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear rows
+gfx_replay: pass 0: resolve GPU 0.001 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear: layers
+gfx_replay: pass 0: resolve GPU 0.264 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512
+gfx_replay: pass 0: resolve GPU 0.262 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |after clear
+gfx_replay: pass 0: resolve GPU 0.160 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear
+gfx_replay: pass 0: resolve GPU 0.159 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear rows
+gfx_replay: pass 0: resolve GPU 0.002 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear: layers
+gfx_replay: pass 0: resolve GPU 0.006 ms a frame: GPU colour target format 5 (host 92) to format 26, 128x128
+gfx_replay: pass 0: resolve GPU 0.001 ms a frame: GPU colour target format 5 (host 92) to format 26, 16x16
+gfx_replay: pass 0: resolve GPU 0.121 ms a frame: GPU colour target format 5 (host 92) to format 26, 328x184
+gfx_replay: pass 0: resolve GPU 0.001 ms a frame: GPU colour target format 5 (host 92) to format 26, 32x32
+gfx_replay: pass 0: resolve GPU 0.032 ms a frame: GPU colour target format 5 (host 92) to format 26, 512x512
+gfx_replay: pass 0: resolve GPU 0.008 ms a frame: GPU colour target format 5 (host 92) to format 26, 8x8
+gfx_replay: pass 0: resolve GPU 0.005 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512
+gfx_replay: pass 0: resolve GPU 0.006 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |after
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |after return
+gfx_replay: pass 0: resolve GPU 0.006 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |dest layout
+gfx_replay: pass 0: resolve GPU 0.169 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |dispatch
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |source (layer -1, scale 1, fused 0, stencil 0, joined 0, layout 3)
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |source (layer -1, scale 1, fused 0, stencil 1, joined 0, layout 3)
+gfx_replay: pass 0: resolve GPU 0.002 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3)
+gfx_replay: pass 0: resolve GPU 0.015 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864
+gfx_replay: pass 0: resolve GPU 0.003 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |after
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |after return
+gfx_replay: pass 0: resolve GPU 0.008 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |dest layout
+gfx_replay: pass 0: resolve GPU 0.232 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |dispatch
+gfx_replay: pass 0: resolve GPU 0.001 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3)
+gfx_replay: pass 0: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |after
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |after return
+gfx_replay: pass 0: resolve GPU 0.012 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |dest layout
+gfx_replay: pass 0: resolve GPU 0.066 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |dispatch
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3)
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |source (layer -1, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 0: resolve GPU 0.004 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after clear
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after return
+gfx_replay: pass 0: resolve GPU 0.017 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear
+gfx_replay: pass 0: resolve GPU 0.022 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear rows
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: alias sync
+gfx_replay: pass 0: resolve GPU 0.194 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: layers
+gfx_replay: pass 0: resolve GPU 0.004 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |dest layout
+gfx_replay: pass 0: resolve GPU 0.128 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |dispatch
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |source (layer 0, scale 1, fused 0, stencil 0, joined 0, layout 3)
+gfx_replay: pass 0: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |source (layer 0, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 0: resolve GPU 0.003 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after clear
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after return
+gfx_replay: pass 0: resolve GPU 0.050 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear
+gfx_replay: pass 0: resolve GPU 0.060 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear rows
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: alias sync
+gfx_replay: pass 0: resolve GPU 0.490 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: layers
+gfx_replay: pass 0: resolve GPU 0.006 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |dest layout
+gfx_replay: pass 0: resolve GPU 0.331 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |dispatch
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |source (layer 0, scale 1, fused 0, stencil 0, joined 0, layout 3)
+gfx_replay: pass 0: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |source (layer 0, scale 1, fused 0, stencil 1, joined 1, layout 3)
+gfx_replay: pass 0: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |source (layer 0, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 0: resolve GPU 0.304 ms a frame: colour words into depth 0/1 rows 45-90 |colour out
+gfx_replay: pass 0: resolve GPU 0.236 ms a frame: colour words into depth 0/1 rows 45-90 |compute
+gfx_replay: pass 0: resolve GPU 0.330 ms a frame: colour words into depth 0/1 rows 45-90 |into depth
+gfx_replay: pass 0: resolve GPU 0.071 ms a frame: colour words into depth 0/1 rows 47-90 |colour out
+gfx_replay: pass 0: resolve GPU 0.055 ms a frame: colour words into depth 0/1 rows 47-90 |compute
+gfx_replay: pass 0: resolve GPU 0.070 ms a frame: colour words into depth 0/1 rows 47-90 |into depth
+gfx_replay: pass 0: resolve GPU 0.444 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |colour out
+gfx_replay: pass 0: resolve GPU 0.441 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |compute
+gfx_replay: pass 0: resolve GPU 0.496 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |into depth
+gfx_replay: pass 0: resolve GPU 0.178 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |colour out
+gfx_replay: pass 0: resolve GPU 0.150 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |compute
+gfx_replay: pass 0: resolve GPU 0.207 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |into depth
+gfx_replay: pass 0: 1163.00 ms running the kicks (96.917 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 38.015 ms a frame running batches, 0.143 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 3.568 draws 25.100 resolves 4.645 MSAA resolves 0.000 depth resolves 1.072 texture copies 1.331 write-backs 0.091 2x layer copies 2.155 memexports 0.000
+gfx_replay: pass 1: resolve GPU 0.481 ms a frame: GPU colour target format 0 (host 37) to format 6, red/blue swap, 1280x720
+gfx_replay: pass 1: resolve GPU 0.004 ms a frame: GPU colour target format 0 (host 37) to format 6, red/blue swap, 8x8
+gfx_replay: pass 1: resolve GPU 1.660 ms a frame: GPU colour target format 12 (host 97) to format 32, exponent bias, 1280x720
+gfx_replay: pass 1: resolve GPU 0.973 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, 1280x720
+gfx_replay: pass 1: resolve GPU 0.087 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, 32x32
+gfx_replay: pass 1: resolve GPU 0.117 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208
+gfx_replay: pass 1: resolve GPU 0.081 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |after clear
+gfx_replay: pass 1: resolve GPU 0.064 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear
+gfx_replay: pass 1: resolve GPU 0.065 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear rows
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear: layers
+gfx_replay: pass 1: resolve GPU 0.274 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512
+gfx_replay: pass 1: resolve GPU 0.276 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |after clear
+gfx_replay: pass 1: resolve GPU 0.157 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear
+gfx_replay: pass 1: resolve GPU 0.160 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear rows
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear: layers
+gfx_replay: pass 1: resolve GPU 0.004 ms a frame: GPU colour target format 5 (host 92) to format 26, 128x128
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU colour target format 5 (host 92) to format 26, 16x16
+gfx_replay: pass 1: resolve GPU 0.119 ms a frame: GPU colour target format 5 (host 92) to format 26, 328x184
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU colour target format 5 (host 92) to format 26, 32x32
+gfx_replay: pass 1: resolve GPU 0.030 ms a frame: GPU colour target format 5 (host 92) to format 26, 512x512
+gfx_replay: pass 1: resolve GPU 0.007 ms a frame: GPU colour target format 5 (host 92) to format 26, 8x8
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512
+gfx_replay: pass 1: resolve GPU 0.007 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |after
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |after return
+gfx_replay: pass 1: resolve GPU 0.002 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |dest layout
+gfx_replay: pass 1: resolve GPU 0.183 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |dispatch
+gfx_replay: pass 1: resolve GPU 0.002 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3)
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864
+gfx_replay: pass 1: resolve GPU 0.003 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |after
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |after return
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |dest layout
+gfx_replay: pass 1: resolve GPU 0.258 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |dispatch
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3)
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |after
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |after return
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |dest layout
+gfx_replay: pass 1: resolve GPU 0.090 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |dispatch
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |source (layer -1, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 1: resolve GPU 0.004 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after clear
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after return
+gfx_replay: pass 1: resolve GPU 0.021 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear
+gfx_replay: pass 1: resolve GPU 0.029 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear rows
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: alias sync
+gfx_replay: pass 1: resolve GPU 0.194 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: layers
+gfx_replay: pass 1: resolve GPU 0.003 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |dest layout
+gfx_replay: pass 1: resolve GPU 0.137 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |dispatch
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |source (layer 0, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 1: resolve GPU 0.004 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after clear
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after return
+gfx_replay: pass 1: resolve GPU 0.056 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear
+gfx_replay: pass 1: resolve GPU 0.070 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear rows
+gfx_replay: pass 1: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: alias sync
+gfx_replay: pass 1: resolve GPU 0.479 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: layers
+gfx_replay: pass 1: resolve GPU 0.003 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |dest layout
+gfx_replay: pass 1: resolve GPU 0.372 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |dispatch
+gfx_replay: pass 1: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |source (layer 0, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 1: resolve GPU 0.270 ms a frame: colour words into depth 0/1 rows 45-90 |colour out
+gfx_replay: pass 1: resolve GPU 0.239 ms a frame: colour words into depth 0/1 rows 45-90 |compute
+gfx_replay: pass 1: resolve GPU 0.323 ms a frame: colour words into depth 0/1 rows 45-90 |into depth
+gfx_replay: pass 1: resolve GPU 0.077 ms a frame: colour words into depth 0/1 rows 47-90 |colour out
+gfx_replay: pass 1: resolve GPU 0.055 ms a frame: colour words into depth 0/1 rows 47-90 |compute
+gfx_replay: pass 1: resolve GPU 0.066 ms a frame: colour words into depth 0/1 rows 47-90 |into depth
+gfx_replay: pass 1: resolve GPU 0.492 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |colour out
+gfx_replay: pass 1: resolve GPU 0.488 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |compute
+gfx_replay: pass 1: resolve GPU 0.542 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |into depth
+gfx_replay: pass 1: resolve GPU 0.197 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |colour out
+gfx_replay: pass 1: resolve GPU 0.163 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |compute
+gfx_replay: pass 1: resolve GPU 0.246 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |into depth
+gfx_replay: pass 1: 515.42 ms running the kicks (42.952 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 38.161 ms a frame running batches, 0.143 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 3.591 draws 25.157 resolves 4.637 MSAA resolves 0.000 depth resolves 1.080 texture copies 1.328 write-backs 0.106 2x layer copies 2.212 memexports 0.000
+gfx_replay: pass 2: resolve GPU 0.469 ms a frame: GPU colour target format 0 (host 37) to format 6, red/blue swap, 1280x720
+gfx_replay: pass 2: resolve GPU 0.005 ms a frame: GPU colour target format 0 (host 37) to format 6, red/blue swap, 8x8
+gfx_replay: pass 2: resolve GPU 1.698 ms a frame: GPU colour target format 12 (host 97) to format 32, exponent bias, 1280x720
+gfx_replay: pass 2: resolve GPU 0.953 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, 1280x720
+gfx_replay: pass 2: resolve GPU 0.100 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, 32x32
+gfx_replay: pass 2: resolve GPU 0.106 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208
+gfx_replay: pass 2: resolve GPU 0.077 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |after clear
+gfx_replay: pass 2: resolve GPU 0.070 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear
+gfx_replay: pass 2: resolve GPU 0.067 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear rows
+gfx_replay: pass 2: resolve GPU 0.002 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear: layers
+gfx_replay: pass 2: resolve GPU 0.282 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512
+gfx_replay: pass 2: resolve GPU 0.271 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |after clear
+gfx_replay: pass 2: resolve GPU 0.155 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear
+gfx_replay: pass 2: resolve GPU 0.160 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear rows
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear: layers
+gfx_replay: pass 2: resolve GPU 0.004 ms a frame: GPU colour target format 5 (host 92) to format 26, 128x128
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU colour target format 5 (host 92) to format 26, 16x16
+gfx_replay: pass 2: resolve GPU 0.121 ms a frame: GPU colour target format 5 (host 92) to format 26, 328x184
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU colour target format 5 (host 92) to format 26, 32x32
+gfx_replay: pass 2: resolve GPU 0.031 ms a frame: GPU colour target format 5 (host 92) to format 26, 512x512
+gfx_replay: pass 2: resolve GPU 0.008 ms a frame: GPU colour target format 5 (host 92) to format 26, 8x8
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512
+gfx_replay: pass 2: resolve GPU 0.006 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |after
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |after return
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |dest layout
+gfx_replay: pass 2: resolve GPU 0.178 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |dispatch
+gfx_replay: pass 2: resolve GPU 0.002 ms a frame: GPU depth target format 0 (host 130) to format 6, 512x512 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3)
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864
+gfx_replay: pass 2: resolve GPU 0.004 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |after
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |after return
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |dest layout
+gfx_replay: pass 2: resolve GPU 0.262 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |dispatch
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU depth target format 0 (host 130) to format 6, 864x864 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3)
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |after
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |after return
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |dest layout
+gfx_replay: pass 2: resolve GPU 0.089 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |dispatch
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, 1280x720 |source (layer -1, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 2: resolve GPU 0.004 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after clear
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after return
+gfx_replay: pass 2: resolve GPU 0.021 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear
+gfx_replay: pass 2: resolve GPU 0.026 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear rows
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: alias sync
+gfx_replay: pass 2: resolve GPU 0.226 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: layers
+gfx_replay: pass 2: resolve GPU 0.003 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |dest layout
+gfx_replay: pass 2: resolve GPU 0.130 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |dispatch
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |source (layer 0, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 2: resolve GPU 0.004 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after clear
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after return
+gfx_replay: pass 2: resolve GPU 0.051 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear
+gfx_replay: pass 2: resolve GPU 0.066 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear rows
+gfx_replay: pass 2: resolve GPU 0.000 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: alias sync
+gfx_replay: pass 2: resolve GPU 0.507 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: layers
+gfx_replay: pass 2: resolve GPU 0.003 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |dest layout
+gfx_replay: pass 2: resolve GPU 0.391 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |dispatch
+gfx_replay: pass 2: resolve GPU 0.001 ms a frame: GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |source (layer 0, scale 1, fused 1, stencil 1, joined 1, layout 3)
+gfx_replay: pass 2: resolve GPU 0.273 ms a frame: colour words into depth 0/1 rows 45-90 |colour out
+gfx_replay: pass 2: resolve GPU 0.234 ms a frame: colour words into depth 0/1 rows 45-90 |compute
+gfx_replay: pass 2: resolve GPU 0.345 ms a frame: colour words into depth 0/1 rows 45-90 |into depth
+gfx_replay: pass 2: resolve GPU 0.070 ms a frame: colour words into depth 0/1 rows 47-90 |colour out
+gfx_replay: pass 2: resolve GPU 0.060 ms a frame: colour words into depth 0/1 rows 47-90 |compute
+gfx_replay: pass 2: resolve GPU 0.067 ms a frame: colour words into depth 0/1 rows 47-90 |into depth
+gfx_replay: pass 2: resolve GPU 0.496 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |colour out
+gfx_replay: pass 2: resolve GPU 0.493 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |compute
+gfx_replay: pass 2: resolve GPU 0.557 ms a frame: colour words into depth 0/1 rows 64-128 (a resolve's clear) |into depth
+gfx_replay: pass 2: resolve GPU 0.203 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |colour out
+gfx_replay: pass 2: resolve GPU 0.161 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |compute
+gfx_replay: pass 2: resolve GPU 0.234 ms a frame: colour words into depth 0/1 rows 64-90 (a resolve's clear) |into depth
+gfx_replay: pass 2: 515.69 ms running the kicks (42.974 ms a frame over 12 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 40 kicks (0 stopped early), 63696 pages (0 outside), 0 reference frames, 0 compared, 36 presented
+gfx_replay: 147 waits on the CPU passed
+gfx_replay: 1045.5 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 0.1, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 22051 looked up, 8747 made (39.7%), 728.9 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 104901 draws, 1731 skipped, 0 failed; 855 resolves, 444 shaders, 426 pipelines, 11 render targets, 592 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 226 EDRAM alias copies (0 depth into colour, 48 between colour formats, 179 colour clears into depth, 284 rectangles); 684 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 148 times, copied back 2 (164.5 Mpixels; 0 copies a row), 72 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 42 idle waits
+gfx_replay: synchronous memexports (last pass): 0 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.00 ms, 0.0 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.00 ms, flush 0.00, wait 0.00, write-back 0.00; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 5389733 (846.7 MB requested); process peak working set 1304 MB, peak private 1812 MB
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 1280x720 x87
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 8x8 x30
+gfx_replay: resolve path GPU colour target format 12 (host 97) to format 32, exponent bias, 1280x720 x180
+gfx_replay: resolve path GPU colour target format 3 (host 97) to format 32, exponent bias, 1280x720 x108
+gfx_replay: resolve path GPU colour target format 3 (host 97) to format 32, exponent bias, 32x32 x12
+gfx_replay: resolve path GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 x36
+gfx_replay: resolve path GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 x36
+gfx_replay: resolve path GPU colour target format 5 (host 92) to format 26, 128x128 x6
+gfx_replay: resolve path GPU colour target format 5 (host 92) to format 26, 16x16 x6
+gfx_replay: resolve path GPU colour target format 5 (host 92) to format 26, 328x184 x108
+gfx_replay: resolve path GPU colour target format 5 (host 92) to format 26, 32x32 x6
+gfx_replay: resolve path GPU colour target format 5 (host 92) to format 26, 512x512 x6
+gfx_replay: resolve path GPU colour target format 5 (host 92) to format 26, 8x8 x48
+gfx_replay: resolve path GPU depth target format 0 (host 130) to format 6, 512x512 x72
+gfx_replay: resolve path GPU depth target format 0 (host 130) to format 6, 864x864 x36
+gfx_replay: resolve path GPU depth target format 1 (host 130) to format 6, 1280x720 x6
+gfx_replay: resolve path GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 x36
+gfx_replay: resolve path GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 x36
+gfx_replay: resolve path GPU GPU colour target format 0 (host 37) to format 6, red/blue swap, 1280x720: 17.456 ms over 87, 200.6 us each
+gfx_replay: resolve path GPU GPU colour target format 0 (host 37) to format 6, red/blue swap, 8x8: 0.165 ms over 30, 5.5 us each
+gfx_replay: resolve path GPU GPU colour target format 12 (host 97) to format 32, exponent bias, 1280x720: 60.865 ms over 180, 338.1 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, 1280x720: 34.949 ms over 108, 323.6 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, 32x32: 3.621 ms over 12, 301.8 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208: 4.583 ms over 36, 127.3 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |after clear: 2.890 ms over 36, 80.3 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear: 2.420 ms over 36, 67.2 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear rows: 2.427 ms over 36, 67.4 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x208 |clear: layers: 0.053 ms over 36, 1.5 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512: 9.837 ms over 36, 273.2 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |after clear: 9.698 ms over 36, 269.4 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear: 5.665 ms over 36, 157.4 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear rows: 5.736 ms over 36, 159.3 us each
+gfx_replay: resolve path GPU GPU colour target format 3 (host 97) to format 32, exponent bias, samples averaged, 1280x512 |clear: layers: 0.052 ms over 36, 1.5 us each
+gfx_replay: resolve path GPU GPU colour target format 5 (host 92) to format 26, 128x128: 0.171 ms over 6, 28.5 us each
+gfx_replay: resolve path GPU GPU colour target format 5 (host 92) to format 26, 16x16: 0.046 ms over 6, 7.7 us each
+gfx_replay: resolve path GPU GPU colour target format 5 (host 92) to format 26, 328x184: 4.335 ms over 108, 40.1 us each
+gfx_replay: resolve path GPU GPU colour target format 5 (host 92) to format 26, 32x32: 0.036 ms over 6, 6.0 us each
+gfx_replay: resolve path GPU GPU colour target format 5 (host 92) to format 26, 512x512: 1.112 ms over 6, 185.3 us each
+gfx_replay: resolve path GPU GPU colour target format 5 (host 92) to format 26, 8x8: 0.278 ms over 48, 5.8 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 512x512: 0.066 ms over 72, 0.9 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 512x512 |after: 0.223 ms over 72, 3.1 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 512x512 |after return: 0.007 ms over 72, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 512x512 |dest layout: 0.103 ms over 72, 1.4 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 512x512 |dispatch: 6.360 ms over 72, 88.3 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 512x512 |source (layer -1, scale 1, fused 0, stencil 0, joined 0, layout 3): 0.001 ms over 72, 0.0 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 512x512 |source (layer -1, scale 1, fused 0, stencil 1, joined 0, layout 3): 0.001 ms over 72, 0.0 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 512x512 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3): 0.058 ms over 72, 0.8 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 864x864: 0.181 ms over 36, 5.0 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 864x864 |after: 0.110 ms over 36, 3.0 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 864x864 |after return: 0.003 ms over 36, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 864x864 |dest layout: 0.119 ms over 36, 3.3 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 864x864 |dispatch: 9.024 ms over 36, 250.7 us each
+gfx_replay: resolve path GPU GPU depth target format 0 (host 130) to format 6, 864x864 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3): 0.027 ms over 36, 0.8 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, 1280x720: 0.000 ms over 6, 0.0 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, 1280x720 |after: 0.029 ms over 6, 4.8 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, 1280x720 |after return: 0.001 ms over 6, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, 1280x720 |dest layout: 0.154 ms over 6, 25.6 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, 1280x720 |dispatch: 2.936 ms over 6, 489.3 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, 1280x720 |source (layer -1, scale 1, fused 0, stencil 1, joined 1, layout 3): 0.002 ms over 6, 0.3 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, 1280x720 |source (layer -1, scale 1, fused 1, stencil 1, joined 1, layout 3): 0.005 ms over 6, 0.8 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208: 0.000 ms over 36, 0.0 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after: 0.138 ms over 36, 3.8 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after clear: 0.003 ms over 36, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |after return: 0.003 ms over 36, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: 0.720 ms over 36, 20.0 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear rows: 0.926 ms over 36, 25.7 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: alias sync: 0.002 ms over 36, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |clear: layers: 7.367 ms over 36, 204.6 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |dest layout: 0.126 ms over 36, 3.5 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |dispatch: 4.741 ms over 36, 131.7 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |source (layer 0, scale 1, fused 0, stencil 0, joined 0, layout 3): 0.001 ms over 36, 0.0 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x208 |source (layer 0, scale 1, fused 1, stencil 1, joined 1, layout 3): 0.024 ms over 36, 0.7 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512: 0.000 ms over 36, 0.0 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after: 0.130 ms over 36, 3.6 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after clear: 0.003 ms over 36, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |after return: 0.004 ms over 36, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: 1.885 ms over 36, 52.4 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear rows: 2.353 ms over 36, 65.4 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: alias sync: 0.003 ms over 36, 0.1 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |clear: layers: 17.721 ms over 36, 492.2 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |dest layout: 0.142 ms over 36, 3.9 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |dispatch: 13.115 ms over 36, 364.3 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |source (layer 0, scale 1, fused 0, stencil 0, joined 0, layout 3): 0.001 ms over 36, 0.0 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |source (layer 0, scale 1, fused 0, stencil 1, joined 1, layout 3): 0.001 ms over 36, 0.0 us each
+gfx_replay: resolve path GPU GPU depth target format 1 (host 130) to format 6, one sample, 1280x512 |source (layer 0, scale 1, fused 1, stencil 1, joined 1, layout 3): 0.025 ms over 36, 0.7 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 45-90 |colour out: 10.167 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 45-90 |compute: 8.515 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 45-90 |into depth: 11.990 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 47-90 |colour out: 2.624 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 47-90 |compute: 2.045 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 47-90 |into depth: 2.445 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 64-128 (a resolve's clear) |colour out: 17.173 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 64-128 (a resolve's clear) |compute: 17.070 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 64-128 (a resolve's clear) |into depth: 19.143 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 64-90 (a resolve's clear) |colour out: 6.935 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 64-90 (a resolve's clear) |compute: 5.698 ms over 0, 0.0 us each
+gfx_replay: resolve path GPU colour words into depth 0/1 rows 64-90 (a resolve's clear) |into depth: 8.239 ms over 0, 0.0 us each
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 34
+gfx_replay: PM4 packets executed:
+    211131  SET_BIN_MASK_LO
+    111219  IM_LOAD
+    104220  DRAW_INDX
+     94185  LOAD_ALU_CONSTANT
+     61539  SET_BIN_MASK_HI
+     31137  EVENT_WRITE
+     30750  SET_CONSTANT
+     29685  EVENT_WRITE_EXT
+     20556  EVENT_WRITE_ZPD
+      6000  WAIT_REG_MEM
+      3267  DRAW_INDX_2
+      2271  IM_LOAD_IMMEDIATE
+      2016  INVALIDATE_STATE
+      1647  INDIRECT_BUFFER
+      1332  MEM_WRITE
+       762  EVENT_WRITE_SHD
+       150  SET_BIN_SELECT_LO
+       111  INTERRUPT
+        39  SET_BIN_SELECT_HI
+        36  XE_SWAP
+        36  REG_RMW

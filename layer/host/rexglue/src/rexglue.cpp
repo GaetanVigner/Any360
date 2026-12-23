@@ -736,13 +736,25 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     const int64_t batches_ns = int64_t(s.ns_gpu - last_.ns_gpu + s.ns_gpu_upload - last_.ns_gpu_upload);
     std::string usage = any360::host::FormatUsage(usage_.Take(batches_ns > 0 ? batches_ns : -1));
     uint64_t latencies_dropped = 0;
-    TakeQueryLatencies(query_latencies_, latencies_dropped);
+    TakeQueryTimings(query_latencies_, latencies_dropped);
     if (!query_latencies_.empty()) {
-      std::sort(query_latencies_.begin(), query_latencies_.end());
-      char queries[160];
+      const size_t count = query_latencies_.size();
+      const auto median = [&](uint32_t gfx::vk::VulkanRenderer::QueryTiming::*stage) {
+        std::nth_element(query_latencies_.begin(), query_latencies_.begin() + count / 2, query_latencies_.end(),
+                         [&](const auto& a, const auto& b) { return a.*stage < b.*stage; });
+        return query_latencies_[count / 2].*stage / 1e3;
+      };
+      const double to_submit = median(&gfx::vk::VulkanRenderer::QueryTiming::to_submit);
+      const double on_gpu = median(&gfx::vk::VulkanRenderer::QueryTiming::on_gpu);
+      const double to_write = median(&gfx::vk::VulkanRenderer::QueryTiming::to_write);
+      const double total = median(&gfx::vk::VulkanRenderer::QueryTiming::total);
+      uint32_t most = 0;
+      for (const auto& t : query_latencies_) most = std::max(most, t.total);
+      char queries[256];
       std::snprintf(queries, sizeof queries,
-                    "; occlusion queries: %zu, end to result median %.2f ms, max %.2f ms", query_latencies_.size(),
-                    query_latencies_[query_latencies_.size() / 2] / 1e3, query_latencies_.back() / 1e3);
+                    "; occlusion queries: %zu, end to result median %.2f ms, max %.2f ms (medians: %.2f to submit, "
+                    "%.2f on the GPU, %.2f to write)",
+                    count, total, most / 1e3, to_submit, on_gpu, to_write);
       usage += queries;
       if (latencies_dropped) usage += " (" + std::to_string(latencies_dropped) + " more not timed)";
     }
@@ -790,6 +802,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
         textures->source_misses().clear();
       }
       resolve_paths().clear();
+      resolve_path_ns().clear();
       frames_ = 1;
       since_ = now;
       last_ = s;
@@ -999,9 +1012,14 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
       }
     }
     std::string paths = "Any360: resolves by path:";
-    for (const auto& [path, count] : resolve_paths()) paths += " " + path + " x" + std::to_string(count) + ";";
+    for (const auto& [path, count] : resolve_paths()) {
+      char ms[48];
+      std::snprintf(ms, sizeof ms, " (%.3f ms a frame)", resolve_path_ns()[path] / 1e6 / std::max(1.0, n));
+      paths += " " + path + " x" + std::to_string(count) + ms + ";";
+    }
     log_(paths);
     resolve_paths().clear();
+    resolve_path_ns().clear();
     if (s.failed != last_.failed) {
       std::string reasons = "Any360: draws not drawn so far:";
       for (const auto& [reason, count] : failures()) reasons += " " + reason + " (" + std::to_string(count) + ");";
@@ -1067,7 +1085,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
 
   std::function<void(const std::string&)> log_;
   any360::host::UsageMeter usage_;  // the process's CPU and GPU usage over each report's period
-  std::vector<uint32_t> query_latencies_;  // each report's occlusion query latencies (TakeQueryLatencies), reused
+  std::vector<gfx::vk::VulkanRenderer::QueryTiming> query_latencies_;  // each report's (TakeQueryTimings), reused
   double stats_seconds_;
  public:
   std::string screenshot_path_;

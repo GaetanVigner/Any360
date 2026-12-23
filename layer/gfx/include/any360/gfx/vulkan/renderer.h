@@ -139,6 +139,7 @@ struct RendererStats {
   uint32_t resolves_biased_on_gpu = 0;  // GPU resolves with an exponent bias (ScaleOnGpu)
   uint32_t resolves_fixed16_on_gpu = 0;  // k_16_16_16_16 resolves converted on the GPU (Fixed16OnGpu)
   uint32_t resolves_fixed16_converted = 0;  // among them, to k_16_16_16_16_FLOAT or k_8_8_8_8 textures
+  uint32_t resolves_1555_on_gpu = 0;  // 8_8_8_8 targets into k_1_5_5_5 converted on the GPU (R16_UINT images)
   uint32_t resolves_unorm_converted = 0;  // 8_8_8_8 or half-float targets into k_8 or k_2_10_10_10 on the CPU
   uint32_t resolves_not_written = 0;  // to a format a resolve cannot write: clears only
   uint32_t resolves_empty = 0;        // a rectangle with nothing inside the scissor: no copy, no clear
@@ -319,6 +320,10 @@ class VulkanRenderer : public gfx::Renderer {
   // the batch, instead of the batch flushed and waited for there. Off by default: a title mixing CPU-written and
   // resolved texels in one texture would see them a frame apart.
   void SetLateResolveReads(bool on) { late_resolve_reads_ = on; }
+  // Every colour resolve through the CPU path (read back and packed on the CPU), as a reference for tests.
+  void SetCpuResolves(bool on) { cpu_resolves_ = on; }
+  // Whether k_1_5_5_5 resolves from k_8_8_8_8 targets can be converted on the GPU (R16_UINT storage images).
+  bool Converts1555OnGpu() const { return storage_1555_; }
   // A count for this machine: what its cores leave after the title's threads and the command processor's.
   // `allowed`: the processors the process may run on (0: not known, the machine's are counted).
   static uint32_t AutoRecordThreads(uint32_t allowed = 0);
@@ -442,6 +447,7 @@ class VulkanRenderer : public gfx::Renderer {
   // processor, as the runtime's own GPU does (every object visible). Before the first query.
   void SetOcclusionCounts(bool counted) { occlusion_counts_ = counted; }
   void OcclusionQuery(bool end, uint32_t address) override;
+  void SetProgressListener(std::function<void()> listener) override { progress_listener_ = std::move(listener); }
 
   // The last presented frame: RGBA8 pixels (R in the low byte), row after row; `number` counts swaps.
   // A frame is either still on the GPU (the surface the front buffer was resolved from, when guest memory holds
@@ -475,6 +481,12 @@ class VulkanRenderer : public gfx::Renderer {
   // microseconds, since the last call (any thread; at most kQueryLatencies kept a period, `dropped` the rest).
   static constexpr size_t kQueryLatencies = 1 << 16;
   void TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dropped);
+  // The same time in its stages (microseconds): from the end to its batch's submission, from there to the batch's
+  // fence seen signalled (the GPU's run, behind the batches before it), from there to the counts written.
+  struct QueryTiming {
+    uint32_t total = 0, to_submit = 0, on_gpu = 0, to_write = 0;
+  };
+  void TakeQueryTimings(std::vector<QueryTiming>& out, uint64_t& dropped);
   // With ANY360_DRAW_TIMING set: the GPU's time by pixel shader (its hash; 0: draws without one), from a time stamp
   // before each draw, nanoseconds and draws. A diagnostic: the time stamps cost a little and serialize nothing, so a
   // draw's interval may hold some of its neighbours' work.
@@ -943,6 +955,7 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t base, x, y, width, height, pitch, endian, element;
     bool depth, float24;
     bool stencil = false;  // a depth resolve's stencil bytes follow the floats in the buffer (width a row)
+    bool exchange_5_bit_fields = false;  // k_1_5_5_5 from its A1R5G5B5 words (WriteBack's)
     uint64_t signature;  // the resolve's Signature when queued
   };
   // Batches in flight: each submission keeps what its commands use until the GPU has run it. A completion thread
@@ -968,6 +981,7 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
     std::vector<std::string> checkpoints;  // its draws and other work (GpuMark) marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
     std::array<uint8_t, kGpuMarks> mark_kinds{};
+    std::array<uint16_t, kGpuMarks> mark_tags{};  // with resolve timing: the resolve path each mark is of, 0 none
     VkCommandBuffer upload_cb = VK_NULL_HANDLE;  // guest memory the batch's shaders read, copied into video memory first
     // With recording threads, the batch is several primary command buffers run in order: pieces this thread records
     // (cb the first), and a render pass's buffer each, recorded at the flush around its chunks.
@@ -988,6 +1002,7 @@ class VulkanRenderer : public gfx::Renderer {
       std::chrono::steady_clock::time_point ended{};
     };
     std::vector<Query> queries;
+    std::chrono::steady_clock::time_point signalled{};  // when the completion thread saw its fence
     std::vector<PendingWriteBack> write_backs;
     std::vector<LoggedExport> memexport_logs;  // its logged exports, in order
     std::vector<MemExport> memexport_ranges;   // the streams they may write
@@ -1017,9 +1032,13 @@ class VulkanRenderer : public gfx::Renderer {
   // The host query the open guest query's draws share while they go into the same command buffer and render pass
   // (UINT32_MAX: the next one starts a new host query).
   uint32_t query_chain_ = UINT32_MAX;
-  void WriteQuery(const Batch::Query& query);
+  // Its counts into guest memory, and its timing kept (`submitted` and `signalled`: its batch's, or the time of the
+  // write when its draws had all run already).
+  void WriteQuery(const Batch::Query& query, std::chrono::steady_clock::time_point submitted,
+                  std::chrono::steady_clock::time_point signalled);
+  std::function<void()> progress_listener_;
   std::mutex query_latency_mutex_;
-  std::vector<uint32_t> query_latency_us_;
+  std::vector<QueryTiming> query_latency_us_;
   uint64_t query_latency_dropped_ = 0;
   int32_t last_submitted_ = -1;  // the batch submitted last (its actions take what follows it)
   std::array<Batch, kBatches> batches_;
@@ -1244,13 +1263,16 @@ class VulkanRenderer : public gfx::Renderer {
   // layout (a sampled image, a storage image), when the device stores R16G16B16A16_UNORM in storage images.
   // The modes: a half-float target into a half-float image with the bias, in one pass; a k_16_16_16_16 target into a
   // k_16_16_16_16_FLOAT image (half floats) or a k_8_8_8_8 one (8-bit unorm, red and blue swapped or not), converted
-  // as the reference's resolve converts it.
+  // as the reference's resolve converts it; a k_8_8_8_8 target into a k_1_5_5_5 image (an R16_UINT image holding
+  // A1R5G5B5 words, red and blue swapped or not), converted as the CPU path converts it.
   enum Fixed16Mode : uint32_t {
     kFixed16ToUnorm16,
     kHalfToHalf,
     kFixed16ToHalf,
     kFixed16ToUnorm8,
     kFixed16ToUnorm8Swapped,
+    kRgba8To1555,
+    kRgba8To1555Swapped,
     kFixed16Modes
   };
   bool Fixed16Pass(Fixed16Mode mode);
@@ -1264,6 +1286,7 @@ class VulkanRenderer : public gfx::Renderer {
   VkPipeline views_resolve_any_pipeline_ = VK_NULL_HANDLE;  // its destination of any storage format
   std::map<VkFormat, bool> views_resolve_formats_;  // ViewsResolveFormat's answers
   bool fixed16_storage_ = false;
+  bool storage_1555_ = false;  // R16_UINT resolve images written by a compute pass (k_1_5_5_5 on the GPU)
   VkPipelineLayout fixed16_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline fixed16_pipelines_[kFixed16Modes] = {};
   std::vector<VkImageBlit> one_sample_regions_;  // a one-sample resolve's rows, kept between resolves
@@ -1276,9 +1299,44 @@ class VulkanRenderer : public gfx::Renderer {
  public:
   // For diagnostics: resolves by path taken (GPU or CPU, source and destination formats, what kept it off the GPU).
   std::map<std::string, uint32_t>& resolve_paths() { return resolve_paths_; }
+  // With the diagnostics on: the renderer thread's time in each path's resolves (nanoseconds; cleared with them).
+  std::map<std::string, uint64_t>& resolve_path_ns() { return resolve_path_ns_; }
+  // With the diagnostics on: each submission of an open batch by the code address that asked for it (Flush's
+  // return address, for llvm-symbolizer), and the renderer thread's time in Flush from there (nanoseconds).
+  struct FlushSite {
+    uint64_t count = 0, ns = 0;
+  };
+  std::map<uintptr_t, FlushSite>& flush_sites() { return flush_sites_; }
+  // The same for WaitIdle: its callers and the time waited there.
+  std::map<uintptr_t, FlushSite>& idle_wait_sites() { return idle_wait_sites_; }
+  // With the diagnostics on: each wait of a texture read for a resolve's write-back into guest memory (the resolve's
+  // base, the read's first byte), how many flushed the open batch, and the renderer thread's time in them.
+  struct ReadWait {
+    uint64_t count = 0, flushes = 0, ns = 0;
+  };
+  std::map<std::pair<uint32_t, uint32_t>, ReadWait>& read_waits() { return read_waits_; }
+
+  // Resolve timing: the GPU time of each resolve path (ns, from its first mark to the next mark of other work), with
+  // or without diagnostics.
+  void SetResolveTiming(bool on) { resolve_timing_ = on; }
+  std::map<std::string, uint64_t> ResolvePathGpuNs() const;
 
  private:
   std::map<std::string, uint32_t> resolve_paths_;
+  std::map<std::string, uint64_t> resolve_path_ns_;
+  std::map<uintptr_t, FlushSite> flush_sites_, idle_wait_sites_;
+  std::map<std::pair<uint32_t, uint32_t>, ReadWait> read_waits_;
+  bool cpu_resolves_ = false;
+  bool resolve_timing_ = false;
+  uint16_t gpu_tag_ = 0;  // the resolve path being recorded (an index into gpu_tag_names_), 0 none
+  uint16_t gpu_tag_path_ = 0;  // its path without a part (GpuPart)
+  uint16_t GpuTag(const std::string& name);
+  // With resolve timing: a mark that times what follows as `part` of the resolve path being recorded.
+  // `mark`: a mark of `kind` without resolve timing too.
+  void GpuPart(VkCommandBuffer cb, GpuKind kind, const char* part, bool mark = false);
+  std::vector<std::string> gpu_tag_names_{std::string()};
+  std::vector<uint64_t> gpu_tag_ns_;
+  mutable std::mutex gpu_tag_mutex_;
   uint64_t resolve_generation_ = 0;
   // Readback buffers of resolve write-backs (a score a frame): back from the completion thread, kept for the next.
   bool AcquireReadback(VkDeviceSize size, Buffer& out);
@@ -1286,6 +1344,8 @@ class VulkanRenderer : public gfx::Renderer {
   std::mutex readback_mutex_;
   std::vector<Buffer> free_readbacks_;
   VkDeviceSize free_readback_bytes_ = 0;
+  // Two converted destination rows of a resolve on the CPU (CpuResolveToGuest), kept between resolves.
+  std::vector<uint8_t> resolve_scratch_;
   static constexpr uint64_t kReadBackMaxBytes = 256 * 1024;
   // `format`: the resolve image's format, the destination's bytes as a texture reads them (B8G8R8A8 for an 8-bit
   // resolve with the red/blue swap: the blit places each component, the texture copies the bytes as they are).

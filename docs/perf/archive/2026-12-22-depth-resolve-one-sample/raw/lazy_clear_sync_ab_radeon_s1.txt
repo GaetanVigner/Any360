@@ -1,0 +1,6 @@
+me-Radeon-s1 A: n=10 GPU median 33.720 mean 34.107 min 33.528 max 35.704
+   kinds: other 0.640, draws 23.471, resolves 4.105, MSAA resolves 0.000, depth resolves 2.413, texture copies 1.023, write-backs 0.607, 2x layer copies 1.801, memexports 0.000
+me-Radeon-s1 B: n=10 GPU median 33.817 mean 33.828 min 33.597 max 34.040
+   kinds: other 2.736, draws 22.818, resolves 4.015, MSAA resolves 0.000, depth resolves 0.780, texture copies 0.969, write-backs 0.581, 2x layer copies 1.883, memexports 0.000
+me-s1-Radeon: 12 of 12 identical
+me-s2-Radeon: 12 of 12 identical

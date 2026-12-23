@@ -25,6 +25,7 @@
 #include <tuple>
 #include <vector>
 
+#include "any360/gfx/async_renderer.h"
 #include "any360/gfx/capture.h"
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/vulkan/renderer.h"
@@ -1533,6 +1534,209 @@ int main(int argc, char** argv) {
                   "differ from the CPU path's, %u on the GPU\n", wrong, words, on_gpu);
       CHECK(wrong == 0 && words == 3 * (kSize * kSize + kSize * kSize / 2) * 4 && on_gpu == 6);
     }
+    // A k_8_8_8_8 target resolved to a k_8 texture on the GPU (an R8 image, written back as the CPU reads it) against
+    // the CPU path (SetCpuResolves), byte for byte over the tiled destination: a grid of 8x8 blocks of distinct
+    // colours, at 1x and at 2x MSAA (samples averaged), whole and part of the target, into destinations as wide as the
+    // copy and wider. Fable II resolves its 1120x720 k_8_8_8_8 target to k_8 every frame (on the CPU path before: a
+    // wait for the GPU to be idle each time).
+    {
+      const uint32_t rect = kVertices + 0x800, dest = 0x180000;
+      uint32_t cases = 0, wrong = 0, bytes = 0, on_gpu = 0, on_cpu = 0;
+      for (const uint32_t msaa : {0u, 1u}) {
+        for (const auto [w, h, pitch] : {std::array<uint32_t, 3>{64, 64, 64}, {48, 40, 64}, {64, 32, 160}}) {
+          const uint32_t rows = msaa ? h / 2 : h;
+          std::vector<uint8_t> result[2];
+          for (const bool cpu : {true, false}) {
+            const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(rows)}};
+            for (uint32_t i = 0; i < 3; ++i) {
+              SetBig(rect + 8 * i, Bits(rv[i][0]));
+              SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+            }
+            const size_t span = size_t(pitch) * ((rows + 31) & ~31u);
+            std::memset(g_memory + dest, 0xCD, span);
+            const vk::SurfaceKey target{1536, kSize, 0, 0};
+            const float zero[4] = {};
+            CHECK(renderer.ClearColor(target, zero));
+            renderer.SetCpuResolves(cpu);
+            const auto before = renderer.stats();
+            scenario("k_8 resolve", nullptr, [&] {
+              s.Reg(0x2000, kSize | msaa << 16);
+              s.Reg(0x2001, 0u << 16 | 1536);
+              s.Reg(0x2302, 1);
+              s.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(rows) / 2.0f), Bits(rows / 2.0f),
+                     Bits(1), Bits(0)});
+              s.Vertices(0);
+              for (uint32_t by = 0; by < rows; by += 8) {
+                for (uint32_t bx = 0; bx < kSize; bx += 8) {
+                  s.Put({Type0(0x200E, 2), by << 16 | bx, (by + 8) << 16 | (bx + 8)});
+                  s.Color((bx * 29 + by * 7 + 3) & 0xFF, (bx + by) & 0xFF, 9, 255);
+                  s.DrawAuto(kTriangleStrip, 4);
+                }
+              }
+              s.Put({Type0(0x200E, 2), 0, kSize << 16 | kSize});
+              s.Reg(0x2302, 0);
+              s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+              // Control (colour 0; at 2x samples 0 and 1 averaged), base, pitch | height, info: k_8, no swap.
+              s.Put({Type0(0x2318, 4), (msaa ? 4u : 0u) << 4, dest, pitch | rows << 16, 2u << 7});
+              s.Reg(0x2208, 6);
+              s.DrawAuto(8, 3);
+              s.Reg(0x2208, 4);
+              s.Reg(0x2000, kSize);
+            });
+            renderer.texture_cache()->BeforeMemoryRead()(dest, dest + uint32_t(span));
+            renderer.WaitIdle();
+            const auto after = renderer.stats();
+            (cpu ? on_cpu : on_gpu) += uint32_t(cpu ? after.resolves_read_back - before.resolves_read_back
+                                                    : after.resolves_on_gpu - before.resolves_on_gpu);
+            result[cpu].assign(g_memory + dest, g_memory + dest + span);
+          }
+          ++cases;
+          bytes += uint32_t(result[0].size());
+          for (size_t i = 0; i < result[0].size(); ++i) wrong += result[0][i] != result[1][i];
+        }
+      }
+      renderer.SetCpuResolves(false);
+      SetBig(rect + 8 * 2, Bits(float(kSize)));
+      SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+      std::printf("gfx_render_tests: k_8 resolves on the GPU against the CPU path (%u cases, 1x and 2x MSAA): %u of %u "
+                  "bytes differ; %u on the GPU, %u on the CPU\n", cases, wrong, bytes, on_gpu, on_cpu);
+      CHECK(wrong == 0 && on_gpu == cases && on_cpu == cases);
+    }
+    // A k_8_8_8_8 target resolved to a k_1_5_5_5 texture on the GPU (the compute pass into an R16_UINT image, written
+    // back with its 5-bit fields exchanged) against the CPU path (SetCpuResolves), byte for byte over the tiled
+    // destination: 8x8 blocks of distinct colours (all four components vary, alpha across 127/128), then in each block
+    // (scissored to it) the target's lower-left triangle in the block's complement colour, so at 2x the pixels the
+    // triangle's edge crosses average two samples summing to 255 (each component on the rounding's half). At 1x, at 2x (samples averaged, sample 1 alone), the red/blue swap
+    // on and off, the four byte orders that move 16-bit texels (8-in-32 and 16-in-32 at a bias of -1 and 1), whole
+    // and part of the target, into destinations as wide as the copy and wider. Fable II resolves 8_8_8_8 to k_1_5_5_5
+    // swapped at 256..32 square, four a frame (on the CPU path before: a wait for the GPU to be idle each time).
+    {
+      const uint32_t rect = kVertices + 0x800, dest = 0x200000;
+      uint32_t cases = 0, wrong = 0, bytes = 0, on_gpu = 0, on_cpu = 0;
+      struct Samples {
+        uint32_t msaa, select;
+      };
+      for (const Samples sampled : {Samples{0, 0}, Samples{1, 4}, Samples{1, 1}}) {
+        for (const auto [w, h, pitch] : {std::array<uint32_t, 3>{64, 64, 64}, {48, 40, 160}}) {
+          for (const uint32_t swap : {0u, 1u}) {
+            for (const uint32_t endian : {0u, 1u, 2u, 3u}) {
+              const uint32_t msaa = sampled.msaa, rows = msaa ? h / 2 : h;
+              const int32_t bias = endian == 2 ? -1 : endian == 3 ? 1 : 0;
+              std::vector<uint8_t> result[2];
+              for (const bool cpu : {true, false}) {
+                const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(rows)}};
+                for (uint32_t i = 0; i < 3; ++i) {
+                  SetBig(rect + 8 * i, Bits(rv[i][0]));
+                  SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+                }
+                const size_t span = size_t(pitch) * ((rows + 31) & ~31u) * 2 + 4096;
+                std::memset(g_memory + dest, 0xCD, span);
+                const vk::SurfaceKey target{1536, kSize, 0, 0};
+                const float zero[4] = {};
+                CHECK(renderer.ClearColor(target, zero));
+                renderer.SetCpuResolves(cpu);
+                const auto before = renderer.stats();
+                scenario("k_1_5_5_5 resolve", nullptr, [&] {
+                  s.Reg(0x2000, kSize | msaa << 16);
+                  s.Reg(0x2001, 0u << 16 | 1536);
+                  s.Reg(0x2302, 1);
+                  s.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(rows) / 2.0f),
+                         Bits(rows / 2.0f), Bits(1), Bits(0)});
+                  s.Vertices(0);
+                  for (uint32_t by = 0; by < rows; by += 8) {
+                    for (uint32_t bx = 0; bx < kSize; bx += 8) {
+                      const uint32_t c[4] = {(bx * 29 + by * 7 + 3) & 0xFF, (bx * 13 + by * 31 + 50) & 0xFF,
+                                             (bx * 5 + by * 17 + 200) & 0xFF, (bx * 3 + by * 11 + 120) & 0xFF};
+                      s.Put({Type0(0x200E, 2), by << 16 | bx, (by + 8) << 16 | (bx + 8)});
+                      s.Color(c[0], c[1], c[2], c[3]);
+                      s.DrawAuto(kTriangleStrip, 4);
+                      s.Color(255 - c[0], 255 - c[1], 255 - c[2], 255 - c[3]);
+                      s.DrawAuto(kTriangleList, 3);
+                    }
+                  }
+                  s.Put({Type0(0x200E, 2), 0, kSize << 16 | kSize});
+                  s.Reg(0x2302, 0);
+                  s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+                  // Control (colour 0, the samples), base, pitch | height, info: the byte order, k_1_5_5_5, the bias,
+                  // the swap.
+                  s.Put({Type0(0x2318, 4), sampled.select << 4, dest, pitch | rows << 16,
+                         endian | 3u << 7 | (uint32_t(bias) & 0x3F) << 16 | swap << 24});
+                  s.Reg(0x2208, 6);
+                  s.DrawAuto(8, 3);
+                  s.Reg(0x2208, 4);
+                  s.Reg(0x2000, kSize);
+                });
+                renderer.texture_cache()->BeforeMemoryRead()(dest, dest + uint32_t(span));
+                renderer.WaitIdle();
+                const auto after = renderer.stats();
+                (cpu ? on_cpu : on_gpu) += uint32_t(cpu ? after.resolves_read_back - before.resolves_read_back
+                                                        : after.resolves_1555_on_gpu - before.resolves_1555_on_gpu);
+                result[cpu].assign(g_memory + dest, g_memory + dest + span);
+              }
+              ++cases;
+              bytes += uint32_t(result[0].size());
+              for (size_t i = 0; i < result[0].size(); ++i) wrong += result[0][i] != result[1][i];
+            }
+          }
+        }
+      }
+      renderer.SetCpuResolves(false);
+      // A k_1_5_5_5 texture over such a resolve, its write-back not forced: copied from the resolve's R16_UINT image
+      // (one GPU copy, no source miss), with no wait for the resolve's batch and no upload from memory.
+      const bool gpu_1555 = renderer.Converts1555OnGpu();
+      uint32_t texture_copies = 0, texture_misses = 0, texture_waits = 0, texture_uploads = 0;
+      if (vk::TextureCache* cache = renderer.texture_cache()) {
+        const uint32_t endian = 1, swap = 1;
+        const float rv[3][2] = {{0, 0}, {64, 0}, {64, 64}};
+        for (uint32_t i = 0; i < 3; ++i) {
+          SetBig(rect + 8 * i, Bits(rv[i][0]));
+          SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+        }
+        std::memset(g_memory + dest, 0xCD, 64 * 64 * 2);
+        const float zero[4] = {};
+        CHECK(renderer.ClearColor({1536, kSize, 0, 0}, zero));
+        cache->source_misses().clear();
+        scenario("k_1_5_5_5 resolve under a texture", nullptr, [&] {
+          s.Reg(0x2001, 0u << 16 | 1536);
+          s.Vertices(0);
+          s.Color(200, 100, 50, 255);
+          s.DrawAuto(kTriangleStrip, 4);
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+          s.Put({Type0(0x2318, 4), 0u, dest, 64u | 64u << 16, endian | 3u << 7 | swap << 24});
+          s.Reg(0x2208, 6);
+          s.DrawAuto(8, 3);
+          s.Reg(0x2208, 4);
+        });
+        const auto before = renderer.stats();
+        const uint32_t copies_before = cache->gpu_copies();
+        // k_1_5_5_5, 64x64, tiled, pitch 64, 8-in-16.
+        const uint32_t fetch[6] = {2u | (64u / 32) << 22 | 1u << 31, dest | 3u | endian << 6, 63u | 63u << 13,
+                                   0x688u << 1, 0, 1u << 9};
+        std::string error;
+        CHECK(cache->View(fetch, vk::TextureCache::ViewType::k2DArray, error) != VK_NULL_HANDLE);
+        const auto after = renderer.stats();
+        texture_copies = cache->gpu_copies() - copies_before;
+        for (const auto& [why, miss] : cache->source_misses()) {
+          std::printf("gfx_render_tests:   miss: %s\n", vk::TextureCache::FormatSourceMiss(why, miss).c_str());
+          texture_misses += miss.count;
+        }
+        cache->source_misses().clear();
+        texture_waits = after.resolve_read_waits - before.resolve_read_waits;
+        texture_uploads = after.texture_uploads - before.texture_uploads;
+        renderer.WaitIdle();
+      }
+      std::printf("gfx_render_tests: a k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve: %u copies, %u misses, %u waits, "
+                  "%u uploads\n", texture_copies, texture_misses, texture_waits, texture_uploads);
+      CHECK(!gpu_1555 || !renderer.texture_cache() ||
+            (texture_copies == 1 && texture_misses == 0 && texture_waits == 0 && texture_uploads == 0));
+      SetBig(rect + 8 * 1, Bits(float(kSize)));
+      SetBig(rect + 8 * 2, Bits(float(kSize)));
+      SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+      std::printf("gfx_render_tests: k_1_5_5_5 resolves on the GPU against the CPU path (%u cases, 1x and 2x MSAA, swap "
+                  "on and off, 4 byte orders): %u of %u bytes differ; %u on the GPU%s, %u on the CPU\n",
+                  cases, wrong, bytes, on_gpu, gpu_1555 ? "" : " (no R16_UINT storage images)", on_cpu);
+      CHECK(wrong == 0 && on_gpu == (gpu_1555 ? cases : 0) && on_cpu == cases);
+    }
     // A k_16_16_16_16 target resolved to k_16_16_16_16_FLOAT and k_8_8_8_8 textures, against the reference's resolve
     // shaders (resolve_full_64bpp / resolve_full_32bpp): each sample's word times 32/32767, no lower than -1, the
     // samples summed, times 2^bias / samples; then half floats (8-in-16), or clamped to 0...1 and rounded to 8 bits
@@ -1673,6 +1877,7 @@ int main(int argc, char** argv) {
       };
       uint32_t wrong = 0, values = 0, scenarios = 0, refused = 0, expect_values = 0;
       const uint32_t converted_before = renderer.stats().resolves_unorm_converted;
+      const uint32_t on_gpu_before = renderer.stats().resolves_on_gpu;
       struct Case {
         uint32_t target_format, dest_format, endian;
       };
@@ -1807,10 +2012,16 @@ int main(int argc, char** argv) {
       s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
       const uint32_t converted = renderer.stats().resolves_unorm_converted - converted_before;
+      const uint32_t on_gpu = renderer.stats().resolves_on_gpu - on_gpu_before;
+      // On the GPU: k_8 without the swap or a bias (1x, 2x averaged, 2x one sample; both contents: 6), and every
+      // k_1_5_5_5 one where the device has R16_UINT storage images (2 byte orders x 24); the others converted on the CPU.
+      const uint32_t expect_on_gpu = 6 + (renderer.Converts1555OnGpu() ? 2 * 24 : 0);
       std::printf("gfx_render_tests: resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16 (%u, %u refused): %u of "
-                  "%u values differ from the reference's, %u converted\n", scenarios, refused, wrong, values, converted);
+                  "%u values differ from the reference's, %u converted on the CPU, %u on the GPU\n", scenarios, refused,
+                  wrong, values, converted, on_gpu);
       const uint32_t per_case = 3 * 2 * 2 * 2;
-      CHECK(refused == 0 && wrong == 0 && scenarios == uint32_t(std::size(cases)) * per_case && converted == scenarios &&
+      CHECK(refused == 0 && wrong == 0 && scenarios == uint32_t(std::size(cases)) * per_case &&
+            converted + on_gpu == scenarios && on_gpu == expect_on_gpu &&
             values == expect_values && expect_values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 9 * 4));
     }
     // A k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, on the GPU
@@ -3052,6 +3263,112 @@ int main(int argc, char** argv) {
     renderer.TakeQueryLatencies(latencies, dropped);
     CHECK(latencies.empty() && dropped == 0);
   }
+  // An occlusion query polled as a title polls it (GetData: its batch's fence word, then its end block): the
+  // command processor on its own thread, the renderer on another (AsyncRenderer), the kick a write of CP_RB_WPTR.
+  // Shapes: "fence at once" (the end, then the fence) and "fence after 200 draws" (Fable II's: each run of query ends
+  // is followed by some 130-240 draws before the next fence). Each reports the polls and the time from the kick to the
+  // fence seen and to the counts seen, and the renderer's stages. Then the same with each batch's completion held
+  // 40 ms (a GPU that far behind): a thread sleeping on the command processor's progress (WaitProgress) wakes when
+  // the counts land, not at its timeout, though the fence landed at the batch's submission.
+  if (renderer.CountsSamples()) {
+    const uint32_t begin = 0x1F0200, end = 0x1F0240, fence = 0x1F0300;
+    renderer.WaitIdle();
+    std::vector<vk::VulkanRenderer::QueryTiming> timings;
+    uint64_t dropped = 0;
+    renderer.TakeQueryTimings(timings, dropped);
+    s.Defaults();
+    s.Run();
+    renderer.WaitIdle();
+    cp.Start();
+    {
+      AsyncRenderer async(cp, renderer);
+      cp.SetRenderer(&async);
+      const auto load = [&](uint32_t address) {
+        uint32_t v;
+        std::memcpy(&v, g_memory + address, 4);
+        return v;
+      };
+      // One query (its begin, a full-target quad, its end), `after` draws, a fence of `value`; the kick, then polls
+      // until the fence word and the end block both changed. Returns {polls, us to the fence, us to the counts}.
+      const auto issue = [&](uint32_t after, uint32_t value, bool sleep) {
+        std::memset(g_memory + begin, 0, 0x80);
+        for (uint32_t word = 8; word < 24; word += 4) SetBig(end + word, 0xFFFFFEED);
+        std::memset(g_memory + fence, 0, 4);
+        const uint32_t unwritten = load(end + 16);
+        s.Reg(0x2325, begin);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        s.Vertices(0);
+        s.Color(90, 40, 200, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2325, end);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        for (uint32_t i = 0; i < after; ++i) s.DrawAuto(kTriangleStrip, 4);
+        s.Put({Type3(pm4::EVENT_WRITE_SHD, 3), 0x14, fence, value});
+        uint64_t polls = 0;
+        double fence_us = -1;
+        const auto kicked = std::chrono::steady_clock::now();
+        cp.WriteRegister(reg::CP_RB_WPTR, s.write);
+        for (;;) {
+          const uint64_t seen = cp.Progress();
+          ++polls;
+          const bool fenced = load(fence) != 0;
+          if (fenced && fence_us < 0) {
+            fence_us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - kicked).count();
+          }
+          if (fenced && load(end + 16) != unwritten) break;
+          if (sleep) cp.WaitProgress(seen, std::chrono::milliseconds(400));
+        }
+        const double counts_us =
+            std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - kicked).count();
+        return std::array<double, 3>{double(polls), fence_us, counts_us};
+      };
+      const auto median = [](std::vector<double> v) {
+        std::sort(v.begin(), v.end());
+        return v.empty() ? 0.0 : v[v.size() / 2];
+      };
+      const auto stage = [&](uint32_t vk::VulkanRenderer::QueryTiming::*field) {
+        std::vector<double> v;
+        for (const auto& t : timings) v.push_back(t.*field);
+        return median(v);
+      };
+      uint32_t value = 1;
+      for (const uint32_t after : {0u, 200u}) {
+        std::vector<double> polls, fence_us, counts_us;
+        renderer.TakeQueryTimings(timings, dropped);
+        for (uint32_t rep = 0; rep < 21; ++rep) {
+          const auto r = issue(after, value++, false);
+          polls.push_back(r[0]), fence_us.push_back(r[1]), counts_us.push_back(r[2]);
+        }
+        async.Drain();
+        renderer.WaitIdle();
+        renderer.TakeQueryTimings(timings, dropped);
+        std::printf("gfx_render_tests: query polled, fence after %u draws: median %.0f polls, kick to fence %.0f us, "
+                    "to counts %.0f us (renderer: end to submit %.0f us, on the GPU %.0f us, to write %.0f us)\n",
+                    after, median(polls), median(fence_us), median(counts_us), stage(&vk::VulkanRenderer::QueryTiming::to_submit),
+                    stage(&vk::VulkanRenderer::QueryTiming::on_gpu), stage(&vk::VulkanRenderer::QueryTiming::to_write));
+        CHECK(timings.size() == 21 && dropped == 0);
+      }
+      // A GPU 40 ms behind: the fence lands at the submission (the batch released early), the counts 40 ms later.
+      renderer.SetCompletionDelay(std::chrono::milliseconds(40));
+      const uint32_t released_before = renderer.stats().batches_released;
+      std::vector<double> waits, fence_us;
+      for (uint32_t rep = 0; rep < 5; ++rep) {
+        const auto r = issue(0, value++, true);
+        waits.push_back(r[2]), fence_us.push_back(r[1]);
+      }
+      async.Drain();
+      renderer.WaitIdle();
+      renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+      const uint32_t released = renderer.stats().batches_released - released_before;
+      std::printf("gfx_render_tests: query waited on progress with the GPU 40 ms behind: kick to fence %.1f ms, to counts "
+                  "%.1f ms (median of 5; %u batches released at submission)\n",
+                  median(fence_us) / 1e3, median(waits) / 1e3, released);
+      CHECK(median(waits) >= 40e3 && median(waits) < 200e3);
+      renderer.TakeQueryTimings(timings, dropped);
+      cp.SetRenderer(&renderer);
+    }
+    cp.Stop();
+  }
   // Occlusion queries over a 2x MSAA surface: two full-target quads, each in its own query; every guest sample (64x32
   // pixels, 2 samples each) passes in both.
   if (renderer.CountsSamples()) {
@@ -3983,10 +4300,10 @@ int main(int argc, char** argv) {
   // surface read over it (49).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
-  // over the logged memory exports (17), the two textures over a GPU source they cannot use (19).
+  // over the logged memory exports (17), the two textures over a GPU source they cannot use (19); the k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve is copied from its image (uploaded only without R16_UINT storage images).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 && stats.resolves == 405);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the 12 to k_8 on the GPU and on the CPU (417); the 96 to k_1_5_5_5 on the GPU and on the CPU and the one under a k_1_5_5_5 texture (514).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 + (renderer.Converts1555OnGpu() ? 0u : 1u) && stats.resolves == 514);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
@@ -7142,6 +7459,107 @@ int main(int argc, char** argv) {
       CHECK(wrong == 0 && after.view_loads == loads_cleared && loads_cleared == loads && after.view_resolves == backs + 1 &&
             after.failed == 0);
     }
+  }
+  // One sample of a 2x D24FS8 surface drawn as views, resolved on the GPU as k_8_8_8_8 (depth << 8 | stencil) in two
+  // bands into one destination: a sloped plane at stencil 5A, drawn at 1x and resolved whole, then at 2x moved by
+  // sample 0's offset and by sample 1's, each sample's two bands resolved. Every word of either sample is the 1x
+  // word (float24 depth and stencil), at resolution scales 1 and 2, and nothing is copied back into the rows.
+  for (const uint32_t scale : {1u, 2u}) {
+    vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+    CHECK(r2.Initialize());
+    CommandProcessor c(g_memory);
+    c.SetRenderer(&r2);
+    c.InitializeRingBuffer({}, kRing, 12);
+    Scene w{c};
+    r2.SetResolveTiming(true);
+    const uint32_t plane = kVertices + 0x3000, bands = kVertices + 0x3200;
+    const uint32_t dests[3] = {0x1D0000, 0x1D4000, 0x1D8000};  // 1x, 2x sample 0, 2x sample 1
+    const float xs[4] = {-1, 1, -1, 1}, ys[4] = {-1, -1, 1, 1};
+    for (uint32_t i = 0; i < 4; ++i) {
+      const float v[4] = {xs[i], ys[i], 0.5f + 0.3f * xs[i] + 0.15f * ys[i], 1};
+      for (uint32_t k = 0; k < 4; ++k) SetBig(plane + 16 * i + 4 * k, Bits(v[k]));
+    }
+    // Rectangles: the whole surface, its upper half, its lower half.
+    const float rv[3][3][2] = {{{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}},
+                               {{0, 0}, {float(kSize), 0}, {float(kSize), kSize / 2.0f}},
+                               {{0, kSize / 2.0f}, {float(kSize), kSize / 2.0f}, {float(kSize), float(kSize)}}};
+    for (uint32_t r = 0; r < 3; ++r) {
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(bands + 24 * r + 8 * i, Bits(rv[r][i][0]));
+        SetBig(bands + 24 * r + 8 * i + 4, Bits(rv[r][i][1]));
+      }
+    }
+    const struct {
+      uint32_t msaa, sample;
+      float dx, dy;
+    } passes[3] = {{0, 0, 0, 0}, {1, 0, -0.25f, 0.25f}, {1, 1, 0.25f, -0.25f}};
+    for (uint32_t p = 0; p < 3; ++p) {
+      std::memset(g_memory + dests[p], 0xCD, kSize * kSize * 4);
+      CHECK(r2.ClearDepthStencil({1024, kSize, 1, 1}, 1.0f, 0));
+      w.Defaults();
+      w.Reg(0x2000, kSize | passes[p].msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
+      w.Reg(0x2002, 1u << 16 | 1024);              // RB_DEPTH_INFO: D24FS8 at EDRAM tile 1024
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(kRbColorMask, 0);
+      w.Reg(kRbStencilRefMask, 0xFFu << 16 | 0xFFu << 8 | 0x5A);
+      // stencil on, ALWAYS, REPLACE on pass; z_enable, z_write, ALWAYS
+      w.Reg(kRbDepthControl, 1u | 1u << 1 | 1u << 2 | 7u << 4 | 7u << 8 | 2u << 14);
+      w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f + passes[p].dx), Bits(-float(kSize) / 2.0f),
+             Bits(kSize / 2.0f + passes[p].dy), Bits(1), Bits(0)});
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, plane | 3, 2u | 16u << 2});
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Reg(kRbDepthControl, 0);
+      // The 1x pass resolved whole, a 2x one in its two bands. Control: depth, the sample; k_8_8_8_8, 8-in-32.
+      for (uint32_t band = p ? 1 : 0; band <= (p ? 2u : 0u); ++band) {
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (bands + 24 * band) | 3, 2u | 6u << 2});
+        w.Put({Type0(0x2318, 4), 4u | passes[p].sample << 4, dests[p], kSize | kSize << 16, 2u | 6u << 7});
+        w.Reg(0x2208, 6);
+        w.DrawAuto(8, 3);
+        w.Reg(0x2208, 4);
+      }
+      w.Reg(kRbColorMask, 0xF);
+      w.Run();
+      r2.WriteBackForTools(dests[p]);
+      r2.WaitIdle();
+    }
+    CHECK(r2.stats().failed == 0);
+    uint32_t differ[2] = {}, stencil_wrong = 0, sloped = 0, first = 0, previous = 0;
+    for (uint32_t y = 0; y < kSize; ++y) {
+      for (uint32_t x = 0; x < kSize; ++x) {
+        uint32_t words[3];
+        for (uint32_t p = 0; p < 3; ++p) {
+          std::memcpy(&words[p], g_memory + dests[p] + vk::TiledOffset2D(int32_t(x), int32_t(y), kSize, 2), 4);
+          words[p] = std::byteswap(words[p]);
+          stencil_wrong += (words[p] & 0xFF) != 0x5A;
+        }
+        differ[0] += words[1] != words[0];
+        differ[1] += words[2] != words[0];
+        if (x == 0 && y == 0) first = words[0];
+        sloped += x > 0 && words[0] != previous;
+        previous = words[0];
+      }
+    }
+    const vk::RendererStats& st = r2.stats();
+    std::printf("gfx_render_tests: 2x D24FS8 one-sample depth resolve in bands at scale %u: %u (sample 0) and %u "
+                "(sample 1) of %u words differ from 1x, %u stencil bytes wrong (%08X at the corner, %u steps); copied "
+                "back %u\n", scale, differ[0], differ[1], kSize * kSize, stencil_wrong, first, sloped, st.view_resolves);
+    CHECK(differ[0] == 0 && differ[1] == 0 && stencil_wrong == 0 && sloped > kSize * kSize / 2 && first != 0xCDCDCDCD);
+    CHECK(st.view_resolves == 0 && st.view_copies_by_rows == 0);
+    // Resolve timing: the four band resolves under their path, its dispatch timed apart.
+    uint32_t bands_resolved = 0;
+    for (const auto& [path, count] : r2.resolve_paths()) {
+      if (path.find("depth target format 1 ") != std::string::npos && path.find("one sample, 64x32") != std::string::npos) {
+        bands_resolved += count;
+      }
+    }
+    uint64_t dispatch_ns = 0;
+    for (const auto& [name, ns] : r2.ResolvePathGpuNs()) {
+      if (name.find("one sample, 64x32 |dispatch") != std::string::npos) dispatch_ns += ns;
+    }
+    std::printf("gfx_render_tests: resolve timing at scale %u: %u band resolves, their dispatches %llu ns\n", scale,
+                bands_resolved, (unsigned long long)dispatch_ns);
+    CHECK(bands_resolved == 4 && dispatch_ns > 0);
   }
   // A 2x k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, straight
   // from its layers (one compute pass: the two samples averaged, times 2^bias) and through its rows (ANY360_VIEWS_

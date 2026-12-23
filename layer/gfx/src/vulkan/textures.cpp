@@ -1247,16 +1247,19 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   // Made of a depth source's words (SetDepthWords), not copied from its image.
   bool depth_words = false;
   uint64_t source_generation = 0;
+  // k_1_5_5_5: a resolve's R16_UINT image holds the A1R5G5B5 words this texture's image holds (copied, not viewed).
   if (t.tiled && t.dimension == 1 && first_level == 0 && last_level == 0 &&
       (info->convert == TextureFormatInfo::kNone || info->convert == TextureFormatInfo::kDepthUnorm24 ||
-       info->convert == TextureFormatInfo::kDepthFloat24)) {
+       info->convert == TextureFormatInfo::kDepthFloat24 || info->convert == TextureFormatInfo::kSwapRedBlue1555)) {
     const bool depth_texture = info->convert == TextureFormatInfo::kDepthUnorm24 ||
                                info->convert == TextureFormatInfo::kDepthFloat24;
     const uint32_t slice_stride = Place(t, *info, 0).slice_stride;
     // A source at `address` holding this texture's bytes in its layout (and its rows down to `rows`).
     auto fits = [&](const GpuSource& c, uint32_t rows, bool overlaid = false) {
       const bool same_bytes =
-          c.format == info->format || (c.format == VK_FORMAT_B8G8R8A8_UNORM && info->format == VK_FORMAT_R8G8B8A8_UNORM) ||
+          info->convert == TextureFormatInfo::kSwapRedBlue1555
+              ? c.format == VK_FORMAT_R16_UINT
+              : c.format == info->format || (c.format == VK_FORMAT_B8G8R8A8_UNORM && info->format == VK_FORMAT_R8G8B8A8_UNORM) ||
           (c.format == VK_FORMAT_R16G16_SNORM && info->format == VK_FORMAT_R16G16_UNORM) ||
           (c.format == VK_FORMAT_A2R10G10B10_UNORM_PACK32 && info->format == VK_FORMAT_A2B10G10R10_UNORM_PACK32);
       return same_bytes && (overlaid || !c.overlaid) && c.depth == depth_texture && c.pitch == t.pitch && c.endian == t.endian &&
@@ -1283,7 +1286,8 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
         const uint32_t texel = c.format == VK_FORMAT_R16G16B16A16_SFLOAT || c.format == VK_FORMAT_R16G16B16A16_UNORM ||
                                        c.format == VK_FORMAT_R16G16B16A16_SNORM
                                    ? 8
-                                   : 4;
+                               : c.format == VK_FORMAT_R16_UINT ? 2
+                                                                : 4;
         const uint64_t c_bytes = uint64_t(c.pitch) * ((c.height / std::max(c.scale, 1u) + 31) & ~31u) * texel;
         if (uint64_t(address) >= it->first + c_bytes) continue;
         latest_order = std::max(latest_order, c.order);
