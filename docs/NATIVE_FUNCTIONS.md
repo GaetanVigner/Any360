@@ -144,6 +144,8 @@ its `SetD3dLayout` line and its log says so once. A title of several code module
 module it binds (`d3d_layout_map.py --folder <its generated folder's name>`). A field added to `D3dLayout` raises
 `kD3dLayoutVersion` (d3d_state.h) and `LAYOUT_VERSION` (d3d_layout_header.py) together.
 
+- `D3D_LinkShaders` reads shader parts, not the device: its build is four parameters of the handler. `python -I
+  tools/d3d_link_shaders.py --generated <generated folder>` reads them and prints the line to bind, or refuses.
 - Fields: a new native reads offsets through the layout. A setter says once what it needs of it, a
   `detail::SetterNeeds<what it marks, &D3dLayout::device_bytes, &D3dLayout::<each field it reads or writes>...>`, and runs
   its body inside `detail::OnDevice<Needs, Plans>(m, l, device, [&](uint8_t* d, const auto& mark) ANY360_XDK_BODY { ... })`.
