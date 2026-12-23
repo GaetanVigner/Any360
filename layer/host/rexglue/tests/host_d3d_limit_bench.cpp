@@ -422,7 +422,8 @@ bool SamePages(const Pages& x, const Pages& y) {
 }
 
 // The layout's unread fields: each word of the layout made unread (0xFFFFFFFF) in turn, the native declines with no
-// byte written, or never needed it and leaves what it leaves with the word read. And the ranges the native says it
+// byte written, or never needed it and leaves what it leaves with the word read; the same with the title's layout as
+// a d3d_layout.h made before the dirty groups gives it (SetD3dLayout). And the ranges the native says it
 // writes (Writes, what the verify mode puts back) hold every byte it changed.
 struct Unread {
   uint32_t calls = 0, needed = 0, wrong = 0, unlisted = 0;
@@ -479,6 +480,18 @@ Unread CheckUnread(const Row& row) {
         std::printf("UNREAD FIELD: %s with the layout's word %zu unread: %s\n", row.name, w,
                     left.declined ? "declined after a write" : "taken, with another result");
     }
+    D3dLayout old = known;
+    const D3dLayout reference;
+    old.variant = 0;
+    std::copy(std::begin(reference.dirty_word), std::end(reference.dirty_word), std::begin(old.dirty_word));
+    std::copy(std::begin(reference.dirty_top), std::end(reference.dirty_top), std::begin(old.dirty_top));
+    if (!std::memcmp(&old, &reference, sizeof old)) continue;
+    hx::SetD3dLayout(old);
+    const Left left = RunLeft(row, call, start);
+    hx::SetD3dLayout(known);
+    const bool right = left.declined ? SamePages(left.pages, start)
+                                     : SamePages(left.pages, whole.pages) && (!row.keeps_r3 || left.r3 == whole.r3);
+    if (!right && u.wrong++ < 3) std::printf("OLD LAYOUT: %s neither declines nor gives the same result\n", row.name);
   }
   for (uint8_t n : needed) u.needed += n;
   g_failures += (u.wrong != 0) + (u.unlisted != 0);

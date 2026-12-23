@@ -27,6 +27,8 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -1220,25 +1222,27 @@ inline void D3dGpuWaitStep(PPCContext& ctx, uint8_t* base, GuestFunction origina
 inline any360::xdk::D3dLayout g_d3d_layout{};
 inline uint32_t g_d3d_ring_extent = any360::xdk::D3dRingExtent(any360::xdk::D3dLayout{});
 inline any360::xdk::D3dEndVerticesPlan g_end_vertices = any360::xdk::EndVerticesPlan(any360::xdk::D3dLayout{});
-// A title's layout without its variant comes from a header made before the layout held the dirty groups: they are
-// unread, the natives that mark one decline, and g_d3d_layout_stale says so (logged when the first native runs).
-inline bool g_d3d_layout_stale = false;
-inline constexpr const char* kD3dLayoutStaleText =
-    "Any360: this title's d3d_layout.h has no dirty bits (made by an older tools/d3d_layout_header.py): the D3D natives "
-    "that mark them run the title's code. Make it again: python tools/d3d_layout_header.py <title> --out <d3d_layout.h>";
+// A layout made before D3dLayout held the dirty groups (a title's old d3d_layout.h) says nothing of them, nor of the
+// fields added since: SetD3dLayout leaves unread its device size and every value it has as the reference (one the header
+// gives or one it lacks: the same here), so that the natives on the device run the title's own code, and calls this,
+// which logs it once for the process with the command that makes the header again (Counters::old_layouts).
+void OldD3dLayout();
 inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
   g_d3d_layout = layout;
-  g_d3d_layout_stale = false;
   if (layout.variant == 0 && std::memcmp(&layout, &any360::xdk::kD3dReferenceLayout, sizeof layout) != 0) {
-    any360::xdk::D3dLayout& l = g_d3d_layout;
-    l.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty;
-    std::fill(std::begin(l.dirty_word), std::end(l.dirty_word), any360::xdk::kD3dUnread);
-    std::fill(std::begin(l.dirty_top), std::end(l.dirty_top), any360::xdk::kD3dUnread);
-    g_d3d_layout_stale = true;
-    std::fprintf(stderr, "%s\n", kD3dLayoutStaleText);
+    using Words = std::array<uint32_t, sizeof layout / sizeof(uint32_t)>;
+    Words words = std::bit_cast<Words>(layout);
+    constexpr Words kReference = std::bit_cast<Words>(any360::xdk::kD3dReferenceLayout);
+    for (size_t i = 0; i < words.size(); ++i) {
+      if (words[i] == kReference[i]) words[i] = any360::xdk::kD3dUnread;
+    }
+    g_d3d_layout = std::bit_cast<any360::xdk::D3dLayout>(words);
+    g_d3d_layout.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty;
+    g_d3d_layout.device_bytes = any360::xdk::kD3dUnread;
+    OldD3dLayout();
   }
-  g_d3d_ring_extent = any360::xdk::D3dRingExtent(layout);
-  g_end_vertices = any360::xdk::EndVerticesPlan(layout);
+  g_d3d_ring_extent = any360::xdk::D3dRingExtent(g_d3d_layout);
+  g_end_vertices = any360::xdk::EndVerticesPlan(g_d3d_layout);
 }
 // A kind whose function returns nothing (its r3 left as its code last used it) says so with kVoid.
 template <class Kind>
@@ -1277,16 +1281,16 @@ inline void D3dEndVertices(PPCContext& ctx, uint8_t* base, GuestFunction origina
 }
 namespace d3d_state {
 inline void AddRange(std::vector<any360::xdk::Range>& w, uint32_t at, uint32_t size) { w.push_back({at, size}); }
-// The device's dirty words `bits` are in, each once.
+// The device's dirty words: +16 to +55, where every runtime read so far keeps them (with its busy bits and the command
+// cursor between them, the rendering thread's as well), all of them whatever the setter marks, so that the title's own
+// code marking another word than the native is seen; and the layout's word of `bits` when it is elsewhere.
 inline void AddDirty(std::vector<any360::xdk::Range>& w, uint32_t device, const any360::xdk::D3dDirty& bits) {
-  const any360::xdk::D3dLayout& l = g_d3d_layout;
-  uint32_t added[any360::xdk::kD3dDirtyGroupCount], count = 0;
+  constexpr uint32_t kFirst = 16, kBytes = 40;
+  AddRange(w, device + kFirst, kBytes);
   for (uint32_t g = 0; g < any360::xdk::kD3dDirtyGroupCount; ++g) {
     if (!bits.In(g)) continue;
-    const uint32_t at = any360::xdk::detail::DirtyWordOf(l, g);
-    if (std::find(added, added + count, at) != added + count) continue;
-    added[count++] = at;
-    AddRange(w, device + at, 8);
+    const uint32_t at = any360::xdk::detail::DirtyWordOf(g_d3d_layout, g);
+    if (at < kFirst || at >= kFirst + kBytes) AddRange(w, device + at, 8);
   }
 }
 // The blend setters: the blend word and flags, the render targets' words, the dirty bits.
@@ -2426,6 +2430,7 @@ struct Counters {
   uint64_t verified = 0, different = 0;
   // Calls whose sides differed while another thread rewrote their source (not in `different`).
   uint64_t source_rewritten = 0;
+  uint64_t old_layouts = 0;  // the times OldD3dLayout's line was logged: 1 at most
 };
 Counters GetCounters();
 // What differs between the function's own bytes and the replacement's (`size` each): the offset of the first

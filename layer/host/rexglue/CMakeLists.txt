@@ -574,7 +574,7 @@ if(WIN32)
     any360_bind_module_targets(host_module_natives_tests MODULES host_module_natives_module)
     add_dependencies(host_module_natives_tests host_module_natives_module)
     target_compile_definitions(host_module_natives_tests PRIVATE ANY360_TEST_MODULE="host_module_natives_module")
-    foreach(_mode native resolved original verify)
+    foreach(_mode native resolved original verify old_layout old_layout_module)
       add_test(NAME host_module_natives_${_mode} COMMAND host_module_natives_tests ${_mode}
                WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_natives_tests>)
     endforeach()
