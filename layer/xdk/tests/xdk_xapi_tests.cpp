@@ -35,10 +35,14 @@ void Predicates() {
   CHECK(xdk::XMemCpyAccepts(0x1000, 0x1000, 0, true) && !xdk::XMemCpyAccepts(0x1000, 0x1000, 0, false));
   CHECK(!xdk::XMemCpyAccepts(0x7F000000, 0x1000, 64, true) && !xdk::XMemCpyAccepts(0x1000, 0x7FC80000, 64, true));
   CHECK(xdk::XMemCpyAccepts(0xE0001000, 0x80001000, 0x1000, true) && !xdk::XMemCpyAccepts(0xDFFFFFF0, 0x1000, 0x20, true));
+  // From 16 bytes, a whole number of words apart only.
+  CHECK(!xdk::XMemCpyAccepts(0x1001, 0x2000, 0x100, true) && !xdk::XMemCpyAccepts(0x1002, 0x2000, 16, true));
+  CHECK(xdk::XMemCpyAccepts(0x1004, 0x2000, 0x100, true) && xdk::XMemCpyAccepts(0x1001, 0x2000, 15, true));
 }
 
 // Ranges apart: every size up to 300 and some long ones, the destination at every offset of a 128-byte cache line
-// and a little more, the source at every alignment. Accepted, and as the model's steps leave memory: the bytes
+// and a little more, the source at every alignment. Accepted below 16 bytes and from 16 a whole number of words
+// apart, and as the model's steps leave memory: the bytes
 // copied and nothing outside them, whatever the model zeroed ahead.
 void Apart() {
   Pair p(1);
@@ -49,7 +53,7 @@ void Apart() {
     for (uint32_t dest_offset = 0; dest_offset < 144; dest_offset += size > 300 ? 7 : 1) {
       for (uint32_t source_align = 0; source_align < 16; source_align += size > 300 ? 3 : 1) {
         const uint32_t dest = 0x10000 + dest_offset, source = 0x40000 + source_align;
-        CHECK(Copy(p, dest, source, size));
+        CHECK(Copy(p, dest, source, size) == (size < 16 || ((dest - source) & 3) == 0));
         CHECK(p.Same(dest, dest + size, 300));
       }
     }
@@ -57,8 +61,8 @@ void Apart() {
   }
   // The destination above the source, and the two ranges touching.
   for (uint32_t size : {16u, 17u, 100u, 128u, 129u, 256u, 257u, 1000u}) {
-    CHECK(Copy(p, 0x60000 + size, 0x60000, size) && Copy(p, 0x70000, 0x70000 + size, size));
-    CHECK(Copy(p, 0x80000 + 3, 0x50000 + 5, size));
+    CHECK(Copy(p, 0x60000 + size, 0x60000, size) == (size % 4 == 0) && Copy(p, 0x70000, 0x70000 + size, size) == (size % 4 == 0));
+    CHECK(!Copy(p, 0x80000 + 3, 0x50000 + 5, size) && Copy(p, 0x80000 + 3, 0x50000 + 7, size));
   }
   CHECK(p.SameEverywhere());
 }

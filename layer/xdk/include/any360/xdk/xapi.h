@@ -21,11 +21,16 @@ namespace any360::xdk {
 // the caller has checked that global, without which those sizes are the function's own code's too.
 inline bool XMemCpyAccepts(uint32_t dest, uint32_t source, uint32_t size, bool small_sizes) {
   if (size < 16 && !small_sizes) return false;
+  // From 16 bytes the function reads aligned source vectors and stores aligned destination vectors: with the two 1 to 3
+  // mod 4 apart no copy of crt.h keeps both sides whole (its copy for them reads the source unaligned), so the
+  // function's own code keeps those calls.
+  if (size >= 16 && ((dest - source) & 3) != 0) return false;
   const bool apart = dest >= source ? dest - source >= size : source - dest >= size;
   return apart && detail::ArePlain(dest, source, size);
 }
 
-// The copy reads the source in aligned 16-byte vectors, as the function does (crt.h's MoveAscending).
+// The copy reads the source in aligned pieces and writes whole destination words and doublewords (crt.h's
+// MoveAscending), as the function's aligned vectors do.
 inline bool XMemCpy(const Memory& memory, uint32_t dest, uint32_t source, uint32_t size, bool small_sizes) {
   if (!XMemCpyAccepts(dest, source, size, small_sizes)) return false;
   detail::MoveAscending(memory.Host(dest), memory.Host(source), size);

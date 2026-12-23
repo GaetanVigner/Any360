@@ -145,3 +145,46 @@ Outside crt.h:
 - memmove's backward copy and XMemCpy: before and now.
 
 The bench is built but not run yet; it waits for a timed slot.
+
+## The destination side (branch memcpy-destination-words, not compiled yet)
+
+A thread reading the destination during a copy must not see a piece half-written where the title's code writes it
+whole. What the titles' code writes, read from the instructions (Black Ops' memcpy 825F8A40, SvR 2009's memmove
+8257DDC0):
+
+- memcpy: bytes up to the destination's 8-byte alignment, except one `lwz`/`stw` word when the destination is 4 mod 8.
+  Then by the source's alignment: doublewords (`ld`/`std`) at 0 mod 8 apart, words (`lwz`/`stw`) at 4 mod 8, and
+  otherwise bytes below 128 and, from 128, bytes up to the destination's 128-byte alignment then each destination word
+  built from four `lbz` and stored with one `stw`. A last piece of exactly 4 bytes is one `stw` when the destination is
+  word-aligned. So the destination's aligned words are written whole at every alignment in long copies.
+- memmove's backward copy: bytes down to the destination's word alignment, then words (`lwz`/`stw` from an aligned
+  source, else each built from four `lbz` and stored with one `stw`), then bytes.
+- XMemCpy (xapi_reference.h): the head up to the destination's 16-byte alignment, then aligned 16-byte vectors
+  (`stvx`) read from aligned source vectors (`lvx`, `vperm` when misaligned).
+
+What crt.h now does (every store aligned on the destination and covering its piece whole):
+
+| apart (mod 8) | source read | destination written |
+|---|---|---|
+| 0 (0 mod 16) | aligned pieces, aligned 16-byte vectors | the same pieces, aligned 16-byte stores |
+| 0 (8 mod 16) | aligned pieces, aligned 16-byte vectors | the same pieces, two aligned doubleword stores a vector |
+| 4 | bytes, then aligned words, each loaded once | bytes up to a word, a word up to a doubleword, then one aligned 8-byte store of two source words, a last word, bytes |
+| 1, 2, 3, 5, 6, 7 | unaligned pieces (the title reads bytes there) | pieces aligned on the destination: 1, 2, 4, 8, aligned 16-byte stores, 8, 4, 2, 1 |
+
+Both directions have the same forms (MoveApart4Ascending/Descending, MoveOnDestAscending/Descending). The 4 mod 8
+copy was the gap of the first fix (unaligned 16-byte stores there); closing it costs the vectors there: two word
+loads and one doubleword store per 8 bytes (the word-order bench's "4 mod 8" rows give the price).
+
+Let go to the title's code (point 3): XMemCpy from 16 bytes with source and destination 1 to 3 mod 4 apart. The
+function keeps both sides whole there (aligned `lvx` and `stvx`); crt.h's copy for that alignment reads the source
+unaligned, so no proof covers the source side. XMemCpyAccepts declines those calls; the natives that copy inside
+are not affected: the XAudio mix copies 16-byte-aligned sample blocks only (it checks `& 15`), DrawVerticesUP copies
+through CrtMemcpy, which keeps every alignment (memcpy reads bytes there, so an unaligned source read is what the title
+does too).
+
+Destination-side race test (xdk_memcpy_race_tests, second part): one thread copies two sources in turn (all 0x11, all
+0x22), a reader counts destination doublewords (words when not 0 mod 8 apart) wholly inside the copy that are neither.
+Copiers: the title's memcpy, MoveAscending, MoveDescending, XMemCpy (when it takes the call); cases at 0 and 8 mod 16,
+0 mod 8 from odd addresses, 4 mod 8 (13 to 262,160 bytes), odd and 2 mod 4. Fails if the title shows 0 mixed and a copy
+of crt.h does not. The title's memmove and XMemCpy are not modelled in that program: their stores are compared by
+reading above.
