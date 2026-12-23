@@ -746,12 +746,12 @@ void DifferenceText() {
         "first different byte at +0x11, 2 bytes different; own code 111213, replacement AABB13");
 }
 
-// any360_xdk_copies: off, each of the six copies calls the title's function with the registers it came with and
-// writes nothing; on, the native copies and the title's function is not called.
+// any360_xdk_copies: off, each of the six copies calls the title's function with the context it came with (its bytes,
+// both sides copied with memcpy) and writes nothing; on, the native copies and the title's function is not called.
 PPCContext g_original_entry;
 void RecordingOriginal(PPCContext& ctx, uint8_t*) {
   ++g_original_calls;
-  g_original_entry = ctx;
+  std::memcpy(&g_original_entry, &ctx, sizeof(ctx));
 }
 void CopiesSwitch() {
   std::mt19937_64 rng(23);
@@ -782,7 +782,8 @@ void CopiesSwitch() {
       } else {
         ctx.r4.u64 = source, ctx.r5.u64 = size;
       }
-      const PPCContext entry = ctx;
+      PPCContext entry;
+      std::memcpy(&entry, &ctx, sizeof(ctx));
       const std::vector<uint8_t> before = g_arena;
       g_original_calls = 0;
       const int failed = g_failures;
