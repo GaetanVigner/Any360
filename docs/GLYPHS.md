@@ -287,6 +287,9 @@ keyboard and mouse.
 - A device unplugged hands the glyphs to the last other device used; with none left, the last family stays shown.
 - Only for a pad SDL does not recognise, the launcher can pin a device's family by its GUID (`"devices": {"<guid>":
   "playstation"}`); there is no global switch to turn detection off.
+- For tests and captures only, `--any360_glyph_family=<name>` (a family's name, or `keyboard`) shows every player's
+  prompts as that family's without such a device; the input and its bindings profile stay the real device's. The
+  launcher does not offer it.
 
 ### The query
 

@@ -36,5 +36,8 @@ uint32_t PlayerGlyphGeneration();
 void SetPlayerBindings(const sys::InputBindings& bindings);
 // The player the keyboard and mouse join (0 for the first; --any360_keyboard_player).
 void SetKeyboardPlayer(uint32_t user);
+// Every player's prompts shown as `family`'s, whatever device plays (--any360_glyph_family); kCount: the active
+// device's. The input and its bindings profile stay the device's own.
+void ForcePlayerGlyphs(sys::ControllerFamily family);
 
 }  // namespace any360::host::rexglue
