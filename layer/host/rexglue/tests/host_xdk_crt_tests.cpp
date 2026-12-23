@@ -3,7 +3,8 @@
 // registers its __savegprlr_N keeps, the return address, its frame's back chain) and the registers it returns. A call
 // the native declines, and with any360_xdk_unchecked off every call of a function whose in-game check is pending
 // (not _wcsicmp, the character classes or strtol), runs the title's own function (a stand-in here)
-// with nothing written. strtol's builds read their arguments from the registers or constants the recognizer gives.
+// with nothing written; so does every call of the six copies with any360_xdk_copies off (CopiesSwitch). strtol's
+// builds read their arguments from the registers or constants the recognizer gives.
 // Run: host_xdk_crt_tests
 #include <atomic>
 #include <bit>
@@ -745,11 +746,67 @@ void DifferenceText() {
         "first different byte at +0x11, 2 bytes different; own code 111213, replacement AABB13");
 }
 
+// any360_xdk_copies: off, each of the six copies calls the title's function with the registers it came with and
+// writes nothing; on, the native copies and the title's function is not called.
+PPCContext g_original_entry;
+void RecordingOriginal(PPCContext& ctx, uint8_t*) {
+  ++g_original_calls;
+  g_original_entry = ctx;
+}
+void CopiesSwitch() {
+  std::mt19937_64 rng(23);
+  const uint32_t dest = kArena + 0x5000, source = kArena + 0x5400, size = 0x40;
+  using Handler = void (*)(PPCContext&, uint8_t*, GuestFunction);
+  const struct {
+    const char* name;
+    Handler handler;
+    bool counted;
+  } copies[] = {
+      {"memcpy", &CrtMemcpy, false},
+      {"forward copy", &CrtCopyForward, false},
+      {"memmove", &CrtMemmove, false},
+      {"XMemCpy", [](PPCContext& c, uint8_t* b, GuestFunction o) { XMemCpy(c, b, o); }, false},
+      {"memcpy_s", &CrtMemcpySNative, true},
+      {"memmove_s", &CrtMemmoveSNative, true},
+  };
+  g_mode = Mode::kNative;
+  g_unchecked = true;
+  for (bool on : {false, true}) {
+    g_copies = on;
+    for (const auto& copy : copies) {
+      for (uint32_t k = 0; k < 0x100; ++k) At(dest + k)[0] = uint8_t(rng()), At(source + k)[0] = uint8_t(rng());
+      PPCContext ctx = Entry(rng);
+      ctx.r3.u64 = dest;
+      if (copy.counted) {
+        ctx.r4.u64 = size, ctx.r5.u64 = source, ctx.r6.u64 = size;
+      } else {
+        ctx.r4.u64 = source, ctx.r5.u64 = size;
+      }
+      const PPCContext entry = ctx;
+      const std::vector<uint8_t> before = g_arena;
+      g_original_calls = 0;
+      const int failed = g_failures;
+      copy.handler(ctx, g_memory.base, &RecordingOriginal);
+      if (!on) {
+        CHECK(g_original_calls == 1);
+        CHECK(std::memcmp(&g_original_entry, &entry, sizeof(entry)) == 0);
+        CHECK(g_arena == before);
+      } else {
+        CHECK(g_original_calls == 0);
+        CHECK(std::memcmp(At(dest), At(source), size) == 0);
+      }
+      if (g_failures != failed) std::printf("copies switch: %s, any360_xdk_copies %s\n", copy.name, on ? "on" : "off");
+    }
+  }
+  g_copies = true;
+}
+
 int main() {
   g_memory.base = g_arena.data() - kArena;
   g_memory.physical_offset = 0;
   g_mode = Mode::kNative;
   g_unchecked = true;
+  g_copies = true;
   Parses();
   Switch();
   Ctypes();
@@ -761,6 +818,7 @@ int main() {
   VerifyAndBench();
   SourceRewritten();
   DifferenceText();
+  CopiesSwitch();
   std::printf("host_xdk_crt_tests: %ld checks, %d failing\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
 }

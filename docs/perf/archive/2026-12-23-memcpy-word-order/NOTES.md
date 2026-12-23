@@ -145,3 +145,31 @@ Outside crt.h:
 - memmove's backward copy and XMemCpy: before and now.
 
 The bench is built but not run yet; it waits for a timed slot.
+
+## The copies off by default (`any360_xdk_copies`)
+
+The torn copy must not ship. If the fixed copy is slower than the title's own code, the title's code runs instead.
+
+- The setting `any360_xdk_copies` defaults to off. While it is off, the six copies run the title's own code in the
+  native mode, on the direct route (one flag tested before the native in each handler):
+  - memcpy, the forward copy, memmove, XMemCpy;
+  - memcpy_s and memmove_s (these also need `any360_xdk_unchecked`, as before).
+- It does not go through `any360_xdk_skip`, which sends every native through the slow path.
+- `any360_xdk_verify` and `any360_xdk_bench` still run both sides, whatever the setting says. The verify keeps the
+  title's own result.
+- The unit tests (`xdk_crt_tests`, `xdk_xapi_tests`, the builds and race tests) call crt.h directly. They test the
+  fixed copy whatever the setting.
+- `host_xdk_crt_tests` sets it on, except in `CopiesSwitch`:
+  - off: each handler calls the title's function with the registers it came with and writes nothing;
+  - on: the native copies and the title's function is not called.
+
+Natives that copy inside themselves keep the fixed copy whatever the setting:
+
+- D3D DrawVerticesUP (`xdk::CrtMemcpy` for the vertices; the title's vertex copy when it declines);
+- XAudio's mix (`xdk::XMemCpy` for the channel blocks).
+
+The finer variant, for when only some sizes are slower than the title's code: the size ranges in crt.h
+`kMemcpyOwnCodeSizes`, `kMemmoveBackwardOwnCodeSizes` and `kXMemCpyOwnCodeSizes`, empty for now. Sizes in a range are
+declined by the function's own test (`CrtMemcpyAccepts`, `CrtMemmoveAccepts`, `XMemCpyAccepts`). The title's code
+then runs them, as it does any call a native declines, and the verify counts them as declined. The forward copy,
+memcpy_s, memmove_s and memmove's forward side go through `CrtMemcpyAccepts`. The bench gives the ranges.
