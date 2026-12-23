@@ -6,6 +6,8 @@
 
 #include <cstdint>
 
+#include "any360/xdk/host_simd.h"
+
 namespace any360::gfx::vk {
 
 struct WriteBack {
@@ -27,6 +29,8 @@ struct WriteBack {
 // 2-byte elements take the byte order as the CPU resolve applies it to k_1_5_5_5: 8 in 16 on each element, 8 in 32
 // and 16 in 32 on each pair of elements from an even x (an element without its pair as it is), the others none.
 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w);
+// The same on a vector path chosen by the caller (depth's whole spans: SSSE3 or AVX2).
+void WriteBackTiledSimd(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w, xdk::HostSimd simd);
 // The first version, kept as the model the tests compare WriteBackTiled with: one tiled offset per 16 bytes.
 void WriteBackTiledReference(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w);
 // 1- or 2-byte elements (`w.element`) written as they are (no byte order, no depth): one tiled offset a 32-element

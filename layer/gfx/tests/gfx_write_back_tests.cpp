@@ -1,8 +1,9 @@
 // Unit test and timings of the resolve write-back (any360/gfx/vulkan/write_back.h): WriteBackTiled against
 // WriteBackTiledReference (its first version) on random rectangles, the four element sizes (2: k_1_5_5_5, its 5-bit
 // fields exchanged or not), every byte order, depth
-// unorm and float24, rectangles at any offset and width, one past the end of guest memory, and wide rows whose
-// spans pass the end part way. Then both timed on a 1280x720 colour resolve and a depth one.
+// unorm and float24, with and without stencil bytes, rectangles at any offset and width, one past the end of guest
+// memory, and wide rows whose spans pass the end part way, on each vector path the host has (SSSE3, AVX2). Then both
+// timed on a 1280x720 colour resolve and a depth one, and depth's two paths against each other.
 // Run: gfx_write_back_tests [--bench]
 #include <chrono>
 #include <cstdint>
@@ -17,6 +18,8 @@
 namespace {
 
 using any360::gfx::vk::WriteBack;
+using any360::xdk::HostSimd;
+HostSimd g_simd = HostSimd::kSse;  // the path under test
 int g_failures = 0;
 uint64_t g_checks = 0;
 #define CHECK(condition)                                                                     \
@@ -61,7 +64,7 @@ void Random() {
     const uint8_t fill = uint8_t(rng());
     std::memset(a.data(), fill, a.size());
     std::memset(b.data(), fill, b.size());
-    any360::gfx::vk::WriteBackTiled(a.data(), kMemory, src.data(), w);
+    any360::gfx::vk::WriteBackTiledSimd(a.data(), kMemory, src.data(), w, g_simd);
     any360::gfx::vk::WriteBackTiledReference(b.data(), kMemory, src.data(), w);
     CHECK(a == b);
   }
@@ -70,7 +73,7 @@ void Random() {
 // Wide rows whose spans pass the end of guest memory part way: every base from 1 to 24 pages before the end, for
 // each element size and depth, one row and row pairs, so the last span that fits falls at each span of the row.
 void MemoryEnd() {
-  std::vector<uint8_t> a(kMemory), b(kMemory), src;
+  std::vector<uint8_t> a(kMemory), b(kMemory), src, stencil;
   std::mt19937 rng(43);
   for (uint32_t element : {1u, 2u, 4u, 8u}) {
     for (bool depth : {false, true}) {
@@ -84,9 +87,14 @@ void MemoryEnd() {
           w.base = kMemory - 4096 * pages;
           src.resize(size_t(w.width) * w.height * w.element);
           for (uint8_t& v : src) v = uint8_t(rng());
+          if (depth && pages % 4 >= 2) {
+            stencil.resize(size_t(w.width) * w.height);
+            for (uint8_t& v : stencil) v = uint8_t(rng());
+            w.stencil = stencil.data();
+          }
           std::memset(a.data(), 0x5A, a.size());
           std::memset(b.data(), 0x5A, b.size());
-          any360::gfx::vk::WriteBackTiled(a.data(), kMemory, src.data(), w);
+          any360::gfx::vk::WriteBackTiledSimd(a.data(), kMemory, src.data(), w, g_simd);
           any360::gfx::vk::WriteBackTiledReference(b.data(), kMemory, src.data(), w);
           CHECK(a == b);
         }
@@ -113,7 +121,8 @@ void DepthEdges() {
     for (int32_t d = -2; d <= 2; ++d) bits.push_back(uint32_t(int32_t(b) + d));
   }
   std::vector<uint8_t> a(1 << 20), r(1 << 20);
-  for (bool float24 : {false, true}) {
+  for (uint32_t kind = 0; kind < 4; ++kind) {
+    const bool float24 = kind & 1, with_stencil = kind & 2;
     for (uint32_t endian = 0; endian < 4; ++endian) {
       WriteBack w;
       w.depth = true, w.float24 = float24, w.endian = endian, w.pitch = 64, w.width = 64;
@@ -125,9 +134,12 @@ void DepthEdges() {
           std::memcpy(&src[(i * w.width + x) * 4], &v, 4);
         }
       }
+      std::vector<uint8_t> stencil(size_t(w.width) * w.height);
+      for (size_t i = 0; i < stencil.size(); ++i) stencil[i] = uint8_t(i * 37 + 1);
+      if (with_stencil) w.stencil = stencil.data();
       std::memset(a.data(), 0x5A, a.size());
       std::memset(r.data(), 0x5A, r.size());
-      any360::gfx::vk::WriteBackTiled(a.data(), uint32_t(a.size()), src.data(), w);
+      any360::gfx::vk::WriteBackTiledSimd(a.data(), uint32_t(a.size()), src.data(), w, g_simd);
       any360::gfx::vk::WriteBackTiledReference(r.data(), uint32_t(r.size()), src.data(), w);
       CHECK(a == r);
     }
@@ -162,6 +174,19 @@ void Bench() {
       std::printf("write-back 1280x720 %s: first version %.3f ms, now %.3f ms (%.1fx)\n",
                   kind == 2 ? "depth with stencil" : depth ? "depth" : "colour",
                   reference, tiled, reference / tiled);
+      if (!depth || !any360::xdk::HostHasAvx2()) continue;
+      for (bool float24 : {false, true}) {
+        w.float24 = float24;
+        const auto path = [](HostSimd simd) {
+          return [simd](uint8_t* m, uint32_t n, const uint8_t* from, const WriteBack& wb) {
+            any360::gfx::vk::WriteBackTiledSimd(m, n, from, wb, simd);
+          };
+        };
+        const double sse = time(path(HostSimd::kSse)), avx2 = time(path(HostSimd::kAvx2));
+        std::printf("write-back 1280x720 %s %s: SSSE3 %.3f ms, AVX2 %.3f ms (%.2fx)\n",
+                    kind == 2 ? "depth with stencil" : "depth", float24 ? "float24" : "unorm24", sse, avx2, sse / avx2);
+      }
+      w.float24 = true;
     }
   }
 }
@@ -237,7 +262,7 @@ void Stencil() {
     }
     w.stencil = stencil.data();
     std::memset(memory.data(), 0, memory.size());
-    any360::gfx::vk::WriteBackTiled(memory.data(), uint32_t(memory.size()), src.data(), w);
+    any360::gfx::vk::WriteBackTiledSimd(memory.data(), uint32_t(memory.size()), src.data(), w, g_simd);
     uint32_t wrong = 0;
     for (uint32_t y = 0; y < w.height; ++y) {
       for (uint32_t x = 0; x < w.width; ++x) {
@@ -256,10 +281,14 @@ void Stencil() {
 }
 
 int main(int argc, char** argv) {
-  Random();
-  Stencil();
-  MemoryEnd();
-  DepthEdges();
+  for (HostSimd simd : {HostSimd::kSse, HostSimd::kAvx2}) {
+    if (simd == HostSimd::kAvx2 && !any360::xdk::HostHasAvx2()) continue;
+    g_simd = simd;
+    Random();
+    Stencil();
+    MemoryEnd();
+    DepthEdges();
+  }
   if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench(), Bound();
   std::printf("gfx_write_back_tests: %llu checks, %d failing\n", static_cast<unsigned long long>(g_checks), g_failures);
   return g_failures ? 1 : 0;
