@@ -1,0 +1,49 @@
+  crackdown SegmentEnd     taken 1298 declined  202
+  crackdown SegmentClose   taken 1208 declined  292
+  crackdown SegmentSubmit  taken  954 declined  546
+  crackdown RingSubmit     taken  212 declined 1288
+  simpsons  SegmentEnd     taken 1300 declined  200
+  simpsons  SegmentClose   taken 1249 declined  251
+  simpsons  SegmentSubmit  taken  995 declined  505
+  simpsons  RingSubmit     taken  256 declined 1244
+  simpsons  Kick 6000  BlockOnFence 6000  BlockUntilIdle 6000 taken, 2759 wait steps
+  simpsons  LockCpu 1500  VertexBuffer_Lock 1500  unlock 1500  VertexBuffer_Unlock 1500 taken; 114 kicks, 110 merges, 857 flushes
+  Crackdown's GetData and kick, transcribed
+  one issue, N polls   GetData   records       kicks for 1 / 10 / 1000 polls   segments   fences   tile ops
+  open                 title's   off              1 / 1 / 1                        1        1        0
+  open                 native    off              1 / 1 / 1                        1        1        0
+  open                 title's   on               1 / 1 / 1                        1        1        0
+  open                 native    on               1 / 1 / 1                        1        1        0
+  tiled                title's   off              1 / 10 / 1000                        0        0        1
+  tiled                native    off              1 / 10 / 1000                        0        0        1
+  tiled                title's   on               1 / 10 / 1000                        0        0        1
+  tiled                native    on               1 / 10 / 1000                        0        0        1
+  recorded             title's   off              1 / 10 / 1000                        0        0        1
+  recorded             native    off              1 / 10 / 1000                        0        0        1
+  recorded             title's   on               1 / 10 / 1000                        0        0        1
+  recorded             native    on               1 / 10 / 1000                        0        0        1
+  no segment           title's   off              1 / 10 / 1000                        0        0        0
+  no segment           native    off              1 / 10 / 1000                        0        0        0
+  no segment           title's   on               1 / 10 / 1000                        0        0        0
+  no segment           native    on               1 / 10 / 1000                        0        0        0
+  random programs: 9097920 polls; 715 segments with records off, 887 with records on, the same whoever polls and however often
+  Crackdown's GetData and kick, its own recompiled code
+  one issue, N polls   GetData   records       kicks for 1 / 10 / 1000 polls   segments   fences   tile ops
+  open                 title's   off              1 / 1 / 1                        1        1        0
+  open                 native    off              1 / 1 / 1                        1        1        0
+  open                 title's   on               1 / 1 / 1                        1        1        0
+  open                 native    on               1 / 1 / 1                        1        1        0
+  tiled                title's   off              1 / 10 / 1000                        0        0        1
+  tiled                native    off              1 / 10 / 1000                        0        0        1
+  tiled                title's   on               1 / 10 / 1000                        0        0        1
+  tiled                native    on               1 / 10 / 1000                        0        0        1
+  recorded             title's   off              1 / 10 / 1000                        0        0        1
+  recorded             native    off              1 / 10 / 1000                        0        0        1
+  recorded             title's   on               1 / 10 / 1000                        0        0        1
+  recorded             native    on               1 / 10 / 1000                        0        0        1
+  no segment           title's   off              1 / 10 / 1000                        0        0        0
+  no segment           native    off              1 / 10 / 1000                        0        0        0
+  no segment           title's   on               1 / 10 / 1000                        0        0        0
+  no segment           native    on               1 / 10 / 1000                        0        0        0
+  random programs: 9097920 polls; 715 segments with records off, 887 with records on, the same whoever polls and however often
+host_d3d_ring_tests: 18409169 checks, 0 failed

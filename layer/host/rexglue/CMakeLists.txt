@@ -472,6 +472,32 @@ if(WIN32)
         continue()
       endif()
       if(_d3d_ref_title STREQUAL "crackdown")
+        # host_d3d_ring_tests' GetData kicks on the title's own recompiled code (tools/ppc_model.py), not only on their
+        # transcription: GetData, the kick, and the kick with its segment's close bound.
+        set(_kicks_out ${CMAKE_CURRENT_BINARY_DIR}/query_kicks_crackdown)
+        set(_kicks_tool ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py)
+        file(GLOB _kicks_sources CONFIGURE_DEPENDS ${_d3d_ref_generated}/*_recomp.*.cpp)
+        set(_kicks_external "")
+        foreach(_address 826BAEF8 826BA938 826BB348 826C3518 826BA4C0 826BAAD0 826BB4F0)
+          list(APPEND _kicks_external --external ${_address})
+        endforeach()
+        add_custom_command(
+          OUTPUT ${_kicks_out}/query_get_data.h ${_kicks_out}/query_kicks.h ${_kicks_out}/query_kicks_bound.h
+          COMMAND ${CMAKE_COMMAND} -E make_directory ${_kicks_out}
+          COMMAND Python3::Interpreter -I ${_kicks_tool} --external 826BB408 ${_d3d_ref_generated} query_get_data
+                  ${_kicks_out}/query_get_data.h 826C0D38
+          COMMAND Python3::Interpreter -I ${_kicks_tool} ${_kicks_external} ${_d3d_ref_generated} query_kicks
+                  ${_kicks_out}/query_kicks.h 826BB408
+          COMMAND Python3::Interpreter -I ${_kicks_tool} ${_kicks_external} --external 826BB1A0 ${_d3d_ref_generated}
+                  query_kicks_bound ${_kicks_out}/query_kicks_bound.h 826BB408
+          DEPENDS ${_kicks_tool} ${_kicks_sources}
+          VERBATIM)
+        target_sources(host_d3d_ring_tests PRIVATE ${_kicks_out}/query_get_data.h ${_kicks_out}/query_kicks.h
+                       ${_kicks_out}/query_kicks_bound.h)
+        target_include_directories(host_d3d_ring_tests PRIVATE ${_kicks_out})
+        target_compile_definitions(host_d3d_ring_tests PRIVATE ANY360_QUERY_KICKS_MODELS=1)
+        target_compile_options(host_d3d_ring_tests PRIVATE -Wno-unused-label -Wno-unused-variable
+                               -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-value)
         set(_d3d_ref_target host_d3d_limit_bench)
       else()
         set(_d3d_ref_target host_d3d_limit_bench_${_d3d_ref_title})
