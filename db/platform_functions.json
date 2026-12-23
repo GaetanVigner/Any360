@@ -189,7 +189,7 @@
       "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 4, "open": 2, "unmeasured": 9}, "audio (XAudio, XMA)": {"open": 1, "unmeasured": 1}},
       "counted": "2026-12-22",
       "repo": "699e00d 2026-12-22",
-      "note": "Library ranges from titles/burnoutparadise/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 13 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
+      "note": "Library ranges from titles/burnoutparadise/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
       "middleware": {"Lua": 1131}
     },
     "fable2": {
@@ -207,7 +207,7 @@
       "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 5, "open": 10, "unmeasured": 3}, "XAPI": {"open": 1, "unmeasured": 1}},
       "counted": "2026-12-22",
       "repo": "8d63eca 2026-12-22",
-      "note": "Library ranges from titles/fable2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
+      "note": "Library ranges from titles/fable2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
       "middleware": {"Lua": 808, "Havok": 4885, "Bink": 104, "other middleware": 1807}
     },
     "farcry3": {
@@ -225,7 +225,7 @@
       "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 8, "open": 2, "unmeasured": 7}, "XAPI": {"limit": 2, "unmeasured": 3}},
       "counted": "2026-12-22",
       "repo": "4296088 2026-12-22",
-      "note": "Library ranges from titles/farcry3/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 14 CRT functions (tools/xdk_crt.py) and 3 XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
+      "note": "Library ranges from titles/farcry3/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) and the XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
       "middleware": {"Lua": 552, "Havok": 2242, "Bink": 136, "other middleware": 6477}
     },
     "forza2": {
@@ -243,7 +243,7 @@
       "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 5, "open": 7, "unmeasured": 7}, "XAPI": {"limit": 2, "unmeasured": 3}, "audio (XAudio, XMA)": {"unmeasured": 1}},
       "counted": "2026-12-22",
       "repo": "4c5256b 2026-12-22",
-      "note": "Library ranges from titles/forza2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 15 CRT functions (tools/xdk_crt.py) and 3 XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
+      "note": "Library ranges from titles/forza2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) and the XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
       "middleware": {"Lua": 475, "Bink": 133, "FMOD": 1263, "other middleware": 2536}
     },
     "gta4": {
@@ -261,7 +261,7 @@
       "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 4, "unmeasured": 6}},
       "counted": "2026-12-22",
       "repo": "06c0801 2026-12-22",
-      "note": "Library ranges from titles/gta4/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
+      "note": "Library ranges from titles/gta4/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
       "middleware": {"Bink": 130}
     },
     "nfsmw": {
@@ -295,7 +295,7 @@
       "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 2, "open": 3, "unmeasured": 13}, "audio (XAudio, XMA)": {"unmeasured": 1}},
       "counted": "2026-12-22",
       "repo": "0b4f37b 2026-12-22",
-      "note": "Library ranges from titles/sonic06/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 17 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
+      "note": "Library ranges from titles/sonic06/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
       "middleware": {"Lua": 375, "Havok": 2147, "CRI": 541, "other middleware": 1679}
     }
   }
