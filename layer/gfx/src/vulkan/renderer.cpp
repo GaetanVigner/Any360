@@ -1,5 +1,6 @@
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/gfx/vulkan/guest_indices.h"
+#include "any360/gfx/vulkan/resolve_cpu.h"
 #include "any360/gfx/vulkan/write_back.h"
 #include "any360/gfx/vulkan/draw_extent.h"
 #include "any360/gfx/vulkan/system_constants.h"
@@ -1050,6 +1051,11 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
   const size_t colour_depth_over = colour.depth_over_row;
   bool carried = false;
   std::vector<std::pair<Surface*, size_t>> whole_rows;  // (surface, its group's tile row) it took whole
+  struct Run {
+    int64_t row, rows, column0, column1;
+  };
+  std::vector<Run> runs;
+  std::vector<VkClearRect> rects;
   for (auto& [key, d] : surfaces_) {
     if (!d || d.get() == skip || d.get() == &colour || !d->image.image) continue;
     // Colour surfaces of other pitches or formats (their own groups) too, where a host texel is the EDRAM word's
@@ -1064,10 +1070,7 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
     const int64_t depth_base = key.base, depth_end = depth_base + depth_rows * depth_tiles;
     if (depth_end <= first_tile || depth_base >= last_tile) continue;
     // Its tile rows' runs of columns the clear covers, as rectangles (tile rows with the same run joined).
-    struct Run {
-      int64_t row, rows, column0, column1;
-    };
-    std::vector<Run> runs;
+    runs.clear();
     auto add = [&](int64_t tile0, int64_t tile1) {  // tiles [tile0, tile1) of EDRAM, all of them the clear's
       tile0 = std::max(tile0, depth_base), tile1 = std::min(tile1, depth_end);
       while (tile0 < tile1) {
@@ -1090,7 +1093,7 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
       for (int64_t r = r0; r < r1; ++r) add(colour_base + r * colour_tiles + c0, colour_base + r * colour_tiles + c1);
     }
     // The rectangles in host pixels, and the box around them.
-    std::vector<VkClearRect> rects;
+    rects.clear();
     int32_t box[4] = {INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN};
     for (const Run& run : runs) {
       const int32_t x = int32_t(run.column0) * 80 * sc;
@@ -1191,11 +1194,13 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
     }
   }
   if (!carried) return;
+  std::vector<std::pair<Surface*, size_t>> taken = whole_rows;
+  std::sort(taken.begin(), taken.end());
   for (const auto& [s, row] : whole_rows) {
     const EdramGroup& g = *s->group;
     Surface* writer = g.writer[row];
     if (writer == s || !writer) continue;
-    const bool writer_took_it = std::find(whole_rows.begin(), whole_rows.end(), std::make_pair(writer, row)) != whole_rows.end();
+    const bool writer_took_it = std::binary_search(taken.begin(), taken.end(), std::make_pair(writer, row));
     if (writer_took_it && row >= s->row0 && row - s->row0 < s->have.size()) s->have[row - s->row0] = g.version[row];
   }
   // The cleared colour holds the same word: a depth surface of its pitch marked over it above has nothing to convert.
@@ -6479,56 +6484,6 @@ namespace {
 constexpr uint32_t kRbCopyControl = 0x2318, kRbCopyDestBase = 0x2319, kRbCopyDestPitch = 0x231A, kRbCopyDestInfo = 0x231B,
                    kRbDepthClear = 0x231D, kRbColorClear = 0x231E, kRbColorClearLo = 0x231F;
 
-uint16_t FloatToHalf(float f) {
-  // Round-to-nearest-even IEEE half (finite values; the resolve path carries what the target holds).
-  const uint32_t b = std::bit_cast<uint32_t>(f);
-  const uint32_t sign = (b >> 16) & 0x8000;
-  int32_t exponent = int32_t((b >> 23) & 0xFF) - 127 + 15;
-  uint32_t mantissa = b & 0x7FFFFF;
-  if (exponent <= 0) return uint16_t(sign);
-  if (exponent >= 31) return uint16_t(sign | 0x7C00);
-  uint32_t half = sign | uint32_t(exponent) << 10 | mantissa >> 13;
-  const uint32_t rest = mantissa & 0x1FFF;
-  if (rest > 0x1000 || (rest == 0x1000 && (half & 1))) ++half;
-  return uint16_t(half);
-}
-float HalfToFloat(uint16_t h) {
-  const uint32_t sign = uint32_t(h & 0x8000) << 16, exponent = (h >> 10) & 0x1F, mantissa = h & 0x3FF;
-  if (!exponent) return std::bit_cast<float>(sign) + (sign ? -1.0f : 1.0f) * float(mantissa) / 16777216.0f;
-  if (exponent == 31) return std::bit_cast<float>(sign | 0x7F800000 | mantissa << 13);
-  return std::bit_cast<float>(sign | (exponent - 15 + 127) << 23 | mantissa << 13);
-}
-// `count` A2B10G10R10 words (red in the low bits) to one R8G8B8A8 texel: each component as 0...1 (10 bits, the
-// alpha 2), summed, times `factor` (2^bias / count), clamped to 0...1 and rounded to nearest 8-bit value.
-void TenBitToUnorm8(const uint32_t* words, uint32_t count, float factor, uint8_t* out) {
-  float sum[4] = {};
-  for (uint32_t s = 0; s < count; ++s) {
-    for (uint32_t c = 0; c < 3; ++c) sum[c] += float((words[s] >> (10 * c)) & 0x3FF) * (1.0f / 1023.0f);
-    sum[3] += float(words[s] >> 30) * (1.0f / 3.0f);
-  }
-  for (uint32_t c = 0; c < 4; ++c) out[c] = uint8_t(std::floor(std::clamp(sum[c] * factor, 0.0f, 1.0f) * 255.0f + 0.5f));
-}
-// Endian128 of RB_COPY_DEST_INFO on a 32- or 64-bit element (as little-endian bytes in `bytes`).
-// SSSE3's byte shuffle (every x86-64 CPU this runs on has it; the build targets the baseline).
-#if defined(__clang__) || defined(__GNUC__)
-__attribute__((target("ssse3")))
-#endif
-__m128i ShuffleBytes(__m128i v, __m128i mask) {
-  return _mm_shuffle_epi8(v, mask);
-}
-
-void SwapElement(uint8_t* bytes, uint32_t size, uint32_t endian) {
-  if (endian >= 1 && endian <= 3) {
-    for (uint32_t i = 0; i < size; i += 4) {
-      uint32_t v;
-      std::memcpy(&v, bytes + i, 4);
-      v = GpuSwap(v, Endian(endian));
-      std::memcpy(bytes + i, &v, 4);
-    }
-  } else if (endian == 4 && size == 8) {  // 8 in 64
-    std::reverse(bytes, bytes + 8);
-  }
-}
 }  // namespace
 
 bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
@@ -7165,41 +7120,16 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       return;
     }
   } else {
-    const VkFormat host = surface->image.format;
+    const VkFormat format = surface->image.format;
+    const ResolveHost host = format == VK_FORMAT_R8G8B8A8_UNORM            ? ResolveHost::kRgba8
+                             : format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 ? ResolveHost::kRgb10A2
+                             : format == VK_FORMAT_R16G16B16A16_SFLOAT      ? ResolveHost::kRgba16Float
+                             : format == VK_FORMAT_R16G16B16A16_SNORM       ? ResolveHost::kRgba16Snorm
+                                                                            : ResolveHost::kOther;
     uint32_t dest_bytes = 0, source_bytes = 0;
-    // k_16_16_16_16 targets are held at a 32nd of their -32...32 range (snorm -1...1, as the reference does). A
-    // resolve to a k_16_16_16_16 texture writes the value times 2^bias as 16-bit unorm, clamped to 0...1, as the
-    // reference packs it (Call of Duty: Black Ops's HDR chain, 256x152 and 128x80 with a bias of 11; the raw words
-    // kept before were 64 times too dark and negatives read back bright, the levels green).
-    const bool fixed16 = dest_format == 26 && host == VK_FORMAT_R16G16B16A16_SNORM;
-    // A k_16_16_16_16 target into a k_16_16_16_16_FLOAT or k_8_8_8_8 texture, as the reference converts it (below).
-    const bool fixed_convert = host == VK_FORMAT_R16G16B16A16_SNORM && (dest_format == 32 || dest_format == 6);
-    // A k_2_10_10_10 target into a k_8_8_8_8 texture: each component to 8 bits (below), as the GPU path's blit does.
-    const bool ten_to_8 = dest_format == 6 && host == VK_FORMAT_A2B10G10R10_UNORM_PACK32;
-    // An 8_8_8_8 or half-float target into a k_8, k_1_5_5_5, k_2_10_10_10 or k_16_16_16_16 texture (and a half-float
-    // one into k_8_8_8_8), as the reference's resolve packs it: the samples averaged as floats, times 2^bias, red and
-    // blue swapped when asked, then k_8 its first component and the others all four, clamped to 0...1 and rounded to
-    // 8 bits (k_8, k_8_8_8_8: red in the low byte), 5:5:5:1 (red in the low bits), 10:10:10:2 or 16 bits each.
-    // Fable II resolves 8_8_8_8 targets to k_1_5_5_5; Far Cry 3 its half-float targets to k_16_16_16_16 with a bias;
-    // Grand Theft Auto IV a k_2_10_10_10_FLOAT_AS_16_16_16_16 target to k_8_8_8_8 with red and blue swapped.
-    const bool half_to_8 = dest_format == 6 && host == VK_FORMAT_R16G16B16A16_SFLOAT;
-    const bool unorm_convert = !fixed_convert &&
-                               (((dest_format == 2 || dest_format == 3 || dest_format == 7 || dest_format == 26) &&
-                                 (host == VK_FORMAT_R8G8B8A8_UNORM || host == VK_FORMAT_R16G16B16A16_SFLOAT)) ||
-                                half_to_8);
-    if (unorm_convert) {
-      dest_bytes = dest_format == 2 ? 1 : dest_format == 3 ? 2 : dest_format == 26 ? 8 : 4;
-      source_bytes = host == VK_FORMAT_R8G8B8A8_UNORM ? 4 : 8;
-    } else if (fixed16) {
-      dest_bytes = 8, source_bytes = 8;
-    } else if (fixed_convert) {
-      dest_bytes = dest_format == 32 ? 8 : 4, source_bytes = 8;
-    } else if ((dest_format == 6 && host == VK_FORMAT_R8G8B8A8_UNORM) || ten_to_8) {
-      dest_bytes = 4, source_bytes = 4;  // k_8_8_8_8 from an 8_8_8_8 or 2_10_10_10 target
-    } else if (dest_format == 32 && host == VK_FORMAT_R16G16B16A16_SFLOAT) {
-      dest_bytes = 8, source_bytes = 8;  // k_16_16_16_16_FLOAT from a 16_16_16_16_FLOAT target
-    } else {
-      Fail("resolve from host format " + std::to_string(host) + " to format " + std::to_string(dest_format) + " (not yet)");
+    bool unorm_convert = false;
+    if (!CpuResolveSizes(host, dest_format, dest_bytes, source_bytes, &unorm_convert)) {
+      Fail("resolve from host format " + std::to_string(format) + " to format " + std::to_string(dest_format) + " (not yet)");
       return;
     }
     const uint32_t samples_wide = width * host_x, samples_high = height * host_y;
@@ -7218,230 +7148,17 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       region.imageExtent = {samples_wide, samples_high, 1};
       f.vkCmdCopyImageToBuffer(cb, surface->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
     });
-    std::vector<uint8_t> resolved;
-    if (ok && unorm_convert) {
-      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
-      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
-      const uint32_t bpp_log2 = dest_bytes == 1 ? 0 : dest_bytes == 2 ? 1 : dest_bytes == 4 ? 2 : 3;
-      for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          float value[4] = {};
-          for (uint32_t s = 0; s < sample_count; ++s) {
-            const uint32_t sample = first_sample + s;
-            const uint8_t* texel = samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
-                                              (sample >> 1) * scale_) * source_bytes;
-            for (uint32_t c = 0; c < 4; ++c) {
-              if (source_bytes == 4) {
-                value[c] += float(texel[c]) * (1.0f / 255.0f);
-              } else {
-                uint16_t half;
-                std::memcpy(&half, texel + 2 * c, 2);
-                value[c] += HalfToFloat(half);
-              }
-            }
-          }
-          for (float& v : value) v = std::clamp(v * factor, 0.0f, 1.0f);
-          if (dest_swap) std::swap(value[0], value[2]);
-          const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(uint32_t(y0) + y),
-                                                                      dest_pitch, bpp_log2));
-          if (dest_format == 2) {
-            if (address < mirror_bytes_) physical_[address] = uint8_t(std::floor(value[0] * 255.0f + 0.5f));
-            continue;
-          }
-          const auto unorm = [&](uint32_t c, float max) { return uint32_t(std::floor(value[c] * max + 0.5f)); };
-          uint8_t element[8];
-          if (dest_format == 3) {
-            const uint16_t packed = uint16_t(unorm(0, 31.0f) | unorm(1, 31.0f) << 5 | unorm(2, 31.0f) << 10 | unorm(3, 1.0f) << 15);
-            std::memcpy(element, &packed, 2);
-          } else if (dest_format == 26) {
-            for (uint32_t c = 0; c < 4; ++c) {
-              const uint16_t word = uint16_t(unorm(c, 65535.0f));
-              std::memcpy(element + 2 * c, &word, 2);
-            }
-          } else if (dest_format == 6) {
-            for (uint32_t c = 0; c < 4; ++c) element[c] = uint8_t(unorm(c, 255.0f));
-          } else {
-            const uint32_t packed = unorm(0, 1023.0f) | unorm(1, 1023.0f) << 10 | unorm(2, 1023.0f) << 20 | unorm(3, 3.0f) << 30;
-            std::memcpy(element, &packed, 4);
-          }
-          // A 16-bit element swaps 8-in-16 on its own; 8-in-32 and 16-in-32 span two texels (below).
-          if (dest_bytes != 2 || dest_endian == 1) SwapElement(element, dest_bytes, dest_endian);
-          if (address + dest_bytes <= mirror_bytes_) std::memcpy(physical_ + address, element, dest_bytes);
-        }
-      }
-      if (dest_bytes == 2 && (dest_endian == 2 || dest_endian == 3)) {
-        // Each 32-bit word, two texels side by side (an even x and the next, consecutive in the tiled layout; a
-        // resolve's rectangle starts at a multiple of 8).
-        for (uint32_t y = 0; y < height; ++y) {
-          for (uint32_t x = 0; x + 1 < width; x += 2) {
-            const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(uint32_t(y0) + y),
-                                                                        dest_pitch, 1));
-            if (address + 4 > mirror_bytes_) continue;
-            uint32_t word;
-            std::memcpy(&word, physical_ + address, 4);
-            word = GpuSwap(word, Endian(dest_endian));
-            std::memcpy(physical_ + address, &word, 4);
-          }
-        }
-      }
-      ++stats_.resolves_unorm_converted;
-    } else if (ok && fixed_convert) {
-      // Each selected sample's word times 32/32767, no lower than -1, the samples summed in order, times 2^bias /
-      // samples; to half floats, or clamped to 0...1 and rounded to 8 bits; red and blue swapped when asked.
-      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
-      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
-      for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          float value[4] = {};
-          for (uint32_t s = 0; s < sample_count; ++s) {
-            const uint32_t sample = first_sample + s;
-            const uint8_t* texel = samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
-                                              (sample >> 1) * scale_) * source_bytes;
-            for (uint32_t c = 0; c < 4; ++c) {
-              int16_t word;
-              std::memcpy(&word, texel + 2 * c, 2);
-              value[c] += std::max(float(word) * (32.0f / 32767.0f), -1.0f);
-            }
-          }
-          for (float& v : value) v *= factor;
-          if (dest_swap) std::swap(value[0], value[2]);
-          uint8_t element[8];
-          if (dest_format == 32) {
-            for (uint32_t c = 0; c < 4; ++c) {
-              const uint16_t half = FloatToHalf(value[c]);
-              std::memcpy(element + 2 * c, &half, 2);
-            }
-          } else {
-            for (uint32_t c = 0; c < 4; ++c) element[c] = uint8_t(std::floor(std::clamp(value[c], 0.0f, 1.0f) * 255.0f + 0.5f));
-          }
-          SwapElement(element, dest_bytes, dest_endian);
-          const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(uint32_t(y0) + y),
-                                                                      dest_pitch, dest_bytes == 8 ? 3 : 2));
-          if (address + dest_bytes <= mirror_bytes_) std::memcpy(physical_ + address, element, dest_bytes);
-        }
-      }
-    } else if (ok && ten_to_8) {
-      // Each selected sample's components as 0...1 (10 bits, alpha 2), summed, times 2^bias / samples, clamped and
-      // rounded to 8 bits (TenBitToUnorm8); the swap and tiling below.
-      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
-      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
-      resolved.resize(size_t(width) * height * 4);
-      for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          uint32_t words[4] = {};
-          for (uint32_t s = 0; s < sample_count; ++s) {
-            const uint32_t sample = first_sample + s;
-            std::memcpy(&words[s], samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
-                                              (sample >> 1) * scale_) * 4, 4);
-          }
-          TenBitToUnorm8(words, sample_count, factor, resolved.data() + (size_t(y) * width + x) * 4);
-        }
-      }
-    } else if (ok && host_x * host_y > 1) {
-      // One texel a pixel: the selected sample, or the average of the selected samples (8-bit components rounded to
-      // nearest, half floats averaged as floats); of a scaled sample, its top-left host pixel.
-      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
-      resolved.resize(size_t(width) * height * source_bytes);
-      for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          const uint8_t* taken[4];
-          for (uint32_t s = 0; s < sample_count; ++s) {
-            const uint32_t sample = first_sample + s;
-            taken[s] = samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
-                                  (sample >> 1) * scale_) * source_bytes;
-          }
-          uint8_t* out = resolved.data() + (size_t(y) * width + x) * source_bytes;
-          if (source_bytes == 4) {
-            for (uint32_t c = 0; c < 4; ++c) {
-              uint32_t sum = 0;
-              for (uint32_t s = 0; s < sample_count; ++s) sum += taken[s][c];
-              out[c] = uint8_t((sum + sample_count / 2) / sample_count);
-            }
-          } else if (fixed16) {
-            for (uint32_t c = 0; c < 4; ++c) {
-              int32_t sum = 0;
-              for (uint32_t s = 0; s < sample_count; ++s) {
-                int16_t word;
-                std::memcpy(&word, taken[s] + 2 * c, 2);
-                sum += word;
-              }
-              const int16_t word = int16_t(std::lround(float(sum) / float(sample_count)));
-              std::memcpy(out + 2 * c, &word, 2);
-            }
-          } else {
-            for (uint32_t c = 0; c < 4; ++c) {
-              float sum = 0.0f;
-              for (uint32_t s = 0; s < sample_count; ++s) {
-                uint16_t half;
-                std::memcpy(&half, taken[s] + 2 * c, 2);
-                sum += HalfToFloat(half);
-              }
-              const uint16_t half = FloatToHalf(sum / float(sample_count));
-              std::memcpy(out + 2 * c, &half, 2);
-            }
-          }
-        }
-      }
-    }
-    if (ok && !fixed_convert && !unorm_convert) {
-      const uint8_t* src = resolved.empty() ? static_cast<const uint8_t*>(readback.mapped) : resolved.data();
-      const float scale = std::ldexp(1.0f, dest_bias);
-      const uint32_t bpp_log2 = dest_bytes == 8 ? 3 : 2;
-      if (dest_bytes == 4 && !dest_bias && !dest_swap) {
-        // The common case (a 32-bit target copied as it is): in the Xenos tiling, 4 texels starting at a multiple of
-        // 4 in x are contiguous, so rows go 16 bytes at a time; the rows are spread over threads.
-        auto rows = [&](uint32_t first, uint32_t last) {
-          for (uint32_t y = first; y < last; ++y) {
-            const uint32_t ty = uint32_t(y0) + y;
-            for (uint32_t x = 0; x + 4 <= width; x += 4) {
-              const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(ty), dest_pitch, 2));
-              if (address + 16 > mirror_bytes_) continue;
-              uint32_t run[4];
-              std::memcpy(run, src + (size_t(y) * width + x) * 4, 16);
-              for (uint32_t& v : run) v = GpuSwap(v, Endian(dest_endian <= 3 ? dest_endian : 0));
-              std::memcpy(physical_ + address, run, 16);
-            }
-          }
-        };
-        const uint32_t threads = std::clamp<uint32_t>(std::thread::hardware_concurrency(), 1, 8);
-        std::vector<std::thread> workers;
-        const uint32_t step = (height + threads - 1) / threads;
-        for (uint32_t t = 1; t < threads && t * step < height; ++t) workers.emplace_back(rows, t * step, std::min(height, (t + 1) * step));
-        rows(0, std::min(height, step));
-        for (std::thread& w : workers) w.join();
-      } else for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-          uint8_t element[8];
-          const uint8_t* texel = src + (size_t(y) * width + x) * source_bytes;
-          if (dest_bytes == 4) {
-            uint8_t c[4];
-            for (int i = 0; i < 4; ++i) {
-              // (A converted 10-bit texel has its bias already.)
-              c[i] = dest_bias && !ten_to_8 ? uint8_t(std::clamp(std::lround(texel[i] * scale), 0L, 255L)) : texel[i];
-            }
-            if (dest_swap) std::swap(c[0], c[2]);
-            std::memcpy(element, c, 4);  // component 0 in the low byte, as the GPU writes
-          } else {
-            uint16_t c[4];
-            std::memcpy(c, texel, 8);
-            if (fixed16) {
-              // The guest value (-32...32, a 32nd of it held) times 2^bias, written as 16-bit unorm: 0...1 to 0...65535.
-              for (uint16_t& w : c) {
-                const float value = float(int16_t(w)) * (32.0f / 32767.0f) * scale;
-                w = uint16_t(std::lround(std::clamp(value, 0.0f, 1.0f) * 65535.0f));
-              }
-            } else if (dest_bias) {
-              for (uint16_t& h : c) h = FloatToHalf(HalfToFloat(h) * scale);
-            }
-            if (dest_swap) std::swap(c[0], c[2]);
-            std::memcpy(element, c, 8);
-          }
-          SwapElement(element, dest_bytes, dest_endian);
-          const uint32_t tx = uint32_t(x0) + x, ty = uint32_t(y0) + y;
-          const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(tx), int32_t(ty), dest_pitch, bpp_log2));
-          if (address + dest_bytes <= mirror_bytes_) std::memcpy(physical_ + address, element, dest_bytes);
-        }
-      }
+    if (ok) {
+      CpuResolve cpu;
+      cpu.samples = static_cast<const uint8_t*>(readback.mapped);
+      cpu.host = host;
+      cpu.dest_format = dest_format, cpu.dest_endian = dest_endian, cpu.dest_bias = dest_bias, cpu.dest_swap = dest_swap;
+      cpu.dest_base = dest_base, cpu.dest_pitch = dest_pitch;
+      cpu.x0 = uint32_t(x0), cpu.y0 = uint32_t(y0), cpu.width = width, cpu.height = height;
+      cpu.host_x = host_x, cpu.host_y = host_y, cpu.scale = scale_;
+      cpu.first_sample = first_sample, cpu.sample_count = sample_count;
+      CpuResolveToGuest(physical_, mirror_bytes_, cpu, resolve_scratch_);
+      if (unorm_convert) ++stats_.resolves_unorm_converted;
     }
     ReleaseReadback(readback);
     if (!ok) {

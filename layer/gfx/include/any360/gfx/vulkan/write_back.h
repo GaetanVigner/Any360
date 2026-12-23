@@ -24,5 +24,8 @@ struct WriteBack {
 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w);
 // The first version, kept as the model the tests compare WriteBackTiled with: one tiled offset per 16 bytes.
 void WriteBackTiledReference(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w);
+// 1- or 2-byte elements (`w.element`) written as they are (no byte order, no depth): one tiled offset a 32-element
+// tile column, 8 elements at a time from an x that is a multiple of 8.
+void WriteTiledSmall(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w);
 
 }  // namespace any360::gfx::vk

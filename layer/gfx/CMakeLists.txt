@@ -118,7 +118,7 @@ add_library(any360_gfx_vulkan STATIC src/vulkan/device.cpp src/vulkan/renderer.c
             src/vulkan/presenter.cpp src/vulkan/gamma_shader.cpp src/vulkan/depth_shader.cpp src/vulkan/tess_shader.cpp src/vulkan/depth_word_shader.cpp src/vulkan/memexport_apply_shader.cpp src/vulkan/view_rows_shader.cpp src/vulkan/views_resolve_shader.cpp src/vulkan/draw_extent.cpp
             src/vulkan/scale_shader.cpp src/vulkan/recipe_store.cpp
             src/vulkan/fixed16_shader.cpp src/vulkan/depth_stencil_copy_shader.cpp
-            src/vulkan/write_back.cpp src/vulkan/guest_indices.cpp src/vulkan/fsr1_setup.cpp)
+            src/vulkan/write_back.cpp src/vulkan/resolve_cpu.cpp src/vulkan/guest_indices.cpp src/vulkan/fsr1_setup.cpp)
 target_include_directories(any360_gfx_vulkan PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fsr1)
 target_link_libraries(any360_gfx_vulkan PUBLIC any360_gfx any360_xenos_shader)
 target_include_directories(any360_gfx_vulkan PUBLIC include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/vulkan-headers/include)
@@ -147,6 +147,12 @@ add_executable(gfx_write_back_tests tests/gfx_write_back_tests.cpp)
 target_link_libraries(gfx_write_back_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_write_back_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_write_back_tests COMMAND gfx_write_back_tests)
+# A colour resolve on the CPU (resolve_cpu.h) against the renderer's code as of 0.1.1116, byte for byte, over the formats,
+# sizes, samples, biases, swaps and byte orders (no GPU needed); --bench times both on Fable II-like resolves.
+add_executable(gfx_resolve_cpu_tests tests/gfx_resolve_cpu_tests.cpp)
+target_link_libraries(gfx_resolve_cpu_tests PRIVATE any360_gfx_vulkan any360_sys)
+target_compile_options(gfx_resolve_cpu_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_resolve_cpu_tests COMMAND gfx_resolve_cpu_tests)
 
 # On a real driver: the translated shaders compiled into pipelines, an offscreen target drawn and read back.
 add_executable(gfx_vulkan_tests tests/gfx_vulkan_tests.cpp)
