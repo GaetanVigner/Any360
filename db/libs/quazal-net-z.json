@@ -1,5 +1,5 @@
 {
- "_comment": "Quazal Net-Z functions of the titles fable2, one entry a function shared by every title that has the same code (tools/library_inventory.py: identity, rank and status rules). titles: the addresses; where: matched (outside the title's ranges, the same code as a ranged one) or inlined (library code in a title function); sites: direct call sites in the title's code; measured: the title's profile (ms: own ms a second, calls: calls a second).",
+ "_comment": "Quazal Net-Z functions of the titles fable2, svr2009, one entry a function shared by every title that has the same code (tools/library_inventory.py: identity, rank and status rules). titles: the addresses; where: matched (outside the title's ranges, the same code as a ranged one) or inlined (library code in a title function); sites: direct call sites in the title's code; measured: the title's profile (ms: own ms a second, calls: calls a second).",
  "library": "Quazal Net-Z",
  "functions": [
   {"id": "quazal-net-z:9d7c3117020706ef", "name": "", "library": "Quazal Net-Z", "status": "not ported", "instructions": 41, "titles": {"fable2": ["0x823D4808"], "splitsecond": ["0x88D75428"]}, "where": {"fable2": "matched"}, "sites": {"fable2": 6, "splitsecond": 6}},
@@ -11,6 +11,7 @@
   {"id": "quazal-net-z:3373e6bbb41aa227", "name": "", "library": "Quazal Net-Z", "status": "not ported", "instructions": 41, "titles": {"fable2": ["0x8273F9D8"], "splitsecond": ["0x88D772E0", "0x88DB1320"]}, "where": {"fable2": "matched", "splitsecond": "matched"}, "sites": {"fable2": 160, "splitsecond": 47}},
   {"id": "quazal-net-z:e42c9195294ce08b", "name": "", "library": "Quazal Net-Z", "status": "not ported", "instructions": 41, "titles": {"fable2": ["0x82A596F0"], "splitsecond": ["0x88DA20B8"]}, "where": {"fable2": "matched"}, "sites": {"fable2": 183, "splitsecond": 3}},
   {"id": "quazal-net-z:57c7ae801318710a", "name": "", "library": "Quazal Net-Z", "status": "not ported", "instructions": 41, "titles": {"fable2": ["0x82A962B0"], "splitsecond": ["0x88D6E4C0"]}, "where": {"fable2": "matched"}, "sites": {"fable2": 75, "splitsecond": 7}},
-  {"id": "quazal-net-z:147145e393504617", "name": "", "library": "Quazal Net-Z", "status": "not ported", "instructions": 47, "titles": {"fable2": ["0x82BF8E78"], "splitsecond": ["0x884813D8", "0x88D456E0"]}, "where": {"fable2": "matched", "splitsecond": "matched"}, "sites": {"fable2": 18, "splitsecond": 10}}
+  {"id": "quazal-net-z:147145e393504617", "name": "", "library": "Quazal Net-Z", "status": "not ported", "instructions": 47, "titles": {"fable2": ["0x82BF8E78"], "splitsecond": ["0x884813D8", "0x88D456E0"]}, "where": {"fable2": "matched", "splitsecond": "matched"}, "sites": {"fable2": 18, "splitsecond": 10}},
+  {"id": "quazal-net-z:c74dae0a094a4f44", "name": "", "library": "Quazal Net-Z", "status": "not ported", "instructions": 17, "titles": {"splitsecond": ["0x88D62098"], "svr2009": ["0x824335D0"]}, "where": {"svr2009": "matched"}, "sites": {"splitsecond": 1, "svr2009": 1}}
  ]
 }
