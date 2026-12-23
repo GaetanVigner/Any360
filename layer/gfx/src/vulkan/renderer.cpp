@@ -545,10 +545,17 @@ bool VulkanRenderer::Initialize() {
           continue;
         }
         ++stats_.resolve_read_waits;
+        const uint64_t start = Diagnosing() ? ClockNow() : 0;
+        const bool flushes = !r.stale && r.write_back->pending.load(std::memory_order_acquire) &&
+                             r.pending_batch == current_ && batch_open_;
         if (r.stale) {
           WriteBackResolved(base, r);
         } else {
           WaitPendingWriteBack(r);
+        }
+        if (Diagnosing()) {
+          ReadWait& wait = read_waits_[{base, begin}];
+          ++wait.count, wait.flushes += flushes, wait.ns += ClockNs(ClockNow() - start);
         }
       }
     }
