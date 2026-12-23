@@ -193,6 +193,28 @@ foreach(_build ${XDK_MEMCPY_BUILDS})
   target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter)
   add_test(NAME ${_target} COMMAND ${_target})
+  # The same build racing a writer of its source (xdk_memcpy_race_tests_<title>): no torn doubleword from the title's
+  # code or crt.h's copies.
+  set(_race xdk_memcpy_race_tests_${_title})
+  add_executable(${_race} tests/xdk_memcpy_race_tests.cpp ${_out}/memcpy_${_title}.h)
+  target_include_directories(${_race} PRIVATE ${_out} ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  target_compile_definitions(${_race} PRIVATE XDK_MEMCPY_TITLE="${_title}" XDK_MEMCPY_ADDRESS="${_address}"
+                             XDK_MEMCPY_HEADER="memcpy_${_title}.h"
+                             XDK_MEMCPY_FUNCTION=any360::xdk::reference::memcpy_${_title}::sub_${_address})
+  target_link_libraries(${_race} PRIVATE any360_xdk)
+  target_compile_options(${_race} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
+  add_test(NAME ${_race} COMMAND ${_race})
+  # The same build timed against crt.h's memcpy before and now (xdk_memcpy_word_order_bench_<title> [repeats]).
+  set(_bench xdk_memcpy_word_order_bench_${_title})
+  add_executable(${_bench} tests/xdk_memcpy_word_order_bench.cpp ${_out}/memcpy_${_title}.h)
+  target_include_directories(${_bench} PRIVATE ${_out} ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  target_compile_definitions(${_bench} PRIVATE XDK_MEMCPY_TITLE="${_title}" XDK_MEMCPY_ADDRESS="${_address}"
+                             XDK_MEMCPY_HEADER="memcpy_${_title}.h"
+                             XDK_MEMCPY_FUNCTION=any360::xdk::reference::memcpy_${_title}::sub_${_address})
+  target_link_libraries(${_bench} PRIVATE any360_xdk)
+  target_compile_options(${_bench} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
 endforeach()
 # XAudio's mix and I3DL2 reverb of every build at hand against the title's own recompiled code
 # (xdk_xaudio_mix_builds_tests_<title>, xdk_xaudio_i3dl2_builds_tests_<title>, built where the title's generated code

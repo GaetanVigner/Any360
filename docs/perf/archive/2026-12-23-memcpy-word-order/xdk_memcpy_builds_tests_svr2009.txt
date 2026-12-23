@@ -1,0 +1,1 @@
+﻿xdk_memcpy_builds_tests (svr2009 8257B820): 601587 calls, 0 declined, 0 failing
