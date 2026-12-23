@@ -57,7 +57,7 @@ report. The same walk was in `CachedOver` (asked per resolve), `CompressedOver` 
   The script was checked on fake outputs (pass, mismatch, no summary, 0 lookups, skipped, failing test: the expected
   result each). Registered like `gfx_render_tests_checkpoints`: plain CTest entries, run by the suite's CTest pass on
   the default device (the per-GPU `-Gpus` loop runs the base tests under validation, not these).
-  Lookups expected in each, from reading the tests (not run): `gfx_render_tests` resolves (`MemoryChanged` of the
+  Where each makes its lookups: `gfx_render_tests` resolves (`MemoryChanged` of the
   destination, `CachedOver`) and calls `MemoryChanged` itself; `gfx_texture_watch_tests` reports CPU writes and
   `QueueMemoryChanged` (the several-ranges `MemoryChanged`, checked on every call in `check`); `gfx_resource_tests`
   resolves into guest memory every frame and evicts textures.
@@ -123,21 +123,31 @@ index wins up to about one range for 10 textures (2.4x at 25 textures a range, 1
 ranges up while textures >= 16 x ranges (`kRangesPerTextureLookup`), else keeps the one pass: never slower than before
 on these figures.
 
+## Check mode on a GPU
+
+RTX 5070 Ti, `ANY360_TEXTURE_INDEX=check`, every lookup made by the index and by the walk and compared:
+
+| run | caches | lookups | mismatches |
+|---|---:|---:|---:|
+| `gfx_render_tests` | 46 | 1,958 | 0 |
+| `gfx_texture_watch_tests` | 4 | 586 | 0 |
+| `gfx_resource_tests` | 1 | 8,974 | 0 |
+| replay, Fable II (Bowerstone, 14 swaps) | 1 | 1,943 | 0 |
+| replay, Crackdown (city, 21 swaps) | 1 | 40,181 | 0 |
+| replay, Mirror's Edge (me_ref, 2 swaps) | 1 | 171 | 0 |
+
+The three replays give the same images in `check`, `linear` and `index`. Their whole run takes the same time in
+`linear` and `index` (1.3-1.6 s, two runs each): a replay is too short to show the lookup.
+
 ## Not verified here
 
-- The cache itself with the index (needs a GPU to make a texture): `gfx_render_tests`, `gfx_texture_watch_tests`,
-  `gfx_resource_tests` and a replay under `ANY360_TEXTURE_INDEX=check` must print `texture index check: <n> lookups, 0
-  mismatches` when each cache is destroyed (stderr; the first 16 mismatches are printed with their range).
-- The full suite (`layer\sys\test.ps1` without `-BuildOnly`) was not run: GPUs were reserved for other sessions. Only
-  the build (`-BuildOnly`, every test program registered; rebased on 0.1.1134 and prebuilt for the suite) and the
-  CPU-only `gfx_span_index_tests` ran.
-- Fable II in game: the profile's 0.8 s is not re-measured, and which overload it is spent in is not known. Under a
+- In game: the 0.8 s of Fable II's profile is not re-measured, and which overload it is spent in is not known. Under a
   memory watch the CPU's writes arrive through `TakeChanges` into the several-ranges overload, where the index is used
   only while textures >= 16 x ranges after the merge: the gain on those 0.8 s depends on the ranges a call there.
 - No slot is replaced while it holds a span: `ViewMiss` and `PatchedView` make a texture only under `if (!slot)`, and
   `Evict` is the only erase (checked by reading `textures.cpp`, not by a test).
 
-## GPU commands to run later
+## The GPU commands
 
 ```powershell
 . F:\Crackdown\tools\machine-lock.ps1
