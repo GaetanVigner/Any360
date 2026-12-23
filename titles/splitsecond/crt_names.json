@@ -1,0 +1,18 @@
+{
+  "0x888BEB08": ["free", "SPLITSECOND1.DLL: the same instructions as Crackdown's but one compare's register; HeapFree, else errno from GetLastError"],
+  "0x888BF5D0": ["_errno", "SPLITSECOND1.DLL: the same instructions as Crackdown's, the thread data + 8"],
+  "0x888BF608": ["__doserrno", "SPLITSECOND1.DLL: the same instructions as Crackdown's, the thread data + 12"],
+  "0x888C52E0": ["_invalid_parameter", "SPLITSECOND1.DLL: the same instructions as Crackdown's and the same callee"],
+  "0x888C94B8": ["_lock", "SPLITSECOND1.DLL: the same instructions as Crackdown's but the registers of the table's address and index; identical to Black Ops' 0x82604248"],
+  "0x92004C78": ["_invalid_parameter", "DEFAULT.XEX: the same instructions as Crackdown's and the same callee"],
+  "0x92004D30": ["_errno", "DEFAULT.XEX: the same instructions as Crackdown's, the thread data + 8"],
+  "0x92004D68": ["__doserrno", "DEFAULT.XEX: the same instructions as Crackdown's, the thread data + 12"],
+  "0x92005A20": ["free", "DEFAULT.XEX: the same instructions as Crackdown's but one compare's register; HeapFree, else errno from GetLastError"],
+  "0x92006CF0": ["_lock", "DEFAULT.XEX: the same instructions as Crackdown's but the registers of the table's address and index; identical to Black Ops' 0x82604248"],
+  "0x980CC260": ["_invalid_parameter", "SKIPPER.DLL: the same instructions as Crackdown's and the same callee"],
+  "0x980CC3A0": ["_errno", "SKIPPER.DLL: the same instructions as Crackdown's, the thread data + 8"],
+  "0x980CC3D8": ["__doserrno", "SKIPPER.DLL: the same instructions as Crackdown's, the thread data + 12"],
+  "0x980D0190": ["_lock", "SKIPPER.DLL: the same instructions as Crackdown's but the registers of the table's address and index; identical to Black Ops' 0x82604248"],
+  "0x980D0370": ["free", "SKIPPER.DLL: the same instructions as Crackdown's but one compare's register; HeapFree, else errno from GetLastError"],
+  "_comment": "Names of Split/Second's C runtime functions that db/xdk_seed.json does not name, in its three modules (SPLITSECOND1.DLL 0x88000000, SKIPPER.DLL 0x98000000, DEFAULT.XEX 0x92000000: each links its own copy), read with their operands in the generated sources' comments. Address -> [name, what it does]."
+}

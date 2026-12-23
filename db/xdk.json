@@ -704,9 +704,10 @@
    "simpsons": "0x82A415D8",
    "tdu": "0x8264E498",
    "svr2009": "0x82580498",
-   "fable2": "0x82CA62E0"
+   "fable2": "0x82CA62E0",
+   "splitsecond": "0x888BFE00"
   },
-  "note": "the strtol core with the global locale, signed. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A415F8; tdu 0x8264E4B8); Fable II's build (as atoi): 0 different off-game (bases 0-36, edge strings), 1.6-2.7x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
+  "note": "the strtol core with the global locale, signed. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A415F8; tdu 0x8264E4B8); Fable II's build (as atoi): 0 different off-game (bases 0-36, edge strings), 1.6-2.7x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised). Split/Second: Black Ops' core with the arguments of _invalid_parameter set (0x888BFB10 in SPLITSECOND1.DLL); SKIPPER.DLL's copy 0x980CD628, core 0x980CD338"
  },
  {
   "name": "strtol core",
@@ -748,9 +749,10 @@
    "mirrorsedge": "0x829E81C0",
    "simpsons": "0x82A41618",
    "tdu": "0x8264E4D8",
-   "svr2009": "0x825804B8"
+   "svr2009": "0x825804B8",
+   "splitsecond": "0x888BFE08"
   },
-  "note": "the strtol core with the global locale, unsigned. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A41638; tdu 0x8264E4F8)"
+  "note": "the strtol core with the global locale, unsigned. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A41638; tdu 0x8264E4F8). Split/Second: in SPLITSECOND1.DLL"
  },
  {
   "name": "tolower",
@@ -2750,9 +2752,10 @@
    "crackdown": "0x826B1308",
    "mirrorsedge": "0x82801D98",
    "forza2": "0x823704A0",
-   "tdu": "0x82667318"
+   "tdu": "0x82667318",
+   "splitsecond": "0x888D5A20"
   },
-  "note": "fetch constant words 3-4: mag filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants). Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name"
+  "note": "fetch constant words 3-4: mag filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants). Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name. Split/Second (SPLITSECOND1.DLL): Mirror's Edge's build, fetch constants at 1152 too, the stage bytes at 12100 and 12178, its table at 0x88112780; SKIPPER.DLL has its own copy at 0x98052C50"
  },
  {
   "name": "D3DDevice_SetSamplerState_MaxAnisotropy",
@@ -2774,9 +2777,10 @@
    "crackdown": "0x826B1180",
    "mirrorsedge": "0x82801BF0",
    "forza2": "0x82370318",
-   "tdu": "0x82667190"
+   "tdu": "0x82667190",
+   "splitsecond": "0x888D5878"
   },
-  "note": "fetch constant words 3-4: min filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants). Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name"
+  "note": "fetch constant words 3-4: min filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants). Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name. Split/Second (SPLITSECOND1.DLL): Mirror's Edge's build, fetch constants at 1152 too, the stage bytes at 12100 and 12178, its table at 0x88112780; SKIPPER.DLL has its own copy at 0x98052AA8"
  },
  {
   "name": "D3DDevice_SetSamplerState_MipFilter",
