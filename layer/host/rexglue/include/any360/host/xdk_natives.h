@@ -1219,30 +1219,63 @@ inline void D3dGpuWaitStep(PPCContext& ctx, uint8_t* base, GuestFunction origina
 // device's layout (g_d3d_layout): the title's runtime's, set by the title before its first D3D call (SetD3dLayout;
 // titles/<title>/d3d_layout.json, tools/d3d_layout_map.py); the default is the runtime Crackdown links.
 // g_d3d_ring_extent: its D3dRingExtent, and g_end_vertices: its EndVertices plan, kept with it.
-alignas(64) inline any360::xdk::D3dLayout g_d3d_layout{};
+alignas(64) inline constinit any360::xdk::D3dLayout g_d3d_layout_set{};
+inline constexpr const any360::xdk::D3dLayout& g_d3d_layout = g_d3d_layout_set;
 inline uint32_t g_d3d_ring_extent = any360::xdk::D3dRingExtent(any360::xdk::D3dLayout{});
 inline any360::xdk::D3dEndVerticesPlan g_end_vertices = any360::xdk::EndVerticesPlan(any360::xdk::D3dLayout{});
+// Each bound setter's plan (any360::xdk::detail::SetterPlan) for g_d3d_layout: declined until the setter's entry is made,
+// at the image's static initialization, made again by SetD3dLayout; constant once the title runs.
+struct SetterEntry {
+  void (*plan)(const any360::xdk::D3dLayout&);
+  SetterEntry* next;
+};
+inline constinit SetterEntry* g_setter_entries = nullptr;
+template <class Needs>
+inline constinit any360::xdk::detail::SetterPlan g_setter_plan{};
+template <class Needs>
+struct SetterRegistration {
+  SetterEntry entry;
+  SetterRegistration() : entry{[](const any360::xdk::D3dLayout& l) { g_setter_plan<Needs> = Needs::Plan(l); }, g_setter_entries} {
+    g_setter_entries = &entry;
+    entry.plan(g_d3d_layout);
+  }
+};
+template <class Needs>
+inline SetterRegistration<Needs> g_setter_registration;
+struct SetterPlans {
+  template <class Needs>
+  [[gnu::always_inline]] static const any360::xdk::detail::SetterPlan& Of(const any360::xdk::D3dLayout&) {
+    static_cast<void>(&g_setter_registration<Needs>);
+    return g_setter_plan<Needs>;
+  }
+};
+// The layout as given, with everything kept for it. Only before the title's threads run.
+inline void UseD3dLayout(const any360::xdk::D3dLayout& layout) {
+  g_d3d_layout_set = layout;
+  g_d3d_ring_extent = any360::xdk::D3dRingExtent(g_d3d_layout);
+  g_end_vertices = any360::xdk::EndVerticesPlan(g_d3d_layout);
+  for (const SetterEntry* e = g_setter_entries; e; e = e->next) e->plan(g_d3d_layout);
+}
 // A layout made before D3dLayout held the dirty groups (a title's old d3d_layout.h) says nothing of them, nor of the
 // fields added since: SetD3dLayout leaves unread its device size and every value it has as the reference (one the header
 // gives or one it lacks: the same here), so that the natives on the device run the title's own code, and calls this,
 // which logs it once for the process with the command that makes the header again (Counters::old_layouts).
 void OldD3dLayout();
 inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
-  g_d3d_layout = layout;
-  if (layout.variant == 0 && std::memcmp(&layout, &any360::xdk::kD3dReferenceLayout, sizeof layout) != 0) {
-    using Words = std::array<uint32_t, sizeof layout / sizeof(uint32_t)>;
-    Words words = std::bit_cast<Words>(layout);
-    constexpr Words kReference = std::bit_cast<Words>(any360::xdk::kD3dReferenceLayout);
-    for (size_t i = 0; i < words.size(); ++i) {
-      if (words[i] == kReference[i]) words[i] = any360::xdk::kD3dUnread;
-    }
-    g_d3d_layout = std::bit_cast<any360::xdk::D3dLayout>(words);
-    g_d3d_layout.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty;
-    g_d3d_layout.device_bytes = any360::xdk::kD3dUnread;
-    OldD3dLayout();
+  if (layout.variant != 0 || std::memcmp(&layout, &any360::xdk::kD3dReferenceLayout, sizeof layout) == 0) {
+    return UseD3dLayout(layout);
   }
-  g_d3d_ring_extent = any360::xdk::D3dRingExtent(g_d3d_layout);
-  g_end_vertices = any360::xdk::EndVerticesPlan(g_d3d_layout);
+  using Words = std::array<uint32_t, sizeof layout / sizeof(uint32_t)>;
+  Words words = std::bit_cast<Words>(layout);
+  constexpr Words kReference = std::bit_cast<Words>(any360::xdk::kD3dReferenceLayout);
+  for (size_t i = 0; i < words.size(); ++i) {
+    if (words[i] == kReference[i]) words[i] = any360::xdk::kD3dUnread;
+  }
+  any360::xdk::D3dLayout old = std::bit_cast<any360::xdk::D3dLayout>(words);
+  old.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty;
+  old.device_bytes = any360::xdk::kD3dUnread;
+  UseD3dLayout(old);
+  OldD3dLayout();
 }
 // A kind whose function returns nothing (its r3 left as its code last used it) says so with kVoid.
 template <class Kind>
@@ -1308,21 +1341,21 @@ template <any360::xdk::D3dBlendField kField>
 struct BlendField {
   static constexpr Function kFunction = Function::kD3dBlend;
   [[gnu::always_inline]] static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
-    return any360::xdk::D3dSetBlendField(m, g_d3d_layout, ctx.r3.u32, kField, ctx.r4.u32);
+    return any360::xdk::D3dSetBlendField<SetterPlans>(m, g_d3d_layout, ctx.r3.u32, kField, ctx.r4.u32);
   }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) { return BlendWrites(ctx, w); }
 };
 struct BlendEnable {
   static constexpr Function kFunction = Function::kD3dBlend;
   [[gnu::always_inline]] static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
-    return any360::xdk::D3dSetBlendEnable(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32);
+    return any360::xdk::D3dSetBlendEnable<SetterPlans>(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32);
   }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) { return BlendWrites(ctx, w); }
 };
 struct SeparateAlphaBlend {
   static constexpr Function kFunction = Function::kD3dBlend;
   [[gnu::always_inline]] static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
-    return any360::xdk::D3dSetSeparateAlphaBlend(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32);
+    return any360::xdk::D3dSetSeparateAlphaBlend<SetterPlans>(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32);
   }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) { return BlendWrites(ctx, w); }
 };
@@ -1859,7 +1892,7 @@ struct Field {
       ctx.r3.u64 = value;
       return true;
     } else {
-      return any360::xdk::D3dSetField<F>(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u64, ctx.r5.u64);
+      return any360::xdk::D3dSetField<F, SetterPlans>(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u64, ctx.r5.u64);
     }
   }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
@@ -1903,22 +1936,22 @@ struct RenderStateField {
   }
 };
 using D3dLayout_ = any360::xdk::D3dLayout;
-using CullMode = RenderStateField<any360::xdk::D3dSetCullMode, any360::xdk::kD3dCullModeDirty, DeviceField{&D3dLayout_::mode_control, 4}>;
-using AlphaTestEnable = RenderStateField<any360::xdk::D3dSetAlphaTestEnable, any360::xdk::kD3dAlphaTestDirty, DeviceField{&D3dLayout_::color_control, 4}>;
-using AlphaFunc = RenderStateField<any360::xdk::D3dSetAlphaFunc, any360::xdk::kD3dAlphaFuncDirty, DeviceField{&D3dLayout_::color_control, 4}>;
-using ZEnable = RenderStateField<any360::xdk::D3dSetZEnable, any360::xdk::kD3dZEnableDirty, DeviceField{&D3dLayout_::depth_enable_set, 4},
+using CullMode = RenderStateField<any360::xdk::D3dSetCullMode<SetterPlans>, any360::xdk::kD3dCullModeDirty, DeviceField{&D3dLayout_::mode_control, 4}>;
+using AlphaTestEnable = RenderStateField<any360::xdk::D3dSetAlphaTestEnable<SetterPlans>, any360::xdk::kD3dAlphaTestDirty, DeviceField{&D3dLayout_::color_control, 4}>;
+using AlphaFunc = RenderStateField<any360::xdk::D3dSetAlphaFunc<SetterPlans>, any360::xdk::kD3dAlphaFuncDirty, DeviceField{&D3dLayout_::color_control, 4}>;
+using ZEnable = RenderStateField<any360::xdk::D3dSetZEnable<SetterPlans>, any360::xdk::kD3dZEnableDirty, DeviceField{&D3dLayout_::depth_enable_set, 4},
                                  DeviceField{&D3dLayout_::depth_control, 4}>;
-using ZWriteEnable = RenderStateField<any360::xdk::D3dSetZWriteEnable, any360::xdk::kD3dZWriteDirty, DeviceField{&D3dLayout_::depth_control, 4}>;
-using ClipPlaneEnable = RenderStateField<any360::xdk::D3dSetClipPlaneEnable, any360::xdk::kD3dClipPlaneEnableDirty, DeviceField{&D3dLayout_::clip_plane_flag, 4},
+using ZWriteEnable = RenderStateField<any360::xdk::D3dSetZWriteEnable<SetterPlans>, any360::xdk::kD3dZWriteDirty, DeviceField{&D3dLayout_::depth_control, 4}>;
+using ClipPlaneEnable = RenderStateField<any360::xdk::D3dSetClipPlaneEnable<SetterPlans>, any360::xdk::kD3dClipPlaneEnableDirty, DeviceField{&D3dLayout_::clip_plane_flag, 4},
                                          DeviceField{&D3dLayout_::clip_control, 4}>;
-using SetIndices = RenderStateField<any360::xdk::D3dSetIndices, any360::xdk::kD3dIndicesDirty, DeviceField{&D3dLayout_::index_buffer, 4}>;
+using SetIndices = RenderStateField<any360::xdk::D3dSetIndices<SetterPlans>, any360::xdk::kD3dIndicesDirty, DeviceField{&D3dLayout_::index_buffer, 4}>;
 // SetRenderState_BlendFactor: r4 the color; the host's denormal flush turned off first, as the runtime's code does.
 // (Its doubles through the stack below r1 are its own scratch, not written here.)
 struct BlendFactor {
   static constexpr Function kFunction = Function::kD3dRenderState;
   [[gnu::always_inline]] static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
     ctx.fpscr.disableFlushMode();
-    return any360::xdk::D3dSetBlendFactor(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32);
+    return any360::xdk::D3dSetBlendFactor<SetterPlans>(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32);
   }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
     const any360::xdk::D3dLayout& l = g_d3d_layout;
@@ -1960,7 +1993,7 @@ struct SlopeScaleDepthBias {
 struct SetClipPlane {
   static constexpr Function kFunction = Function::kD3dRenderState;
   [[gnu::always_inline]] static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
-    return any360::xdk::D3dSetClipPlane(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32);
+    return any360::xdk::D3dSetClipPlane<SetterPlans>(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32);
   }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
     const any360::xdk::D3dLayout& l = g_d3d_layout;
@@ -2009,7 +2042,7 @@ struct SamplerAnisotropy {
   static constexpr Function kFunction = Function::kD3dSamplerFilter;
   static constexpr bool kVoid = true;
   [[gnu::always_inline]] static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
-    return any360::xdk::D3dSetSamplerAnisotropy(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32);
+    return any360::xdk::D3dSetSamplerAnisotropy<SetterPlans>(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32);
   }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
     const any360::xdk::D3dLayout& l = g_d3d_layout;
@@ -2035,7 +2068,7 @@ struct SamplerLodFlag {
   static constexpr Function kFunction = Function::kD3dSamplerFilter;
   static constexpr bool kVoid = true;
   [[gnu::always_inline]] static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
-    return any360::xdk::D3dSetSamplerLodFlag(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, kBit);
+    return any360::xdk::D3dSetSamplerLodFlag<SetterPlans>(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, kBit);
   }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
     const any360::xdk::D3dLayout& l = g_d3d_layout;

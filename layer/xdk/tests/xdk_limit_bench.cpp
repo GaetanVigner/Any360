@@ -28,6 +28,13 @@ namespace {
 namespace xdk = any360::xdk;
 namespace ref = any360::xdk::reference::fields;
 
+// The setters' plans for the bench's layout, prepared once as the host prepares them.
+template <class Needs>
+inline const xdk::detail::SetterPlan kPlan = Needs::Plan(xdk::D3dLayout{});
+struct Prepared {
+  template <class Needs>
+  static const xdk::detail::SetterPlan& Of(const xdk::D3dLayout&) { return kPlan<Needs>; }
+};
 using Call = bool (*)(const xdk::Memory&, const xdk::D3dLayout&, uint64_t, uint64_t, uint64_t, uint64_t&);
 
 template <const xdk::D3dField& F>
@@ -36,7 +43,7 @@ bool CallField(const xdk::Memory& m, const xdk::D3dLayout& l, uint64_t r3, uint6
     return xdk::D3dGetField<F>(m, l, uint32_t(r3), r4, out);
   } else {
     out = r3;
-    return xdk::D3dSetField<F>(m, l, uint32_t(r3), r4, r5);
+    return xdk::D3dSetField<F, Prepared>(m, l, uint32_t(r3), r4, r5);
   }
 }
 

@@ -19,6 +19,7 @@
 // Run: host_d3d_layout_tests
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -520,7 +521,7 @@ struct Start {
 };
 Start Build(const Kind& k, uint64_t seed) {
   g_kind = k.name;
-  hx::g_d3d_layout = D3dLayout{};
+  hx::UseD3dLayout(D3dLayout{});
   ForgetPages();
   std::mt19937_64 rng(seed);
   for (uint32_t a = kDevice; a < kDevice + g_device_used; a += 4) {
@@ -553,7 +554,7 @@ struct Outcome {
 Outcome Run(const Kind& k, const Pages& start, const PPCContext& ctx, const D3dLayout& layout,
             const Relocation* mapping) {
   PutPages(start);
-  hx::g_d3d_layout = layout;
+  hx::UseD3dLayout(layout);
   g_mapping = mapping;
   g_calls.clear();
   Outcome o;
@@ -564,7 +565,7 @@ Outcome Run(const Kind& k, const Pages& start, const PPCContext& ctx, const D3dL
   o.calls = g_calls;
   o.pages = TakePages();
   g_mapping = nullptr;
-  hx::g_d3d_layout = D3dLayout{};
+  hx::UseD3dLayout(D3dLayout{});
   return o;
 }
 
@@ -830,13 +831,13 @@ void TestSurfaceWrites() {
       &D3dLayout::sample_control, &D3dLayout::viewport_set, &D3dLayout::scissor_set};
   const uint32_t sizes[] = {0, 4, 8, 24, 4, 28, 16};
   const auto listed = [&](const D3dLayout& l, bool depth, Ranges& w) {
-    hx::g_d3d_layout = l;
+    hx::UseD3dLayout(l);
     Put(kDevice + l.command_cursor, 0x1000), Put(kDevice + l.command_end, 0x3000);
     if (l.tile_count < kDeviceSpan) Put(kDevice + l.tile_count, 3);
     PPCContext ctx{};
     ctx.r3.u64 = kDevice;
     const bool ok = depth ? ds::SetDepthStencilSurface::Writes(ctx, w) : ds::SetRenderTarget::Writes(ctx, w);
-    hx::g_d3d_layout = D3dLayout{};
+    hx::UseD3dLayout(D3dLayout{});
     return ok;
   };
   const auto holds = [](const Ranges& w, uint32_t at, uint32_t size) {
@@ -865,6 +866,77 @@ void TestSurfaceWrites() {
     }
   }
   ds::g_surface_viewport = saved;
+}
+
+// The setters' prepared plans (SetterPlans): ready once the image is initialized; a call before that, or on a layout that
+// leaves the setter's field or its dirty group unread, runs the title's own code and writes nothing; a moved group is
+// marked where the layout has it.
+int g_title_calls = 0;
+void TitleCode(PPCContext&, uint8_t*) { ++g_title_calls; }
+template <class Kind, class Needs>
+void TestPlan(uint32_t D3dLayout::*field, uint32_t group, uint32_t r4) {
+  const auto run = [&] {
+    std::memset(g_base + kDevice, 0, 0x4000);
+    PPCContext ctx{};
+    ctx.r3.u64 = kDevice, ctx.r4.u64 = r4, ctx.r5.u64 = 1;
+    g_title_calls = 0;
+    hx::D3dState<Kind>(ctx, g_base, &TitleCode);
+    return std::any_of(g_base + kDevice, g_base + kDevice + 0x4000, [](uint8_t b) { return b != 0; });
+  };
+  const auto native = [&] { return run() && g_title_calls == 0; };
+  const auto title = [&] { return !run() && g_title_calls == 1; };
+  CHECK(native());
+  hx::g_setter_plan<Needs> = {};
+  CHECK(title());
+  hx::UseD3dLayout(D3dLayout{});
+  CHECK(native());
+  D3dLayout l;
+  l.variant = any360::xdk::kD3dVariantFields;
+  hx::UseD3dLayout(l);
+  CHECK(native());
+  l.*field = any360::xdk::kD3dUnread;
+  hx::UseD3dLayout(l);
+  CHECK(title());
+  {
+    D3dLayout moved;
+    moved.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty;
+    moved.dirty_word[group] = 0x3F00, moved.dirty_top[group] = 60;
+    hx::UseD3dLayout(moved);
+    CHECK(native());
+    uint64_t word = 0;
+    for (uint32_t i = 0; i < 8; ++i) word = word << 8 | g_base[kDevice + 0x3F00 + i];
+    const auto& at = any360::xdk::kD3dDirtyGroups[group];
+    CHECK(word != 0 && (word & ~std::rotl(at.Bits(), int(60 - at.top))) == 0);
+    D3dLayout unread = moved;
+    unread.dirty_word[group] = any360::xdk::kD3dUnread;
+    hx::UseD3dLayout(unread);
+    CHECK(title());
+    unread = moved;
+    unread.dirty_top[group] = any360::xdk::kD3dUnread;
+    hx::UseD3dLayout(unread);
+    CHECK(title());
+  }
+  hx::UseD3dLayout(D3dLayout{});
+}
+template <const any360::xdk::D3dField& F>
+void TestFieldPlan(uint32_t group, uint32_t r4) {
+  TestPlan<hx::d3d_state::Field<F>, any360::xdk::detail::SetterNeeds<F.Dirty(), &D3dLayout::device_bytes, F.field>>(
+      F.field, group, r4);
+}
+void TestPlans() {
+  namespace x = any360::xdk;
+  namespace ds = hx::d3d_state;
+  const auto mode = hx::g_mode;
+  hx::g_mode = hx::Mode::kNative;
+  TestPlan<ds::SetIndices, x::D3dIndicesNeeds>(&D3dLayout::index_buffer, 2, 0x1234);
+  TestPlan<ds::CullMode, x::D3dCullModeNeeds>(&D3dLayout::mode_control, 0, 2);
+  TestPlan<ds::ZWriteEnable, x::D3dZWriteEnableNeeds>(&D3dLayout::depth_control, 0, 1);
+  TestPlan<ds::BlendEnable, x::D3dBlendNeeds>(&D3dLayout::blend_control, 0, 1);
+  TestFieldPlan<x::d3d_fields::kPrimitiveResetIndex>(3, 0xFFFF);
+  TestFieldPlan<x::d3d_fields::kFillMode>(0, 5);
+  TestFieldPlan<x::d3d_fields::kHiZControlByte1>(0, 7);
+  TestFieldPlan<x::d3d_fields::kBorderColor>(x::kD3dStageGroup, 3);
+  hx::g_mode = mode;
 }
 
 // No numeric device offset left.
@@ -906,6 +978,7 @@ int main() {
   TestNoNumericOffsets();
   TestWordsListed();
   TestSurfaceWrites();
+  TestPlans();
   D3dLayout relocated;
   // Blocks the code walks by an index, each moved whole: the register mirrors (a packed copy of a register range, the
   // named registers in them) and the aligned uploads' sources (64 groups, one a dirty bit: 6 dwords for the fetch

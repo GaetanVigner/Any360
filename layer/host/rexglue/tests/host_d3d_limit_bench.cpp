@@ -28,6 +28,7 @@
 #include <bit>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -474,9 +475,9 @@ Unread CheckUnread(const Row& row) {
       const bool dirty_word = one.state_dirty == any360::xdk::kD3dUnread || one.fetch_dirty == any360::xdk::kD3dUnread ||
                               one.constant_dirty == any360::xdk::kD3dUnread;
       if (w - kGroups < 2 * any360::xdk::kD3dDirtyGroupCount || dirty_word) one.variant |= any360::xdk::kD3dVariantDirty;
-      hx::g_d3d_layout = one;
+      hx::UseD3dLayout(one);
       const Left left = RunLeft(row, call, start);
-      hx::g_d3d_layout = known;
+      hx::UseD3dLayout(known);
       needed[w] |= left.declined;
       const bool right = left.declined ? SamePages(left.pages, start)
                                        : SamePages(left.pages, whole.pages) && (!row.keeps_r3 || left.r3 == whole.r3);
