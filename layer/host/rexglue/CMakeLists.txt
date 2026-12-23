@@ -282,6 +282,15 @@ if(WIN32)
     target_include_directories(host_engine_lionhead_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../engines/lionhead/tests")
     target_compile_options(host_engine_lionhead_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_engine_lionhead_tests COMMAND host_engine_lionhead_tests)
+    # Lionhead's dither and noise-shaping block through its binding: every register and byte against the function's
+    # own statements, a declined layout left to the title's code, verify mode's comparison (volatile registers
+    # included) and the report's counts.
+    add_executable(host_engine_lionhead_noise_tests tests/host_engine_lionhead_noise_tests.cpp)
+    target_link_libraries(host_engine_lionhead_noise_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_include_directories(host_engine_lionhead_noise_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../engines/lionhead/tests")
+    target_compile_options(host_engine_lionhead_noise_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_engine_lionhead_noise_tests COMMAND host_engine_lionhead_noise_tests)
     # The C runtime's handlers (floor, ceil, unsigned 64-bit to double, memcpy_s, memmove_s, _wcsicmp, the character
     # classes, strtol and _strtoi64 with their entries) through their registers: every byte of the frames they leave,
     # the registers returned, the calls handed to the title's own code, any360_xdk_unchecked off.

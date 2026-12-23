@@ -21,7 +21,8 @@ namespace {
 
 namespace lh = any360::engines::lionhead;
 constexpr uint32_t kFunctions = uint32_t(Function::kCount);
-constexpr const char* kNames[kFunctions] = {"LionheadHuffmanDxt1Image", "LionheadHuffmanAlphaImage"};
+constexpr const char* kNames[kFunctions] = {"LionheadHuffmanDxt1Image", "LionheadHuffmanAlphaImage",
+                                            "LionheadNoiseShapeBlock"};
 
 enum class Mode : uint32_t { kNative, kOriginal, kVerify };
 
@@ -36,6 +37,8 @@ any360::xdk::Memory g_memory;
 Mode g_modes[kFunctions] = {};
 
 std::atomic<bool> g_resolved{false};
+// The last noise-shaping call's shape: channels << 48 | the first filter's taps (0: none or shaping off) << 32 | samples.
+std::atomic<uint64_t> g_noise_shape{0};
 
 Mode ModeOf(Function f, uint8_t* base) {
   if (!g_resolved.load(std::memory_order_acquire)) [[unlikely]] {
@@ -141,6 +144,38 @@ void Run(Function f, PPCContext& ctx, uint8_t* base, GuestFunction original, con
   }
 }
 
+// Every register the block function and its callees write (it is a leaf as its callers see it: volatile ones
+// included, since its one caller's later callees are not all known), and the guest's control bits.
+const char* AllRegisterDifference(const PPCContext& a, const PPCContext& b) {
+  static constexpr const char* kGprNames[] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11",
+                                              "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21",
+                                              "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30", "r31"};
+  static constexpr const char* kFprNames[] = {"f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11",
+                                              "f12", "f13", "f14", "f15", "f16", "f17", "f18", "f19", "f20", "f21",
+                                              "f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31"};
+  for (int n = 0; n < 32; ++n) {
+    if (any360::xdk::ppc_model::GprOf(const_cast<PPCContext&>(a), n).u64 !=
+        any360::xdk::ppc_model::GprOf(const_cast<PPCContext&>(b), n).u64) {
+      return kGprNames[n];
+    }
+    if (any360::xdk::ppc_model::FprOf(const_cast<PPCContext&>(a), n).u64 !=
+        any360::xdk::ppc_model::FprOf(const_cast<PPCContext&>(b), n).u64) {
+      return kFprNames[n];
+    }
+  }
+  const PPCCRRegister* ca[] = {&a.cr0, &a.cr1, &a.cr2, &a.cr3, &a.cr4, &a.cr5, &a.cr6, &a.cr7};
+  const PPCCRRegister* cb[] = {&b.cr0, &b.cr1, &b.cr2, &b.cr3, &b.cr4, &b.cr5, &b.cr6, &b.cr7};
+  static constexpr const char* kCrNames[] = {"cr0", "cr1", "cr2", "cr3", "cr4", "cr5", "cr6", "cr7"};
+  for (int n = 0; n < 8; ++n) {
+    if (ca[n]->raw() != cb[n]->raw()) return kCrNames[n];
+  }
+  if (a.xer.so != b.xer.so || a.xer.ov != b.xer.ov || a.xer.ca != b.xer.ca) return "xer";
+  if (a.lr != b.lr) return "lr";
+  if (a.ctr.u64 != b.ctr.u64) return "ctr";
+  if ((a.fpscr.csr ^ b.fpscr.csr) & PPCFPSCRRegister::GuestMask) return "fpscr";
+  return nullptr;
+}
+
 }  // namespace
 
 void Resolve(uint8_t* base) {
@@ -195,6 +230,66 @@ void LionheadHuffmanAlphaImage(PPCContext& ctx, uint8_t* base, GuestFunction ori
       });
 }
 
+void LionheadNoiseShapeBlock(PPCContext& ctx, uint8_t* base, GuestFunction original, const lh::NoiseShapingBuild& build) {
+  constexpr Function f = Function::kLionheadNoiseShapeBlock;
+  Counters& c = g_counts[uint32_t(f)];
+  c.calls.fetch_add(1, std::memory_order_relaxed);
+  const Mode mode = ModeOf(f, base);
+  if (mode == Mode::kOriginal) {
+    original(ctx, base);
+    return;
+  }
+  lh::NoiseShapingPlan plan;
+  if (!lh::NoiseShapingPlanned(g_memory, build, ctx.r1.u32, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32,
+                               mode == Mode::kVerify ? &plan : nullptr)) {
+    c.declined.fetch_add(1, std::memory_order_relaxed);
+    original(ctx, base);
+    return;
+  }
+  {
+    const uint32_t channels = lh::noise_shaping::Load32(g_memory, ctx.r3.u32);
+    const uint32_t filter = channels ? lh::noise_shaping::Load32(g_memory, ctx.r3.u32 + 8) : 0;
+    const uint32_t order = filter && lh::noise_shaping::Load32(g_memory, ctx.r3.u32 + 52)
+                               ? lh::noise_shaping::Load32(g_memory, filter + 36) + 1
+                               : 0;
+    g_noise_shape.store(uint64_t(channels & 0xFF) << 48 | uint64_t(order & 0xFFFF) << 32 | ctx.r6.u32,
+                        std::memory_order_relaxed);
+  }
+  if (mode == Mode::kNative) [[likely]] {
+    lh::NoiseShapeBlock(ctx, g_memory, build);
+    return;
+  }
+  // Both sides from the call's memory: the title's code, then the native on the same bytes; the title's result stands.
+  Saved before, after;
+  for (int i = 0; i < plan.count; ++i) before.Take(plan.writes[i].at, uint64_t(plan.writes[i].at) + plan.writes[i].size);
+  const PPCContext entry = ctx;
+  original(ctx, base);
+  for (int i = 0; i < plan.count; ++i) after.Take(plan.writes[i].at, uint64_t(plan.writes[i].at) + plan.writes[i].size);
+  before.Put();
+  PPCContext side = entry;
+  side.fpscr.setcsr(side.fpscr.csr);
+  lh::NoiseShapeBlock(side, g_memory, build);
+  const char* differs = AllRegisterDifference(ctx, side);
+  uint32_t at = 0;
+  for (size_t i = 0; !differs && i < after.ranges.size(); ++i) {
+    const auto& [begin, bytes] = after.ranges[i];
+    const uint8_t* now = g_memory.Host(begin);
+    for (size_t k = 0; k < bytes.size(); ++k) {
+      if (now[k] != bytes[k]) {
+        differs = "memory", at = begin + uint32_t(k);
+        break;
+      }
+    }
+  }
+  after.Put();
+  ctx.fpscr.setcsr(ctx.fpscr.csr);
+  c.verified.fetch_add(1, std::memory_order_relaxed);
+  if (differs && c.different.fetch_add(1, std::memory_order_relaxed) < 20) {
+    REXLOG_WARN("Any360 engines: {}: r3 {:08X} r6 {} lr {:08X}: the native differs ({}{})", kNames[uint32_t(f)],
+                entry.r3.u32, entry.r6.s32, uint32_t(entry.lr), differs, at ? fmt::format(" at {:08X}", at) : "");
+  }
+}
+
 std::string TakeReport() {
   std::lock_guard<std::mutex> lock(g_report_lock);
   std::string text;
@@ -208,6 +303,11 @@ std::string TakeReport() {
     text += fmt::format("{}{} {} calls, {} left to its own code ({} for its caller, {} declined by the native)",
                         text.empty() ? "Any360 engines: " : "; ", kNames[f], d[0], d[1] + d[2], d[1], d[2]);
     if (d[3]) text += fmt::format(", {} verified, {} different", d[3], d[4]);
+    if (f == uint32_t(Function::kLionheadNoiseShapeBlock)) {
+      const uint64_t shape = g_noise_shape.load(std::memory_order_relaxed);
+      text += fmt::format(" (last: {} channels, {} samples, {} taps)", shape >> 48, uint32_t(shape),
+                          uint32_t(shape >> 32) & 0xFFFF);
+    }
   }
   return text;
 }
