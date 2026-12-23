@@ -227,7 +227,7 @@
    "splitsecond": "0x980C79D0",
    "fable2": "0x82CA3B30"
   },
-  "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68); Fable II's build (not matched by tools/xdk_crt.py: its locale pointer's address-half offsets): 0 different off-game, 2.4-3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
+  "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68); Fable II's build (not matched by tools/xdk_crt.py: its locale pointer's address-half offsets): 0 different off-game, 2.4-3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised). Split/Second's SPLITSECOND1.DLL has its own (also at: splitsecond 0x888BBF58)"
  },
  {
   "name": "ceil",
@@ -443,9 +443,10 @@
    "farcry3": "0x83625210",
    "forza2": "0x82424ED8",
    "gta4": "0x8299C248",
-   "sonic06": "0x826F9F60"
+   "sonic06": "0x826F9F60",
+   "nfsmw": "0x826D3540"
   },
-  "note": "the same instructions in the three titles: the C locale's, a byte is a character. Any360: xdk::CrtMbtowc, bound in Crackdown; not in Test Drive Unlimited (39 calls checked, 0.8x); The Simpsons Game: no run has called it. Test Drive Unlimited: 0x8265D078 is called with a locale (_mbtowc_l), 0x8265D0C0 is the entry without one, the same body (also at: tdu 0x8265D0C0). The Simpsons Game: 0x82A5A5F0 is called with a locale (_mbtowc_l), 0x82A5A638 is the entry without one, the same body (also at: simpsons 0x82A5A638)"
+  "note": "the same instructions in the three titles: the C locale's, a byte is a character. Any360: xdk::CrtMbtowc, bound in Crackdown; not in Test Drive Unlimited (39 calls checked, 0.8x); The Simpsons Game: no run has called it. Test Drive Unlimited: 0x8265D078 is called with a locale (_mbtowc_l), 0x8265D0C0 is the entry without one, the same body (also at: tdu 0x8265D0C0). The Simpsons Game: 0x82A5A5F0 is called with a locale (_mbtowc_l), 0x82A5A638 is the entry without one, the same body (also at: simpsons 0x82A5A638). Need for Speed: Most Wanted: called without a locale; 0x826D34F8 is the same body before it, _mbtowc_l (also at: nfsmw 0x826D34F8)"
  },
  {
   "name": "memcpy",
@@ -4026,9 +4027,10 @@
    "crackdown": "0x82A594B8",
    "tdu": "0x826B9FD8",
    "simpsons": "0x82C6EA10",
-   "forza2": "0x823F3E70"
+   "forza2": "0x823F3E70",
+   "nfsmw": "0x828614F0"
   },
-  "note": "XAudio's fill of a block's 1024 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it)"
+  "note": "XAudio's fill of a block's 1024 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it). Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio fill 128",
@@ -4036,9 +4038,10 @@
   "any360": "todo",
   "titles": {
    "tdu": "0x826B9EA0",
-   "simpsons": "0x82C6E8D8"
+   "simpsons": "0x82C6E8D8",
+   "nfsmw": "0x828613B8"
   },
-  "note": "XAudio's fill of a block's 128 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 16 rounds of 8 floats. Named after what it does. xdk::XAudioFill takes the count; not bound yet"
+  "note": "XAudio's fill of a block's 128 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 16 rounds of 8 floats. Named after what it does. xdk::XAudioFill takes the count; not bound yet. Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio fill 16384",
@@ -4046,9 +4049,10 @@
   "any360": "todo",
   "titles": {
    "tdu": "0x826B9DD0",
-   "simpsons": "0x82C6E808"
+   "simpsons": "0x82C6E808",
+   "nfsmw": "0x828612E8"
   },
-  "note": "XAudio's fill of a block's 16384 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 2048 rounds of 8 floats. Named after what it does. xdk::XAudioFill takes the count; not bound yet"
+  "note": "XAudio's fill of a block's 16384 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 2048 rounds of 8 floats. Named after what it does. xdk::XAudioFill takes the count; not bound yet. Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio fill 2048",
@@ -4058,9 +4062,10 @@
    "crackdown": "0x82A593E8",
    "tdu": "0x826B9F08",
    "simpsons": "0x82C6E940",
-   "forza2": "0x823F3DA0"
+   "forza2": "0x823F3DA0",
+   "nfsmw": "0x82861420"
   },
-  "note": "XAudio's fill of a block's 2048 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it)"
+  "note": "XAudio's fill of a block's 2048 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it). Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio fill 256",
@@ -4070,9 +4075,10 @@
    "crackdown": "0x82A59450",
    "tdu": "0x826B9F70",
    "simpsons": "0x82C6E9A8",
-   "forza2": "0x823F3E08"
+   "forza2": "0x823F3E08",
+   "nfsmw": "0x82861488"
   },
-  "note": "XAudio's fill of a block's 256 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it)"
+  "note": "XAudio's fill of a block's 256 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it). Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio fill 4096",
@@ -4082,9 +4088,10 @@
    "crackdown": "0x82A59520",
    "tdu": "0x826BA040",
    "simpsons": "0x82C6EA78",
-   "forza2": "0x823F3ED8"
+   "forza2": "0x823F3ED8",
+   "nfsmw": "0x82861558"
   },
-  "note": "XAudio's fill of a block's 4096 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it)"
+  "note": "XAudio's fill of a block's 4096 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it). Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio fill 512",
@@ -4094,9 +4101,10 @@
    "crackdown": "0x82A59318",
    "tdu": "0x826B9E38",
    "simpsons": "0x82C6E870",
-   "forza2": "0x823F3CD0"
+   "forza2": "0x823F3CD0",
+   "nfsmw": "0x82861350"
   },
-  "note": "XAudio's fill of a block's 512 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it)"
+  "note": "XAudio's fill of a block's 512 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it). Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio mix",

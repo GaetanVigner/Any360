@@ -1,0 +1,9 @@
+{
+  "0x826BC168": ["_errno", "the same instructions as Crackdown 0x82ABF2D8: the thread data + 8"],
+  "0x826BC1A0": ["__doserrno", "the same instructions as Crackdown 0x82ABF310: the thread data + 12"],
+  "0x826BF008": ["sscanf", "a read-only string FILE (flags 73) over strlen bytes (helper 0x826BEF58), the scan engine 0x826C8270; callers pass the addresses to fill and compare the result with the count of fields"],
+  "0x826BF0C0": ["sscanf_s", "sscanf with the engine that checks buffer sizes (0x826C9608, ENOMEM twice)"],
+  "0x826C5018": ["_fileno", "the same instructions as Crackdown 0x82AC5F20: the FILE's descriptor, EINVAL for NULL"],
+  "0x826C5920": ["_lock", "the same instructions as Crackdown 0x82AC7CE8; the table entry made by the same _mtinitlocknum"],
+  "_comment": "Names of Need for Speed: Most Wanted's C runtime functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
+}
