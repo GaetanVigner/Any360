@@ -1,0 +1,19 @@
+{
+  "0x82A3C800": ["_atof_l", "the same instructions as Crackdown 0x82AB8388 and the same callees"],
+  "0x82A3D3C8": ["qsort", "the same instructions as Crackdown 0x82AB6A20"],
+  "0x82A3E6D0": ["malloc", "the same instructions as Crackdown 0x82ABB658 and the same callees"],
+  "0x82A3EA40": ["free", "the same instructions as Crackdown 0x82AB81A0 and the same callees"],
+  "0x82A3EC88": ["sscanf", "a read-only string FILE (flags 73) over strlen bytes (helper 0x82A3EBC0), the scan engine 0x82A4B388; callers pass formats such as %d.%d.%d.%d and read the results back"],
+  "0x82A3ED40": ["sscanf_s", "sscanf with the engine that checks buffer sizes (0x82A4C770, ENOMEM twice)"],
+  "0x82A44F20": ["_errno", "the same instructions as Crackdown 0x82ABF2D8: the thread data + 8"],
+  "0x82A44F58": ["__doserrno", "the same instructions as Crackdown 0x82ABF310: the thread data + 12"],
+  "0x82A45270": ["fclose", "the same instructions as Crackdown 0x82AB7048: a string FILE's flags cleared, else _fclose_nolock (0x82A451B0: flush, free the buffer, close, free the temporary name) under its lock"],
+  "0x82A48E30": ["_invalid_parameter", "the same instructions as Crackdown and the same callee: the handler, else _invoke_watson"],
+  "0x82A48ED0": ["_invoke_watson", "the same instructions as Crackdown 0x82AC4968: the crash report with status 0xC000000D"],
+  "0x82A4A1E0": ["_flsbuf", "the same instructions as Crackdown 0x82AC4A78 and the same callees"],
+  "0x82A4A598": ["_output_l", "the same instructions as Crackdown 0x82AC4C50 and the same callees"],
+  "0x82A508F0": ["_lock", "the same instructions as Crackdown 0x82AC7CE8 and the same callees"],
+  "0x82A51C98": ["_filbuf", "the same instructions as Crackdown 0x82AC5FE0: a FILE's buffer (made by _getbuf when missing) read through _read, _cnt - 1 kept and the first character returned, -1 with the end or error flag"],
+  "0x82A525D8": ["_fileno", "the same instructions as Crackdown and the same callees: the FILE's descriptor, EINVAL for NULL"],
+  "_comment": "Names of The Simpsons Game's C runtime functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
+}
