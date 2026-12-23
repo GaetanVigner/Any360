@@ -12,6 +12,7 @@
 #include <bit>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <random>
 #include <string>
@@ -21,7 +22,29 @@
 #include "any360/host/xdk_natives.h"
 #include "any360/sys/graphics.h"
 #include "any360/xdk/d3d_reference.h"
+#include "any360/xdk/ppc_model.h"
 #include "rex/cvar.h"
+
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>  // last: it defines Yield()
+
+#if defined(ANY360_QUERY_KICKS_MODELS)
+// Crackdown's recompiled GetData, kick and segment close, modelled at build time by tools/ppc_model.py where its
+// generated code is: query_get_data (its kick an external call), query_kicks the kick with its segment's close, and
+// query_kicks_bound the kick with that close left to its binding.
+namespace {
+void KicksExternal(any360::xdk::ppc_model::Ctx& ctx, uint32_t address);
+}
+#define ANY360_PPC_MODEL_EXTERNAL(ctx, base, address) KicksExternal(ctx, address)
+#include "query_get_data.h"
+#include "query_kicks.h"
+#include "query_kicks_bound.h"
+#endif
 
 REXCVAR_DECLARE(bool, any360_d3d_check_tile_lists);
 
@@ -47,7 +70,21 @@ using draw::detail::Set32;
 
 constexpr uint32_t kDevice = 0x00400000u, kScratch = 0x00500000u, kBuffer = 0x00600000u, kStack = 0x00780000u;
 constexpr uint32_t kRegion = 0x00400000u, kRegionBytes = 0x00400000u;
-std::vector<uint8_t> g_arena(16u << 20);
+// Crackdown's global that makes its kick wait (sub_826BB408), at the address its recompiled code reads.
+constexpr uint32_t kCrackdownWaitSwitch = 0x82DE4F44u;
+// The guest's address space, with 16 MB of it and the page of that global committed.
+struct Arena {
+  uint8_t* base = static_cast<uint8_t*>(VirtualAlloc(nullptr, 1ull << 32, MEM_RESERVE, PAGE_NOACCESS));
+  Arena() {
+    if (!base || !VirtualAlloc(base, 16u << 20, MEM_COMMIT, PAGE_READWRITE) ||
+        !VirtualAlloc(base + (kCrackdownWaitSwitch & ~4095u), 4096, MEM_COMMIT, PAGE_READWRITE)) {
+      std::printf("host_d3d_ring_tests: no memory for the guest's address space\n");
+      std::exit(2);
+    }
+  }
+  uint8_t* data() const { return base; }
+  uint8_t* begin() const { return base; }
+} g_arena;
 uint8_t* Host(uint32_t a) { return g_arena.data() + a; }
 uint32_t Get(uint32_t a) { return At32(Host(a)); }
 void Put(uint32_t a, uint32_t v) { Set32(Host(a), v); }
@@ -870,11 +907,12 @@ void TestLocks(uint64_t seed) {
 // GetData's kicks (Crackdown's runtime, line by line from sub_826C0D38, sub_826BB408 and sub_826BB1A0): how many
 // segments and fences a title's polling of a query makes, by how often it polls. The title's GetData against the
 // native, commands written as PM4 or as records (their longer room), over the states a segment's close has: open,
-// tiled (its close adds a tile op, no fence), recorded and no segment open.
+// tiled (its close adds a tile op, no fence), recorded and no segment open. Where Crackdown's generated code is, the
+// same again with its own recompiled functions in place of the lines below.
 namespace crackdown {
 constexpr uint32_t kQuery = kScratch + 0x8000, kData = kScratch + 0x9000, kOps = kScratch + 0x10000,
                    kRecorded = kScratch + 0x40000, kRecorder = kScratch + 0x70000, kRooms = kScratch + 0x78000,
-                   kRoomBytes = 0x4000, kWaitSwitch = kScratch + 0x7F000;
+                   kRoomBytes = 0x4000, kWaitSwitch = kCrackdownWaitSwitch;
 struct Counts {
   uint64_t kicks = 0, submits = 0, blocks = 0;
 };
@@ -928,14 +966,33 @@ void SegmentClose(PPCContext& c, uint8_t* base) {
   if (Get(r31 + 21156))
     if (const uint32_t mark = Get(r31 + 14540)) Put(r31 + 14540, (mark + 4095) & ~4095u);
 }
-bool g_native = false;
+bool g_native = false, g_model = false;
+bool BoundSegmentClose(PPCContext& c) {
+  return draw::SegmentClose(c, g_arena.data(), hx::g_memory, hx::g_d3d_layout, hx::g_d3d_ring_extent);
+}
+#if defined(ANY360_QUERY_KICKS_MODELS)
+namespace model = any360::xdk::reference;
+uint64_t g_model_kicks = 0;
+// The recompiled kick, the segment's close as the title runs it or as Any360 binds it.
+void ModelKick(PPCContext& c) {
+  any360::xdk::ppc_model::Ctx x;
+  x.r1.u64 = c.r1.u64, x.r3.u64 = c.r3.u64;
+  ++g_model_kicks;
+  g_native ? model::query_kicks_bound::sub_826BB408(x, hx::g_memory) : model::query_kicks::sub_826BB408(x, hx::g_memory);
+  CHECK(x.r1.u32 == c.r1.u32);
+  c.r3.u64 = x.r3.u64;
+}
+#endif
 // sub_826BB408, no range pending (sub_826BAEF8 gives 0 dwords): r3 device -> r3 the cursor. The segment's close as
 // the title runs it, or as Any360 binds it.
 void Kick(PPCContext& c, uint8_t* base) {
   const uint32_t r31 = c.r3.u32, entry = c.r1.u32;
   ++g_counts.kicks;
+#if defined(ANY360_QUERY_KICKS_MODELS)
+  if (g_model) return ModelKick(c);
+#endif
   c.r1.u64 = entry - 112;
-  if (!g_native || !draw::SegmentClose(c, base, hx::g_memory, hx::g_d3d_layout, hx::g_d3d_ring_extent)) {
+  if (!g_native || !BoundSegmentClose(c)) {
     c.r3.u64 = r31;
     SegmentClose(c, base);
   }
@@ -946,6 +1003,32 @@ void Kick(PPCContext& c, uint8_t* base) {
   c.r1.u64 = entry;
   c.r3.u64 = Get(r31 + 48);
 }
+
+#if defined(ANY360_QUERY_KICKS_MODELS)
+}  // namespace crackdown
+// The callees the models leave out: the kick's own entry for GetData, the bound close, and the stand-ins.
+void KicksExternal(any360::xdk::ppc_model::Ctx& x, uint32_t address) {
+  using namespace crackdown;
+  PPCContext c{};
+  c.r1.u64 = x.r1.u64, c.r3.u64 = x.r3.u64, c.r4.u64 = x.r4.u64, c.r5.u64 = x.r5.u64, c.r6.u64 = x.r6.u64;
+  uint8_t* base = g_arena.data();
+  switch (address) {
+    case 0x826BB408: Kick(c, base); break;
+    case 0x826BB1A0:  // declined (tiled, recorded): its binding runs the title's own
+      if (!BoundSegmentClose(c)) return model::query_kicks::sub_826BB1A0(x, hx::g_memory);
+      break;
+    case 0x826BB348: SubmitStandIn(c, base); break;
+    case 0x826BAAD0: RoomStandIn(c, base); break;
+    case 0x826BB4F0: BlockStandIn(c, base); break;
+    case 0x826BAEF8: Put(c.r4.u32, 0), Put(c.r5.u32, 0); break;  // no range pending
+    default:
+      std::printf("FAILED: the title's code called sub_%08X, which these states never reach\n", address);
+      std::exit(2);
+  }
+  x.r3.u64 = c.r3.u64;
+}
+namespace crackdown {
+#endif
 
 enum State { kOpen, kTiled, kRecording, kNoSegment, kStates };
 void Setup(State state, bool wait_switch) {
@@ -969,6 +1052,15 @@ uint32_t Poll(uint32_t query, bool native) {
     CHECK(hx::d3d_state::QueryGetData::Native(hx::g_memory, c));
     return c.r3.u32;
   }
+#if defined(ANY360_QUERY_KICKS_MODELS)
+  if (g_model) {
+    any360::xdk::ppc_model::Ctx x;
+    x.r1.u64 = kStack, x.r3.u64 = query, x.r4.u64 = kData, x.r5.u64 = 16;
+    model::query_get_data::sub_826C0D38(x, hx::g_memory);
+    CHECK(x.r1.u32 == kStack);
+    return x.r3.u32;
+  }
+#endif
   return any360::xdk::reference::state::QueryGetData(hx::g_memory, query, kData, 16, [&] {
     PPCContext k{};
     k.r1.u64 = kStack - 208, k.r3.u64 = kDevice;
@@ -999,8 +1091,9 @@ Totals Result() {
 }
 }  // namespace crackdown
 
-void TestQueryKicks(uint64_t seed) {
+void TestQueryKicks(uint64_t seed, bool recompiled) {
   using namespace crackdown;
+  g_model = recompiled;
   const draw::Runtime saved = draw::g_runtime;
   const auto saved_room = hx::d3d_state::g_make_room;
   draw::g_runtime.segment_submit = &SubmitStandIn, draw::g_runtime.segment_room = &RoomStandIn;
@@ -1009,6 +1102,7 @@ void TestQueryKicks(uint64_t seed) {
   hx::SetD3dLayout(D3dLayout{});
   static const char* const kStateNames[kStates] = {"open", "tiled", "recorded", "no segment"};
   // One issue of a query after `draws` draws, then `polls` polls with nothing written between them and the GPU behind.
+  std::printf("  Crackdown's GetData and kick, %s\n", recompiled ? "its own recompiled code" : "transcribed");
   std::printf("  one issue, N polls   GetData   records       kicks for 1 / 10 / 1000 polls   segments   fences   tile ops\n");
   for (int state = 0; state < kStates; ++state) {
     for (const bool records : {false, true}) {
@@ -1076,6 +1170,7 @@ void TestQueryKicks(uint64_t seed) {
               (unsigned long long)polled, (unsigned long long)submits[0], (unsigned long long)submits[1]);
   draw::g_runtime = saved;
   hx::d3d_state::g_make_room = saved_room;
+  g_model = false;
 }
 
 }  // namespace
@@ -1106,7 +1201,11 @@ int main() {
   TestRoomAtCommandBufferEnd();
   TestWaits(3);
   TestLocks(4);
-  TestQueryKicks(5);
+  TestQueryKicks(5, false);
+#if defined(ANY360_QUERY_KICKS_MODELS)
+  TestQueryKicks(5, true);
+  CHECK(crackdown::g_model_kicks > 1000);
+#endif
   any360::sys::Graphics().SetBackend(nullptr);
   std::printf("host_d3d_ring_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
