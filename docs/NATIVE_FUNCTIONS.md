@@ -87,6 +87,11 @@ Then, and only then, optimization:
 Each title's library build differs (no function is byte-identical across the three titles so far): the address is
 per title, the native function is shared, and the check in game is run again for every title that binds it.
 
+The build of a title that calls one of the `any360_bind_<library>` functions with its generated folder checks its
+`ANY360_XDK_BIND_XAUDIO_MIX`, `_MIX_RAMP` and `_I3DL2` lines: a `kFused` or `kSplit` that is not the generated code's
+stops it with the line to use (`any360_check_xaudio_binds(<target> <generated folder>)`, which a title that calls none
+of them adds itself).
+
 ## In a guest DLL module
 
 A title whose code is in guest DLLs (Burnout Paradise's BURNOUTUPDATE.XEX, Split/Second's SPLITSECOND1.DLL and

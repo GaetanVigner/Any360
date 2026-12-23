@@ -18,12 +18,19 @@ natives were proven bit-exact against.
 
 usage: python -I tools/xaudio_bindings.py <title> [--generated <dir>] [--json]
   <title> a folder of titles/ (its pipeline.json or progress.json says where the generated code is).
-Writes the lines (or, with --json, a JSON object) on stdout.
+Writes the lines (or, with --json, a JSON object) on stdout. A title of several modules ("generated" a list of folders)
+gets each module's lines under a comment naming its folder (--json: "modules", one object a folder).
 
        python -I tools/xaudio_bindings.py --vmaddfp-form <title> <generated> <macro> <out.h> <address>...
 Writes <out.h> defining <macro> as kFused or kSplit: the vmaddfp of the functions at <address>... in <generated> (the
 build tests of layer/xdk/CMakeLists.txt, at build time). Fails, naming the title, when a function is not there, has
 no vmaddfp, has a vmaddfp of neither form or both forms, or when the functions differ.
+
+       python -I tools/xaudio_bindings.py --check-binds <target> <generated> <sources.txt> <source dir> [<stamp>]
+Fails when an ANY360_XDK_BIND_XAUDIO_MIX, _MIX_RAMP or _I3DL2 line of the target's sources (one path a line in
+<sources.txt>, relative to <source dir>) does not name the vmaddfp form of its function in <generated>, with the line to
+use; writes <stamp> otherwise (layer/host/rexglue/cmake/xaudio_vmaddfp_check.cmake, in every title's build). A function
+that <generated> does not have is only reported; with no generated code there is nothing to check.
 """
 import hashlib
 import json
@@ -42,15 +49,19 @@ LWZ = re.compile(r'// lwz (r\d+),(-?\d+)\((r\d+)\)')
 STWU = re.compile(r'// stwu r1,-(\d+)\(r1\)')
 NUMBER = re.compile(r'-?(0x[0-9a-fA-F]+|\d+)')
 REGISTER = re.compile(r'\b([rfv])(\d+)\b')
+COMMENT_OR_STRING = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"', re.S)
+DEFINE = re.compile(r'^[ \t]*#[ \t]*define\b(?:[^\n]*\\\n)*[^\n]*', re.M)
+MADD_BIND = re.compile(r'\bANY360_XDK_BIND_XAUDIO_(?:MIX_RAMP|MIX|I3DL2)\s*\(([^()]*)\)')
 
 
-def generated_dir(title):
+def generated_dirs(title):
+    """The title's generated folders, one a module."""
     for name in ('pipeline.json', 'progress.json'):
         path = ROOT / 'titles' / title / name
         if path.exists():
             data = json.loads(path.read_text(encoding='utf-8'))
             if data.get('generated'):
-                return data['generated']
+                return [data['generated']] if isinstance(data['generated'], str) else list(data['generated'])
     sys.exit('%s: no generated code named in titles/%s' % (title, title))
 
 
@@ -141,6 +152,76 @@ def write_vmaddfp_form(args):
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text('// Written by tools/xaudio_bindings.py --vmaddfp-form from %s\'s generated code.\n'
                          '#pragma once\n#define %s %s\n' % (title, macro, form), encoding='utf-8')
+    return 0
+
+
+def madd_binds(source):
+    """(line number, statement, address, form) of each XAudio binding that names a vmaddfp form in a C++ source."""
+    def blank(m):
+        return re.sub(r'[^\n]', ' ', m.group(0))
+    code = DEFINE.sub(blank, COMMENT_OR_STRING.sub(blank, source))
+    out = []
+    for m in MADD_BIND.finditer(code):
+        arguments = [a.strip() for a in m.group(1).split(',')]
+        line = code.count('\n', 0, m.start()) + 1
+        out.append((line, ' '.join(m.group(0).split()), arguments[0].upper(), arguments[-1]))
+    return out
+
+
+def functions_at(generated, addresses):
+    """The functions at `addresses` in the generated folder, without indexing the files that have none of them."""
+    left, ranges = set(addresses), {}
+    for path in sorted(Path(generated).glob('*_recomp.*.cpp')):
+        if not left:
+            break
+        data = path.read_bytes()
+        if any(b'sub_%s)' % a.encode('ascii', 'replace') in data for a in left):
+            ranges.update((a, r) for a, r in ppc_model._scan(str(path))[0].items() if a in left)
+            left -= set(ranges)
+    return ppc_model.Functions(ranges)
+
+
+def check_binds(target, generated, sources):
+    """(errors, notes, bindings checked) of the sources' vmaddfp forms against the generated folder's code."""
+    skip, binds = Path(generated).resolve(), []
+    for path in sources:
+        if skip not in path.resolve().parents and path.is_file():
+            binds += [(path,) + b for b in madd_binds(path.read_text(encoding='utf-8', errors='replace'))]
+    if not binds or not any(Path(generated).glob('*_recomp.*.cpp')):
+        return [], [], 0
+    found = functions_at(generated, {b[3] for b in binds})
+    errors, notes, checked = [], [], 0
+    for path, line, statement, address, bound in binds:
+        where = '%s:%d: ' % (path, line)
+        if address not in found:
+            notes.append('%s%s: sub_%s is not in %s, not checked' % (where, target, address, generated))
+            continue
+        checked += 1
+        try:
+            form = vmaddfp_form(target, found, [address])
+        except ValueError as e:
+            errors.append('%serror: %s: no vmaddfp form to bind it with (%s)' % (where, e, generated))
+            continue
+        if bound != form:
+            errors.append('%serror: %s: sub_%s is bound %s, its generated code (%s) does vmaddfp %s. Use:\n  %s'
+                          % (where, target, address, bound, generated, form,
+                             re.sub(r'[^,]*\)$', ' %s)' % form, statement)))
+    return errors, notes, checked
+
+
+def write_check(args):
+    if len(args) not in (4, 5):
+        sys.exit(__doc__)
+    target, generated, listed, source_dir = args[:4]
+    names = [n.strip() for n in Path(listed).read_text(encoding='utf-8').splitlines()]
+    errors, notes, checked = check_binds(target, generated, [Path(source_dir) / n for n in names if n])
+    for note in notes:
+        print(note)
+    if errors:
+        sys.exit('\n'.join(errors))
+    print('xaudio_bindings: %s: %d vmaddfp form%s checked' % (target, checked, '' if checked == 1 else 's'))
+    if len(args) == 5:
+        Path(args[4]).write_text('%d\n' % checked, encoding='utf-8')
     return 0
 
 
@@ -295,10 +376,28 @@ def lines_for(title, mixes, reverbs):
     return out
 
 
+def render(title, modules, as_json):
+    """The output for (generated folder, its function count, mixes, reverbs) of each module."""
+    if len(modules) == 1:
+        _, _, mixes, reverbs = modules[0]
+        return (json.dumps({'title': title, 'mix': mixes, 'i3dl2': reverbs}, indent=1) if as_json else
+                '\n'.join(lines_for(title, mixes, reverbs)))
+    if as_json:
+        return json.dumps({'title': title, 'modules': [{'generated': folder, 'mix': mixes, 'i3dl2': reverbs}
+                                                       for folder, _, mixes, reverbs in modules]}, indent=1)
+    out = []
+    for folder, count, mixes, reverbs in modules:
+        out.append('// Module %s (%s):' % (Path(folder).name, folder))
+        out += lines_for(title, mixes, reverbs) if count else ['// No generated code here.']
+    return '\n'.join(out)
+
+
 def main(argv):
     args = list(argv)
     if args[:1] == ['--vmaddfp-form']:
         return write_vmaddfp_form(args[1:])
+    if args[:1] == ['--check-binds']:
+        return write_check(args[1:])
     as_json = '--json' in args
     if as_json:
         args.remove('--json')
@@ -310,12 +409,11 @@ def main(argv):
     if len(args) != 1:
         sys.exit(__doc__)
     title = args[0]
-    found = ppc_model.functions(generated or generated_dir(title))
-    mixes, reverbs = find_mix(found), find_reverb(found)
-    if as_json:
-        print(json.dumps({'title': title, 'mix': mixes, 'i3dl2': reverbs}, indent=1))
-    else:
-        print('\n'.join(lines_for(title, mixes, reverbs)))
+    modules = []
+    for folder in [generated] if generated else generated_dirs(title):
+        found = ppc_model.functions(folder)
+        modules.append((folder, len(found), find_mix(found), find_reverb(found)))
+    print(render(title, modules, as_json))
     return 0
 
 
