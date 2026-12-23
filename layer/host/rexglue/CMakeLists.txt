@@ -32,6 +32,7 @@ function(_any360_add_binding target out module)
     set_source_files_properties("${out}" TARGET_DIRECTORY ${target} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
   endif()
 endfunction()
+include(cmake/xaudio_vmaddfp_check.cmake)
 # any360_bind_xapi_fibers(<title target> <title's generated folder> [MODULE]): XAPI's fiber functions found in the
 # title's generated code (tools/xapi_fibers.py) and bound on Any360's guest fibers (any360/host/guest_fibers.h), the
 # bindings written at build time into <target>_xapi_fibers.cpp. A title with no fibers gets no binding.
@@ -47,6 +48,7 @@ function(any360_bind_xapi_fibers target generated)
     DEPENDS "${ANY360_XAPI_FIBERS_TOOL}" ${_sources}
     COMMENT "XAPI fibers of ${target} (tools/xapi_fibers.py)" VERBATIM)
   _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
+  any360_check_xaudio_binds(${target} "${generated}")
 endfunction()
 # any360_bind_d3d_textures(<title target> <title's generated folder> [MODULE]): D3DDevice_CreateTexture found in the
 # title's generated code (tools/d3d_textures.py) and bound on Any360's native (any360/host/xdk_natives.h D3dCreateTexture),
@@ -63,6 +65,7 @@ function(any360_bind_d3d_textures target generated)
     DEPENDS "${ANY360_D3D_TEXTURES_TOOL}" ${_sources}
     COMMENT "D3D CreateTexture of ${target} (tools/d3d_textures.py)" VERBATIM)
   _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
+  any360_check_xaudio_binds(${target} "${generated}")
 endfunction()
 # any360_bind_xdk_crt(<title target> <title's generated folder> [MODULE] [<addresses left out>]): the C runtime
 # functions Any360 has natives for, found in the title's generated code by their instructions (tools/xdk_crt.py), bound at
@@ -93,6 +96,7 @@ function(any360_bind_xdk_crt target generated)
     DEPENDS "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_CRT_SIGNATURES}" ${_sources} "${_list}" "${_own}"
     COMMENT "C runtime natives of ${target} (tools/xdk_crt.py)" VERBATIM)
   _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
+  any360_check_xaudio_binds(${target} "${generated}")
 endfunction()
 # any360_bind_d3d_gpu_wait(<target> <generated folder> MODULE [EXCEPT <address>...]): a guest DLL module's copy of the
 # D3D runtime's GPU wait step, found in the module's generated code by its instructions (tools/xdk_d3d_wait.py) and
@@ -116,6 +120,7 @@ function(any360_bind_d3d_gpu_wait target generated)
     DEPENDS "${ANY360_XDK_D3D_WAIT_TOOL}" ${_sources}
     COMMENT "D3D GPU wait step of ${target} (tools/xdk_d3d_wait.py)" VERBATIM)
   _any360_add_binding(${target} "${_out}" TRUE)
+  any360_check_xaudio_binds(${target} "${generated}")
 endfunction()
 # The renderer stays private: its vendored headers (fmt among them) must not reach the title's sources.
 target_link_libraries(any360_host_rexglue PUBLIC any360_sys_ppc any360_host_diagnostics any360_gfx PRIVATE any360_gfx_vulkan)
