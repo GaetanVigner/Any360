@@ -3832,6 +3832,19 @@
   }
  },
  {
+  "name": "Lionhead NoiseShapeBlock",
+  "library": "Lionhead",
+  "any360": "native",
+  "titles": {
+   "fable2": "0x82C60180"
+  },
+  "note": "The Lionhead engine's lhaudio output stage (2008 build): a block of samples per channel to the output's word length with a triangular dither (a shared linear congruential generator, two draws a sample) and noise shaping (an FIR of N + 1 taps over the past quantization errors, N 23 to 63 by rate; 82C62548), half-away rounding, clamp to [-1, 1 - step]; or a plain copy with shaping off. Any360: lionhead::NoiseShapeBlock (layer/engines/lionhead): the function's statements on the caller's context with a transposed-FIR fast path, checked against Fable II's recompiled sub_82C60180 through the ABI on every register and byte (lionhead_noise_shaping_builds_tests_fable2), 0 different (docs/perf/archive/2026-12-23-lionhead-noise-shaping-f9a). Bound with ANY360_ENGINE_BIND_LIONHEAD_NOISE_SHAPE_BLOCK (any360/host/engine_natives.h); not bound in the Fable II port yet",
+  "engine": {
+   "name": "lionhead",
+   "version": "2008"
+  }
+ },
+ {
   "name": "CloseHandle",
   "library": "XAPI",
   "any360": "todo",
