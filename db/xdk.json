@@ -3832,6 +3832,15 @@
   }
  },
  {
+  "name": "CloseHandle",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82693FC0"
+  },
+  "note": "NtClose, then 1; on a failing status the last error set from it (0x82697030) and 0"
+ },
+ {
   "name": "ConvertFiberToThread",
   "library": "XAPI",
   "any360": "native",
@@ -3860,6 +3869,15 @@
    "farcry3": "0x8362B1C0"
   },
   "note": "a 2640-byte structure from the title's allocator (XMemAlloc, tag 0x64830000) and a kernel stack (MmCreateKernelStack: r3 rounded up to 4 KB, 0 the process's default at KTHREAD + 132 then + 28, 16 KB at least; none: the structure freed): +0 the parameter, +4/+8 the stack top, +12 the limit, +48 r1 80 bytes under the top (zeroed), +288 r31 the start routine, +28 the lr slot XAPI's start thunk (Forza Motorsport 2 0x82756580, Far Cry 3 0x8363CE40: mr r3,r31; bl the dispatcher; KeBugCheck(14)); SetLastError(8) on a failure. Two orders of the last stores (Forza Motorsport 2, Far Cry 3). Any360: xdk::XapiCreateFiber (any360/host/xdk_natives.h, xapi.h), the same calls with the registers the code gives them; found and bound by tools/xapi_fibers.py (any360_bind_xapi_fibers); runs with any360_xdk_unchecked until its in-game check"
+ },
+ {
+  "name": "DebugBreak",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82692D28"
+  },
+  "note": "a tail branch to the import DbgBreakPoint"
  },
  {
   "name": "DeleteFiber",
@@ -3892,6 +3910,15 @@
    "splitsecond": "0x888FD588"
   },
   "note": "the thread's last error (thread + 352, the thread named by r13 + 256; 0 while r13 + 336 is not zero). Any360: xdk::XapiGetLastError, checked in the three and bound in none: five instructions, no gain as a host routine; Fable II's build: 0 different off-game (a DPC running or not), 1.17-1.20x (docs/perf/archive/2026-12-22-fable2-recognised)"
+ },
+ {
+  "name": "QueryPerformanceCounter",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82692D38"
+  },
+  "note": "the time base (mftb) stored at r3, returns 1"
  },
  {
   "name": "SetLastError",

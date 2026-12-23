@@ -84,16 +84,16 @@
   "256-bit delimiter map, state in the thread's data (_getptd)"
  ],
  "0x82AB9678": [
-  "sprintf",
-  "buffer, format, ...: the string output helper with an unbounded count"
+  "sscanf",
+  "string, format, ...: helper 0x82AB95B0 opens a read-only string FILE (flags 73) over strlen bytes, the scan engine 0x82AC7DE8"
  ],
  "0x82AB96D8": [
-  "_vswprintf helper",
-  "output function, buffer, format, locale, arguments: a string FILE (_IOWRT | _IOSTRG) over the buffer"
+  "_vswscanf helper",
+  "scan engine, string, format, locale, arguments: a read-only string FILE (flags 73: _IOREAD | _IOMYBUF | _IOSTRG) over the wcslen characters of the string"
  ],
  "0x82AB9798": [
-  "swprintf",
-  "buffer, format, ...: the wide string output helper with an unbounded count"
+  "swscanf",
+  "wide string, format, ...: the wide sscanf (helper 0x82AB96D8)"
  ],
  "0x82ABAED0": [
   "_wcsicmp",
@@ -252,8 +252,8 @@
   "the stream's file (+16); EINVAL and -1 for a null stream"
  ],
  "0x82AC5FE0": [
-  "_flush (likely)",
-  "writes a stream's buffer when it was written to (flags 0x83 / 0x40 / 0x2)"
+  "_filbuf",
+  "fills a FILE's buffer (made by _getbuf when missing) through _read, _cnt - 1 kept and the first character returned; -1 with the end or error flag"
  ],
  "0x82AC69D8": [
   "_isctype_l",
