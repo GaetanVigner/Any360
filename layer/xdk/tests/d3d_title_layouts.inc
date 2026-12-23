@@ -148,7 +148,7 @@
        l.int_constants[1] = 10088u;
        l.fetch_constants = 1032u;
        l.vertex_fetch_last = 1792u;
-       l.release_cursor = 13524u;
+       l.release_cursor = 13520u;
        l.begin_end = 13364u;
        l.clip_planes = 10144u;
        l.query_block_count = 152u;
@@ -460,7 +460,7 @@
        l.viewport_set = 12648u;
        l.scissor_set = 12676u;
        l.window_scissor = 10436u;
-       l.scissor_enable = 11856u;
+       l.scissor_enable = 11952u;
        l.tiled_size = 13180u;
        l.tile_count = 12748u;
        l.tile_rects = 12752u;

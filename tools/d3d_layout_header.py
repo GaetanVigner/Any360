@@ -78,11 +78,12 @@ inline const any360::xdk::D3dLayout kLayout = [] {{
 
 
 def test_values(data):
-    """Each unread device field at its reference value moved as the nearest read field at or below it moved: the
-    tests need offsets that do not overlap the title's read fields."""
+    """Each unread device field at its reference value moved as the nearest read field at or below it moved (as
+    the one above when that is a read field's place, past the device's first words): the tests need offsets that do not overlap the title's read fields."""
     dirty = ('dirty_word[', 'dirty_top[')
     read = sorted((e['reference'], e['value']) for f, e in data['fields'].items()
                   if not f.startswith(dirty) and e['reference'] < 0x80000000 and e['value'] < 0x80000000)
+    taken = {value for _, value in read}
     out = {}
     for field, v in data.get('unknown_reference', {}).items():
         if field.endswith('_mask') or field.startswith(dirty) or field in FRAMES:
@@ -92,6 +93,9 @@ def test_values(data):
             shift = below[-1][1] - below[-1][0]
             if field == 'clip_planes':
                 shift -= shift % 16  # the runtime finds a plane as (index + clip_planes / 16) << 4: kept on 16 bytes
+            above = [r for r in read if r[0] > v]
+            if v >= 1024 and v + shift in taken and above:
+                shift = above[0][1] - above[0][0]
             out[field] = v + shift
     return out
 
