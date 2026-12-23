@@ -4,8 +4,9 @@
 // alignments and with source and destination 16-byte aligned, then the titles' mixes (xdk_crt_mixes.h) at varied
 // alignments and with the addresses rounded down to 8; then memmove's backward copy and XMemCpy, before and now.
 //
-//   xdk_memcpy_word_order_bench_<title> [repeats]     (the fastest of `repeats` runs of each case, default 9)
+//   xdk_memcpy_word_order_bench_<title> [repeats]     (`repeats` interleaved runs of each case, default 7)
 #include <algorithm>
+#include <utility>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -84,31 +85,64 @@ std::vector<Call> Aligned(std::vector<Call> calls, uint32_t to) {
   return calls;
 }
 
+// The runs of one version: the fastest and the median, ns a call.
+struct Timed {
+  double fastest = 0, median = 0;
+  double Spread() const { return fastest > 0 ? 100.0 * (median - fastest) / fastest : 0; }
+};
+Timed Of(std::vector<double> runs) {
+  std::sort(runs.begin(), runs.end());
+  return {runs.front(), runs[runs.size() / 2]};
+}
+
+// The three versions on the same calls, their runs interleaved.
 struct Three {
-  double original, before, now;
+  Timed original, before, now;
 };
 Three Time(const std::vector<Call>& calls, uint32_t repeats) {
-  const double original = Fastest(calls, std::max(1u, repeats / 3), Original);
-  const auto [before, now] = FastestOfBoth(calls, repeats, Before, Now);
-  return {original, before, now};
+  const uint32_t rounds = Rounds(calls);
+  std::vector<double> original, before, now;
+  for (uint32_t r = 0; r < repeats; ++r) {
+    original.push_back(Run(calls, rounds, Original));
+    before.push_back(Run(calls, rounds, Before));
+    now.push_back(Run(calls, rounds, Now));
+  }
+  return {Of(original), Of(before), Of(now)};
 }
+std::pair<Timed, Timed> TimeTwo(const std::vector<Call>& calls, uint32_t repeats, uint32_t (*a)(const Call&),
+                                uint32_t (*b)(const Call&)) {
+  const uint32_t rounds = Rounds(calls);
+  std::vector<double> first, second;
+  for (uint32_t r = 0; r < repeats; ++r) {
+    first.push_back(Run(calls, rounds, a));
+    second.push_back(Run(calls, rounds, b));
+  }
+  return {Of(first), Of(second)};
+}
+
+uint32_t g_slower_than_original = 0;
 void PrintRow(const char* what, uint32_t size, const Three& t) {
-  std::printf("%-10s %9u | %10.2f %9.2f %9.2f | %7.2fx %7.2fx %6.2f\n", what, size, t.original, t.before, t.now,
-              t.original / t.now, t.before / t.now, t.now / t.before);
+  const bool slower = t.now.fastest > t.original.fastest;
+  g_slower_than_original += slower;
+  std::printf("%-12s %9u | %10.2f %4.1f%% | %9.2f %4.1f%% | %9.2f %4.1f%% | %7.2fx %7.2fx %s\n", what, size,
+              t.original.fastest, t.original.Spread(), t.before.fastest, t.before.Spread(), t.now.fastest,
+              t.now.Spread(), t.original.fastest / t.now.fastest, t.before.fastest / t.now.fastest,
+              slower ? "SLOWER THAN THE ORIGINAL" : "");
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-  const uint32_t repeats = argc > 1 ? uint32_t(std::atoi(argv[1])) : 9;
+  const uint32_t repeats = argc > 1 ? uint32_t(std::atoi(argv[1])) : 7;
   if (!MapArena()) {
     std::printf("xdk_memcpy_word_order_bench: could not map the guest arena\n");
     return 1;
   }
-  std::printf("xdk_memcpy_word_order_bench (%s %s): ns a call, fastest of %u runs\n", XDK_MEMCPY_TITLE,
-              XDK_MEMCPY_ADDRESS, repeats);
-  std::printf("%-10s %9s | %10s %9s %9s | %8s %8s %6s\n", "addresses", "size", "original", "before", "now",
-              "orig/now", "bef/now", "cost");
+  std::printf("xdk_memcpy_word_order_bench (%s %s): ns a call, the fastest of %u interleaved runs and the median's "
+              "spread above it\n",
+              XDK_MEMCPY_TITLE, XDK_MEMCPY_ADDRESS, repeats);
+  std::printf("%-12s %9s | %16s | %15s | %15s | %8s %8s\n", "addresses", "size", "original", "before", "now",
+              "orig/now", "bef/now");
   const uint32_t sizes[] = {0,  1,   3,   4,   7,   8,    12,   16,   24,    32,    48,    64,     96,
                             104, 128, 192, 256, 512, 1024, 4096, 14864, 16384, 65536, 262160, 1u << 20};
   for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
@@ -117,36 +151,43 @@ int main(int argc, char** argv) {
     PrintRow("16-aligned", sizes[i], Time(Aligned(calls, 16), repeats));
   }
 
-  std::printf("the titles' mixes (ns a call, three draws each):\n");
+  std::printf("the titles' mixes (ns a call, the mean of three draws' fastest runs, the largest spread):\n");
   for (uint32_t align : {1u, 8u}) {
-    Three all{};
+    double all[3] = {};
     for (const Title& title : kTitles) {
-      Three sum{};
+      double sum[3] = {}, spread[3] = {};
       for (uint32_t draw = 0; draw < 3; ++draw) {
         const std::vector<Call> calls = Aligned(CallsOfMix(title, false, 16384, 100 + draw), align);
         const Three t = Time(calls, repeats);
-        sum.original += t.original / 3, sum.before += t.before / 3, sum.now += t.now / 3;
+        const Timed* v[3] = {&t.original, &t.before, &t.now};
+        for (int k = 0; k < 3; ++k) sum[k] += v[k]->fastest / 3, spread[k] = std::max(spread[k], v[k]->Spread());
       }
-      std::printf("  %-22s %-15s original %8.2f, before %7.2f, now %7.2f (%.2fx the original, %.2fx before)\n",
-                  title.name, align == 1 ? "varied" : "rounded to 8", sum.original, sum.before, sum.now,
-                  sum.original / sum.now, sum.before / sum.now);
-      all.original += sum.original, all.before += sum.before, all.now += sum.now;
+      const bool slower = sum[2] > sum[0];
+      g_slower_than_original += slower;
+      std::printf("  %-22s %-13s original %8.2f (%.1f%%), before %7.2f (%.1f%%), now %7.2f (%.1f%%): %.2fx the "
+                  "original, %.2fx before %s\n",
+                  title.name, align == 1 ? "varied" : "rounded to 8", sum[0], spread[0], sum[1], spread[1], sum[2],
+                  spread[2], sum[0] / sum[2], sum[1] / sum[2], slower ? "SLOWER THAN THE ORIGINAL" : "");
+      for (int k = 0; k < 3; ++k) all[k] += sum[k] / 3;
     }
-    std::printf("  %-22s %-15s original %8.2f, before %7.2f, now %7.2f (%.2fx the original, %.2fx before)\n",
-                "all three", align == 1 ? "varied" : "rounded to 8", all.original / 3, all.before / 3, all.now / 3,
-                all.original / all.now, all.before / all.now);
+    std::printf("  %-22s %-13s original %8.2f, before %7.2f, now %7.2f: %.2fx the original, %.2fx before\n",
+                "all three", align == 1 ? "varied" : "rounded to 8", all[0], all[1], all[2], all[0] / all[2],
+                all[1] / all[2]);
   }
 
-  std::printf("memmove's backward copy (destination 8 bytes above its source) and XMemCpy, ns a call, before -> now:\n");
+  std::printf("memmove's backward copy (destination 8 bytes above its source) and XMemCpy, ns a call (spread), "
+              "before -> now:\n");
   for (uint32_t size : {8u, 16u, 64u, 100u, 128u, 256u, 1024u, 1536u, 4096u, 14864u, 65536u}) {
     std::vector<Call> backward = CallsOfSize(size, 50 + size);
     for (Call& c : backward) c.source = c.dest - 8;
-    const auto [bb, bn] = FastestOfBoth(backward, repeats, BeforeBackward, NowBackward);
+    const auto [bb, bn] = TimeTwo(backward, repeats, BeforeBackward, NowBackward);
     const std::vector<Call> apart = CallsOfSize(size, 80 + size);
-    const auto [xb, xn] = FastestOfBoth(apart, repeats, BeforeXMemCpy, NowXMemCpy);
-    std::printf("%9u | memmove %8.2f -> %8.2f (%.2fx) | XMemCpy %8.2f -> %8.2f (%.2fx)\n", size, bb, bn, bb / bn, xb, xn,
-                xb / xn);
+    const auto [xb, xn] = TimeTwo(apart, repeats, BeforeXMemCpy, NowXMemCpy);
+    std::printf("%9u | memmove %8.2f (%.1f%%) -> %8.2f (%.1f%%) %.2fx | XMemCpy %8.2f (%.1f%%) -> %8.2f (%.1f%%) %.2fx\n",
+                size, bb.fastest, bb.Spread(), bn.fastest, bn.Spread(), bb.fastest / bn.fastest, xb.fastest,
+                xb.Spread(), xn.fastest, xn.Spread(), xb.fastest / xn.fastest);
   }
+  std::printf("memcpy rows and mixes slower than the title's own code: %u\n", g_slower_than_original);
   PrintAllocated("xdk_memcpy_word_order_bench");
   return int(g_sink & 0);
 }

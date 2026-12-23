@@ -56,8 +56,17 @@ differ by 4 mod 8, because the title copies words there. Raw output: `xdk_memcpy
 SvR 2009's build gives the same pattern: 3,783 torn at 262,160 bytes, 42,014 / 31,741 at 100, 14,600 at 124, and
 18,357 at 4,100. The title's code and the new copies give 0 everywhere.
 
-The tears show on this machine (7800X3D, vcruntime 14.51). This does not establish that they caused SvR's two logged
-differences: those were at a 0 mod 16 offset, which tears nothing here.
+The tears show on this machine (7800X3D, vcruntime 14.51). They do not explain the logged differences of either
+title:
+
+- SvR 2009's two copies: destination 0xA3A3E0A0, sources 0xADD8D120 and 0xADD8EB00, 0 mod 16 apart.
+- Black Ops' copies: 0x300D84E0 from 0x83F00200, 0 mod 16 apart.
+
+At 0 mod 16 apart the old copy tore nothing in the race test (the two "logged copy" rows).
+
+SvR's caller of the 262,160-byte copy is not found by reading. None of the 1,013 direct call sites of 8257B820 loads
+0x40010 as a constant, so the size is computed. The verify's lines now carry the caller's address (lr), which names
+it on the next run with the verify.
 
 ## The fix (crt.h: `MoveAscending`, `MoveDescending`)
 
