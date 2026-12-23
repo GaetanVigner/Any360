@@ -199,7 +199,7 @@ What the game found that the tests could not:
   Zero-delay pacing (`--any360_sys_zero_delay_pacing`, off by default; on, it replaces the idle
   back-off): any run of zero delays and paced yields with nothing else between sleeps in slices once it has gone on
   for 1 ms and 64 calls, a wait at a rough cadence yielding again near its expected end, a blocking wait ending the
-  run; in-game A/B pending (`docs/perf/archive/2026-12-22-zero-delay-pacing/`).
+  run; dropped, it shows frames late (`docs/perf/archive/2026-12-23-zero-delay-pacing/`).
 - Waking every wait on each signal (one condition for all) cost 17-22% of the frame rate: a dozen of the title's
   threads woke and queued on the lock for each event. A wait now sleeps on its thread's own condition, listed under
   the objects it waits on, and a signal wakes only those. Same city route, files only against files and objects:
