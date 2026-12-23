@@ -4,29 +4,26 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "86 of 88 pairings",
+   "evidence": "5 functions of the same instructions, all agreeing (86 of 88 pairings)",
    "functions": [
-    "sub_82253E20",
-    "sub_82253F20",
-    "sub_82254650",
-    "sub_82255148"
+    "sub_82258BB0",
+    "sub_82259228",
+    "sub_82259310",
+    "sub_82259458"
    ],
    "reference": 16
   },
   "constant_dirty": {
    "value": 32,
-   "evidence": "35 of 37 pairings",
+   "evidence": "1 functions of the same instructions, all agreeing (37 of 39 pairings)",
    "functions": [
-    "sub_82251DD0",
-    "sub_822532C8",
-    "sub_82253A58",
-    "sub_82253E20"
+    "sub_82260830"
    ],
    "reference": 32
   },
   "blend_control": {
    "value": 11848,
-   "evidence": "5 of 7 pairings",
+   "evidence": "4 device functions, each one's offsets as a set, all agreeing (5 of 7 pairings)",
    "functions": [
     "sub_822582C8",
     "sub_82258478",
@@ -37,19 +34,17 @@
   },
   "blend_flags": {
    "value": 11852,
-   "evidence": "8 of 11 pairings",
+   "evidence": "1 functions of the same instructions, all agreeing (8 of 11 pairings)",
    "functions": [
-    "sub_822582C8",
-    "sub_82258658",
-    "sub_82259960",
-    "sub_82259990"
+    "sub_82259960"
    ],
    "reference": 11572
   },
   "target_blend[0]": {
    "value": 10552,
-   "evidence": "3 of 4 pairings",
+   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
+    "sub_822582C8",
     "sub_82258478",
     "sub_822585E8",
     "sub_82258658"
@@ -58,8 +53,9 @@
   },
   "target_blend[1]": {
    "value": 10584,
-   "evidence": "3 of 4 pairings",
+   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
+    "sub_822582C8",
     "sub_82258478",
     "sub_822585E8",
     "sub_82258658"
@@ -68,8 +64,9 @@
   },
   "target_blend[2]": {
    "value": 10588,
-   "evidence": "3 of 4 pairings",
+   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
+    "sub_822582C8",
     "sub_82258478",
     "sub_822585E8",
     "sub_82258658"
@@ -87,93 +84,54 @@
    ],
    "reference": 10464
   },
-  "bool_constants[0]": {
-   "value": 10112,
-   "evidence": "segment +128 (fields 1044 and 10240 of the reference)",
-   "reference": 9984
-  },
-  "bool_constants[1]": {
-   "value": 10128,
-   "evidence": "segment +128 (fields 1044 and 10240 of the reference)",
-   "reference": 10000
-  },
-  "int_constants[0]": {
-   "value": 10144,
-   "evidence": "segment +128 (fields 1044 and 10240 of the reference)",
-   "reference": 10016
-  },
   "int_constants[1]": {
    "value": 10208,
-   "evidence": "segment +128 (fields 1044 and 10240 of the reference)",
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82260830"
+   ],
    "reference": 10080
   },
   "float_dirty[0]": {
    "value": 0,
-   "evidence": "149 of 166 pairings",
+   "evidence": "6 functions of the same instructions, all agreeing (149 of 166 pairings)",
    "functions": [
     "sub_82251DD0",
-    "sub_82252378",
     "sub_822525A0",
-    "sub_82252618"
+    "sub_82252618",
+    "sub_82253350"
    ],
    "reference": 0
   },
   "float_dirty[1]": {
    "value": 8,
-   "evidence": "32 of 34 pairings",
+   "evidence": "1 functions of the same instructions, all agreeing (34 of 36 pairings)",
    "functions": [
-    "sub_82253E20",
-    "sub_82253F20",
-    "sub_82254650",
-    "sub_82254A18"
+    "sub_82255148"
    ],
    "reference": 8
   },
-  "blend_extent": {
-   "value": 11856,
-   "evidence": "segment +280 (fields 11552 and 11596 of the reference)",
-   "reference": 11576
-  },
-  "vertex_fetch_last": {
-   "value": 1912,
-   "evidence": "segment +128 (fields 1044 and 10240 of the reference)",
-   "reference": 1784
+  "fetch_constants": {
+   "value": 1152,
+   "evidence": "read 3 ways: the flush that sends them, the sampler state getters, the stage plus a constant, times 24",
+   "functions": [
+    "sub_82255270",
+    "sub_82259AD8",
+    "sub_82259BA0",
+    "sub_82259BD8"
+   ],
+   "reference": 1024
   },
   "fetch_dirty": {
    "value": 24,
-   "evidence": "21 of 22 pairings",
+   "evidence": "7 functions of the same instructions, all agreeing (21 of 22 pairings)",
    "functions": [
     "sub_82251DD0",
-    "sub_82252378",
     "sub_822525A0",
-    "sub_82252618"
+    "sub_82252618",
+    "sub_822532C8"
    ],
    "reference": 24
-  },
-  "texture_bound": {
-   "value": 12544,
-   "evidence": "segment +280 (fields 12176 and 12368 of the reference)",
-   "reference": 12264
-  },
-  "stream_bound": {
-   "value": 12460,
-   "evidence": "segment +280 (fields 12176 and 12368 of the reference)",
-   "reference": 12180
-  },
-  "texture_mip_floor": {
-   "value": 11950,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)",
-   "reference": 11670
-  },
-  "texture_mip_ceiling": {
-   "value": 11976,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)",
-   "reference": 11696
-  },
-  "stream_stride": {
-   "value": 12528,
-   "evidence": "segment +280 (fields 12176 and 12368 of the reference)",
-   "reference": 12248
   },
   "shader_stream_stride": {
    "value": 11832,
@@ -225,16 +183,6 @@
    ],
    "reference": 13152
   },
-  "stage_filter_index": {
-   "value": 11924,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)",
-   "reference": 11644
-  },
-  "stage_lod_limit": {
-   "value": 12002,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)",
-   "reference": 11722
-  },
   "vertex_declaration": {
    "value": 12436,
    "evidence": "2 of 2 pairings",
@@ -259,16 +207,6 @@
     "sub_82260B88"
    ],
    "reference": 12416
-  },
-  "shader_flags": {
-   "value": 10941,
-   "evidence": "7 of 10 pairings",
-   "functions": [
-    "sub_82256938",
-    "sub_82257958",
-    "sub_8225C538"
-   ],
-   "reference": 10813
   },
   "clip_control": {
    "value": 10564,
@@ -333,11 +271,6 @@
    ],
    "reference": 10240
   },
-  "color_info": {
-   "value": 10372,
-   "evidence": "segment +128 (fields 10240 and 10332 of the reference)",
-   "reference": 10244
-  },
   "color_mask": {
    "value": 10460,
    "evidence": "2 of 2 pairings",
@@ -366,11 +299,6 @@
    ],
    "reference": 10432
   },
-  "color_mask_set": {
-   "value": 11860,
-   "evidence": "segment +280 (fields 11552 and 11596 of the reference)",
-   "reference": 11580
-  },
   "depth_enable_set": {
    "value": 11876,
    "evidence": "2 of 2 pairings",
@@ -381,13 +309,11 @@
   },
   "stencil_enable_set": {
    "value": 11880,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)",
+   "evidence": "1 functions of the same instructions, all agreeing (segment +280 (fields 11596 and 12156 of the reference))",
+   "functions": [
+    "sub_82258A00"
+   ],
    "reference": 11600
-  },
-  "target_as_wide": {
-   "value": 12028,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)",
-   "reference": 11748
   },
   "bin_mask_set": {
    "value": 12716,
@@ -419,25 +345,6 @@
    ],
    "reference": 10814
   },
-  "tiling_options": {
-   "value": 10943,
-   "evidence": "3 of 4 pairings",
-   "functions": [
-    "sub_82259990",
-    "sub_8225C730"
-   ],
-   "reference": 10815
-  },
-  "tiling_pending[0]": {
-   "value": 12121,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)",
-   "reference": 11841
-  },
-  "tiling_pending[1]": {
-   "value": 12187,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)",
-   "reference": 11907
-  },
   "tiling_hiz_pitch": {
    "value": 13172,
    "evidence": "1 of 1 pairings",
@@ -448,25 +355,12 @@
   },
   "command_cursor": {
    "value": 48,
-   "evidence": "47 of 50 pairings",
+   "evidence": "2 functions of the same instructions, all agreeing (47 of 50 pairings)",
    "functions": [
     "sub_82251DD0",
-    "sub_822532C8",
-    "sub_82254020",
-    "sub_82254EF0"
+    "sub_822532C8"
    ],
    "reference": 48
-  },
-  "command_end": {
-   "value": 56,
-   "evidence": "12 of 14 pairings",
-   "functions": [
-    "sub_8225BA30",
-    "sub_8225BB58",
-    "sub_8225C730",
-    "sub_8225CD08"
-   ],
-   "reference": 56
   },
   "command_limit": {
    "value": 52,
@@ -487,26 +381,6 @@
    ],
    "reference": 14540
   },
-  "color_control": {
-   "value": 10556,
-   "evidence": "segment +128 (fields 10424 and 10432 of the reference)",
-   "reference": 10428
-  },
-  "blend_color": {
-   "value": 10464,
-   "evidence": "segment +128 (fields 10332 and 10416 of the reference)",
-   "reference": 10336
-  },
-  "clip_planes": {
-   "value": 10272,
-   "evidence": "segment +128 (fields 1044 and 10240 of the reference)",
-   "reference": 10144
-  },
-  "clip_plane_flag": {
-   "value": 10420,
-   "evidence": "segment +128 (fields 10240 and 10332 of the reference)",
-   "reference": 10292
-  },
   "viewport_set": {
    "value": 12648,
    "evidence": "2 of 2 pairings",
@@ -516,16 +390,6 @@
    ],
    "reference": 12368
   },
-  "scissor_set": {
-   "value": 12676,
-   "evidence": "segment +280 (fields 12372 and 12412 of the reference)",
-   "reference": 12396
-  },
-  "window_scissor": {
-   "value": 10436,
-   "evidence": "segment +128 (fields 10240 and 10332 of the reference)",
-   "reference": 10308
-  },
   "viewport_scale": {
    "value": 10504,
    "evidence": "1 of 1 pairings",
@@ -533,11 +397,6 @@
     "sub_8225AB58"
    ],
    "reference": 10376
-  },
-  "scissor_enable": {
-   "value": 11856,
-   "evidence": "segment +280 (fields 11552 and 11596 of the reference)",
-   "reference": 11576
   },
   "tiled_size": {
    "value": 13180,
@@ -556,16 +415,6 @@
    ],
    "reference": 12468
   },
-  "tile_rects": {
-   "value": 12752,
-   "evidence": "segment +280 (fields 12464 and 12900 of the reference)",
-   "reference": 12472
-  },
-  "tile_offsets": {
-   "value": 12992,
-   "evidence": "segment +280 (fields 12464 and 12900 of the reference)",
-   "reference": 12712
-  },
   "tile_bins": {
    "value": 12708,
    "evidence": "2 of 2 pairings",
@@ -573,11 +422,6 @@
     "sub_8225C730"
    ],
    "reference": 12428
-  },
-  "sample_control": {
-   "value": 10684,
-   "evidence": "segment +128 (fields 10464 and 10560 of the reference)",
-   "reference": 10556
   },
   "reset_index": {
    "value": 10456,
@@ -587,99 +431,57 @@
    ],
    "reference": 10328
   },
-  "wrapping": {
-   "value": 10540,
-   "evidence": "segment +128 (fields 10332 and 10416 of the reference)",
-   "reference": 10412
-  },
-  "stencil_ref_mask": {
-   "value": 10496,
-   "evidence": "segment +128 (fields 10332 and 10416 of the reference)",
-   "reference": 10368
-  },
-  "stencil_ref_mask_back": {
-   "value": 10492,
-   "evidence": "segment +128 (fields 10332 and 10416 of the reference)",
-   "reference": 10364
-  },
   "query_device": {
    "value": 0,
-   "evidence": "149 of 166 pairings",
+   "evidence": "6 functions of the same instructions, all agreeing (149 of 166 pairings)",
    "functions": [
     "sub_82251DD0",
-    "sub_82252378",
     "sub_822525A0",
-    "sub_82252618"
+    "sub_82252618",
+    "sub_82253350"
    ],
    "reference": 0
   },
   "query_type": {
    "value": 4,
-   "evidence": "151 of 155 pairings",
+   "evidence": "4 functions of the same instructions, all agreeing (151 of 155 pairings)",
    "functions": [
-    "sub_82253E20",
-    "sub_82253F20",
-    "sub_822545C0",
-    "sub_82254650"
+    "sub_822525A0",
+    "sub_82252618",
+    "sub_82255148",
+    "sub_82255208"
    ],
    "reference": 4
   },
   "query_state": {
    "value": 16,
-   "evidence": "86 of 88 pairings",
+   "evidence": "5 functions of the same instructions, all agreeing (86 of 88 pairings)",
    "functions": [
-    "sub_82253E20",
-    "sub_82253F20",
-    "sub_82254650",
-    "sub_82255148"
+    "sub_82258BB0",
+    "sub_82259228",
+    "sub_82259310",
+    "sub_82259458"
    ],
    "reference": 16
   },
   "query_frame": {
    "value": 20,
-   "evidence": "17 of 18 pairings",
+   "evidence": "1 functions of the same instructions, all agreeing (18 of 19 pairings)",
    "functions": [
-    "sub_82252378",
-    "sub_82253E20",
-    "sub_82253F20",
     "sub_82255148"
    ],
    "reference": 20
   },
   "query_blocks": {
    "value": 24,
-   "evidence": "21 of 22 pairings",
+   "evidence": "7 functions of the same instructions, all agreeing (21 of 22 pairings)",
    "functions": [
     "sub_82251DD0",
-    "sub_82252378",
     "sub_822525A0",
-    "sub_82252618"
+    "sub_82252618",
+    "sub_822532C8"
    ],
    "reference": 24
-  },
-  "gpu_done_frame": {
-   "value": 10896,
-   "evidence": "2 of 3 pairings",
-   "functions": [
-    "sub_82256A70",
-    "sub_8225DB48"
-   ],
-   "reference": 10768
-  },
-  "query_flags": {
-   "value": 10941,
-   "evidence": "7 of 10 pairings",
-   "functions": [
-    "sub_82256938",
-    "sub_82257958",
-    "sub_8225C538"
-   ],
-   "reference": 10813
-  },
-  "depth_info": {
-   "value": 10376,
-   "evidence": "segment +128 (fields 10240 and 10332 of the reference)",
-   "reference": 10248
   },
   "segment_counter": {
    "value": 10908,
@@ -708,49 +510,13 @@
    ],
    "reference": 14544
   },
-  "tiled_recording": {
-   "value": 13232,
-   "evidence": "3 of 4 pairings",
-   "functions": [
-    "sub_82255940"
-   ],
-   "reference": 12944
-  },
   "state_busy": {
    "value": 40,
-   "evidence": "13 of 16 pairings",
+   "evidence": "1 functions of the same instructions, all agreeing (13 of 16 pairings)",
    "functions": [
-    "sub_82253A58",
-    "sub_82253E20",
-    "sub_82253F20",
-    "sub_82254A18"
+    "sub_82255148"
    ],
    "reference": 40
-  },
-  "mirror_2100": {
-   "value": 10444,
-   "evidence": "segment +128 (fields 10240 and 10332 of the reference)",
-   "reference": 10316
-  },
-  "mirror_2180": {
-   "value": 10528,
-   "evidence": "segment +128 (fields 10332 and 10416 of the reference)",
-   "reference": 10400
-  },
-  "mirror_2280": {
-   "value": 10596,
-   "evidence": "segment +128 (fields 10464 and 10560 of the reference)",
-   "reference": 10468
-  },
-  "mirror_2300": {
-   "value": 10680,
-   "evidence": "segment +128 (fields 10464 and 10560 of the reference)",
-   "reference": 10552
-  },
-  "shader_interpolation": {
-   "value": 12700,
-   "evidence": "segment +280 (fields 12416 and 12428 of the reference)",
-   "reference": 12420
   },
   "owner_thread": {
    "value": 10888,
@@ -770,31 +536,6 @@
    ],
    "reference": 10772
   },
-  "present_mode": {
-   "value": 13596,
-   "evidence": "segment +376 (fields 13152 and 14448 of the reference)",
-   "reference": 13220
-  },
-  "ring_base": {
-   "value": 14896,
-   "evidence": "segment +376 (fields 14456 and 14540 of the reference)",
-   "reference": 14520
-  },
-  "ring_wrap": {
-   "value": 14900,
-   "evidence": "segment +376 (fields 14456 and 14540 of the reference)",
-   "reference": 14524
-  },
-  "tiling_bins_set": {
-   "value": 10932,
-   "evidence": "segment +128 (fields 10788 and 10812 of the reference)",
-   "reference": 10804
-  },
-  "tile_values": {
-   "value": 13112,
-   "evidence": "segment +280 (fields 12464 and 12900 of the reference)",
-   "reference": 12832
-  },
   "tiling_hiz_height": {
    "value": 13176,
    "evidence": "1 of 1 pairings",
@@ -802,16 +543,6 @@
     "sub_8225C730"
    ],
    "reference": 12896
-  },
-  "tiled_depth": {
-   "value": 12724,
-   "evidence": "segment +280 (fields 12432 and 12448 of the reference)",
-   "reference": 12444
-  },
-  "tiled_depth_state": {
-   "value": 12720,
-   "evidence": "segment +280 (fields 12432 and 12448 of the reference)",
-   "reference": 12440
   },
   "device_bytes": {
    "value": 16384,
@@ -1060,6 +791,14 @@
    ],
    "reference": 368
   },
+  "shader_flags": {
+   "value": 10942,
+   "evidence": "the byte SetVertexShader clears one bit of",
+   "functions": [
+    "sub_82260B88"
+   ],
+   "reference": 10813
+  },
   "index_buffer": {
    "value": 11820,
    "evidence": "read in the title's code: SetIndices stores the buffer (stw r4,11820(r3)) and sets the state's dirty bit 0x80000 (oris r11,r11,8 on ld/std 16(r3)), as Crackdown's sub_826B3A98 does at 11540 (the +280 segment of the device's fields from 11552 to 12900)",
@@ -1067,27 +806,66 @@
     "sub_82260DA0"
    ],
    "reference": 11540
+  },
+  "blend_extent": {
+   "value": 11856,
+   "reference": 11576,
+   "evidence": "a bound, not a field: the end of the words the blend setters touch (the last, blend_flags, at 11852)"
   }
  },
  "unknown": [
-  "fetch_constants",
+  "bool_constants[0]",
+  "bool_constants[1]",
+  "int_constants[0]",
+  "vertex_fetch_last",
+  "texture_bound",
+  "stream_bound",
+  "texture_mip_floor",
+  "texture_mip_ceiling",
+  "stream_stride",
   "sampler_filter_table",
+  "stage_filter_index",
+  "stage_lod_limit",
   "zero_float",
+  "color_info",
+  "color_mask_set",
+  "target_as_wide",
+  "tiling_options",
+  "tiling_pending[0]",
+  "tiling_pending[1]",
+  "command_end",
   "begin_end",
   "segment",
+  "color_control",
+  "blend_color",
+  "clip_planes",
+  "clip_plane_flag",
   "blend_byte_scale",
   "blend_float_scale",
   "blend_rounding",
   "slope_scale_factor",
+  "scissor_set",
+  "window_scissor",
+  "scissor_enable",
+  "tile_rects",
+  "tile_offsets",
+  "sample_control",
+  "wrapping",
+  "stencil_ref_mask",
+  "stencil_ref_mask_back",
   "surface_viewport",
   "surface_scissor",
   "query_block_count",
   "query_bytes",
+  "gpu_done_frame",
+  "query_flags",
+  "depth_info",
   "viz_ids",
   "viz_depth",
   "viz_used",
   "viz_control",
   "segment_saved",
+  "tiled_recording",
   "pending_segments",
   "segment_chain",
   "ring_write",
@@ -1097,17 +875,29 @@
   "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
+  "mirror_2100",
+  "mirror_2180",
+  "mirror_2280",
+  "mirror_2300",
+  "shader_interpolation",
   "pending_range",
   "fence_shift",
   "begin_counts",
+  "present_mode",
   "mark_ring",
   "mark_mode",
   "mark_read",
   "mark_write",
+  "ring_base",
+  "ring_wrap",
+  "tiling_bins_set",
+  "tile_values",
   "tiling_begin_flags",
   "clear_color",
   "clear_depth",
   "clear_stencil",
+  "tiled_depth",
+  "tiled_depth_state",
   "tile_lists[0]",
   "tile_lists[1]",
   "saved_chain",
@@ -1117,24 +907,58 @@
   "stream_offset"
  ],
  "unknown_reference": {
-  "fetch_constants": 1024,
+  "bool_constants[0]": 9984,
+  "bool_constants[1]": 10000,
+  "int_constants[0]": 10016,
+  "vertex_fetch_last": 1784,
+  "texture_bound": 12264,
+  "stream_bound": 12180,
+  "texture_mip_floor": 11670,
+  "texture_mip_ceiling": 11696,
+  "stream_stride": 12248,
   "sampler_filter_table": 2181996080,
+  "stage_filter_index": 11644,
+  "stage_lod_limit": 11722,
   "zero_float": 2181505756,
+  "color_info": 10244,
+  "color_mask_set": 11580,
+  "target_as_wide": 11748,
+  "tiling_options": 10815,
+  "tiling_pending[0]": 11841,
+  "tiling_pending[1]": 11907,
+  "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
+  "color_control": 10428,
+  "blend_color": 10336,
+  "clip_planes": 10144,
+  "clip_plane_flag": 10292,
   "blend_byte_scale": 2181493716,
   "blend_float_scale": 2182009956,
   "blend_rounding": 2181497980,
   "slope_scale_factor": 2193262132,
+  "scissor_set": 12396,
+  "window_scissor": 10308,
+  "scissor_enable": 11576,
+  "tile_rects": 12472,
+  "tile_offsets": 12712,
+  "sample_control": 10556,
+  "wrapping": 10412,
+  "stencil_ref_mask": 10368,
+  "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
   "query_block_count": 144,
   "query_bytes": 148,
+  "gpu_done_frame": 10768,
+  "query_flags": 10813,
+  "depth_info": 10248,
   "viz_ids": 4294967295,
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
   "viz_control": 4294967295,
   "segment_saved": 12952,
+  "tiled_recording": 12944,
   "pending_segments": 10872,
   "segment_chain": 13000,
   "ring_write": 10824,
@@ -1144,17 +968,29 @@
   "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
+  "mirror_2100": 10316,
+  "mirror_2180": 10400,
+  "mirror_2280": 10468,
+  "mirror_2300": 10552,
+  "shader_interpolation": 12420,
   "pending_range": 11544,
   "fence_shift": 11196,
   "begin_counts": 13080,
+  "present_mode": 13220,
   "mark_ring": 21268,
   "mark_mode": 21272,
   "mark_read": 21276,
   "mark_write": 21280,
+  "ring_base": 14520,
+  "ring_wrap": 14524,
+  "tiling_bins_set": 10804,
+  "tile_values": 12832,
   "tiling_begin_flags": 12908,
   "clear_color": 12912,
   "clear_depth": 12928,
   "clear_stencil": 12932,
+  "tiled_depth": 12444,
+  "tiled_depth_state": 12440,
   "tile_lists[0]": 12960,
   "tile_lists[1]": 12980,
   "saved_chain": 13020,
@@ -1162,5 +998,195 @@
   "texture_record": 80,
   "stream_record": 64,
   "stream_offset": 1
+ },
+ "unconfirmed": {
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "segment +128 (fields 1044 and 10240 of the reference)"
+  },
+  "bool_constants[1]": {
+   "value": 10128,
+   "evidence": "segment +128 (fields 1044 and 10240 of the reference)"
+  },
+  "int_constants[0]": {
+   "value": 10144,
+   "evidence": "segment +128 (fields 1044 and 10240 of the reference)"
+  },
+  "vertex_fetch_last": {
+   "value": 1912,
+   "evidence": "segment +128 (fields 1044 and 10240 of the reference)"
+  },
+  "texture_bound": {
+   "value": 12544,
+   "evidence": "segment +280 (fields 12176 and 12368 of the reference)"
+  },
+  "stream_bound": {
+   "value": 12460,
+   "evidence": "segment +280 (fields 12176 and 12368 of the reference)"
+  },
+  "texture_mip_floor": {
+   "value": 11950,
+   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
+  },
+  "texture_mip_ceiling": {
+   "value": 11976,
+   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
+  },
+  "stream_stride": {
+   "value": 12528,
+   "evidence": "segment +280 (fields 12176 and 12368 of the reference)"
+  },
+  "stage_filter_index": {
+   "value": 11924,
+   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
+  },
+  "stage_lod_limit": {
+   "value": 12002,
+   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
+  },
+  "color_info": {
+   "value": 10372,
+   "evidence": "segment +128 (fields 10240 and 10332 of the reference)"
+  },
+  "color_mask_set": {
+   "value": 11860,
+   "evidence": "segment +280 (fields 11552 and 11596 of the reference)"
+  },
+  "target_as_wide": {
+   "value": 12028,
+   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
+  },
+  "tiling_options": {
+   "value": 10943,
+   "evidence": "3 of 4 pairings"
+  },
+  "tiling_pending[0]": {
+   "value": 12121,
+   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
+  },
+  "tiling_pending[1]": {
+   "value": 12187,
+   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
+  },
+  "command_end": {
+   "value": 56,
+   "evidence": "12 of 14 pairings"
+  },
+  "color_control": {
+   "value": 10556,
+   "evidence": "segment +128 (fields 10424 and 10432 of the reference)"
+  },
+  "blend_color": {
+   "value": 10464,
+   "evidence": "segment +128 (fields 10332 and 10416 of the reference)"
+  },
+  "clip_planes": {
+   "value": 10272,
+   "evidence": "segment +128 (fields 1044 and 10240 of the reference)"
+  },
+  "clip_plane_flag": {
+   "value": 10420,
+   "evidence": "segment +128 (fields 10240 and 10332 of the reference)"
+  },
+  "scissor_set": {
+   "value": 12676,
+   "evidence": "segment +280 (fields 12372 and 12412 of the reference)"
+  },
+  "window_scissor": {
+   "value": 10436,
+   "evidence": "segment +128 (fields 10240 and 10332 of the reference)"
+  },
+  "scissor_enable": {
+   "value": 11856,
+   "evidence": "segment +280 (fields 11552 and 11596 of the reference)"
+  },
+  "tile_rects": {
+   "value": 12752,
+   "evidence": "segment +280 (fields 12464 and 12900 of the reference)"
+  },
+  "tile_offsets": {
+   "value": 12992,
+   "evidence": "segment +280 (fields 12464 and 12900 of the reference)"
+  },
+  "sample_control": {
+   "value": 10684,
+   "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
+  },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "segment +128 (fields 10332 and 10416 of the reference)"
+  },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "segment +128 (fields 10332 and 10416 of the reference)"
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "segment +128 (fields 10332 and 10416 of the reference)"
+  },
+  "gpu_done_frame": {
+   "value": 10896,
+   "evidence": "2 of 3 pairings"
+  },
+  "query_flags": {
+   "value": 10941,
+   "evidence": "7 of 10 pairings"
+  },
+  "depth_info": {
+   "value": 10376,
+   "evidence": "1 of 2 pairings"
+  },
+  "tiled_recording": {
+   "value": 13232,
+   "evidence": "3 of 4 pairings"
+  },
+  "mirror_2100": {
+   "value": 10444,
+   "evidence": "segment +128 (fields 10240 and 10332 of the reference)"
+  },
+  "mirror_2180": {
+   "value": 10528,
+   "evidence": "segment +128 (fields 10332 and 10416 of the reference)"
+  },
+  "mirror_2280": {
+   "value": 10596,
+   "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
+  },
+  "mirror_2300": {
+   "value": 10680,
+   "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
+  },
+  "shader_interpolation": {
+   "value": 12700,
+   "evidence": "segment +280 (fields 12416 and 12428 of the reference)"
+  },
+  "present_mode": {
+   "value": 13596,
+   "evidence": "segment +376 (fields 13152 and 14448 of the reference)"
+  },
+  "ring_base": {
+   "value": 14896,
+   "evidence": "segment +376 (fields 14456 and 14540 of the reference)"
+  },
+  "ring_wrap": {
+   "value": 14900,
+   "evidence": "segment +376 (fields 14456 and 14540 of the reference)"
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "segment +128 (fields 10788 and 10812 of the reference)"
+  },
+  "tile_values": {
+   "value": 13112,
+   "evidence": "segment +280 (fields 12464 and 12900 of the reference)"
+  },
+  "tiled_depth": {
+   "value": 12724,
+   "evidence": "segment +280 (fields 12432 and 12448 of the reference)"
+  },
+  "tiled_depth_state": {
+   "value": 12720,
+   "evidence": "segment +280 (fields 12432 and 12448 of the reference)"
+  }
  }
 }
