@@ -26,14 +26,6 @@
 
 namespace any360::gfx::vk {
 namespace {
-// Bytes a texel of a resolve image: the four-component 16-bit formats 8, R8 (k_8) 1, R16_UINT (k_1_5_5_5) 2, the
-// others 4.
-uint32_t ResolveElementBytes(VkFormat format) {
-  return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16A16_UNORM ? 8
-         : format == VK_FORMAT_R8_UNORM                                                  ? 1
-         : format == VK_FORMAT_R16_UINT                                                  ? 2
-                                                                                         : 4;
-}
 // The texture formats a colour resolve writes (the reference's kResolvable formats).
 bool ResolvableFormat(uint32_t format) {
   switch (format) {
@@ -538,7 +530,7 @@ bool VulkanRenderer::Initialize() {
     LandMemExports(begin, end);
     for (auto& [base, r] : resolved_) {
       if (!r.stale && !r.write_back->pending) continue;
-      const uint32_t element = ResolveElementBytes(r.image.format);
+      const uint32_t element = ResolveTexelBytes(r.image.format);
       const uint64_t bytes = uint64_t(r.pitch) * ((r.y + r.height + 31) & ~31u) * element;
       if (base < end && begin < base + bytes) {
         // Late: the texture reads what memory holds, this resolve of a frame or so before, while its new write lands
@@ -6889,7 +6881,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   r.scale = scale_;
   // Watched: a CPU write into the destination from now on supersedes it (CpuWrote).
   if (guest_watch_) {
-    const uint32_t element = ResolveElementBytes(r.image.format);
+    const uint32_t element = ResolveTexelBytes(r.image.format);
     const uint64_t end = uint64_t(dest_base) + uint64_t(pitch) * ((ry1 + 31) & ~31u) * element;
     guest_watch_(dest_base, uint32_t(std::min<uint64_t>(end, mirror_bytes_)));
   }
@@ -7549,7 +7541,7 @@ void VulkanRenderer::ApplyCpuWrites() {
   }
   for (auto& [base, r] : resolved_) {
     if (!r.stale) continue;
-    const uint32_t element = ResolveElementBytes(r.image.format);
+    const uint32_t element = ResolveTexelBytes(r.image.format);
     const uint64_t end = uint64_t(base) + uint64_t(r.pitch) * ((r.y + r.height + 31) & ~31u) * element;
     for (const auto& [b, e] : writes) {
       if (b >= end || base >= e) continue;
@@ -7753,7 +7745,7 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
   w.base = base, w.x = r.x, w.y = r.y, w.width = r.width, w.height = r.height, w.pitch = r.pitch, w.endian = r.endian;
   w.depth = r.depth;
   w.float24 = r.float24;
-  w.element = ResolveElementBytes(r.image.format);
+  w.element = ResolveTexelBytes(r.image.format);
   w.exchange_5_bit_fields = r.image.format == VK_FORMAT_R16_UINT;
   w.signature = r.Signature();
   // A depth resolve's stencil, the low byte of each word, when it kept one over the rectangle.
@@ -8798,7 +8790,7 @@ void VulkanRenderer::TrimResolvesBelow(uint32_t dest_base) {
   // after a resolve of the whole height to the first band's address).
   for (auto& [base, r] : resolved_) {
     if (base >= dest_base || !r.stale || !r.pitch || !r.height) continue;
-    const uint64_t element = ResolveElementBytes(r.image.format);
+    const uint64_t element = ResolveTexelBytes(r.image.format);
     const uint64_t row_bytes = uint64_t(r.pitch) * element;
     if (uint64_t(dest_base) >= base + row_bytes * ((uint64_t(r.y) + r.height + 31) & ~uint64_t(31))) continue;
     const uint32_t kept = uint32_t((uint64_t(dest_base) - base) / row_bytes) & ~31u;
@@ -8829,7 +8821,7 @@ void VulkanRenderer::WriteBackResolvesUnder(uint32_t begin, uint32_t end) {
   for (auto& [base, r] : resolved_) {
     if (base >= end) break;
     if (!r.stale || !r.pitch || !r.height) continue;
-    const uint64_t element = ResolveElementBytes(r.image.format);
+    const uint64_t element = ResolveTexelBytes(r.image.format);
     if (uint64_t(base) + uint64_t(r.pitch) * element * ((uint64_t(r.y) + r.height + 31) & ~uint64_t(31)) <= begin) continue;
     QueueWriteBack(base, r);
   }
@@ -8844,7 +8836,7 @@ void VulkanRenderer::SeedJoinedRows(uint32_t own_base, uint32_t dest_base, uint3
   const auto joined = resolved_.find(dest_base);
   if (!textures_ || !rows || joined == resolved_.end() || !joined->second.image.image) return;
   Resolved& r = joined->second;
-  if (ResolveElementBytes(r.image.format) != 4 || r.depth) return;
+  if (ResolveTexelBytes(r.image.format) != 4 || r.depth) return;
   const uint32_t pitch = (dest_pitch + 31) & ~31u;
   const uint64_t row_bytes = uint64_t(pitch) * 4;
   // The newest other resolve kept on the GPU whose rows hold the destination's first one, a whole number of 32-row
@@ -8857,7 +8849,7 @@ void VulkanRenderer::SeedJoinedRows(uint32_t own_base, uint32_t dest_base, uint3
     --it;
     const Resolved& c = it->second;
     if (&c == &r || !c.image.image || c.depth || c.pitch != pitch || c.scale != r.scale ||
-        ResolveElementBytes(c.image.format) != 4) {
+        ResolveTexelBytes(c.image.format) != 4) {
       continue;
     }
     const uint64_t delta = uint64_t(own_base) - it->first;
@@ -8919,7 +8911,7 @@ void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format,
   // resolves the second's depth at the base plus x 864's tiled offset; apart, its depth texture found neither image
   // whole and read guest memory, both written back every frame.
   const uint32_t aligned_pitch = (dest_pitch + 31) & ~31u;
-  const uint32_t texel_log2 = uint32_t(std::countr_zero(ResolveElementBytes(format)));
+  const uint32_t texel_log2 = uint32_t(std::countr_zero(ResolveTexelBytes(format)));
   // A front buffer is presented whole from its own base, never a band of another image: two front buffers back to
   // back (Split/Second's, the second's base the first's end) joined, the second showed a stale frame every other
   // swap.

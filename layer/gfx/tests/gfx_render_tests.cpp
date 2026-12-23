@@ -2861,6 +2861,38 @@ int main(int argc, char** argv) {
       wrong += state != c.expected;
       cache->DropGpuSources(colour, colour + 256 * row_bytes);
     }
+    // A source's memory by its format's texel: a colour resolve (pitch x rows) and a depth source set before it at its
+    // end, or over its last rows. k_8 1120x720 ends 0xCA000 below its base (Fable II's shadow map lies there).
+    struct Extent {
+      const char* name;
+      VkFormat format;
+      uint32_t pitch, rows, end, inside;
+    };
+    for (const Extent& c : {Extent{"k_8", VK_FORMAT_R8_UNORM, 1120, 720, 0xCA000, 0xC2000},
+                            Extent{"k_1_5_5_5", VK_FORMAT_R16_UINT, 64, 64, 0x2000, 0x1000},
+                            Extent{"k_8_8_8_8", VK_FORMAT_R8G8B8A8_UNORM, 64, 64, 0x4000, 0x3000},
+                            Extent{"k_16_16_16_16", VK_FORMAT_R16G16B16A16_UNORM, 64, 64, 0x8000, 0x7000},
+                            Extent{"k_16_16_16_16 signed", VK_FORMAT_R16G16B16A16_SNORM, 64, 64, 0x8000, 0x7000}}) {
+      for (const bool inside : {false, true}) {
+        for (const bool colour_first : {false, true}) {
+          const uint32_t depth = colour + (inside ? c.inside : c.end);
+          vk::TextureCache::GpuSource d{VK_NULL_HANDLE, VK_FORMAT_R32_SFLOAT, depth, 32, 2, 32, 32, 1, true, 1};
+          vk::TextureCache::GpuSource s{VK_NULL_HANDLE, c.format, colour, c.pitch, 2, c.pitch, c.rows, 2, false, 1};
+          d.written_rows = 32, s.written_rows = c.rows;
+          cache->SetGpuSource(colour_first ? s : d);
+          cache->SetGpuSource(colour_first ? d : s);
+          const vk::TextureCache::GpuSource* older = cache->FindGpuSource(colour_first ? colour : depth);
+          // Set first, the colour one keeps its rows above the depth one's; the depth one goes when it is covered.
+          const bool untouched = older && !older->overlaid && older->height == (colour_first ? c.rows : 32);
+          if (untouched == inside) {
+            std::printf("gfx_render_tests: %s source, a depth source %s its end, set %s: wrong\n", c.name,
+                        inside ? "before" : "at", colour_first ? "after" : "before");
+            ++wrong;
+          }
+          cache->DropGpuSources(colour, colour + 0x200000);
+        }
+      }
+    }
     CHECK(wrong == 0);
   }
   // A texture over a GPU source it cannot use reads guest memory: the miss is noted with the first condition the

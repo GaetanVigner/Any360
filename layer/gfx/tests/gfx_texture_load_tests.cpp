@@ -10,6 +10,7 @@
 #include <bit>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -473,18 +474,60 @@ void TestOneD() {
   std::printf("1D textures: %u levels at the reference's addresses\n", checked);
 }
 
+// Every 20e4 depth and 7e3 component against the formats' definition: 1.m x 2^(e - bias), 0.m x 2^(1 - bias) at e = 0.
+void TestSmallFloats() {
+  uint32_t wrong = 0;
+  for (uint32_t v = 0; v < 1u << 24; ++v) {
+    const uint32_t m = v & 0xFFFFF, e = v >> 20;
+    const float expected = e ? std::ldexp(1.0f + float(m) / float(1u << 20), int(e) - 15) : std::ldexp(float(m) / float(1u << 20), -14);
+    wrong += std::bit_cast<uint32_t>(vk::Float20e4ToFloat(v)) != std::bit_cast<uint32_t>(expected);
+  }
+  for (uint32_t v = 0; v < 1u << 10; ++v) {
+    const uint32_t m = v & 0x7F, e = v >> 7;
+    const float expected = e ? std::ldexp(1.0f + float(m) / 128.0f, int(e) - 3) : std::ldexp(float(m) / 128.0f, -2);
+    wrong += std::bit_cast<uint32_t>(vk::Float7e3ToFloat(v)) != std::bit_cast<uint32_t>(expected);
+  }
+  CHECK(wrong == 0);
+}
+
+void BenchSmallFloats() {
+  std::vector<uint32_t> in(1024 * 1024), out(in.size());
+  for (size_t i = 0; i < in.size(); ++i) in[i] = uint32_t(i * 2654435761u) >> 8;
+  double best[2] = {1e30, 1e30};
+  for (int round = 0; round < 11; ++round) {
+    for (int side = 0; side < 2; ++side) {
+      const auto start = std::chrono::steady_clock::now();
+      for (size_t i = 0; i < in.size(); ++i) {
+        const uint32_t v = in[i], m = v & 0xFFFFF, e = v >> 20;
+        const float f = side ? vk::Float20e4ToFloat(v)
+                        : e  ? std::ldexp(1.0f + float(m) / float(1u << 20), int(e) - 15)
+                             : std::ldexp(float(m) / float(1u << 20), -14);
+        out[i] = std::bit_cast<uint32_t>(f);
+      }
+      const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+      best[side] = std::min(best[side], ms);
+    }
+  }
+  uint32_t sum = 0;
+  for (const uint32_t v : out) sum += v;
+  std::printf("20e4 depths to floats, 1024x1024: ldexp %.3f ms, bits %.3f ms (%.1fx), 0 allocations (sum %08X)\n", best[0],
+              best[1], best[0] / best[1], sum);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   const bool bench = argc > 1 && std::strcmp(argv[1], "--bench") == 0;
   if (bench) {
     Bench();
+    BenchSmallFloats();
     return 0;
   }
   TestTiledDecomposition();
   TestHash();
   TestLoads();
   TestOneD();
+  TestSmallFloats();
   if (g_failures) {
     std::printf("gfx_texture_load_tests: %d failures\n", g_failures);
     return 1;

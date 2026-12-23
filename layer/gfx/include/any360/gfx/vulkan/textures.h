@@ -51,6 +51,18 @@ struct TextureFormatInfo {
 // Xenos float24 depth (20e4: 4 exponent bits, bias 15, 20 mantissa bits, no sign) to and from float, as the
 // reference converts it (round to nearest even; negative and NaN give 0, too large the largest value).
 float Float20e4ToFloat(uint32_t f24);
+// Bytes a texel of a resolve takes in guest memory, by its image's format: the four-component 16-bit formats 8, R8
+// (k_8) 1, R16_UINT (k_1_5_5_5) 2, the others 4.
+constexpr uint32_t ResolveTexelBytes(VkFormat format) {
+  switch (format) {
+    case VK_FORMAT_R16G16B16A16_SFLOAT:
+    case VK_FORMAT_R16G16B16A16_UNORM:
+    case VK_FORMAT_R16G16B16A16_SNORM: return 8;
+    case VK_FORMAT_R16_UINT: return 2;
+    case VK_FORMAT_R8_UNORM: return 1;
+    default: return 4;
+  }
+}
 uint32_t FloatTo20e4(float value);
 // Xenos 7e3 (the k_2_10_10_10_FLOAT colour target's 10-bit components: 3 exponent bits, bias 3, 7 mantissa bits, no
 // sign) to float, as the reference decodes a colour clear value (xenos::Float7e3To32).

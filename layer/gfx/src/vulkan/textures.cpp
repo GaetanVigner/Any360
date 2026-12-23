@@ -391,14 +391,12 @@ const TextureFormatInfo* GuestTextureFormat(uint32_t xenos_format) {
 
 float Float20e4ToFloat(uint32_t f24) {
   const uint32_t mantissa = f24 & 0xFFFFF, exponent = (f24 >> 20) & 0xF;
-  return exponent ? std::ldexp(1.0f + float(mantissa) / float(1u << 20), int(exponent) - 15)
-                  : std::ldexp(float(mantissa) / float(1u << 20), -14);
+  return exponent ? std::bit_cast<float>((exponent + 112) << 23 | mantissa << 3) : float(mantissa) * 0x1p-34f;
 }
 
 float Float7e3ToFloat(uint32_t f10) {
   const uint32_t mantissa = f10 & 0x7F, exponent = (f10 >> 7) & 7;
-  return exponent ? std::ldexp(1.0f + float(mantissa) / 128.0f, int(exponent) - 3)
-                  : std::ldexp(float(mantissa) / 128.0f, -2);
+  return exponent ? std::bit_cast<float>((exponent + 124) << 23 | mantissa << 16) : float(mantissa) * 0x1p-9f;
 }
 
 uint32_t FloatTo20e4(float value) {
@@ -1163,6 +1161,19 @@ bool TextureCache::Sampleable(VkFormat format) {
   return usable;
 }
 
+namespace {
+uint32_t SourceRows(const TextureCache::GpuSource& s) { return s.height / std::max(s.scale, 1u); }
+uint64_t SourceRowBytes(const TextureCache::GpuSource& s) {
+  return uint64_t((s.pitch + 31) & ~31u) * ResolveTexelBytes(s.format);
+}
+// The end of the guest memory `rows` rows of a source at `base` take: whole 32-row tiles, in whole 4 KB (the tiled
+// layout interleaves the 32x32 tiles of texels under 4 bytes within 4 KB).
+uint64_t SourceEnd(uint32_t base, const TextureCache::GpuSource& s, uint32_t rows) {
+  return uint64_t(base) + ((SourceRowBytes(s) * ((uint64_t(rows) + 31) & ~31ull) + 4095) & ~4095ull);
+}
+uint64_t SourceEnd(uint32_t base, const TextureCache::GpuSource& s) { return SourceEnd(base, s, SourceRows(s)); }
+}  // namespace
+
 VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::string& error, bool is_signed,
                                    const std::array<uint32_t, 8>& fast_key) {
   const TextureFetch t = TextureFetch::Parse(fetch);
@@ -1283,13 +1294,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
       for (uint32_t looked = 0; it != gpu_sources_.begin() && looked < 16; ++looked) {
         --it;
         const GpuSource& c = it->second;
-        const uint32_t texel = c.format == VK_FORMAT_R16G16B16A16_SFLOAT || c.format == VK_FORMAT_R16G16B16A16_UNORM ||
-                                       c.format == VK_FORMAT_R16G16B16A16_SNORM
-                                   ? 8
-                               : c.format == VK_FORMAT_R16_UINT ? 2
-                                                                : 4;
-        const uint64_t c_bytes = uint64_t(c.pitch) * ((c.height / std::max(c.scale, 1u) + 31) & ~31u) * texel;
-        if (uint64_t(address) >= it->first + c_bytes) continue;
+        if (address >= SourceEnd(it->first, c)) continue;
         latest_order = std::max(latest_order, c.order);
         if (!newest || c.generation > newest->generation) newest = &c, newest_base = it->first;
       }
@@ -2201,20 +2206,6 @@ void TextureCache::FusedWritten(Fused& entry, Texture& texture, uint32_t base, u
   entry.generation = generation;
 }
 
-namespace {
-// The bytes of a texel of a GPU source's image (its rows in memory: 8 for the 64-bit formats).
-uint32_t SourceTexelBytes(VkFormat format) {
-  return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16A16_UNORM ||
-                 format == VK_FORMAT_R16G16B16A16_SNORM
-             ? 8
-             : 4;
-}
-uint64_t SourceEnd(uint32_t base, const TextureCache::GpuSource& s) {
-  return uint64_t(base) + uint64_t((s.pitch + 31) & ~31u) * ((s.height / std::max(s.scale, 1u) + 31) & ~31u) *
-                              SourceTexelBytes(s.format);
-}
-}  // namespace
-
 void TextureCache::NoteSourceDrop(uint32_t base, const GpuSource& s, const char* cause, bool memory_holds_it) {
   if (!Diagnosing()) return;
   source_drops_[source_drops_next_++ % kSourceDrops] =
@@ -2374,9 +2365,8 @@ void TextureCache::SetGpuSource(const GpuSource& source) {
   // image still held the lower rows, sampled instead of the new band's).
   for (auto it = gpu_sources_.begin(); it != gpu_sources_.end() && it->first < source.base;) {
     GpuSource& older = it->second;
-    const uint64_t texel = older.format == VK_FORMAT_R16G16B16A16_SFLOAT ? 8 : 4;
-    const uint64_t row_bytes = uint64_t((older.pitch + 31) & ~31u) * texel;
-    const uint64_t rows = older.height / older.scale;
+    const uint64_t row_bytes = SourceRowBytes(older);
+    const uint64_t rows = SourceRows(older);
     if (row_bytes && source.base < older.base + rows * row_bytes) {
       const uint32_t kept = uint32_t((source.base - older.base) / row_bytes) & ~31u;
       if (!kept) {
@@ -2393,24 +2383,20 @@ void TextureCache::SetGpuSource(const GpuSource& source) {
   // Sources starting within the rows this one covers: memory this resolve wrote over (a resolve joined below an
   // earlier one, over what other resolves left there before).
   {
-    const bool wide = source.format == VK_FORMAT_R16G16B16A16_SFLOAT || source.format == VK_FORMAT_R16G16B16A16_UNORM ||
-                      source.format == VK_FORMAT_R16G16B16A16_SNORM;
     // The rows it wrote, not its image's: an image kept for the destination may hold more rows than this resolve
     // wrote (an earlier, taller one), and the memory below them is not this resolve's (Crackdown's half-res depth
     // resolved right below a 248-row colour resolve kept in a 720-row image: its source dropped, read from memory).
-    const uint32_t rows = source.written_rows ? source.written_rows : source.height / std::max(source.scale, 1u);
-    const uint64_t covered = uint64_t(source.base) + uint64_t((source.pitch + 31) & ~31u) * ((rows + 31) & ~31u) * (wide ? 8 : 4);
+    const uint32_t rows = source.written_rows ? source.written_rows : SourceRows(source);
+    const uint64_t covered = SourceEnd(source.base, source, rows);
     // One reaching below this one's last row keeps its rows there (a band of a frame resolved in overlapping tiles),
     // overlaid: composed under newer ones only.
-    const uint64_t rows_end = uint64_t(source.base) + uint64_t((source.pitch + 31) & ~31u) * rows * (wide ? 8 : 4);
+    const uint64_t rows_end = uint64_t(source.base) + SourceRowBytes(source) * rows;
     for (auto it = gpu_sources_.upper_bound(source.base); it != gpu_sources_.end() && it->first < covered;) {
       GpuSource& older = it->second;
-      const bool older_wide = older.format == VK_FORMAT_R16G16B16A16_SFLOAT ||
-                              older.format == VK_FORMAT_R16G16B16A16_UNORM || older.format == VK_FORMAT_R16G16B16A16_SNORM;
-      const uint64_t older_end = uint64_t(it->first) + uint64_t((older.pitch + 31) & ~31u) *
-                                                           (older.height / std::max(older.scale, 1u)) * (older_wide ? 8 : 4);
+      const uint64_t older_end = uint64_t(it->first) + SourceRowBytes(older) * SourceRows(older);
       ++version_;
-      if (older_end > rows_end && older.pitch == source.pitch && older_wide == wide) {
+      if (older_end > rows_end && older.pitch == source.pitch &&
+          ResolveTexelBytes(older.format) == ResolveTexelBytes(source.format)) {
         older.overlaid = true;
         ++it;
         continue;
@@ -2471,11 +2457,8 @@ void TextureCache::DropGpuSourcesWritten(const std::vector<std::pair<uint32_t, u
   if (writes.empty() || gpu_sources_.empty()) return;
   for (auto it = gpu_sources_.begin(); it != gpu_sources_.end();) {
     const GpuSource& s = it->second;
-    const bool wide = s.format == VK_FORMAT_R16G16B16A16_SFLOAT || s.format == VK_FORMAT_R16G16B16A16_UNORM ||
-                      s.format == VK_FORMAT_R16G16B16A16_SNORM;
     // The rows it covers, whole 32-row tiles (a tiled surface's rows are laid out a tile at a time).
-    const uint64_t end = uint64_t(it->first) + uint64_t((s.pitch + 31) & ~31u) *
-                                                   ((s.height / std::max(s.scale, 1u) + 31) & ~31u) * (wide ? 8 : 4);
+    const uint64_t end = SourceEnd(it->first, s);
     bool written = false;
     for (const auto& [b, e] : writes) {
       if (b >= end || it->first >= e) continue;
