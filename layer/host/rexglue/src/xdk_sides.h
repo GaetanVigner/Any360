@@ -30,6 +30,16 @@ struct Sides {
 // timed in alternating order, the side that ran last stands; a replacement ten times slower than the function's own
 // code runs once more on the call's entry registers, and the standing side's bytes are put back after it.
 void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFunction original);
+// XAudio's I3DL2 process with the lock's kernel imports given (the binding's: kXAudioImports). Verify: the lock held
+// around both sides; the native's side up to the reverb's frame, the title's side whole, its call of the frame seen
+// by the frame's binding (I3dl2HandoffEnter / Leave): what each hands to the frame compared, the frame run once.
+void RunI3dl2ProcessSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb,
+                         const XAudioMixImports& imports);
+// In a reverb frame's binding, on entry: non-null when a verified I3DL2 process called it (what it was handed is kept,
+// once); Leave with the registers the frame leaves.
+struct I3dl2Handoff;
+I3dl2Handoff* I3dl2HandoffEnter(const PPCContext& ctx);
+void I3dl2HandoffLeave(I3dl2Handoff* handoff, const PPCContext& ctx);
 // The bench's totals of function `f` over every size: the calls timed and the ticks of each side.
 void BenchTotals(uint32_t f, uint64_t& calls, uint64_t& original_ticks, uint64_t& native_ticks);
 
