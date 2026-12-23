@@ -1,0 +1,129 @@
+# C3: the texture cache's walks by address become an index lookup (2026-12-23)
+
+Branch `texture-index-c3`, from `copy-cpu-c1b` (353ba82f). Generic: no title code.
+
+## Why
+
+Fable II's profile (Any360 0.1.1116) has `TextureCache::MemoryChanged` at 0.8 s of 93 s CPU. Each call walked every
+texture of the cache (`std::map` of heap-allocated textures: a node and a texture visited per entry) to find the ones
+whose guest memory span overlaps the range: a CPU write a page at a time, a resolve's destination, a title's coherency
+report. The same walk was in `CachedOver` (asked per resolve), `CompressedOver` (diagnostics) and in
+`DropGpuSourcesWritten` (each CPU write over a GPU source).
+
+## Design
+
+`layer/gfx/include/any360/gfx/span_index.h`: `SpanIndex<T, Slot>`, header-only, no Vulkan types.
+
+- Answers "items with `begin < query end` and `query begin < end`", the walks' own test, for any values: empty or
+  reversed spans and queries, 64-bit query ends (`CachedOver`). Nothing is filtered out before the test, so an empty
+  or reversed query inside a texture still finds it as the walk did (`renderer.cpp`'s `base + first, base + last` is
+  passed unchecked).
+- Items sorted by begin, with a max-of-end segment tree over them. The items with `begin < query end` are a prefix
+  (one binary search); only the subtrees whose largest end is past the query begin are descended. Cost O(log n + k log n)
+  for k items found, against n for the walk.
+- Changes: an item added or moved (rebased: its span changed) goes to a short unsorted list (at most 64, checked one by
+  one at each query); past 64 it is merged into the sorted part (sort the 64, merge, rebuild the tree: O(n)). An item
+  removed from the sorted part leaves a hole (end 0, matches nothing, tree path updated in O(log n)); the holes are
+  dropped at the next merge, or once they are half the sorted part. Each item holds its place (`Texture::index_slot`),
+  so a move or removal finds its entry in O(1).
+- No allocation per query; none per change once the arrays have grown to the item count (they keep their capacity).
+
+`TextureCache` (`textures.cpp`, `textures.h`):
+
+- The index is kept in step with the cache at the only places a texture's span is written or a texture goes away:
+  `ViewMiss` and `PatchedView` set the span through `SetSpan` (same place as before, after the memory was read, so the
+  `before_read_` / `watch_` callbacks that run in between and re-enter the walks see the old span, as before; a slot not
+  yet filled is not in the index, as the walk skipped it), and `Evict` removes the texture before erasing it. A span set
+  again unchanged is one compare.
+- `ForEachOver(begin, end, visit)` replaces the four walks: `MemoryChanged` (one range), `CachedOver`, `CompressedOver`,
+  the inner walk of `DropGpuSourcesWritten`.
+- `MemoryChanged` with several ranges (a watched write is reported a page at a time): after the merge as before, each
+  range is looked up while the textures are at least 16 times the ranges, else the one pass over the textures as before.
+  A reversed range in the input always takes the pass (its merge does not give sorted ends; the pass is kept exactly).
+- Order. The textures are visited in begin order rather than key order. The writes of `MemoryChanged` and
+  `DropGpuSourcesWritten` (fields set to 0) and `CachedOver`'s answer do not depend on order, and `++version_` happens
+  once a call as before. `CompressedOver` picks the most recently used compressed texture, and the walk kept the first
+  in key order among equal ages: the index version breaks ties on the key (`Texture::key`, the map node's key), so it
+  picks the same one.
+- Switch (`ANY360_TEXTURE_INDEX`, read at construction, or `SetSpanLookup`): unset = index; `linear` = the walk as it
+  was; `check` = both, the walk's result applied, each difference counted (`index_mismatches()`).
+
+## Tests
+
+`layer/gfx/tests/gfx_span_index_tests.cpp` (CTest `gfx_span_index_tests`, no GPU). The cache cannot make a texture
+without a Vulkan device (`vkCreateImage` in `ViewMiss`), so the test drives the index on a model of the cache's map
+(`std::map<std::array<uint32_t, 5>, std::unique_ptr<Item>>`, 200-byte items) and compares it with the walks as the
+cache had them (copied):
+
+- Random: 400,000 operations (inserts with keys that collide, moves to another span or the same one, removals, queries)
+  over spans and queries anywhere in 32 bits: empty, reversed, on items' edges and one off, at 0 and 0xFFFFFFFF, the
+  cache's never-set (0, 0), query ends past 4 GB. 168,399 queries, 707 M items found: the same items as the walk, once
+  each; `Any` the same as the walk's "found one"; the `CompressedOver` pick (most recently used compressed texture) the
+  same base and age in 109,314 picks, 106,664 of them among textures of equal age (the key-order tie-break).
+- Ranges: 3,000 calls of 1-64 ranges (pages, empty ones, anywhere), merged as `MemoryChanged` merges them: the union of
+  a lookup a range is the set the one pass finds.
+- Allocations: 0 over 40,000 queries; 0 over 17,000 moves and 2,000 removals put back once the index has grown to its
+  5,000 items.
+- 908,200 checks, 0 failures (raw output: `gfx_span_index_tests_bench.txt`).
+
+## Bench (CPU only, lot C)
+
+`gfx_span_index_tests --bench`, ns a call, best of 7 runs. Textures over 512 MB of guest memory, 4 KB to 4 MB each,
+1 in 50 with its mips up to 64 MB past its base. Walk = the cache's loop over the map; index = `SpanIndex::Visit`.
+
+| textures | case | walk (ns) | index (ns) | speed |
+|---:|---|---:|---:|---:|
+| 100 | MemoryChanged, one page | 246.9 | 46.7 | 5.3x |
+| 100 | MemoryChanged, a 720p resolve (3.5 MB) | 254.2 | 52.7 | 4.8x |
+| 100 | CachedOver, nothing there | 231.1 | 17.0 | 13.6x |
+| 100 | MemoryChanged, 4 pages at once | 315.7 | 130.7 | 2.4x |
+| 100 | MemoryChanged, 64 pages at once | 736.1 | 2,862.0 | 0.3x (walk kept: see below) |
+| 1,000 | MemoryChanged, one page | 3,559.8 | 92.2 | 38.6x |
+| 1,000 | MemoryChanged, a 720p resolve | 3,556.9 | 111.7 | 31.9x |
+| 1,000 | CachedOver, nothing there | 3,380.3 | 14.0 | 241.4x |
+| 1,000 | MemoryChanged, 4 pages at once | 5,565.4 | 260.1 | 21.4x |
+| 1,000 | MemoryChanged, 64 pages at once | 8,269.8 | 4,930.2 | 1.7x (walk kept: 64 x 16 > 1,000) |
+| 10,000 | MemoryChanged, one page | 64,369.0 | 476.5 | 135.1x |
+| 10,000 | MemoryChanged, a 720p resolve | 66,520.0 | 1,029.9 | 64.6x |
+| 10,000 | CachedOver, nothing there | 47,657.0 | 28.5 | 1,672.2x |
+| 10,000 | MemoryChanged, 4 pages at once | 102,624.5 | 1,537.2 | 66.8x |
+| 10,000 | MemoryChanged, 64 pages at once | 111,680.5 | 29,502.8 | 3.8x |
+
+Bytes and allocations a call: 0 B and 0 allocations on both sides for every lookup (the walk reads the map; the index
+reads its arrays). Keeping the index in step costs 34.7 / 156.0 / 993.5 ns for 4 changes (a move, a move back, a
+removal, an add) at 100 / 1,000 / 10,000 textures, the merge's O(n) every 64 changes included; 2 allocations in all
+over the 70,000+ timed calls (arrays growing to their size once), 0 in steady state (the Allocations test). A span set
+again unchanged (every `ViewMiss` of a texture already cached) is one compare.
+
+The cache evicts above 1,024 textures (`renderer.cpp`: `EvictTextures(1200)`), so the 1,000 row is the one a title
+like Fable II sits on: a page written by the CPU, 3.6 us -> 92 ns.
+
+Several ranges at once: a lookup a range costs about log n plus the textures found, the one pass about n; measured, the
+index wins up to about one range for 10 textures (2.4x at 25, 1.7x at 15.6, 0.3x at 1.6). `MemoryChanged` looks the
+ranges up while textures >= 16 x ranges (`kRangesPerTextureLookup`), else keeps the one pass: never slower than before
+on these figures.
+
+## Not verified here
+
+- The cache itself with the index (needs a GPU to make a texture): `gfx_render_tests`, `gfx_texture_watch_tests`,
+  `gfx_resource_tests` and a replay under `ANY360_TEXTURE_INDEX=check` must print `texture index check: <n> lookups, 0
+  mismatches` when each cache is destroyed (stderr; the first 16 mismatches are printed with their range).
+- The full suite (`layer\sys\test.ps1` without `-BuildOnly`) was not run: GPUs were reserved for other sessions. Only
+  the build (`-BuildOnly`, every test program registered) and the CPU-only `gfx_span_index_tests` ran.
+- Fable II in game: the profile's 0.8 s is not re-measured.
+
+## GPU commands to run later
+
+```powershell
+. F:\Crackdown\tools\machine-lock.ps1
+Set-Location F:\Any360\any360-fn-c3
+# The suite with the GPU tests under the validation layer on both GPUs:
+Invoke-WithMachineLock -Lot G -Name 'c3 suite' -ScriptBlock { & powershell -NoProfile -ExecutionPolicy Bypass -File .\layer\sys\test.ps1 -Gpus NVIDIA,Radeon -Nasm 'F:\Crackdown\tools\nasm\nasm-2.16.03\nasm.exe' }
+# The texture tests with the index checked against the walk on every lookup:
+$env:ANY360_TEXTURE_INDEX = 'check'
+Invoke-WithMachineLock -Lot G -Name 'c3 check' -ScriptBlock { .\out\sys\gfx\gfx_render_tests.exe; .\out\sys\gfx\gfx_texture_watch_tests.exe; .\out\sys\gfx\gfx_resource_tests.exe }
+Remove-Item Env:\ANY360_TEXTURE_INDEX
+```
+
+Then Fable II's profile again (Ports handler: game runs are theirs), `TextureCache::MemoryChanged` and `CachedOver`
+against 0.1.1116's 0.8 s, and an A/B with `ANY360_TEXTURE_INDEX=linear` as the before.

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <bit>
+#include <cstdio>
 #include <cstring>
 #include <span>
 #include <thread>
@@ -997,9 +998,17 @@ TextureCache::TextureCache(Device& device, const uint8_t* physical, uint32_t mir
     : device_(device), physical_(physical), mirror_bytes_(mirror_bytes) {
   const char* off = std::getenv("ANY360_NO_FUSED_DEPTH");
   fused_off_ = off && *off == '1';
+  if (const char* lookup = std::getenv("ANY360_TEXTURE_INDEX")) {
+    if (std::strcmp(lookup, "linear") == 0) span_lookup_ = SpanLookup::kLinear;
+    if (std::strcmp(lookup, "check") == 0) span_lookup_ = SpanLookup::kCheck;
+  }
 }
 
 TextureCache::~TextureCache() {
+  if (span_lookup_ == SpanLookup::kCheck) {
+    std::fprintf(stderr, "texture index check: %llu lookups, %llu mismatches\n", (unsigned long long)index_checks_,
+                 (unsigned long long)index_mismatches_);
+  }
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
   if (!d) return;
@@ -1101,6 +1110,7 @@ void TextureCache::Evict(uint64_t frames, std::vector<Image>& images, std::vecto
     }
     for (auto& [swizzle, view] : t.views) views.push_back(view);
     images.push_back(t.image);
+    span_index_.Remove(&t);
     patch_jobs_.erase(it->first);  // a patched image still being composed for it: dropped
     patch_memory_hashes_.erase(it->first);
     it = textures_.erase(it);
@@ -1473,7 +1483,8 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   }
   const std::array<uint32_t, 5> key = {fetch[0] & 0xFFC00003, fetch[1], fetch[2], fetch[5] & 0xFFFFFE00,
                                        (fetch[4] & 0x3FC) | (scale > 1 ? 1u : 0u)};
-  auto& slot = textures_[key];
+  const auto slot_entry = textures_.try_emplace(key).first;
+  auto& slot = slot_entry->second;
   // For diagnostics: a GPU source within this texture's memory it could not use, and why.
   if (!source && Diagnosing()) NoteSourceMiss(t, *info, first_level, last_level, ranges.data(), ranges.size());
   // The content is hashed again only when memory may have changed since it last was (MemoryChanged, NewFrame).
@@ -1536,7 +1547,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   }
 
   slot->validated = epoch_;
-  slot->begin = span_begin, slot->end = span_end;
+  SetSpan(slot_entry->first, *slot, span_begin, span_end);
   if (source) {
     if (slot->gpu_generation != source_generation) {
       Image& image = slot->image;
@@ -1871,7 +1882,8 @@ VkImageView TextureCache::PatchedView(const uint32_t fetch[6], const TextureFetc
   // A slot of its own (layout bit 1), apart from the same texture unpatched.
   const std::array<uint32_t, 5> key = {fetch[0] & 0xFFC00003, fetch[1], fetch[2], fetch[5] & 0xFFFFFE00,
                                        (fetch[4] & 0x3FC) | 2u};
-  auto& slot = textures_[key];
+  const auto slot_entry = textures_.try_emplace(key).first;
+  auto& slot = slot_entry->second;
   const Placement p = Place(t, info, 0);
   if (!p.address || uint64_t(p.address) + p.slice_stride > mirror_bytes_) return error = "texture outside the mirrored memory", VK_NULL_HANDLE;
   const uint32_t span_begin = p.address, span_end = p.address + p.slice_stride;
@@ -1922,7 +1934,7 @@ VkImageView TextureCache::PatchedView(const uint32_t fetch[6], const TextureFetc
     slot->image.height = height;
   }
   slot->validated = epoch_;
-  slot->begin = span_begin, slot->end = span_end;
+  SetSpan(slot_entry->first, *slot, span_begin, span_end);
   // The host image is composed on a thread of its own (enlarging, the regions, the mips: milliseconds a page), so the
   // draws never wait for it: until it is ready, the previous image stays (and the views are not remembered, so the
   // next draws ask again). Only a page never shown before waits for its first image.
@@ -2085,27 +2097,56 @@ VkSampler TextureCache::Sampler(const uint32_t fetch[6], uint32_t mag, uint32_t 
   return sampler;
 }
 
-// Whether a cached texture spans guest memory in [begin, end): only then may views cached by fetch constant be stale
-// (a resolve every few draws otherwise sent every texture of the frame through the slow path again).
-bool TextureCache::CachedOver(uint64_t begin, uint64_t end) const {
+void TextureCache::SetSpan(const std::array<uint32_t, 5>& key, Texture& texture, uint32_t begin, uint32_t end) {
+  texture.begin = begin, texture.end = end;
+  texture.key = &key;
+  span_index_.Set(&texture, begin, end);
+}
+
+template <typename F>
+bool TextureCache::ForEachOver(uint64_t begin, uint64_t end, F&& visit) const {
+  if (span_lookup_ == SpanLookup::kIndex) return span_index_.Visit(begin, end, visit);
+  if (span_lookup_ == SpanLookup::kCheck) {
+    check_walk_.clear(), check_index_.clear();
+    for (const auto& [key, t] : textures_) {
+      if (t && t->begin < end && begin < t->end) check_walk_.push_back(t.get());
+    }
+    span_index_.Visit(begin, end, [&](Texture* t) { return check_index_.push_back(t), false; });
+    std::sort(check_walk_.begin(), check_walk_.end());
+    std::sort(check_index_.begin(), check_index_.end());
+    ++index_checks_;
+    if (check_walk_ != check_index_ && ++index_mismatches_ <= 16) {
+      std::fprintf(stderr, "texture index check: [0x%llX, 0x%llX): the walk found %zu textures, the index %zu\n",
+                   (unsigned long long)begin, (unsigned long long)end, check_walk_.size(), check_index_.size());
+    }
+  }
   for (const auto& [key, t] : textures_) {
-    if (t && t->begin < end && begin < t->end) return true;  // (a texture being created has no entry yet)
+    // (A texture being created right now has no entry yet, or an empty one: View reads memory after this.)
+    if (t && t->begin < end && begin < t->end && visit(t.get())) return true;
   }
   return false;
 }
 
+// Whether a cached texture spans guest memory in [begin, end): only then may views cached by fetch constant be stale
+// (a resolve every few draws otherwise sent every texture of the frame through the slow path again).
+bool TextureCache::CachedOver(uint64_t begin, uint64_t end) const {
+  return ForEachOver(begin, end, [](Texture*) { return true; });
+}
+
 bool TextureCache::CompressedOver(uint32_t begin, uint32_t end, uint32_t& base, uint32_t& format, uint64_t& age) const {
-  // The most recently used one.
-  bool found = false;
-  for (const auto& [key, t] : textures_) {
-    const uint32_t f = key[1] & 0x3F;
+  // The most recently used one (the first in key order among equals).
+  const std::array<uint32_t, 5>* found = nullptr;
+  ForEachOver(begin, end, [&](Texture* t) {
+    const uint32_t f = (*t->key)[1] & 0x3F;
     const bool compressed = f == 4 || (f >= 18 && f <= 20) || f == 49 || (f >= 51 && f <= 53) || (f >= 58 && f <= 60);
-    if (compressed && t && t->begin < end && begin < t->end && (!found || epoch_ - t->used < age)) {
-      base = key[1] & 0xFFFFF000, format = f, age = epoch_ - t->used;
-      found = true;
+    const uint64_t t_age = epoch_ - t->used;
+    if (compressed && (!found || t_age < age || (t_age == age && *t->key < *found))) {
+      base = (*t->key)[1] & 0xFFFFF000, format = f, age = t_age;
+      found = t->key;
     }
-  }
-  return found;
+    return false;
+  });
+  return found != nullptr;
 }
 
 void TextureCache::FusedDepthTargets(uint32_t base, uint32_t pitch, VkImage image, std::vector<FusedTarget>& targets) {
@@ -2466,13 +2507,12 @@ void TextureCache::DropGpuSourcesWritten(const std::vector<std::pair<uint32_t, u
       // The textures over the rows written hold the resolve's data there, not the title's: none keeps its rows
       // as current (ViewMiss's partial copy keeps a texture's rows below a source), all read memory next.
       const uint32_t from = std::max<uint32_t>(b, it->first), to = uint32_t(std::min<uint64_t>(e, end));
-      for (auto& [key, texture] : textures_) {
-        if (texture && texture->begin < to && from < texture->end) {
-          texture->gpu_generation = 0;
-          texture->content_hash = 0;
-          texture->validated = 0;
-        }
-      }
+      ForEachOver(from, to, [](Texture* texture) {
+        texture->gpu_generation = 0;
+        texture->content_hash = 0;
+        texture->validated = 0;
+        return false;
+      });
     }
     if (!written) {
       ++it;
@@ -2561,15 +2601,14 @@ void TextureCache::TakeChanges() {
 
 void TextureCache::MemoryChanged(uint32_t begin, uint32_t end) {
   bool changed = false;
-  for (auto& [key, texture] : textures_) {
-    // (A texture being created right now has no entry yet: View reads memory after this.)
-    if (texture && texture->begin < end && begin < texture->end) texture->validated = 0, changed = true;
-  }
+  ForEachOver(begin, end, [&](Texture* texture) { return texture->validated = 0, changed = true, false; });
   if (changed) ++version_;  // the views cached by fetch constant are checked again
 }
 
 void TextureCache::MemoryChanged(std::vector<std::pair<uint32_t, uint32_t>>& ranges) {
   if (ranges.empty()) return;
+  bool reversed = false;
+  for (const auto& [b, e] : ranges) reversed |= b > e;
   std::sort(ranges.begin(), ranges.end());
   size_t merged = 0;
   for (size_t i = 1; i < ranges.size(); ++i) {
@@ -2581,6 +2620,13 @@ void TextureCache::MemoryChanged(std::vector<std::pair<uint32_t, uint32_t>>& ran
   }
   ranges.resize(merged + 1);
   bool changed = false;
+  if (!reversed && span_lookup_ != SpanLookup::kLinear && ranges.size() * kRangesPerTextureLookup <= textures_.size()) {
+    for (const auto& [b, e] : ranges) {
+      ForEachOver(b, e, [&](Texture* texture) { return texture->validated = 0, changed = true, false; });
+    }
+    if (changed) ++version_;
+    return;
+  }
   for (auto& [key, texture] : textures_) {
     if (!texture) continue;
     // The first range ending after the texture's start (the merged ranges' ends are sorted too).

@@ -139,6 +139,13 @@ target_link_libraries(gfx_watch_spans_tests PRIVATE any360_gfx)
 target_compile_options(gfx_watch_spans_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_watch_spans_tests COMMAND gfx_watch_spans_tests)
 
+# The texture cache's index of spans (span_index.h) against the walk over every texture it replaces, its allocations;
+# --bench: ns a call for 100, 1,000 and 10,000 textures (no GPU needed).
+add_executable(gfx_span_index_tests tests/gfx_span_index_tests.cpp)
+target_link_libraries(gfx_span_index_tests PRIVATE any360_gfx)
+target_compile_options(gfx_span_index_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_span_index_tests COMMAND gfx_span_index_tests)
+
 add_executable(gfx_index_tests tests/gfx_index_tests.cpp)
 target_link_libraries(gfx_index_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_index_tests PRIVATE -Wall -Wextra)

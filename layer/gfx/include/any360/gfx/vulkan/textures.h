@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "any360/gfx/diagnostics.h"
+#include "any360/gfx/span_index.h"
 #include "any360/gfx/texture_patches.h"
 #include "device.h"
 
@@ -182,8 +183,17 @@ class TextureCache {
   // once no batch reads them. Views returned before are invalid then (version() changes).
   void Evict(uint64_t frames, std::vector<Image>& images, std::vector<VkImageView>& views);
   void MemoryChanged(uint32_t begin, uint32_t end);
-  // Several ranges at once (sorted and merged in place): one pass over the textures, however many there are.
+  // Several ranges at once (sorted and merged in place): a lookup a range when they are few against the textures,
+  // else one pass over the textures.
   void MemoryChanged(std::vector<std::pair<uint32_t, uint32_t>>& ranges);
+  // How the textures over an address range are found (MemoryChanged, CachedOver, CompressedOver, a CPU write over a GPU
+  // source): kIndex by the index of their spans, kLinear by walking every texture, kCheck both, the walk's result
+  // applied and every difference counted (index_mismatches; the first 16 and a total at destruction on stderr).
+  // ANY360_TEXTURE_INDEX=linear or =check at construction.
+  enum class SpanLookup { kIndex, kLinear, kCheck };
+  void SetSpanLookup(SpanLookup lookup) { span_lookup_ = lookup; }
+  SpanLookup span_lookup() const { return span_lookup_; }
+  uint64_t index_mismatches() const { return index_mismatches_; }
   // Where uploads are recorded: the renderer's open batch (outside rendering), so an upload is one more command in it
   // rather than a submission waited for; draws recorded before it still read the old content, in GPU order. Without
   // one, each upload is submitted and waited for. BatchDone: the batch ran, its staging buffers are free.
@@ -369,12 +379,26 @@ class TextureCache {
     std::map<uint32_t, FusedMark> fused_written;  // and where in the image (the row of its top, the layer)
     uint64_t used = 0;            // the epoch (frame) it was last used in
     std::map<uint32_t, VkImageView> views;  // by host swizzle, bit 16: signed
+    uint32_t index_slot = UINT32_MAX;  // its place in span_index_
+    const std::array<uint32_t, 5>* key = nullptr;  // its key in textures_ (set with its span)
   };
+  // The span a texture's levels cover, set and indexed.
+  void SetSpan(const std::array<uint32_t, 5>& key, Texture& texture, uint32_t begin, uint32_t end);
+  // Calls `visit(texture)` for each texture with begin < `end` and `begin` < its end (as span_lookup_ says), until it
+  // returns true; returns whether it did.
+  template <typename F>
+  bool ForEachOver(uint64_t begin, uint64_t end, F&& visit) const;
 
   Device& device_;
   const uint8_t* physical_;
   uint32_t mirror_bytes_;
   std::map<std::array<uint32_t, 5>, std::unique_ptr<Texture>> textures_;
+  SpanIndex<Texture, &Texture::index_slot> span_index_;  // the textures of textures_ whose span is set
+  SpanLookup span_lookup_ = SpanLookup::kIndex;
+  // MemoryChanged with several ranges looks each range up while textures >= ranges x this, else walks the textures once.
+  static constexpr size_t kRangesPerTextureLookup = 16;
+  mutable uint64_t index_mismatches_ = 0, index_checks_ = 0;
+  mutable std::vector<Texture*> check_walk_, check_index_;  // kCheck's two results
   std::map<std::array<uint32_t, 10>, VkSampler> samplers_;
   std::vector<uint8_t> scratch_;
   Image empty_[3];  // 1x1 black textures by ViewType, made on first use
