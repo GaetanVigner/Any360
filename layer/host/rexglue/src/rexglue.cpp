@@ -802,6 +802,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
         textures->source_misses().clear();
       }
       resolve_paths().clear();
+      resolve_path_ns().clear();
       frames_ = 1;
       since_ = now;
       last_ = s;
@@ -1011,9 +1012,14 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
       }
     }
     std::string paths = "Any360: resolves by path:";
-    for (const auto& [path, count] : resolve_paths()) paths += " " + path + " x" + std::to_string(count) + ";";
+    for (const auto& [path, count] : resolve_paths()) {
+      char ms[48];
+      std::snprintf(ms, sizeof ms, " (%.3f ms a frame)", resolve_path_ns()[path] / 1e6 / std::max(1.0, n));
+      paths += " " + path + " x" + std::to_string(count) + ms + ";";
+    }
     log_(paths);
     resolve_paths().clear();
+    resolve_path_ns().clear();
     if (s.failed != last_.failed) {
       std::string reasons = "Any360: draws not drawn so far:";
       for (const auto& [reason, count] : failures()) reasons += " " + reason + " (" + std::to_string(count) + ");";

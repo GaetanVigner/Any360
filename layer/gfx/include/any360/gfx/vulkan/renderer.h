@@ -1288,9 +1288,12 @@ class VulkanRenderer : public gfx::Renderer {
  public:
   // For diagnostics: resolves by path taken (GPU or CPU, source and destination formats, what kept it off the GPU).
   std::map<std::string, uint32_t>& resolve_paths() { return resolve_paths_; }
+  // With the diagnostics on: the renderer thread's time in each path's resolves (nanoseconds; cleared with them).
+  std::map<std::string, uint64_t>& resolve_path_ns() { return resolve_path_ns_; }
 
  private:
   std::map<std::string, uint32_t> resolve_paths_;
+  std::map<std::string, uint64_t> resolve_path_ns_;
   uint64_t resolve_generation_ = 0;
   // Readback buffers of resolve write-backs (a score a frame): back from the completion thread, kept for the next.
   bool AcquireReadback(VkDeviceSize size, Buffer& out);
