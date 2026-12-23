@@ -218,6 +218,38 @@ class XdkCrtTests(unittest.TestCase):
         self.assertEqual(xdk_crt.bound_in(self.dir / 'list.txt', self.dir, gen),
                          {0x82000A00, 0x82000B00, 0x82000C00, 0x82000D00})
 
+    def bound_by(self, source):
+        (self.dir / 'own.cpp').write_text(source)
+        (self.dir / 'own.txt').write_text('own.cpp\n')
+        return xdk_crt.bound_in(self.dir / 'own.txt', self.dir, self.dir / 'generated')
+
+    def test_bound_by_definition(self):
+        # Each macro that defines a function in generated code also binds it when a title's source uses it.
+        self.assertEqual(set(xdk_crt.DEFINITION_MACROS), {'DEFINE_REX_FUNC', 'PPC_FUNC_IMPL', 'REX_FUNC'})
+        for macro in xdk_crt.DEFINITION_MACROS:
+            for form in ('%s(sub_82452018) {\n}\n', '%s(__imp__sub_82452018) {\n}\n', 'extern "C" %s(sub_82452018)\n{\n}\n',
+                         '%s( sub_82452018 ) /* the wait step */ { Wait(ctx, base); }\n',
+                         'const char* kUrl = "http://any360";  %s(sub_82452018) {\n}\n',
+                         "const char kQuote = '\"';  // \"\n%s(sub_82452018) {\n}\n"):
+                with self.subTest(form=form % macro):
+                    self.assertEqual(self.bound_by(form % macro), {0x82452018})
+                    self.assertEqual(self.bound_by((form % macro).replace('\n', '\r\n')), {0x82452018})
+            self.assertTrue(xdk_crt.DEFINE.match('%s(sub_82452018) {' % macro))
+
+    def test_not_bound_without_definition(self):
+        # A comment, a declaration and a call bind nothing, whatever definition stands next to them.
+        for macro in xdk_crt.DEFINITION_MACROS:
+            for text in ('// %s(sub_82452018) {\n', '/* the original:\n%s(sub_82452018) {\n}\n*/\n',
+                         'int x;  // %s(sub_82452018) {\n',
+                         '%s(sub_82452018);\n', 'extern "C" %s(sub_82452018);\n', '%s(sub_82452018);\nstruct Next {\n};\n',
+                         'extern "C" %s(__imp__sub_82452018);\n'):
+                with self.subTest(text=text % macro):
+                    self.assertEqual(self.bound_by(text % macro), set())
+                    self.assertEqual(self.bound_by(text % macro + '%s(sub_82000A00) {\n}\n' % macro), {0x82000A00})
+            call = '%s(sub_82000A00) {\n  sub_82452018(ctx, base);\n  if (ctx.r3.u32) { __imp__sub_82452018(ctx, base); }\n}\n'
+            self.assertEqual(self.bound_by(call % macro), {0x82000A00})
+        self.assertEqual(self.bound_by('REX_EXTERN(sub_82452018);\nREX_EXTERN(__imp__sub_82452018);\n'), set())
+
     def test_table_kinds(self):
         # exp's head (Mirror's Edge's build): the table is what r11 holds at its first load, not after later adds.
         body = ['lis r11,-31993', 'addi r11,r11,1864', 'lfd f0,32(r11)', 'fmul f5,f0,f1', 'addi r11,r11,16',

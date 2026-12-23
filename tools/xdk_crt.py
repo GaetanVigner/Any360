@@ -24,7 +24,7 @@ The natives run only with --any360_xdk_unchecked=true until their in-game check 
   python -I tools/xdk_crt.py --generated <title's generated folder> --out <file.cpp> [--json <file.json>]
       [--except <address>,...]   functions the title still binds to a copy of its own, left out until it drops it
       [--sources <list file> --source-dir <dir>]   the title's own sources (one path a line, relative to the dir):
-                                 a function they already bind (ANY360_XDK_BIND, <TITLE>_BIND, REX_HOOK..., an
+                                 a function they already bind (ANY360_XDK_BIND, <TITLE>_BIND, REX_HOOK..., REX_FUNC, an
                                  extern "C" sub_<address>) is left out, so the two never define the same symbol
       [--module]                 a guest DLL module's generated code: the D3D GPU wait step is left to
                                  any360_bind_d3d_gpu_wait(... MODULE), which binds it there
@@ -44,7 +44,9 @@ import sys
 from pathlib import Path
 
 SIGNATURES = Path(__file__).resolve().parent / 'xdk_crt_signatures.json'
-DEFINE = re.compile(r'^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL|REX_FUNC)\((?:__imp__)?sub_([0-9A-F]{8})\)')
+# The macros that define a guest function, in generated code (DEFINE) and in a title's own sources (DEFINED).
+DEFINITION_MACROS = ('DEFINE_REX_FUNC', 'PPC_FUNC_IMPL', 'REX_FUNC')
+DEFINE = re.compile(r'^(?:%s)\((?:__imp__)?sub_([0-9A-F]{8})\)' % '|'.join(DEFINITION_MACROS))
 ASM = re.compile(r'^\s*// ([a-z].*?)\s*$')
 HELPER = re.compile(r'\b(__(?:save|rest)(?:gpr|fpr|vmx)\w*?_\d+)\(ctx, base\)')
 LIS = re.compile(r'^lis (r\d+),(-?\d+)$')
@@ -501,10 +503,18 @@ def learn(generated, specs):
 
 
 # How a title's own sources bind a function: its bind macros (ANY360_XDK_BIND, CRACKDOWN_BIND ...), the runtime's
-# hooks, or a definition of the weak symbol itself.
+# hooks, a definition of the weak symbol itself, or one by the generated code's own macros (DEFINED).
 BOUND = (re.compile(r'\b[A-Z][A-Z0-9_]*_BIND(?:_WITH)?\(\s*(?:0x)?([0-9A-Fa-f]{8})\b'),
          re.compile(r'\bREX_HOOK\w*\(\s*(?:sub_)?(?:0x)?([0-9A-Fa-f]{8})\b'),
          re.compile(r'extern\s+"C"\s+void\s+sub_([0-9A-Fa-f]{8})\s*\('))
+# A definition by one of those macros: its body follows, which a declaration (REX_FUNC(sub_X);) does not have. Read with
+# the comments out (COMMENT also matches the literals, kept: a // in a string starts no comment).
+DEFINED = re.compile(r'\b(?:%s)\s*\(\s*(?:__imp__)?sub_([0-9A-Fa-f]{8})\s*\)\s*\{' % '|'.join(DEFINITION_MACROS))
+COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])\'', re.S)
+
+
+def without_comments(text):
+    return COMMENT.sub(lambda m: ' ' if m.group(0).startswith('/') else m.group(0), text)
 
 
 def bound_in(list_file, source_dir, generated):
@@ -525,6 +535,7 @@ def bound_in(list_file, source_dir, generated):
             continue
         for pattern in BOUND:
             found.update(int(a, 16) for a in pattern.findall(text))
+        found.update(int(a, 16) for a in DEFINED.findall(without_comments(text)))
     return found
 
 
