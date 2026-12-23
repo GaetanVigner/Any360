@@ -8,6 +8,7 @@
   "0x8278DB10": ["_stricmp", "A-Z lowered; the same instructions as Forza Motorsport 2 0x824145D0 and the same callees; a second copy"],
   "0x8278DFA0": ["__ascii_strnicmp", "at most count bytes, A-Z lowered; the same instructions as Forza Motorsport 2 0x824161A0 and the same callees"],
   "0x8278E000": ["_strnicmp", "EINVAL and 0x7FFFFFFF for a null string or a count over 0x7FFFFFFF, else __ascii_strnicmp; the same instructions as Forza Motorsport 2 0x82416200 and the same callees"],
+  "0x8278ED90": ["strncmp", "the same instructions as Crackdown 0x82AB9440 (its own ones: other code is merged after it); a second copy"],
   "0x8278EEA0": ["floor", "toward 0 through a 64-bit integer, 1 taken off for a negative x; the same instructions as Forza Motorsport 2 0x82414080 and the same callees; a second copy"],
   "0x8278F058": ["sprintf", "a write-only string FILE (flags 66) of 0x7FFFFFFF bytes, the output engine, _flsbuf for the ending 0; the same instructions as Forza Motorsport 2 0x82415D30, whose callees are another build's"],
   "0x8278F190": ["strtok", "a 256-bit delimiter map, the next token kept in the thread's data (+24); the same instructions as Forza Motorsport 2 0x82758A50 and the same callees"],

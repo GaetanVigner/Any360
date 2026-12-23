@@ -62,6 +62,7 @@
   "0x980CC3D8": ["__doserrno", "SKIPPER.DLL: the same instructions as Crackdown's, the thread data + 12"],
   "0x980CD1A8": ["log", "the natural logarithm: x split by sqrt(1/2), ln 2 in two parts, a rational approximation; -inf at 0; the same instructions as Far Cry 3 0x8360E6C8 and the same callees"],
   "0x980CD6D0": ["__report_gsfailure", "the registers captured, the exception record of status 0xC0000409, UnhandledExceptionFilter, KeBugCheck 0xF2; the same instructions as Far Cry 3 0x8361A1F8 and the same callees"],
+  "0x980CF9E8": ["tolower", "the C locale's, on six instructions; the same instructions as Far Cry 3 0x83611FA0; a second copy"],
   "0x980D0030": ["_unlock", "(number): the critical section of the table left; the same instructions as WWE SmackDown vs. Raw 2009 0x82589938 and the same callees"],
   "0x980D0190": ["_lock", "SKIPPER.DLL: the same instructions as Crackdown's but the registers of the table's address and index; identical to Black Ops' 0x82604248"],
   "0x980D0370": ["free", "SKIPPER.DLL: the same instructions as Crackdown's but one compare's register; HeapFree, else errno from GetLastError"],
