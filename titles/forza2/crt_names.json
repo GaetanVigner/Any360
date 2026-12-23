@@ -14,6 +14,7 @@
   "0x824161A0": ["__ascii_strnicmp", "at most count bytes, A-Z lowered"],
   "0x82416200": ["_strnicmp", "EINVAL and 0x7FFFFFFF for a null string or a count over 0x7FFFFFFF, else __ascii_strnicmp"],
   "0x82416BF0": ["_invalid_parameter", "the registered handler, else a trap; the same instructions as WWE SmackDown vs. Raw 2009 0x825865D0 and the same callees"],
+  "0x824173C8": ["acos", "the asin / acos core with r4 = 1; the same instructions as Far Cry 3 0x8360FC90 and the same callees"],
   "0x82417720": ["malloc", "(size): HeapAlloc on the process heap, the new handler called when it fails, errno ENOMEM; the same instructions as WWE SmackDown vs. Raw 2009 0x8258D850, whose callees are another build's"],
   "0x824188E0": ["log", "the natural logarithm: x split by sqrt(1/2), ln 2 in two parts, a rational approximation; -inf at 0"],
   "0x82419A74": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes"],

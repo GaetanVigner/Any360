@@ -10,10 +10,20 @@
   "a GPU texture format's block width and height in texels, to *r4 then *r5",
   "the same instructions as crackdown's"
  ],
+ "0x888D3618": [
+  "D3DTexture_LockRect",
+  "(texture, level, D3DLOCKED_RECT*, rectangle, flags): pitch and address of the level; the same instructions and callee as WWE SmackDown vs. Raw 2009's",
+  "read by hand"
+ ],
  "0x888D37D8": [
   "D3DDevice_CreateTexture",
   "",
   "the same instructions as codbo's"
+ ],
+ "0x888D38F8": [
+  "D3DDevice_CreateSurface",
+  "(width, height, format, multisample, parameters): 48 bytes allocated, the header set with the EDRAM tiles (80 by 16), the surface returned; the same instructions and callee as WWE SmackDown vs. Raw 2009's",
+  "read by hand"
  ],
  "0x888D4070": [
   "D3DDevice_SetRenderState_AlphaBlendEnable",
@@ -94,5 +104,15 @@
   "D3D_LinkShaders",
   "the vertex shader's exports matched to the pixel shader's inputs (unread ones emptied, registers remapped)",
   "96% the same as crackdown's"
+ ],
+ "0x9804E5D8": [
+  "D3DTexture_LockRect",
+  "(texture, level, D3DLOCKED_RECT*, rectangle, flags): pitch and address of the level; the same instructions and callee as WWE SmackDown vs. Raw 2009's",
+  "read by hand"
+ ],
+ "0x9804E718": [
+  "D3DDevice_CreateSurface",
+  "(width, height, format, multisample, parameters): 48 bytes allocated, the header set with the EDRAM tiles (80 by 16), the surface returned; the same instructions and callee as WWE SmackDown vs. Raw 2009's",
+  "read by hand"
  ]
 }

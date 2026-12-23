@@ -25,10 +25,20 @@
   "a GPU texture format's block width and height in texels, to *r4 then *r5",
   "the same instructions as crackdown's"
  ],
+ "0x836571B0": [
+  "D3DTexture_LockRect",
+  "(texture, level, D3DLOCKED_RECT*, rectangle, flags): pitch and address of the level; the same instructions and callee as WWE SmackDown vs. Raw 2009's",
+  "read by hand"
+ ],
  "0x836572A0": [
   "D3DDevice_CreateTexture",
   "",
   "the same instructions as codbo's"
+ ],
+ "0x836573C0": [
+  "D3DDevice_CreateSurface",
+  "(width, height, format, multisample, parameters): 48 bytes allocated, the header set with the EDRAM tiles (80 by 16), the surface returned; the same instructions and callee as WWE SmackDown vs. Raw 2009's",
+  "read by hand"
  ],
  "0x83657888": [
   "D3D GPU wait step",

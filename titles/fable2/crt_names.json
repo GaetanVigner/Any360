@@ -1,6 +1,10 @@
 {
   "0x821F3C80": ["log", "the natural logarithm: x split by sqrt(1/2), ln 2 in two parts, a rational approximation; -inf at 0; the same instructions as WWE SmackDown vs. Raw 2009 0x825816A8 and the same callees"],
+  "0x82200800": ["fmod", "(x, y): the remainder by shifts and subtractions of the 64-bit significands, x's sign; NaN and infinity by their exponents; the same instructions as Far Cry 3 0x8360FE98 and the same callees"],
   "0x8223F888": ["sprintf", "a write-only string FILE (flags 66) of 0x7FFFFFFF bytes, the output engine, _flsbuf for the ending 0; the same instructions as WWE SmackDown vs. Raw 2009 0x8257C370 and the same callees"],
+  "0x82260900": ["acos", "the asin / acos core with r4 = 1; the same instructions as Far Cry 3 0x8360FC90 and the same callees"],
+  "0x8227EE80": ["atan", "the quotient reduced, atan2's coefficients and offsets; the same instructions as Far Cry 3 0x836104A0 and the same callees"],
+  "0x82293CD0": ["tan", "the argument reduced by pi/2 in two parts, one rational approximation, inverted for an odd quadrant; the same instructions as Far Cry 3 0x83612820 and the same callees"],
   "0x82CA3700": ["atexit", "_onexit, -1 when it returns 0; the same instructions as Forza Motorsport 2 0x82413C50 and the same callees"],
   "0x82CA3B80": ["rand", "the seed in the thread's data (+20) times 214013 plus 2531011, bits 16-30 returned; the same instructions as WWE SmackDown vs. Raw 2009 0x8257C4D0 and the same callees"],
   "0x82CA3C68": ["malloc", "(size): HeapAlloc on the process heap, the new handler called when it fails, errno ENOMEM; the same instructions as WWE SmackDown vs. Raw 2009 0x8258D850 and the same callees"],
@@ -34,5 +38,7 @@
   "0x83000ED8": ["_get_sys_err_msg", "(error): the text of __sys_errlist, the last one for a number out of range; the same instructions as WWE SmackDown vs. Raw 2009 0x8257F250 and the same callees"],
   "0x83000F30": ["strerror", "(error): the text copied in a buffer of 134 bytes kept in the thread's data (+36); the same instructions as WWE SmackDown vs. Raw 2009 0x8257F2A8 and the same callees"],
   "0x830011F8": ["fscanf", "(stream, format, ...): the stream scan helper with _input_l and no locale; the same instructions as WWE SmackDown vs. Raw 2009 0x82583680 and the same callees"],
+  "0x83003180": ["__security_check_cookie", "r3 against the security cookie, __report_gsfailure when they differ; the same instructions as Far Cry 3 0x8360E4F8 and the same callees"],
+  "0x83003980": ["__report_gsfailure", "the registers captured, the exception record of status 0xC0000409, UnhandledExceptionFilter, KeBugCheck 0xF2; the same instructions as Far Cry 3 0x8361A1F8 and the same callees"],
   "_comment": "Names of Fable II's C runtime and XAPI functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
 }

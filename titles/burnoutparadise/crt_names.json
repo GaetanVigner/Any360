@@ -42,6 +42,7 @@
   "0x8885DAD0": ["sprintf", "a write-only string FILE (flags 66) of 0x7FFFFFFF bytes, the output engine, _flsbuf for the ending 0; the same instructions as Forza Motorsport 2 0x82415D30, whose callees are another build's"],
   "0x8885DBC0": ["strtok", "a 256-bit delimiter map, the next token kept in the thread's data (+24); the same instructions as Forza Motorsport 2 0x82758A50 and the same callees"],
   "0x8885F600": ["rand", "the seed in the thread's data (+20) times 214013 plus 2531011, bits 16-30 returned; the same instructions as Forza Motorsport 2 0x82415CE8 and the same callees"],
+  "0x8885FD50": ["strchr", "; the same instructions as Far Cry 3 0x83610FB0 and the same callees; a second copy"],
   "0x88861028": ["log", "the natural logarithm: x split by sqrt(1/2), ln 2 in two parts, a rational approximation; -inf at 0; the same instructions as Forza Motorsport 2 0x824188E0 and the same callees"],
   "0x888611E4": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes; the same instructions as Forza Motorsport 2 0x82419A74 and the same callees"],
   "0x88861230": ["_get_sys_err_msg", "(error): the text of __sys_errlist, the last one for a number out of range; the same instructions as WWE SmackDown vs. Raw 2009 0x8257F250 and the same callees"],

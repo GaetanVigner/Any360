@@ -8,9 +8,17 @@
   "D3D_GpuFormatBlock",
   "a GPU texture format's block width and height in texels, to *r4 then *r5"
  ],
+ "0x824A1CE8": [
+  "D3DTexture_LockRect",
+  "(texture, level, D3DLOCKED_RECT*, rectangle, flags): pitch and address of the level; the same instructions and callee as WWE SmackDown vs. Raw 2009's"
+ ],
  "0x824A1D10": [
   "D3DDevice_CreateTexture",
   ""
+ ],
+ "0x824A1E30": [
+  "D3DDevice_CreateSurface",
+  "(width, height, format, multisample, parameters): 48 bytes allocated, the header set with the EDRAM tiles (80 by 16), the surface returned; the same instructions and callee as WWE SmackDown vs. Raw 2009's"
  ],
  "0x824A3018": [
   "D3DDevice_SetIndices",

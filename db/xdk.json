@@ -37,7 +37,9 @@
    "mirrorsedge": "0x829E8DB8",
    "nfsmw": "0x826BB0B0",
    "sonic06": "0x826F1330",
-   "fable2": "0x82200D48"
+   "fable2": "0x82200D48",
+   "farcry3": "0x8360EF30",
+   "splitsecond": "0x888BE890"
   },
   "note": "1 unless the double's exponent is all ones. Any360: xdk::CrtFinite, bound in The Simpsons Game; not in Test Drive Unlimited (self-test: right, 0.67x); Crackdown: no run has called it; Fable II's build: 0 different off-game (zeros, denormals, infinities, NaN payloads), 2.0x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
@@ -74,7 +76,8 @@
    "splitsecond": "0x888BE8B0",
    "nfsmw": "0x826BB0D0",
    "sonic06": "0x826F1350",
-   "fable2": "0x822050E0"
+   "fable2": "0x822050E0",
+   "farcry3": "0x8360EF50"
   },
   "note": "Any360: xdk::CrtIsnan, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); Fable II's build: 0 different off-game (edge doubles), 3.2x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
@@ -233,7 +236,9 @@
    "simpsons": "0x82A3C638",
    "tdu": "0x82640E38",
    "splitsecond": "0x980C79D0",
-   "fable2": "0x82CA3B30"
+   "fable2": "0x82CA3B30",
+   "farcry3": "0x83612428",
+   "svr2009": "0x8257CE78"
   },
   "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68); Fable II's build (not matched by tools/xdk_crt.py: its locale pointer's address-half offsets): 0 different off-game, 2.4-3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised). Split/Second's SPLITSECOND1.DLL has its own (also at: splitsecond 0x888BBF58)"
  },
@@ -250,7 +255,8 @@
    "splitsecond": "0x888BCD80",
    "svr2009": "0x8257E258",
    "simpsons": "0x82A3FE50",
-   "fable2": "0x822955C0"
+   "fable2": "0x822955C0",
+   "farcry3": "0x8360FC98"
   },
   "note": "as floor, 1 added where the truncation moved a positive x down (a ceil in (-1, 0) is +0). Any360: xdk::CrtCeil; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; Fable II's build (as floor): 0 different off-game on every bit pattern, 2.5x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
@@ -613,7 +619,10 @@
    "fable2": "0x82CA3980",
    "forza2": "0x82417180",
    "nfsmw": "0x826BC0C0",
-   "sonic06": "0x826E49D0"
+   "sonic06": "0x826E49D0",
+   "farcry3": "0x83610FB0",
+   "codbo": "0x825FA430",
+   "gta4": "0x8298FEB0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrchr, bound in the three"
  },
@@ -682,7 +691,9 @@
    "burnoutparadise": "0x8885CF38",
    "forza2": "0x82415C58",
    "nfsmw": "0x826B9470",
-   "fable2": "0x822CD828"
+   "fable2": "0x822CD828",
+   "farcry3": "0x836101A8",
+   "codbo": "0x825F9288"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncpy, bound in the three; Fable II's build: 0 different against its recompiled code off-game (counts past the end and edge counts), 1.8-53x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
@@ -735,7 +746,8 @@
    "tdu": "0x8264E498",
    "svr2009": "0x82580498",
    "fable2": "0x82CA62E0",
-   "splitsecond": "0x888BFE00"
+   "splitsecond": "0x888BFE00",
+   "farcry3": "0x836112C8"
   },
   "note": "the strtol core with the global locale, signed. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A415F8; tdu 0x8264E4B8); Fable II's build (as atoi): 0 different off-game (bases 0-36, edge strings), 1.6-2.7x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised). Split/Second: Black Ops' core with the arguments of _invalid_parameter set (0x888BFB10 in SPLITSECOND1.DLL); SKIPPER.DLL's copy 0x980CD628, core 0x980CD338"
  },
@@ -792,7 +804,8 @@
    "crackdown": "0x82ABA9D8",
    "simpsons": "0x826BE740",
    "tdu": "0x82640938",
-   "forza2": "0x8241DE18"
+   "forza2": "0x8241DE18",
+   "farcry3": "0x83611FA0"
   },
   "note": "the same instructions in the three titles (the C locale's). Any360: xdk::CrtTolower, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it)"
  },
@@ -3882,7 +3895,14 @@
    "forza2": "0x8240C348",
    "crackdown": "0x82742480",
    "nfsmw": "0x8262E3F0",
-   "sonic06": "0x82537280"
+   "sonic06": "0x82537280",
+   "farcry3": "0x8362B420",
+   "codbo": "0x824CFDE0",
+   "fable2": "0x82CBBF60",
+   "gta4": "0x829A1958",
+   "mirrorsedge": "0x829FA0A8",
+   "simpsons": "0x82432CC8",
+   "svr2009": "0x8224B808"
   },
   "note": "NtClose, then 1; on a failing status the last error set from it (0x82697030) and 0"
  },
@@ -4007,7 +4027,8 @@
   "any360": "todo",
   "titles": {
    "forza2": "0x824117B8",
-   "svr2009": "0x82251D30"
+   "svr2009": "0x82251D30",
+   "farcry3": "0x82346BE0"
   },
   "note": "the process heap from its global: the heap malloc and free pass to HeapAlloc and HeapFree"
  },
@@ -4043,6 +4064,20 @@
    "mirrorsedge": "0x829F94D0"
   },
   "note": "(code page, flags, string, bytes, wide string, characters): the UTF-8 path for 65001, else RtlMultiByteToUnicodeN; error 122 when the buffer is short"
+ },
+ {
+  "name": "PulseEvent",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "farcry3": "0x8362B468",
+   "codbo": "0x824DB848",
+   "mirrorsedge": "0x829FB5A0",
+   "nfsmw": "0x8289DDE0",
+   "simpsons": "0x82B762A0",
+   "tdu": "0x826952C0"
+  },
+  "note": "NtPulseEvent with no previous state, then 1; on a failure the last error set and 0"
  },
  {
   "name": "QueryPerformanceCounter",
@@ -4195,7 +4230,10 @@
   "titles": {
    "svr2009": "0x8224CA08",
    "fable2": "0x82CBC6B0",
-   "mirrorsedge": "0x829FAE78"
+   "mirrorsedge": "0x829FAE78",
+   "farcry3": "0x8362B748",
+   "codbo": "0x824CF870",
+   "splitsecond": "0x888FAC08"
   },
   "note": "(milliseconds): SleepEx, not alertable"
  },
@@ -4206,7 +4244,10 @@
   "titles": {
    "svr2009": "0x8224E648",
    "fable2": "0x82CC2028",
-   "mirrorsedge": "0x82A01840"
+   "mirrorsedge": "0x82A01840",
+   "farcry3": "0x8362B6B8",
+   "codbo": "0x824DD8A8",
+   "splitsecond": "0x889015E0"
   },
   "note": "(milliseconds, alertable): KeDelayExecutionThread, no end for -1; 192 when an APC ran"
  },
@@ -4332,7 +4373,9 @@
    "forza2": "0x8240BAA8",
    "svr2009": "0x8224BE28",
    "fable2": "0x822085D0",
-   "mirrorsedge": "0x829FD350"
+   "mirrorsedge": "0x829FD350",
+   "farcry3": "0x8362ACA0",
+   "codbo": "0x824CF050"
   },
   "note": "the XDK's vector copy next to XAPI: 16-byte vectors, dcbt ahead of the source, dcbz128 ahead of the destination; named after what it does (its name is not in the titles). Three builds of the same steps. Any360: xdk::XMemCpy for ranges that do not overlap, bound in the three"
  },
@@ -4346,7 +4389,9 @@
    "forza2": "0x8240BDF0",
    "svr2009": "0x8224C590",
    "fable2": "0x822BA2F8",
-   "mirrorsedge": "0x82B5E690"
+   "mirrorsedge": "0x82B5E690",
+   "farcry3": "0x8362B990",
+   "codbo": "0x824CED00"
   },
   "note": "The XDK's vector fill (XMemCpy's counterpart): the low byte of r4 into r5 bytes at r3, returns r3; bytes below 16, then stvlx, 16-byte vectors stepped by a global of the title (16), 128-byte lines zeroed (dcbz128) then filled, stvrx. Named after what it does. Any360: xdk::XMemSet, bound in Crackdown (base guest, its step global at 0x82B84FE8)"
  },
