@@ -26,6 +26,8 @@ enum class ControllerFamily : uint8_t {
 };
 // "xbox360", "xbox_one", "ps3", "ps4", "ps5", "switch", "steam_controller", "steam_deck", "generic", "keyboard_mouse".
 std::string_view Name(ControllerFamily f);
+// The family of one of those names ("keyboard" is "keyboard_mouse" too); kCount for any other text.
+ControllerFamily FamilyNamed(std::string_view name);
 // The glyph set a family is drawn with (assets/glyphs/<set>.json): its own name; a generic pad by position, with the
 // Xbox One set.
 std::string_view GlyphSet(ControllerFamily f);
@@ -80,6 +82,9 @@ class ActiveDevice {
   void Input(uint32_t device, Clock::time_point at);
   // The family whose glyphs show at `at`; the title's own (Xbox 360) before any device.
   ControllerFamily Shown(Clock::time_point at);
+  // Shows `family` whatever the devices do, at once; they are still followed, and kCount shows the active one again.
+  // For tests and captures.
+  void Force(ControllerFamily family);
   // Moves on each change of Shown.
   uint32_t generation() const { return generation_; }
 
@@ -96,6 +101,7 @@ class ActiveDevice {
   std::array<Device, kMaxDevices> devices_{};
   size_t count_ = 0;
   ControllerFamily shown_ = ControllerFamily::kXbox360;
+  ControllerFamily forced_ = ControllerFamily::kCount;
   bool any_shown_ = false;                 // a device's family was shown (else the title's default)
   ControllerFamily candidate_ = ControllerFamily::kXbox360;
   bool pending_ = false;                   // candidate_ differs from shown_ since candidate_since_

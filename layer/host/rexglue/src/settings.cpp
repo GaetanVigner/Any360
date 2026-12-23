@@ -187,6 +187,10 @@ REXCVAR_DEFINE_STRING(any360_input_bindings, "", "Kernel",
 REXCVAR_DEFINE_INT32(any360_keyboard_player, -1, "Kernel",
                      "Any360 input group: the player the keyboard and mouse play (1 to 4; 0: no keyboard player, the "
                      "runtime's keyboard driver off); -1: the runtime's own setting (mnk_mode), on the first player");
+REXCVAR_DEFINE_STRING(any360_glyph_family, "", "Kernel",
+                      "Any360 input group, for tests and captures: every player's button prompts shown as this family's, "
+                      "whatever device plays: xbox360, xbox_one, ps3, ps4, ps5, switch, steam_controller, steam_deck, "
+                      "generic or keyboard; the input itself does not change. Empty: the player's own device");
 REXCVAR_DEFINE_INT32(any360_input_step_us, 16683, "Kernel",
                      "Any360 input group: polls step through the queued changes at most this often (one console frame), so "
                      "each stays visible for a frame; 0: every poll steps");
@@ -754,6 +758,15 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
         const any360::sys::InputBindings bindings = file.WithDefaultKeyboard();
         any360::sys::XamState().SetInputBindings(bindings);
         SetPlayerBindings(bindings);
+        if (const std::string family = REXCVAR_GET(any360_glyph_family); !family.empty()) {
+          const any360::sys::ControllerFamily forced = any360::sys::FamilyNamed(family);
+          if (forced == any360::sys::ControllerFamily::kCount) {
+            REXLOG_WARN("Any360 system: any360_glyph_family: no controller family is named {}", family);
+          } else {
+            ForcePlayerGlyphs(forced);
+            REXLOG_INFO("Any360 system: button prompts forced to {}", any360::sys::Name(forced));
+          }
+        }
         // The keyboard and mouse player's layout, through the runtime's keyboard driver until Any360 reads the keys
         // itself (keyboard_binds.h): every control named, so the driver follows Any360's layout alone.
         std::vector<std::string> key_problems;

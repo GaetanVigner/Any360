@@ -250,6 +250,11 @@ void SetKeyboardPlayer(uint32_t user) {
   g_slots.set_keyboard_user(user);
 }
 
+void ForcePlayerGlyphs(ControllerFamily family) {
+  std::lock_guard lock(g_players);
+  for (uint32_t u = 0; u < sys::GlyphQuery::kUsers; ++u) g_glyphs.user(u).Force(family);
+}
+
 void SetPlayerBindings(const sys::InputBindings& bindings) {
   std::lock_guard lock(g_players);
   g_glyphs.SetBindings(bindings);

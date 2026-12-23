@@ -130,6 +130,24 @@ int main() {
   SetPlayerBindings(any360::sys::InputBindings::Parse(
       R"({"version":1,"profiles":{"steam_deck":{"xbox:a":["east"]}}})"));
   CHECK(PlayerGlyph(0, XboxControl::kA).control == "east" && PlayerGlyph(1, XboxControl::kA).control == "south");
+  // Forced prompts (captures): every player's, at once, with the bindings profile and the input left to the devices.
+  {
+    const uint32_t before = PlayerGlyphGeneration();
+    ForcePlayerGlyphs(ControllerFamily::kPs5);
+    CHECK(PlayerGlyphGeneration() != before);
+    CHECK(PlayerGlyph(0, XboxControl::kA).set == "ps5" && PlayerGlyph(1, XboxControl::kA).set == "ps5");
+    CHECK(PlayerGlyph(3, XboxControl::kA).set == "ps5");
+    CHECK(PlayerFamily(0) == ControllerFamily::kSteamDeck && state(0, b) && b == 0x1000);
+    const uint32_t forced = PlayerGlyphGeneration();
+    fake->Press(3, 0);
+    fake->Press(4, 0x4000);
+    CHECK(state(0, b) && b == 0x4000);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    CHECK(state(0, b) && PlayerGlyph(0, XboxControl::kA).set == "ps5" && PlayerGlyphGeneration() == forced);
+    ForcePlayerGlyphs(ControllerFamily::kCount);
+    CHECK(PlayerGlyph(0, XboxControl::kA).family == ControllerFamily::kKeyboardMouse);
+    CHECK(PlayerGlyph(1, XboxControl::kA).set == "steam_controller");
+  }
   CHECK(log.size() >= 6);
   for (const std::string& line : log) std::printf("host_players_tests: %s\n", line.c_str());
   std::printf("host_players_tests: %d failing checks\n", g_failures);
