@@ -1764,6 +1764,45 @@ std::vector<Case> Cases() {
     return (c.source & 4 ? 0x1234567800000000ull : 0) | (c.dest + 256);
   };
   (void)move_calls, (void)put_move, (void)move_register;
+#if defined(ANY360_CRT_REF_MEMCPY)
+  // The long copy on the same sizes, then on long ones at any alignment: random to 300,000 bytes, 14,864 and 262,160 (the
+  // copies onto a stack that --any360_xdk_verify found different in two titles) among them.
+  {
+    const auto long_calls = [](uint32_t seed) {
+      std::vector<Call> calls(16);
+      xdk_bench::Random random(seed * 2711u + 37);
+      for (uint32_t i = 0; i < 16; ++i) {
+        const uint32_t size = i < 4 ? 14864 : i < 8 ? 262160 : 8192 + random.Next() % 291808;
+        calls[i] = {0x100000 + random.Next() % 1024, 0x200000 + random.Next() % 1024, size};
+      }
+      return calls;
+    };
+    const auto put_long = [](const Call& c) {
+      std::memset(H(c.dest), 0xCC, size_t(c.size) + 64);
+      for (uint32_t i = 0; i < c.size; ++i) *H(c.source + i) = uint8_t(i * 31 + (i >> 8) + (i >> 16) + c.size);
+    };
+    cases.push_back({"memcpy (edge sizes)", edge_seeds, "check", move_calls(false), put_move,
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = move_register(c), x.r4.u64 = c.source, x.r5.u64 = c.size;
+                       return RunReference(ANY360_CRT_REF_MEMCPY, x);
+                     },
+                     [=](const Call& c) -> uint64_t {
+                       return xdk::CrtMemcpy(g_memory, move_register(c), c.source, c.size, kStack) ? move_register(c) : ~0ull;
+                     },
+                     nullptr, nullptr, 8192 + 448});
+    cases.push_back({"memcpy (long copies)", std::vector<uint32_t>{1, 2, 3, 4, 5, 6, 7, 8}, "check", long_calls, put_long,
+                     [](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                       return RunReference(ANY360_CRT_REF_MEMCPY, x);
+                     },
+                     [](const Call& c) -> uint64_t {
+                       return xdk::CrtMemcpy(g_memory, c.dest, c.source, c.size, kStack) ? c.dest : ~0ull;
+                     },
+                     nullptr, nullptr});
+  }
+#endif
 #if defined(ANY360_CRT_REF_COPY_FORWARD)
   cases.push_back({"memcpy (plain forward copy, edge sizes)", edge_seeds, "check", move_calls(false), put_move,
                    [=](const Call& c) {
