@@ -6861,6 +6861,13 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
 
 void VulkanRenderer::Copy(const uint32_t* regs) {
   Timer resolve_timer(stats_.ns_resolves);
+  struct PathTimer {
+    uint64_t* ns = nullptr;
+    uint64_t start = Diagnosing() ? ClockNow() : 0;
+    ~PathTimer() {
+      if (ns) *ns += ClockNs(ClockNow() - start);
+    }
+  } path_timer;
   ApplyCpuWrites();  // before a new resolve joins an earlier one's rectangle
   WritingGuestMemoryScope writing;  // what a resolve writes into guest memory is not the CPU's
   const Functions& f = device_.fn();
@@ -7049,6 +7056,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                   dest_bias ? ", exponent bias" : "", dest_swap ? ", red/blue swap" : "",
                   !msaa ? "" : sample_count == sample_x * sample_y ? ", samples averaged" : ", one sample", width, height);
     ++resolve_paths_[path];
+    path_timer.ns = &resolve_path_ns_[path];
   }
   if (depth_on_gpu) {
     // Within an earlier depth resolve's image at a whole tile of it: stored there (JoinContainingResolve), at the
