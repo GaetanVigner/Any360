@@ -44,7 +44,8 @@ TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos co
                               ('floor_fsel', 'floor'), ('ceil_fsel', 'ceil'), ('strncpy', 'strncpy'),
                               ('wcscpy', 'wcscpy'), ('wcslen', 'wcslen'), ('strtol', 'strtol'), ('atoi', 'atoi'),
                               ('get_last_error', 'GetLastError'), ('set_last_error', 'SetLastError')],
-                   'forza2': [('pow', 'pow')], 'svr2009': [('pow', 'pow')],
+                   'forza2': [('pow', 'pow')],
+                   'svr2009': [('pow', 'pow'), ('memmove', 'memmove'), ('xmemcpy', 'XMemCpy')],
                    'gta4': [('pow', 'pow')], 'farcry3': [('pow', 'pow')], 'splitsecond': [('pow', 'pow')],
                    'burnoutparadise': [('pow', 'pow')], 'sonic06': [('pow', 'pow')], 'tdu': [('pow', 'pow')]}
 TABLES = {'asin_acos', 'exp'}
