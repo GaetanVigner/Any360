@@ -19251,6 +19251,28 @@
 }
 },
 {
+"id":"XAudio fill 128",
+"family":"XAudio",
+"state":"missing",
+"uses":4,
+"source":"static call sites",
+"titles":{
+"tdu":0,
+"simpsons":4
+}
+},
+{
+"id":"XAudio fill 16384",
+"family":"XAudio",
+"state":"missing",
+"uses":4,
+"source":"static call sites",
+"titles":{
+"tdu":0,
+"simpsons":4
+}
+},
+{
 "id":"D3D tiling GPU wait",
 "family":"D3D",
 "state":"missing",
@@ -19260,6 +19282,29 @@
 "crackdown":1,
 "codbo":1,
 "splitsecond":1
+}
+},
+{
+"id":"D3DDevice_SetRenderState_StencilEnable",
+"family":"D3D",
+"state":"missing",
+"uses":0,
+"source":"unused",
+"titles":{
+"crackdown":0,
+"simpsons":0
+}
+},
+{
+"id":"D3DDevice_SetSamplerState_SeparateZFilterEnable",
+"family":"D3D",
+"state":"missing",
+"uses":0,
+"source":"unused",
+"titles":{
+"crackdown":0,
+"tdu":0,
+"simpsons":0
 }
 }
 ]
