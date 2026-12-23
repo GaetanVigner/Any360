@@ -115,6 +115,20 @@
     "sub_829CAA68"
    ],
    "evidence": "a surface's viewport copies four words from lis -32246 + 956 to the scissor as set (12668)"
+  },
+  "stage_filter_index": {
+   "value": 11916,
+   "functions": [
+    "sub_829C9B10"
+   ],
+   "evidence": "SetSamplerState_MaxAnisotropy stores r5 at the device + the stage + 11916 (stb r5,11916(r10), r10 = r3 + r4)"
+  },
+  "stage_lod_limit": {
+   "value": 11994,
+   "functions": [
+    "sub_829C97F8"
+   ],
+   "evidence": "the mip level setter reads the stage's flags at the device + the stage + 11994 (lbz r9,11994(r8), r8 = r3 + r4) and keeps its own bit of them"
   }
  }
 }

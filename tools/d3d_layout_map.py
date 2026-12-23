@@ -12,9 +12,13 @@ the title's D3D range is paired with it, and the two are read instruction by ins
   - an address built from lis + a 16-bit offset (addi, or N(rX) after lis) whose value differs gives the pair
     (reference address, title address): a constant of the runtime in the image.
 
-For each field of the layout, the title's value is the one its reference value is paired with: kept when every
-pairing that names it agrees (and the count of agreeing pairings is the evidence), reported as conflicting
-otherwise, missing when no paired function reads it. Fields read by hand in the title's own code
+For each field of the layout, the title's value is the one its reference value is paired with, kept only when every
+pairing that names it agrees (and the count of agreeing pairings is the evidence). A value most pairings give but not
+all, or one inferred from the shift of the offsets around it, is written only when a second reading gives the same:
+the paired functions whose instructions are the same one by one (exact_readings), all agreeing (two functions at
+least when nothing else gives the value). A second reading that contradicts a unanimous pairing makes the field unknown. The fetch constants'
+base has readings of its own (read_fetch). What stays inferred is unknown, with the value and why under
+"unconfirmed". Fields read by hand in the title's own code
 (titles/<title>/d3d_layout_read.json: field -> value, the functions that read it, how) replace what the pairings
 give: fields the reference's runtime does not have, or whose only pairing is another field's. device_bytes is a bound for the binders' plain-memory check, not a field: it keeps
 the reference's value when every field the reference holds below it stays below it in the title (the ring's and the
@@ -173,6 +177,133 @@ FRAMES = {'texture_record', 'stream_record', 'stream_offset'}
 HEADER = {'variant'}
 
 
+def device_operands(asm):
+    """Per instruction: (its operand's offset, with the base register's own, from the device r3 comes with) or None:
+    a load or store N(rX), or an address addi forms."""
+    held, out = {'r3': 0}, []
+    for i, ins in enumerate(asm):
+        name, _, rest = ins.partition(' ')
+        ops = [o.strip() for o in rest.split(',')]
+        d = DISP.search(ins)
+        at = add = None
+        if d and d.group(2) in held:
+            at = held[d.group(2)] + int(d.group(1))
+        m = ADDI.match(ins)
+        if m and m.group(2) in held:
+            at = add = held[m.group(2)] + int(m.group(3))
+        elif name == 'mr' and ops[-1] in held:
+            add = held[ops[-1]]
+        out.append(at)
+        if name in ('bl', 'bctrl') and i != 1:  # the second instruction's call saves the registers
+            for r in [r for r in held if int(r[1:]) < 13]:
+                del held[r]
+        elif not name.startswith(('st', 'cmp', 'b', 'tw', 'td', 'mt', 'dc')) and re.fullmatch(r'r\d+', ops[0]):
+            held.pop(ops[0], None)
+            if add is not None:
+                held[ops[0]] = add
+    return out
+
+
+def names_of(title):
+    path = ROOT / 'titles' / title / 'd3d_names.json'
+    data = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    return {f'sub_{a[2:].upper()}': v[0] for a, v in data.items() if a.startswith('0x')}
+
+
+def scaled(asm):
+    """Per instruction: the offset an indexed address starts at, when it adds a constant to an index then scales it
+    (addi rX,index,2496 ; ... ; rlwinm rY,rX,2,0,29: 9984; mulli too), or None."""
+    out = []
+    for i, ins in enumerate(asm):
+        m, value = ADDI.match(ins), None
+        if m and m.group(2) != 'r1' and int(m.group(3)) > 0:
+            for later in asm[i + 1:i + 7]:
+                s = re.match(rf'rlwinm r\d+,{m.group(1)},(\d+),0,(\d+)$', later)
+                if s and int(s.group(1)) + int(s.group(2)) == 31 and int(s.group(1)):
+                    value = int(m.group(3)) << int(s.group(1))
+                s = re.match(rf'mulli r\d+,{m.group(1)},(\d+)$', later)
+                if s:
+                    value = int(m.group(3)) * int(s.group(1))
+                if value is not None or re.match(rf'\S+ {m.group(1)},', later):
+                    break
+        out.append(value)
+    return out
+
+
+def ranked_readings(ref, tit, pairs, device_functions):
+    """{reference offset: {title offset: functions}} from the paired functions that take the device, each one's
+    offsets of the device as a set: the same number in both, the lowest with the lowest and so on, whatever the order
+    the instructions read them in."""
+    out = defaultdict(lambda: defaultdict(set))
+    for rn, tn in pairs:
+        if rn not in device_functions:
+            continue
+        a, b = (sorted({x for x in device_operands(asm) if x}) for asm in (ref[rn], tit[tn]))
+        if len(a) == len(b):
+            for x, y in zip(a, b):
+                out[x][y].add(tn)
+    return out
+
+
+def exact_readings(ref, tit, pairs, device_functions):
+    """{reference offset: {title offset: functions}} from the paired functions whose instructions are the same one by
+    one, so that no operand is compared with another's: every load and store of the same base register, and the
+    addresses addi forms from r3's object. Where the functions that take the device (device_functions, by the
+    reference's names) read an offset from it, theirs alone: another object's field at the same offset says nothing."""
+    every, own = defaultdict(lambda: defaultdict(set)), defaultdict(lambda: defaultdict(set))
+    for rn, tn in pairs:
+        ra, ta = ref[rn], tit[tn]
+        if mnemonics(ra) != mnemonics(ta):
+            continue
+        rows = zip(ra, ta, constants(ra), constants(ta), device_operands(ra), device_operands(ta),
+                   scaled(ra), scaled(ta))
+        for x, y, xc, yc, xd, yd, xs, ys in rows:
+            dx, dy = DISP.search(x), DISP.search(y)
+            if xc is not None and yc is not None:
+                every[xc][yc].add(tn)
+                continue
+            if dx and dy:
+                if dx.group(2) == dy.group(2) != 'r1':
+                    every[int(dx.group(1))][int(dy.group(1))].add(tn)
+            elif xs is not None and ys is not None:
+                every[xs][ys].add(tn)
+            elif xd is not None and yd is not None:
+                every[xd][yd].add(tn)
+            if rn in device_functions and xd is not None and yd is not None:
+                own[xd][yd].add(tn)
+    return {**every, **own}
+
+
+def read_fetch(tit):
+    """The fetch constants' base, two ways: the flush that sends them (the address of its FETCH_UPLOAD), and the
+    sampler state getters (a word at 24 * stage + K from the device, the words 1, 3, 4 and 5 of six; or the stage
+    + S, times 24). {how: {base: functions}}."""
+    out = defaultdict(lambda: defaultdict(set))
+    getters = defaultdict(set)
+    for name, asm in tit.items():
+        text = ' ; '.join(asm)
+        if re.search(r'li r\d+,18432 ;', text) and re.search(r'mulli r\d+,r\d+,24 ;', text) and re.search(
+                r'mulli r\d+,r\d+,6 ;', text):
+            formed = {at for x, at in zip(asm, device_operands(asm))
+                      if ADDI.match(x) and at and at == int(ADDI.match(x).group(3)) >= 1000}
+            if len(formed) == 1:
+                out['the flush that sends them'][formed.pop()].add(name)
+        m = re.search(r'mulli (r\d+),r4,24 ; add (r\d+),(r\d+),(r\d+) ; l(?:wz|bz|hz) r\d+,(\d+)\((r\d+)\)', text)
+        if m and len(asm) < 24 and m.group(2) == m.group(6) and {m.group(3), m.group(4)} == {m.group(1), 'r3'}:
+            getters[int(m.group(5))].add(name)
+        m = re.search(r'addi (r\d+),r4,(\d+) ;(?: [^;]+ ;){0,3} mulli (r\d+),\1,24', text)
+        if m:
+            out['the stage plus a constant, times 24'][24 * int(m.group(2))].add(name)
+    if len(getters) >= 4 and max(getters) - min(getters) <= 20:
+        base = max(getters) - 20
+        if {k - base for k in getters} <= {0, 4, 12, 16, 20}:
+            out['the sampler state getters'][base] = set().union(*getters.values())
+    return out
+
+
+# Stream 0's fetch constant from the first of the 18 (the setter indexes them by 17 - stream, times 8).
+STREAM_ZERO = 17 * 8
+
 BINDERS = {'D3DDevice_SetTexture': 'sub_826AF038', 'D3DDevice_SetStreamSource': 'sub_826B1D30'}  # in the reference
 
 
@@ -206,6 +337,30 @@ def read_binders(fields, title, bodies, pairs, out, unknown):
         if field == 'stream_record':
             put('stream_offset', None if below is None else int(reads_before_write(asm, 'r6')),
                 'whether it reads r6 (the offset in the buffer) before writing it', function)
+
+
+def read_shader_flag(fields, title, bodies, pairs, out, unknown):
+    """The byte whose bit says that the vertex shader is linked, from the title's SetVertexShader: the one it loads from
+    the device and stores back with one bit cleared. The reference keeps it beside the query's flags; a runtime that
+    moved the bit into the next byte does not."""
+    names = [f for f, n in names_of(title).items() if n == 'D3DDevice_SetVertexShader']
+    function = next((f for f in names + [dict(pairs).get('sub_826B3848')] if f in bodies), None)
+    asm, at = bodies.get(function, []), set()
+    operands = device_operands(asm)
+    for i, ins in enumerate(asm):
+        load = re.match(r'lbz (r\d+),', ins)
+        if not load or operands[i] is None:
+            continue
+        r = load.group(1)
+        for j in range(i + 1, min(i + 10, len(asm))):
+            if re.match(rf'(rlwinm {r},{r},0,0,30|clrlwi {r},{r},25)$', asm[j]) and any(
+                    re.match(rf'stb {r},', asm[k]) and operands[k] == operands[i] for k in range(j, min(j + 6, len(asm)))):
+                at.add(operands[i])
+    if len(at) == 1:
+        out['shader_flags'] = {'value': at.pop(), 'evidence': 'the byte SetVertexShader clears one bit of',
+                               'functions': [function], 'reference': fields['shader_flags']}
+    else:
+        unknown.append('shader_flags')
 
 
 def reads_before_write(asm, register):
@@ -253,6 +408,11 @@ def read_flush(fields, bodies, out, unknown):
         for f, v in ((f'float_dirty[{i}]', word), (f'float_constant_base[{i}]', source // 16)):
             if f not in out or out[f]['value'] != v:
                 put(f, v, 'as the flushes read it', flushes)
+    for f in ('state_dirty', 'fetch_dirty', 'constant_dirty'):  # the word of every group the reference keeps there
+        names = [name for name, word, *_ in d3d_dirty.GROUPS if word == fields[f]]
+        at = {found[name][0] for name in names if name in found}
+        if len(at) == 1 and len(names) == sum(name in found for name in names) and f not in out:
+            put(f, at.pop(), f"the word of the {', '.join(names)} groups in the flushes", flushes)
     words = {word for word, _ in floats.values()}
     group_words = {word for word, _ in found.values()}
     for f in ('state_dirty', 'fetch_dirty', 'constant_dirty', 'state_busy'):
@@ -283,6 +443,7 @@ def main():
     for rn, tn in pairs:
         ra, ta = ref[rn], tit[tn]
         rc, tc = constants(ra), constants(ta)
+        rs, ts = scaled(ra), scaled(ta)
         sm = difflib.SequenceMatcher(None, mnemonics(ra), mnemonics(ta), autojunk=False)
         for tag, i1, i2, j1, j2 in sm.get_opcodes():
             if tag != 'equal':
@@ -292,6 +453,10 @@ def main():
                 if rc[i] is not None and tc[j] is not None:
                     image[rc[i]][tc[j]] += 1
                     where[('image', rc[i], tc[j])].add(tn)
+                    continue
+                if rs[i] is not None and ts[j] is not None:
+                    disp[rs[i]][ts[j]] += 1
+                    where[('disp', rs[i], ts[j])].add(tn)
                     continue
                 dx, dy = DISP.findall(x), DISP.findall(y)
                 if len(dx) == len(dy):
@@ -319,32 +484,65 @@ def main():
             return below[-1][1], below[-1][0], above[0][0]
         return None
 
-    out, unknown = {}, []
+    device_functions = {f for f, n in names_of(args.reference).items() if n.startswith('D3DDevice_') and 'Create' not in n}
+    exact = exact_readings(ref, tit, pairs, device_functions)
+    ranked = ranked_readings(ref, tit, pairs, device_functions)
+    fetch = read_fetch(tit)
+    out, unknown, unconfirmed = {}, [], {}
     for f, v in fields.items():
         if f in VALUES:
             unknown.append(f)
             continue
-        if f in FRAMES or f in HEADER or f.startswith(('dirty_word[', 'dirty_top[')):
+        if f in FRAMES or f in HEADER or f == 'shader_flags' or f.startswith(('dirty_word[', 'dirty_top[')):
             continue
         kind = 'image' if v >= 0x80000000 else 'disp'
         c = (image if kind == 'image' else disp).get(v, Counter())
         seg = segment(v) if kind == 'disp' else None
-        entry = None
-        if c:
+        base = STREAM_ZERO if f == 'vertex_fetch_last' else 0
+        v -= base
+        c = (image if kind == 'image' else disp).get(v, Counter())
+        second = exact.get(v, {})
+        how, alone = 'functions of the same instructions', True
+        if len(second) != 1 and len(ranked.get(v, {})) == 1:
+            alone = False
+            second, how = ranked[v], "device functions, each one's offsets as a set"
+        functions = set().union(*second.values()) if second else set()
+        confirmed = next(iter(second)) if len(second) == 1 else None
+        entry = why = None
+        if f == 'fetch_constants':
+            readings = {base for how in fetch.values() for base in how}
+            if len(readings) == 1 and len(fetch) >= 2:
+                entry = {'value': readings.pop(), 'evidence': 'read ' + str(len(fetch)) + ' ways: ' + ', '.join(sorted(fetch)),
+                         'functions': sorted(set().union(*(n for how in fetch.values() for n in how.values())))[:4]}
+            else:
+                why = (None, 'readings: ' + '; '.join(f'{how}: {sorted(b)}' for how, b in sorted(fetch.items())))
+        elif c:
             value, n = c.most_common(1)[0]
             if c[v] == n:
                 value = v
+            total = sum(c.values())
             agrees = value == v or (seg is not None and value == v + seg[0])
             against = seg is not None and not agrees and n < 3
-            if ((n >= 2 and n >= 0.6 * sum(c.values())) or agrees) and not against:
-                entry = {'value': value, 'evidence': f'{n} of {sum(c.values())} pairings',
-                         'functions': sorted(where[(kind, v, value)])[:4]}
-        if entry is None and seg is not None and v >= 1024:
-            entry = {'value': v + seg[0], 'evidence': f'segment {seg[0]:+d} (fields {seg[1]} and {seg[2]} of the reference)'}
+            if n == total and (n >= 2 or agrees) and not against:
+                if len(second) == 1 and next(iter(second)) != value or len(second) > 1 and value not in second:
+                    why = (value, f'{n} of {total} pairings, but {sorted(second)} in the functions of the same instructions')
+                else:
+                    entry = {'value': value, 'evidence': f'{n} of {total} pairings',
+                             'functions': sorted(where[(kind, v, value)])[:4]}
+            elif (n >= 2 and n >= 0.6 * total or agrees) and not against:
+                why = (value, f'{n} of {total} pairings')
+        if entry is None and why is None and seg is not None and v >= 1024:
+            why = (v + seg[0], f'segment {seg[0]:+d} (fields {seg[1]} and {seg[2]} of the reference)')
+        if entry is None and confirmed is not None and f != 'fetch_constants' and (why[0] == confirmed if why else alone and len(functions) >= 2):
+            entry = {'value': confirmed, 'evidence': f'{len(functions)} {how}, all agreeing'
+                                                     + (f' ({why[1]})' if why else ''), 'functions': sorted(functions)[:4]}
         if entry is None:
             unknown.append(f)
+            if why:
+                unconfirmed[f] = {'value': None if why[0] is None else why[0] + base, 'evidence': why[1]}
             continue
-        entry['reference'] = v
+        entry['value'] += base
+        entry['reference'] = v + base
         out[f] = entry
     bound = fields.get('device_bytes')
     if bound is not None and 'device_bytes' in unknown:
@@ -355,6 +553,7 @@ def main():
                                    'evidence': f'a bound, not a field: every device field read here lies below it '
                                                f'(the last, {max(read)[1]}, at {max(read)[0]})'}
     read_flush(fields, tit_all, out, unknown)
+    read_shader_flag(fields, args.title, tit_all, pairs, out, unknown)
     read_binders(fields, args.title, tit_all, pairs, out, unknown)
     read_path = ROOT / 'titles' / args.title / 'd3d_layout_read.json'
     if read_path.exists():
@@ -375,6 +574,9 @@ def main():
     print(f'{len(pairs)} functions paired ({len(ref)} in the D3D range of {args.reference}, {len(tit)} in that of {args.title})')
     print('segments (reference offset: shift, pairings): ' + ' '.join(f'{o}:{s:+d}({n})' for o, s, n in shifts))
     print(f'{len(out)} of {len(fields)} fields read, unknown: {unknown}')
+    for f in unknown:
+        if f in unconfirmed:
+            print(f"  {f}: {fields[f]} -> {unconfirmed[f]['value']} not confirmed  [{unconfirmed[f]['evidence']}]")
     for f, d in out.items():
         mark = '' if d['value'] == d['reference'] else ' MOVED'
         print(f"  {f}: {d['reference']} -> {d['value']}{mark}  [{d['evidence']}]")
@@ -385,7 +587,8 @@ def main():
                                                           f'defaults). unknown: no evidence; the natives that read those '
                                                           f'fields are not bound in this title.',
                                               'reference': args.reference, 'fields': out, 'unknown': unknown,
-                                              'unknown_reference': {f: fields[f] for f in unknown}},
+                                              'unknown_reference': {f: fields[f] for f in unknown},
+                                              'unconfirmed': {f: d for f, d in unconfirmed.items() if f in unknown}},
                                              indent=1) + '\n', encoding='utf-8')
     return 0
 
