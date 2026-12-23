@@ -94,6 +94,7 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2)
   if(XDK_CRT_REF_NO_SOURCE OR NOT EXISTS ${XDK_CRT_REF_SOURCE})
     continue()
   endif()
+  file(GLOB XDK_CRT_REF_SOURCES CONFIGURE_DEPENDS ${XDK_CRT_REF_SOURCE}/*_recomp.*.cpp)
   if(XDK_CRT_REF_TITLE STREQUAL "crackdown")
     set(XDK_CRT_REF_TARGET xdk_crt_limit_bench)
   else()
@@ -105,6 +106,7 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2)
     COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py ${XDK_CRT_REF_TITLE} ${XDK_CRT_REF_OUT}
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py
             ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/xdk_crt.py ${CMAKE_CURRENT_SOURCE_DIR}/../../db/xdk.json ${XDK_CRT_REF_PIPELINE}
+            ${XDK_CRT_REF_SOURCES}
     VERBATIM)
   add_executable(${XDK_CRT_REF_TARGET} tests/xdk_crt_limit_bench.cpp ${XDK_CRT_REF_OUT}/crt_reference_models.h)
   target_include_directories(${XDK_CRT_REF_TARGET} PRIVATE ${XDK_CRT_REF_OUT})
@@ -126,7 +128,7 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2)
       COMMAND ${CMAKE_COMMAND} -E make_directory ${XDK_MIX_ORIGINAL_OUT}
       COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${XDK_CRT_REF_SOURCE}
               xaudio_mix_original ${XDK_MIX_ORIGINAL_OUT}/xaudio_mix_original.h 82A4B7C8
-      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${XDK_CRT_REF_PIPELINE}
+      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${XDK_CRT_REF_PIPELINE} ${XDK_CRT_REF_SOURCES}
       VERBATIM)
     foreach(_mix xdk_xaudio_mix_original_tests xdk_xaudio_mix_bench)
       add_executable(${_mix} tests/${_mix}.cpp ${XDK_MIX_ORIGINAL_OUT}/xaudio_mix_original.h)
@@ -149,7 +151,7 @@ set(XDK_I3DL2_BUILDS
     "crackdown 82A4DCF0 kB kFused"
     "forza2 823EFE68 kB kSplit"
     "simpsons 82C50660 kC kSplit"
-    "tdu 826B2260 kD kSplit"
+    "tdu 826B2260 kD kFused"
     "sonic06 82562E70 kD kSplit"
     "mirrorsedge 82826620 kE kFused"
     "gta4 8216EC60 kE kSplit")
@@ -157,7 +159,7 @@ set(XDK_MIX_BUILDS
     "crackdown 82A4B7C8 0x82D2AF58 kFused 82A4B6A0 bound"
     "forza2 823F29A8 0x829F102C kSplit 823F2880 bound"
     "sonic06 82565760 0x82D3B048 kSplit 82565638 bound"
-    "tdu 826B5240 0x82C20700 kSplit 826B50B8 bound"
+    "tdu 826B5240 0x82C20700 kFused 826B50B8 bound"
     "simpsons 82C3DC08 0x82E2D980 kSplit 82C3DA80 own"
     "fable2 82CD8F58 0x83337070 kFused 82CD8E38 own"
     "svr2009 82760980 0x82CDB0D0 kSplit 82760860 own"
@@ -204,13 +206,14 @@ foreach(_build ${XDK_MIX_BUILDS} ${XDK_I3DL2_BUILDS})
   if(_no_generated OR NOT EXISTS ${_generated} OR NOT EXISTS ${_image})
     continue()
   endif()
+  file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
   set(_out ${CMAKE_CURRENT_BINARY_DIR}/xaudio_${_what}_${_title})
   add_custom_command(
     OUTPUT ${_out}/xaudio_${_what}_${_title}.h
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_out}
     COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_generated}
             xaudio_${_what}_${_title} ${_out}/xaudio_${_what}_${_title}.h ${_address}
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_sources}
     VERBATIM)
   set(_target xdk_xaudio_${_what}_builds_tests_${_title})
   add_executable(${_target} tests/xdk_xaudio_${_what}_builds_tests.cpp ${_out}/xaudio_${_what}_${_title}.h)
@@ -248,12 +251,13 @@ foreach(_binder "crackdown|826C3440|826AF038 826B1D30 826B1180 826B1308"
   if(_no_generated OR NOT EXISTS ${_generated})
     continue()
   endif()
+  file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
   add_custom_command(
     OUTPUT ${XDK_BINDER_OUT}/d3d_binders_${_title}.h
     COMMAND ${CMAKE_COMMAND} -E make_directory ${XDK_BINDER_OUT}
     COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py --external ${_full} ${_generated}
             d3d_binders_${_title} ${XDK_BINDER_OUT}/d3d_binders_${_title}.h ${_roots}
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_pipeline}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_pipeline} ${_sources}
     VERBATIM)
   list(APPEND XDK_BINDER_HEADERS ${XDK_BINDER_OUT}/d3d_binders_${_title}.h)
   string(APPEND XDK_BINDER_INCLUDES "#include \"d3d_binders_${_title}.h\"\n")
