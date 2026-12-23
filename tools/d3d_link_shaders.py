@@ -42,8 +42,8 @@ def functions(generated):
     out = {}
     for path in sorted(Path(generated).glob('**/*recomp*.cpp')):
         address, body = None, []
-        for line in open(path, encoding='utf-8', errors='replace'):
-            if line[:1] not in ' \t\r\n}':
+        for line in path.read_text(encoding='utf-8', errors='replace').split('\n'):
+            if line and line[0] not in ' \t\r}':
                 m = DEFINE.match(line)
                 if m:
                     if address is not None and len(body) <= MAX_BODY:

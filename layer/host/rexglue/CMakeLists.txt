@@ -465,6 +465,24 @@ if(WIN32)
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_d3d_texture_tests>")
     endforeach()
     add_test(NAME host_d3d_texture_tests COMMAND host_d3d_texture_tests)
+    # D3D_LinkShaders' native against each title module's own function (models made by tools/d3d_link_shaders_models.py
+    # into the build folder, for the titles whose generated code is on this machine); --bench times them.
+    set(_link_models_out "${CMAKE_CURRENT_BINARY_DIR}/d3d_link_shaders_models")
+    add_custom_command(OUTPUT "${_link_models_out}/d3d_link_shaders_models.h"
+      COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_link_shaders_models.py" "${_link_models_out}"
+      COMMAND ${CMAKE_COMMAND} -E touch "${_link_models_out}/d3d_link_shaders_models.h"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_link_shaders_models.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_link_shaders.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" ${_texture_inputs}
+      COMMENT "The titles' LinkShaders models (tools/d3d_link_shaders_models.py)" VERBATIM)
+    add_executable(host_d3d_link_shaders_tests tests/host_d3d_link_shaders_tests.cpp "${_link_models_out}/d3d_link_shaders_models.h")
+    target_include_directories(host_d3d_link_shaders_tests PRIVATE "${_link_models_out}")
+    target_link_libraries(host_d3d_link_shaders_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_d3d_link_shaders_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter)
+    add_test(NAME host_d3d_link_shaders_tests COMMAND host_d3d_link_shaders_tests)
+    add_test(NAME host_d3d_link_shaders_bench COMMAND host_d3d_link_shaders_tests --bench 5120)
     add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
     target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
