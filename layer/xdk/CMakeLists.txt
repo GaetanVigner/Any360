@@ -154,44 +154,46 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2 svr
 endforeach()
 # XAudio's mix and I3DL2 reverb of every build at hand against the title's own recompiled code
 # (xdk_xaudio_mix_builds_tests_<title>, xdk_xaudio_i3dl2_builds_tests_<title>, built where the title's generated code
-# and image are): title, the function's address, the mix's lock or the reverb's build, the title's vmaddfp (and the mix
-# ramp the mix calls, kA or kB where its form is one of the native ramp's, XAudioMixRampForm, else "own"), as
-# tools/xaudio_bindings.py finds them
-# (tools_xaudio_bindings_tests checks the two agree).
+# and image are): title, the function's address, the mix's lock or the reverb's build (and the mix ramp the mix calls,
+# kA or kB where its form is one of the native ramp's, XAudioMixRampForm, else "own"), as tools/xaudio_bindings.py finds
+# them (tools_xaudio_bindings_tests checks the two agree). Each title's vmaddfp form is read from its generated code at
+# build time (cmake/xaudio_vmaddfp_form.cmake: the mix's and its ramp's, the reverb's).
+include(cmake/xaudio_vmaddfp_form.cmake)
 set(XDK_I3DL2_BUILDS
-    "fable2 82CD6010 kA kFused"
-    "svr2009 8275DD78 kA kSplit"
-    "crackdown 82A4DCF0 kB kFused"
-    "forza2 823EFE68 kB kFused"
-    "simpsons 82C50660 kC kSplit"
-    "tdu 826B2260 kD kFused"
-    "sonic06 82562E70 kD kFused"
-    "mirrorsedge 82826620 kE kFused"
-    "gta4 8216EC60 kE kSplit")
+    "fable2 82CD6010 kA"
+    "svr2009 8275DD78 kA"
+    "crackdown 82A4DCF0 kB"
+    "forza2 823EFE68 kB"
+    "simpsons 82C50660 kC"
+    "tdu 826B2260 kD"
+    "sonic06 82562E70 kD"
+    "mirrorsedge 82826620 kE"
+    "gta4 8216EC60 kE")
 set(XDK_MIX_BUILDS
-    "crackdown 82A4B7C8 0x82D2AF58 kFused 82A4B6A0 kA"
-    "forza2 823F29A8 0x829F102C kFused 823F2880 kA"
-    "sonic06 82565760 0x82D3B048 kFused 82565638 kA"
-    "tdu 826B5240 0x82C20700 kFused 826B50B8 kA"
-    "simpsons 82C3DC08 0x82E2D980 kSplit 82C3DA80 own"
-    "fable2 82CD8F58 0x83337070 kFused 82CD8E38 kB"
-    "svr2009 82760980 0x82CDB0D0 kSplit 82760860 kB"
-    "mirrorsedge 82824990 0x8310CAC0 kFused 82824D10 own"
-    "gta4 8216D7E0 0x8314749C kSplit 8216DBB0 own")
+    "crackdown 82A4B7C8 0x82D2AF58 82A4B6A0 kA"
+    "forza2 823F29A8 0x829F102C 823F2880 kA"
+    "sonic06 82565760 0x82D3B048 82565638 kA"
+    "tdu 826B5240 0x82C20700 826B50B8 kA"
+    "simpsons 82C3DC08 0x82E2D980 82C3DA80 own"
+    "fable2 82CD8F58 0x83337070 82CD8E38 kB"
+    "svr2009 82760980 0x82CDB0D0 82760860 kB"
+    "mirrorsedge 82824990 0x8310CAC0 82824D10 own"
+    "gta4 8216D7E0 0x8314749C 8216DBB0 own")
 foreach(_build ${XDK_MIX_BUILDS} ${XDK_I3DL2_BUILDS})
   string(REPLACE " " ";" _build "${_build}")
   list(GET _build 0 _title)
   list(GET _build 1 _address)
   list(GET _build 2 _third)
-  list(GET _build 3 _madd)
   if(_third MATCHES "^0x")
     set(_what mix)
     set(_defines XDK_MIX_TITLE="${_title}" XDK_MIX_HEADER="xaudio_mix_${_title}.h"
                  XDK_MIX_FUNCTION=any360::xdk::reference::xaudio_mix_${_title}::sub_${_address}
-                 XDK_MIX_LOCK=${_third} XDK_MIX_MADD=${_madd})
-    list(GET _build 4 _ramp)
+                 XDK_MIX_LOCK=${_third})
+    list(GET _build 3 _ramp)
+    set(_madd_macro XDK_MIX_MADD)
+    set(_madd_of ${_address} ${_ramp})
     list(APPEND _defines XDK_MIX_RAMP=any360::xdk::reference::xaudio_mix_${_title}::sub_${_ramp})
-    list(GET _build 5 _ramp_form)
+    list(GET _build 4 _ramp_form)
     if(NOT _ramp_form STREQUAL "own")
       list(APPEND _defines XDK_MIX_RAMP_BOUND=1 XDK_MIX_RAMP_FORM=${_ramp_form})
     endif()
@@ -199,7 +201,9 @@ foreach(_build ${XDK_MIX_BUILDS} ${XDK_I3DL2_BUILDS})
     set(_what i3dl2)
     set(_defines XDK_I3DL2_TITLE="${_title}" XDK_I3DL2_HEADER="xaudio_i3dl2_${_title}.h"
                  XDK_I3DL2_FUNCTION=any360::xdk::reference::xaudio_i3dl2_${_title}::sub_${_address}
-                 XDK_I3DL2_BUILD=${_third} XDK_I3DL2_MADD=${_madd})
+                 XDK_I3DL2_BUILD=${_third})
+    set(_madd_macro XDK_I3DL2_MADD)
+    set(_madd_of ${_address})
   endif()
   set(_json "")
   foreach(_config pipeline.json progress.json)
@@ -228,8 +232,10 @@ foreach(_build ${XDK_MIX_BUILDS} ${XDK_I3DL2_BUILDS})
             xaudio_${_what}_${_title} ${_out}/xaudio_${_what}_${_title}.h ${_address}
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_sources}
     VERBATIM)
+  any360_xaudio_vmaddfp_form(${_out}/vmaddfp_form.h ${_title} ${_generated} ${_madd_macro} ${_madd_of})
   set(_target xdk_xaudio_${_what}_builds_tests_${_title})
-  add_executable(${_target} tests/xdk_xaudio_${_what}_builds_tests.cpp ${_out}/xaudio_${_what}_${_title}.h)
+  add_executable(${_target} tests/xdk_xaudio_${_what}_builds_tests.cpp ${_out}/xaudio_${_what}_${_title}.h
+                 ${_out}/vmaddfp_form.h)
   target_include_directories(${_target} PRIVATE ${_out})
   target_compile_definitions(${_target} PRIVATE ${_defines})
   target_link_libraries(${_target} PRIVATE any360_xdk)
@@ -242,7 +248,7 @@ endforeach()
 # tools/ppc_model.py at build time, built where the title's generated code is (and its image, for the effect: the
 # reverb's constants). XMA submit: title, address, the stack slots its build keeps (XAudioXmaSubmitStack), the index
 # of the title's generated folder holding it. Effect process: title, address, the build's lock, the reverb's frame it
-# calls, the reverb's build and vmaddfp.
+# calls and the reverb's build (its vmaddfp read from the generated code at build time).
 set(XDK_XMA_BUILDS
     "fable2 82CD42B8 kNone 0"
     "svr2009 8275A458 kNone 0"
@@ -258,15 +264,15 @@ set(XDK_XMA_BUILDS
     "tdu 826A88F8 kSpills 0"
     "sonic06 8255CF10 kSpills 0")
 set(XDK_EFFECT_BUILDS
-    "fable2 82CD7788 0x83337070 82CD6010 kA kFused"
-    "svr2009 8275F548 0x82CDB0D0 8275DD78 kA kSplit"
-    "crackdown 82A4F410 0x82D2AF58 82A4DCF0 kB kFused"
-    "forza2 823F1588 0x829F102C 823EFE68 kB kFused"
-    "simpsons 82C51D90 0x82E2D980 82C50660 kC kSplit"
-    "tdu 826B39C0 0x82C20700 826B2260 kD kFused"
-    "sonic06 82564590 0x82D3B048 82562E70 kD kFused"
-    "mirrorsedge 82825B98 0x8310CAC0 82826620 kE kFused"
-    "gta4 8216E1B0 0x8314749C 8216EC60 kE kSplit")
+    "fable2 82CD7788 0x83337070 82CD6010 kA"
+    "svr2009 8275F548 0x82CDB0D0 8275DD78 kA"
+    "crackdown 82A4F410 0x82D2AF58 82A4DCF0 kB"
+    "forza2 823F1588 0x829F102C 823EFE68 kB"
+    "simpsons 82C51D90 0x82E2D980 82C50660 kC"
+    "tdu 826B39C0 0x82C20700 826B2260 kD"
+    "sonic06 82564590 0x82D3B048 82562E70 kD"
+    "mirrorsedge 82825B98 0x8310CAC0 82826620 kE"
+    "gta4 8216E1B0 0x8314749C 8216EC60 kE")
 function(any360_xaudio_title_paths title generated_var image_var index)
   set(_json "")
   foreach(_config pipeline.json progress.json)
@@ -315,14 +321,13 @@ foreach(_build ${XDK_XMA_BUILDS} ${XDK_EFFECT_BUILDS})
     set(_index 0)
     list(GET _build 3 _reverb)
     list(GET _build 4 _reverb_build)
-    list(GET _build 5 _madd)
     set(_name xaudio_effect_${_title})
     set(_defines XDK_EFFECT_TITLE="${_title}" XDK_EFFECT_HEADER="${_name}.h"
                  XDK_EFFECT_ALONE_HEADER="${_name}_alone.h"
                  XDK_EFFECT_FUNCTION=any360::xdk::reference::${_name}::sub_${_address}
                  XDK_EFFECT_ALONE_FUNCTION=any360::xdk::reference::${_name}_alone::sub_${_address}
                  XDK_EFFECT_LOCK=${_third} XDK_EFFECT_REVERB=0x${_reverb}
-                 XDK_EFFECT_REVERB_BUILD=${_reverb_build} XDK_EFFECT_MADD=${_madd})
+                 XDK_EFFECT_REVERB_BUILD=${_reverb_build})
     set(_target xdk_xaudio_effect_builds_tests_${_title})
   endif()
   if(NOT Python3_Interpreter_FOUND)
@@ -355,6 +360,8 @@ foreach(_build ${XDK_XMA_BUILDS} ${XDK_EFFECT_BUILDS})
       DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_sources}
       VERBATIM)
     list(APPEND _headers ${_out}/${_name}_alone.h)
+    any360_xaudio_vmaddfp_form(${_out}/vmaddfp_form.h ${_title} ${_generated} XDK_EFFECT_MADD ${_reverb})
+    list(APPEND _headers ${_out}/vmaddfp_form.h)
   endif()
   add_executable(${_target} tests/xdk_xaudio_${_what}_builds_tests.cpp ${_headers})
   target_include_directories(${_target} PRIVATE ${_out})
@@ -371,6 +378,12 @@ endforeach()
 if(Python3_Interpreter_FOUND)
   add_test(NAME tools_xaudio_bindings_tests
            COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xaudio_bindings.py --titles)
+  # The vmaddfp form header built for real on copies of two titles' generated ramps: a regeneration taken at the next
+  # build, a body of both forms or none stopping the build with the title's name.
+  add_test(NAME tools_vmaddfp_form_build_tests
+           COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_vmaddfp_form_build.py
+                   ${CMAKE_COMMAND} ${CMAKE_MAKE_PROGRAM} ${CMAKE_CURRENT_BINARY_DIR}/vmaddfp_form_build)
+  set_tests_properties(tools_vmaddfp_form_build_tests PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 # The D3D binders' natives on Crackdown's and Mirror's Edge's layouts against those titles' own functions (their
 # recompiled statements made into models by tools/ppc_model.py into the build folder): the end-to-end test of the

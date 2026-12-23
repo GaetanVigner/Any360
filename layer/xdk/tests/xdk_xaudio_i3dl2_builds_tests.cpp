@@ -26,6 +26,7 @@
 #include "xdk_xaudio_i3dl2_state.h"
 
 #include XDK_I3DL2_HEADER
+#include "vmaddfp_form.h"  // XDK_I3DL2_MADD, read from the title's generated code
 
 namespace {
 

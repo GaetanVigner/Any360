@@ -73,6 +73,7 @@ inline void Import(any360::xdk::ppc_model::Ctx& ctx, uint32_t ordinal) {
 #define ANY360_CPU_TRAP(ctx, base, type) std::abort()
 #define ANY360_PPC_MODEL_EXTERNAL(ctx, base, address) (++xaudio_effect_test::g_external)
 #include XDK_EFFECT_HEADER
+#include "vmaddfp_form.h"  // XDK_EFFECT_MADD, read from the title's generated code
 #include XDK_EFFECT_ALONE_HEADER
 
 namespace {
