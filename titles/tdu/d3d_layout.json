@@ -468,12 +468,9 @@
   },
   "command_end": {
    "value": 48,
-   "evidence": "5 functions of the same instructions, all agreeing (30 of 34 pairings)",
+   "evidence": "read in the title's code: BlockUntilIdle compares the cursor with the word at 48 and kicks past it (Crackdown: 56)",
    "functions": [
-    "sub_82665460",
-    "sub_8267B140",
-    "sub_8268DC10",
-    "sub_8268DD90"
+    "sub_82680AF8"
    ],
    "reference": 56
   },
@@ -688,38 +685,31 @@
   },
   "segment_counter": {
    "value": 10780,
-   "evidence": "18 of 18 pairings",
+   "evidence": "read in the title's code: SegmentEnd's lwz r7,10780(r11), written back plus 2 (as Crackdown's)",
    "functions": [
-    "sub_82667EA0",
-    "sub_82668050",
-    "sub_82673358",
-    "sub_82675508"
+    "sub_8267FE48"
    ],
    "reference": 10780
   },
   "segment_start": {
    "value": 13536,
-   "evidence": "3 of 3 pairings",
+   "evidence": "read in the title's code: SegmentClose's lwz r30,13536(r31) as the segment's start and its stw of the next start there (Crackdown: 14552)",
    "functions": [
-    "sub_8267F7E0",
-    "sub_826805B8",
-    "sub_82680CD8"
+    "sub_826805B8"
    ],
    "reference": 14552
   },
   "segment_word": {
    "value": 13528,
-   "evidence": "7 of 7 pairings",
+   "evidence": "read in the title's code: SegmentEnd's lwz r9,13528(r11), whose low 2 bits join the end word (Crackdown: 14544)",
    "functions": [
-    "sub_8267F7E0",
-    "sub_8267FE48",
-    "sub_82680CD8"
+    "sub_8267FE48"
    ],
    "reference": 14544
   },
   "segment_saved": {
    "value": 12968,
-   "evidence": "1 of 1 pairings",
+   "evidence": "read in the title's code: SegmentEnd's stw of the cursor at 12968 and of the segment word at 12972 (Crackdown: 12952, 12956)",
    "functions": [
     "sub_8267FE48"
    ],
@@ -727,17 +717,15 @@
   },
   "tiled_recording": {
    "value": 12960,
-   "evidence": "5 of 5 pairings",
+   "evidence": "read in the title's code: SegmentClose's lwz r11,12960(r31) that sends a tiled recording's close to the runtime (Crackdown: 12944)",
    "functions": [
-    "sub_8267F7E0",
-    "sub_826805B8",
-    "sub_82680758"
+    "sub_826805B8"
    ],
    "reference": 12944
   },
   "pending_segments": {
    "value": 10860,
-   "evidence": "6 of 6 pairings",
+   "evidence": "read in the title's code: SegmentSubmit's lwz/stw 10860(r31): the count it tests for zero before the ring's submit and adds r7 to (Crackdown: 10872)",
    "functions": [
     "sub_8267FF28"
    ],
@@ -745,20 +733,19 @@
   },
   "ring_write": {
    "value": 10812,
-   "evidence": "1 of 1 pairings",
+   "evidence": "read in the title's code: AddCallsToPrimaryBuffer's lwz r29,10812(r26), the ring's write index it stores back after the segments (Crackdown: 10824)",
    "functions": [
-    "sub_82680CD8"
+    "sub_8267FAD0"
    ],
    "reference": 10824
   },
   "capture_interface": {
    "value": 19956,
-   "evidence": "7 of 7 pairings",
+   "evidence": "read in the title's code: the word SegmentEnd, SegmentClose and AddCallsToPrimaryBuffer test for zero before the direct scratch write and the ring's callbacks (Crackdown: 21156)",
    "functions": [
     "sub_8267FE48",
     "sub_826805B8",
-    "sub_826880B0",
-    "sub_826883F0"
+    "sub_8267FAD0"
    ],
    "reference": 21156
   },
@@ -1086,6 +1073,64 @@
    ],
    "reference": 1
   },
+  "segment_tag_mask": {
+   "value": 0,
+   "evidence": "read in the title's code: SegmentSubmit stores the dwords (r6) into the ring submit's frame as they are, no tag bits (as Crackdown's)",
+   "functions": [
+    "sub_8267FF28"
+   ],
+   "reference": 0
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "read in the title's code: SegmentEnd's and AddCallsToPrimaryBuffer's rlwinm. ...,0,30,30 on the byte at query_flags (10801): bit 1 (Crackdown: bit 2, mask 4)",
+   "functions": [
+    "sub_8267FE48",
+    "sub_8267FAD0"
+   ],
+   "reference": 4
+  },
+  "ring_callback": {
+   "value": 20096,
+   "evidence": "read in the title's code: AddCallsToPrimaryBuffer's lwz r11,20096(r26), the callback it calls when set (Crackdown: 21296)",
+   "functions": [
+    "sub_8267FAD0"
+   ],
+   "reference": 21296
+  },
+  "segment_chain": {
+   "value": 13016,
+   "evidence": "read in the title's code: SegmentClose's addi r8,r31,13016 handed to SegmentSubmit as the chain (Crackdown: 13000)",
+   "functions": [
+    "sub_826805B8"
+   ],
+   "reference": 13000
+  },
+  "no_segment_mask": {
+   "value": 64,
+   "evidence": "read in the title's code: SegmentClose's rlwinm. ...,0,25,25 on the byte at query_flags: bit 6 (as Crackdown's)",
+   "functions": [
+    "sub_826805B8"
+   ],
+   "reference": 64
+  },
+  "top_round_mask": {
+   "value": 4095,
+   "evidence": "read in the title's code: SegmentClose's addi 4095 / rlwinm 0,0,19 on segment_top (13524) when the capture interface is set (as Crackdown's)",
+   "functions": [
+    "sub_826805B8"
+   ],
+   "reference": 4095
+  },
+  "command_cursor": {
+   "value": 40,
+   "evidence": "read in the title's code: the kick hands the word at 40 back as the cursor (lwz r3,40(r31)); BlockUntilIdle writes its packet after it and stores it back (stw r11,40(r31)) (Crackdown: 48)",
+   "functions": [
+    "sub_82680758",
+    "sub_82680AF8"
+   ],
+   "reference": 48
+  },
   "blend_extent": {
    "value": 11592,
    "reference": 11576,
@@ -1103,7 +1148,6 @@
   "stencil_enable_set",
   "tiling_pending[0]",
   "tiling_hiz_pitch",
-  "command_cursor",
   "command_limit",
   "color_control",
   "clip_plane_flag",
@@ -1126,12 +1170,6 @@
   "viz_depth",
   "viz_used",
   "viz_control",
-  "segment_chain",
-  "ring_callback",
-  "direct_scratch_mask",
-  "no_segment_mask",
-  "top_round_mask",
-  "segment_tag_mask",
   "mirror_2100",
   "mirror_2180",
   "mirror_2300",
@@ -1171,7 +1209,6 @@
   "stencil_enable_set": 11600,
   "tiling_pending[0]": 11841,
   "tiling_hiz_pitch": 12892,
-  "command_cursor": 48,
   "command_limit": 52,
   "color_control": 10428,
   "clip_plane_flag": 10292,
@@ -1194,12 +1231,6 @@
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
   "viz_control": 4294967295,
-  "segment_chain": 13000,
-  "ring_callback": 21296,
-  "direct_scratch_mask": 4,
-  "no_segment_mask": 64,
-  "top_round_mask": 4095,
-  "segment_tag_mask": 0,
   "mirror_2100": 10316,
   "mirror_2180": 10400,
   "mirror_2300": 10552,
@@ -1249,10 +1280,6 @@
    "value": 11857,
    "evidence": "segment +16 (fields 11722 and 11842 of the reference)"
   },
-  "command_cursor": {
-   "value": 40,
-   "evidence": "78 of 108 pairings"
-  },
   "command_limit": {
    "value": 44,
    "evidence": "10 of 11 pairings"
@@ -1296,10 +1323,6 @@
   "query_blocks": {
    "value": 24,
    "evidence": "73 of 112 pairings"
-  },
-  "segment_chain": {
-   "value": 13016,
-   "evidence": "segment +16 (fields 12968 and 13076 of the reference)"
   },
   "mirror_2100": {
    "value": 10316,

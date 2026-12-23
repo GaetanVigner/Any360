@@ -1320,10 +1320,10 @@
        l.no_segment_mask = 32u;
        l.top_round_mask = 0u;
        l.segment_tag_mask = 2164260864u;
-       l.bool_constants[0] = 5889u;
-       l.bool_constants[1] = 5905u;
-       l.int_constants[0] = 5921u;
-       l.int_constants[1] = 5985u;
+       l.bool_constants[0] = 10112u;
+       l.bool_constants[1] = 10128u;
+       l.int_constants[0] = 10144u;
+       l.int_constants[1] = 10208u;
        l.vertex_fetch_last = 1912u;
        l.tiling_pending[0] = 12113u;
        l.color_control = 10556u;
@@ -1602,6 +1602,9 @@
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
        l.index_buffer = 11992u;
+       l.stage_filter_index = 12100u;
+       l.stage_lod_limit = 12178u;
+       l.sampler_filter_table = 2282825600u;
        l.blend_extent = 12032u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
@@ -1613,8 +1616,6 @@
        l.texture_mip_floor = 12126u;
        l.texture_mip_ceiling = 12152u;
        l.shader_stream_stride = 12004u;
-       l.stage_filter_index = 12100u;
-       l.stage_lod_limit = 12178u;
        l.color_info = 10372u;
        l.color_mask_set = 12036u;
        l.target_as_wide = 12204u;
@@ -1947,6 +1948,13 @@
        l.texture_record = 80u;
        l.stream_record = 64u;
        l.stream_offset = 1u;
+       l.segment_tag_mask = 0u;
+       l.direct_scratch_mask = 2u;
+       l.ring_callback = 20096u;
+       l.segment_chain = 13016u;
+       l.no_segment_mask = 64u;
+       l.top_round_mask = 4095u;
+       l.command_cursor = 40u;
        l.blend_extent = 11592u;
        l.bool_constants[0] = 9984u;
        l.int_constants[0] = 10016u;
@@ -1957,8 +1965,7 @@
        l.stencil_enable_set = 11616u;
        l.tiling_pending[0] = 11857u;
        l.tiling_hiz_pitch = 12904u;
-       l.command_cursor = 48u;
-       l.command_limit = 52u;
+       l.command_limit = 44u;
        l.color_control = 10428u;
        l.clip_plane_flag = 10292u;
        l.viewport_set = 12384u;
@@ -1973,8 +1980,6 @@
        l.stencil_ref_mask_back = 10364u;
        l.query_frame = 20u;
        l.query_blocks = 24u;
-       l.segment_chain = 13016u;
-       l.ring_callback = 20096u;
        l.mirror_2100 = 10316u;
        l.mirror_2180 = 10400u;
        l.mirror_2300 = 10552u;

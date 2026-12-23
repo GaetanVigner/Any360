@@ -1492,13 +1492,41 @@
     "sub_824572F8"
    ],
    "reference": 0
+  },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "read in the title's code: SetVertexShaderConstantB: addi r10,r10,2528, times 4 (Crackdown's sub_826B3178: 2496)",
+   "functions": [
+    "sub_82444F20"
+   ],
+   "reference": 9984
+  },
+  "bool_constants[1]": {
+   "value": 10128,
+   "evidence": "read in the title's code: SetPixelShaderConstantB: 2532 times 4 (Crackdown's sub_826B31D8: 2500)",
+   "functions": [
+    "sub_82444F80"
+   ],
+   "reference": 10000
+  },
+  "int_constants[0]": {
+   "value": 10144,
+   "evidence": "read in the title's code: SetVertexShaderConstantI: addi r11,r4,2536, times 4 (Crackdown's sub_826B3238: 2504)",
+   "functions": [
+    "sub_82445070"
+   ],
+   "reference": 10016
+  },
+  "int_constants[1]": {
+   "value": 10208,
+   "evidence": "read in the title's code: SetPixelShaderConstantI: addi r11,r4,2552, times 4 (Crackdown's sub_826B3290: 2520)",
+   "functions": [
+    "sub_824450C8"
+   ],
+   "reference": 10080
   }
  },
  "unknown": [
-  "bool_constants[0]",
-  "bool_constants[1]",
-  "int_constants[0]",
-  "int_constants[1]",
   "vertex_fetch_last",
   "sampler_filter_table",
   "tiling_pending[0]",
@@ -1519,10 +1547,6 @@
   "saved_command"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
-  "bool_constants[1]": 10000,
-  "int_constants[0]": 10016,
-  "int_constants[1]": 10080,
   "vertex_fetch_last": 1784,
   "sampler_filter_table": 2181996080,
   "tiling_pending[0]": 11841,

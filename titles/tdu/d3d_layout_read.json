@@ -101,6 +101,21 @@
     "sub_826805B8"
    ],
    "evidence": "SegmentClose's addi 4095 / rlwinm 0,0,19 on segment_top (13524) when the capture interface is set (as Crackdown's)"
+  },
+  "command_cursor": {
+   "value": 40,
+   "functions": [
+    "sub_82680758",
+    "sub_82680AF8"
+   ],
+   "evidence": "the kick hands the word at 40 back as the cursor (lwz r3,40(r31)); BlockUntilIdle writes its packet after it and stores it back (stw r11,40(r31)) (Crackdown: 48)"
+  },
+  "command_end": {
+   "value": 48,
+   "functions": [
+    "sub_82680AF8"
+   ],
+   "evidence": "BlockUntilIdle compares the cursor with the word at 48 and kicks past it (Crackdown: 56)"
   }
  }
 }

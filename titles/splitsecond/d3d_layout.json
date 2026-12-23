@@ -848,6 +848,31 @@
    ],
    "reference": 11540
   },
+  "stage_filter_index": {
+   "value": 12100,
+   "evidence": "read in the title's code: SetSamplerState_MinFilter: lbz r9,12100(r10), r10 the device plus the stage, the index in the filters' table (Crackdown's sub_826B1180: 11644)",
+   "functions": [
+    "sub_888D5878"
+   ],
+   "reference": 11644
+  },
+  "stage_lod_limit": {
+   "value": 12178,
+   "evidence": "read in the title's code: the same function: lbz r9,12178(r10), the stage's mip limits (Crackdown's 11722)",
+   "functions": [
+    "sub_888D5878"
+   ],
+   "reference": 11722
+  },
+  "sampler_filter_table": {
+   "value": 2282825600,
+   "evidence": "read in the title's code: the filters' table of anisotropic bits at lis r8,-30703 + addi r8,r8,10112 (SPLITSECOND1.DLL's; SKIPPER.DLL has its own), indexed by 4 * the stage's byte",
+   "functions": [
+    "sub_888D5878",
+    "sub_888D5A20"
+   ],
+   "reference": 2181996080
+  },
   "blend_extent": {
    "value": 12032,
    "reference": 11576,
@@ -865,9 +890,6 @@
   "texture_mip_floor",
   "texture_mip_ceiling",
   "shader_stream_stride",
-  "sampler_filter_table",
-  "stage_filter_index",
-  "stage_lod_limit",
   "zero_float",
   "color_info",
   "color_mask",
@@ -955,9 +977,6 @@
   "texture_mip_floor": 11670,
   "texture_mip_ceiling": 11696,
   "shader_stream_stride": 11552,
-  "sampler_filter_table": 2181996080,
-  "stage_filter_index": 11644,
-  "stage_lod_limit": 11722,
   "zero_float": 2181505756,
   "color_info": 10244,
   "color_mask": 10332,
@@ -1053,14 +1072,6 @@
   },
   "texture_mip_ceiling": {
    "value": 12152,
-   "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
-  },
-  "stage_filter_index": {
-   "value": 12100,
-   "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
-  },
-  "stage_lod_limit": {
-   "value": 12178,
    "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
   },
   "color_info": {
