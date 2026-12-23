@@ -240,3 +240,9 @@ the title addresses under `titles`, the bench rows under `perf`; the name in `la
 `tools/build_db.py` passes `engine` through to `db/xdk.json`.
 
 Any360 base: d8030b87, branch lionhead-huffman-f17.
+
+## Declines in game
+
+Fable II declines 5 to 10 colour-decoder calls a launch, all in the first streaming burst (about 20 s in) and none
+later: the first call on each new set of tables, whose entry vectors the setup (82B8BA70) still has to grow through
+the allocator (82B8FCA8). The native leaves that call to the title's code, which grows them; expected, no fault.
