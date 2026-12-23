@@ -19148,46 +19148,6 @@
 }
 },
 {
-"id":"XAudio I3DL2 process",
-"family":"XAudio",
-"state":"missing",
-"uses":374.9,
-"source":"calls a second (profile)",
-"titles":{
-"fable2":1,
-"svr2009":1,
-"crackdown":1,
-"forza2":1,
-"simpsons":1,
-"tdu":0,
-"sonic06":1,
-"mirrorsedge":1,
-"gta4":1,
-"burnoutparadise":1
-}
-},
-{
-"id":"XAudio XMA submit",
-"family":"XAudio",
-"state":"missing",
-"uses":338.1,
-"source":"calls a second (profile)",
-"titles":{
-"fable2":6,
-"svr2009":2,
-"mirrorsedge":2,
-"gta4":2,
-"burnoutparadise":2,
-"crackdown":2,
-"forza2":2,
-"codbo":3,
-"splitsecond":3,
-"simpsons":2,
-"tdu":0,
-"sonic06":2
-}
-},
-{
 "id":"SwitchToThread",
 "family":"XAPI",
 "state":"missing",
