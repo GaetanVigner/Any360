@@ -116,6 +116,38 @@ void WriteBackBytes(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src
   }
 }
 
+inline uint16_t ExchangeFields(uint16_t v) { return uint16_t((v & 0x83E0) | (v & 0x1F) << 10 | (v >> 10 & 0x1F)); }
+
+bool PairsSwapped(const WriteBack& w) { return w.endian == 2 || w.endian == 3; }
+
+// 2-byte elements, one TiledOffset2D an element.
+void WriteBackShortsReference(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+  const auto put = [&](uint32_t x, uint32_t y, uint16_t v) {
+    const uint32_t address = w.base + uint32_t(TiledOffset2D(int32_t(x), int32_t(y), w.pitch, 1));
+    if (uint64_t(address) + 2 <= mirror_bytes) std::memcpy(physical + address, &v, 2);
+  };
+  for (uint32_t y = 0; y < w.height; ++y) {
+    const uint8_t* row = src + size_t(y) * w.width * 2;
+    for (uint32_t x = 0; x < w.width;) {
+      uint16_t v[2];
+      std::memcpy(v, row + size_t(x) * 2, 2);
+      if (w.exchange_5_bit_fields) v[0] = ExchangeFields(v[0]);
+      const uint32_t tx = w.x + x;
+      if (PairsSwapped(w) && tx % 2 == 0 && x + 1 < w.width) {
+        std::memcpy(&v[1], row + size_t(x + 1) * 2, 2);
+        if (w.exchange_5_bit_fields) v[1] = ExchangeFields(v[1]);
+        const uint32_t word = GpuSwap(uint32_t(v[0]) | uint32_t(v[1]) << 16, Endian(w.endian));
+        put(tx, w.y + y, uint16_t(word));
+        put(tx + 1, w.y + y, uint16_t(word >> 16));
+        x += 2;
+        continue;
+      }
+      put(tx, w.y + y, w.endian == 1 ? std::byteswap(v[0]) : v[0]);
+      ++x;
+    }
+  }
+}
+
 // TiledOffset2D's formula, for tables built at compile time.
 constexpr uint32_t TiledOffsetConst(uint32_t x, uint32_t y, uint32_t pitch, uint32_t bpp_log2) {
   pitch = (pitch + 31) & ~31u;
@@ -167,6 +199,56 @@ void WriteSmall(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, co
   }
 }
 
+// 2-byte elements as WriteSmall<1> lays them out, the 5-bit fields exchanged and the byte order applied: 8 at a time
+// (one shuffle) from an x that is a multiple of 8, else in pairs from an even x, else one.
+ANY360_SSSE3 void WriteBackShorts(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+  const __m128i mask = _mm_load_si128(reinterpret_cast<const __m128i*>(kShuffles[ShuffleIndex(w)]));
+  const bool exchange = w.exchange_5_bit_fields, pairs = PairsSwapped(w);
+  const __m128i five = _mm_set1_epi16(0x1F), kept = _mm_set1_epi16(int16_t(0x83E0));
+  for (uint32_t y = 0; y < w.height; ++y) {
+    const uint32_t ty = w.y + y;
+    const uint32_t* place = kSmall.offsets[1][ty & 31];
+    const uint8_t* row = src + size_t(y) * w.width * 2;
+    for (uint32_t x = 0; x < w.width;) {
+      const uint32_t tx = w.x + x;
+      const uint32_t tile = w.base + uint32_t(TiledOffset2D(int32_t(tx & ~31u), int32_t(ty), w.pitch, 1)) - place[0];
+      const uint32_t end = std::min(w.width, x + (32 - (tx & 31)));
+      while (x < end) {
+        const uint32_t ux = w.x + x;
+        const uint32_t address = tile + place[ux & 31];
+        const uint8_t* from = row + size_t(x) * 2;
+        if ((ux & 7) == 0 && x + 8 <= end && uint64_t(address) + 16 <= mirror_bytes) {
+          __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(from));
+          if (exchange) {
+            v = _mm_or_si128(_mm_and_si128(v, kept),
+                             _mm_or_si128(_mm_slli_epi16(_mm_and_si128(v, five), 10), _mm_and_si128(_mm_srli_epi16(v, 10), five)));
+          }
+          _mm_storeu_si128(reinterpret_cast<__m128i*>(physical + address), Shuffle(v, mask));
+          x += 8;
+          continue;
+        }
+        uint16_t v[2];
+        std::memcpy(v, from, 2);
+        if (exchange) v[0] = ExchangeFields(v[0]);
+        if (pairs && (ux & 1) == 0 && x + 1 < end) {
+          std::memcpy(&v[1], from + 2, 2);
+          if (exchange) v[1] = ExchangeFields(v[1]);
+          const uint32_t word = GpuSwap(uint32_t(v[0]) | uint32_t(v[1]) << 16, Endian(w.endian));
+          for (uint32_t i = 0; i < 2; ++i) {
+            const uint16_t half = uint16_t(word >> (16 * i));
+            if (uint64_t(address) + 2 * i + 2 <= mirror_bytes) std::memcpy(physical + address + 2 * i, &half, 2);
+          }
+          x += 2;
+          continue;
+        }
+        if (w.endian == 1) v[0] = std::byteswap(v[0]);
+        if (uint64_t(address) + 2 <= mirror_bytes) std::memcpy(physical + address, v, 2);
+        ++x;
+      }
+    }
+  }
+}
+
 }  // namespace
 
 void WriteTiledSmall(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
@@ -179,6 +261,7 @@ void WriteTiledSmall(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* sr
 
 void WriteBackTiledReference(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
   if (w.element == 1) return WriteBackBytes(physical, mirror_bytes, src, w, false);
+  if (w.element == 2) return WriteBackShortsReference(physical, mirror_bytes, src, w);
   const uint32_t element = w.element, bpp_log2 = element == 8 ? 3 : 2;
   // 16 bytes of a tiled row are contiguous from an x aligned to their element count (4 of 4 bytes, 2 of 8): one
   // tiled offset and one shuffle for them.
@@ -354,6 +437,7 @@ ANY360_SSSE3 void WriteSpanRun(uint8_t* to, const uint8_t* from0, const uint8_t*
 // values at a time (DepthWords4).
 ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
   if (w.element == 1) return WriteSmall<0>(physical, mirror_bytes, src, w);
+  if (w.element == 2) return WriteBackShorts(physical, mirror_bytes, src, w);
   const uint32_t element = w.element, bpp_log2 = element == 8 ? 3 : 2;
   const uint32_t group = 16 / element, groups_a_span = 32 / group;
   const uint32_t span_step = 1u << (bpp_log2 + 10);

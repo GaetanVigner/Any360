@@ -1602,6 +1602,93 @@ int main(int argc, char** argv) {
                   "bytes differ; %u on the GPU, %u on the CPU\n", cases, wrong, bytes, on_gpu, on_cpu);
       CHECK(wrong == 0 && on_gpu == cases && on_cpu == cases);
     }
+    // A k_8_8_8_8 target resolved to a k_1_5_5_5 texture on the GPU (the compute pass into an R16_UINT image, written
+    // back with its 5-bit fields exchanged) against the CPU path (SetCpuResolves), byte for byte over the tiled
+    // destination: 8x8 blocks of distinct colours (all four components vary, alpha across 127/128), each block's
+    // lower-left triangle in the complement colour, so at 2x the pixels on the diagonal average two samples summing to
+    // 255 (each component on the rounding's half). At 1x, at 2x (samples averaged, sample 1 alone), the red/blue swap
+    // on and off, the four byte orders that move 16-bit texels (8-in-32 and 16-in-32 at a bias of -1 and 1), whole
+    // and part of the target, into destinations as wide as the copy and wider. Fable II resolves 8_8_8_8 to k_1_5_5_5
+    // swapped at 256..32 square, four a frame (on the CPU path before: a wait for the GPU to be idle each time).
+    {
+      const uint32_t rect = kVertices + 0x800, dest = 0x200000;
+      uint32_t cases = 0, wrong = 0, bytes = 0, on_gpu = 0, on_cpu = 0;
+      struct Samples {
+        uint32_t msaa, select;
+      };
+      for (const Samples sampled : {Samples{0, 0}, Samples{1, 4}, Samples{1, 1}}) {
+        for (const auto [w, h, pitch] : {std::array<uint32_t, 3>{64, 64, 64}, {48, 40, 160}}) {
+          for (const uint32_t swap : {0u, 1u}) {
+            for (const uint32_t endian : {0u, 1u, 2u, 3u}) {
+              const uint32_t msaa = sampled.msaa, rows = msaa ? h / 2 : h;
+              const int32_t bias = endian == 2 ? -1 : endian == 3 ? 1 : 0;
+              std::vector<uint8_t> result[2];
+              for (const bool cpu : {true, false}) {
+                const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(rows)}};
+                for (uint32_t i = 0; i < 3; ++i) {
+                  SetBig(rect + 8 * i, Bits(rv[i][0]));
+                  SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+                }
+                const size_t span = size_t(pitch) * ((rows + 31) & ~31u) * 2 + 4096;
+                std::memset(g_memory + dest, 0xCD, span);
+                const vk::SurfaceKey target{1536, kSize, 0, 0};
+                const float zero[4] = {};
+                CHECK(renderer.ClearColor(target, zero));
+                renderer.SetCpuResolves(cpu);
+                const auto before = renderer.stats();
+                scenario("k_1_5_5_5 resolve", nullptr, [&] {
+                  s.Reg(0x2000, kSize | msaa << 16);
+                  s.Reg(0x2001, 0u << 16 | 1536);
+                  s.Reg(0x2302, 1);
+                  s.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(rows) / 2.0f),
+                         Bits(rows / 2.0f), Bits(1), Bits(0)});
+                  s.Vertices(0);
+                  for (uint32_t by = 0; by < rows; by += 8) {
+                    for (uint32_t bx = 0; bx < kSize; bx += 8) {
+                      const uint32_t c[4] = {(bx * 29 + by * 7 + 3) & 0xFF, (bx * 13 + by * 31 + 50) & 0xFF,
+                                             (bx * 5 + by * 17 + 200) & 0xFF, (bx * 3 + by * 11 + 120) & 0xFF};
+                      s.Put({Type0(0x200E, 2), by << 16 | bx, (by + 8) << 16 | (bx + 8)});
+                      s.Color(c[0], c[1], c[2], c[3]);
+                      s.DrawAuto(kTriangleStrip, 4);
+                      s.Color(255 - c[0], 255 - c[1], 255 - c[2], 255 - c[3]);
+                      s.DrawAuto(kTriangleList, 3);
+                    }
+                  }
+                  s.Put({Type0(0x200E, 2), 0, kSize << 16 | kSize});
+                  s.Reg(0x2302, 0);
+                  s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+                  // Control (colour 0, the samples), base, pitch | height, info: the byte order, k_1_5_5_5, the bias,
+                  // the swap.
+                  s.Put({Type0(0x2318, 4), sampled.select << 4, dest, pitch | rows << 16,
+                         endian | 3u << 7 | (uint32_t(bias) & 0x3F) << 16 | swap << 24});
+                  s.Reg(0x2208, 6);
+                  s.DrawAuto(8, 3);
+                  s.Reg(0x2208, 4);
+                  s.Reg(0x2000, kSize);
+                });
+                renderer.texture_cache()->BeforeMemoryRead()(dest, dest + uint32_t(span));
+                renderer.WaitIdle();
+                const auto after = renderer.stats();
+                (cpu ? on_cpu : on_gpu) += uint32_t(cpu ? after.resolves_read_back - before.resolves_read_back
+                                                        : after.resolves_1555_on_gpu - before.resolves_1555_on_gpu);
+                result[cpu].assign(g_memory + dest, g_memory + dest + span);
+              }
+              ++cases;
+              bytes += uint32_t(result[0].size());
+              for (size_t i = 0; i < result[0].size(); ++i) wrong += result[0][i] != result[1][i];
+            }
+          }
+        }
+      }
+      renderer.SetCpuResolves(false);
+      SetBig(rect + 8 * 2, Bits(float(kSize)));
+      SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+      const bool gpu_1555 = renderer.Converts1555OnGpu();
+      std::printf("gfx_render_tests: k_1_5_5_5 resolves on the GPU against the CPU path (%u cases, 1x and 2x MSAA, swap "
+                  "on and off, 4 byte orders): %u of %u bytes differ; %u on the GPU%s, %u on the CPU\n",
+                  cases, wrong, bytes, on_gpu, gpu_1555 ? "" : " (no R16_UINT storage images)", on_cpu);
+      CHECK(wrong == 0 && on_gpu == (gpu_1555 ? cases : 0) && on_cpu == cases);
+    }
     // A k_16_16_16_16 target resolved to k_16_16_16_16_FLOAT and k_8_8_8_8 textures, against the reference's resolve
     // shaders (resolve_full_64bpp / resolve_full_32bpp): each sample's word times 32/32767, no lower than -1, the
     // samples summed, times 2^bias / samples; then half floats (8-in-16), or clamped to 0...1 and rounded to 8 bits
@@ -1742,6 +1829,7 @@ int main(int argc, char** argv) {
       };
       uint32_t wrong = 0, values = 0, scenarios = 0, refused = 0, expect_values = 0;
       const uint32_t converted_before = renderer.stats().resolves_unorm_converted;
+      const uint32_t on_gpu_before = renderer.stats().resolves_on_gpu;
       struct Case {
         uint32_t target_format, dest_format, endian;
       };
@@ -1876,10 +1964,16 @@ int main(int argc, char** argv) {
       s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
       const uint32_t converted = renderer.stats().resolves_unorm_converted - converted_before;
+      const uint32_t on_gpu = renderer.stats().resolves_on_gpu - on_gpu_before;
+      // On the GPU: k_8 without the swap or a bias (1x, 2x averaged, 2x one sample; both contents: 6), and every
+      // k_1_5_5_5 one where the device has R16_UINT storage images (2 byte orders x 24); the others converted on the CPU.
+      const uint32_t expect_on_gpu = 6 + (renderer.Converts1555OnGpu() ? 2 * 24 : 0);
       std::printf("gfx_render_tests: resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16 (%u, %u refused): %u of "
-                  "%u values differ from the reference's, %u converted\n", scenarios, refused, wrong, values, converted);
+                  "%u values differ from the reference's, %u converted on the CPU, %u on the GPU\n", scenarios, refused,
+                  wrong, values, converted, on_gpu);
       const uint32_t per_case = 3 * 2 * 2 * 2;
-      CHECK(refused == 0 && wrong == 0 && scenarios == uint32_t(std::size(cases)) * per_case && converted == scenarios &&
+      CHECK(refused == 0 && wrong == 0 && scenarios == uint32_t(std::size(cases)) * per_case &&
+            converted + on_gpu == scenarios && on_gpu == expect_on_gpu &&
             values == expect_values && expect_values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 9 * 4));
     }
     // A k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, on the GPU
@@ -4160,8 +4254,8 @@ int main(int argc, char** argv) {
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17), the two textures over a GPU source they cannot use (19).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 && stats.resolves == 405);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the 12 to k_8 on the GPU and on the CPU (417); the 96 to k_1_5_5_5 on the GPU and on the CPU (513).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 && stats.resolves == 513);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

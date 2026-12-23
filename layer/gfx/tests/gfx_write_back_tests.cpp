@@ -1,5 +1,6 @@
 // Unit test and timings of the resolve write-back (any360/gfx/vulkan/write_back.h): WriteBackTiled against
-// WriteBackTiledReference (its first version) on random rectangles, the three element sizes, every byte order, depth
+// WriteBackTiledReference (its first version) on random rectangles, the four element sizes (2: k_1_5_5_5, its 5-bit
+// fields exchanged or not), every byte order, depth
 // unorm and float24, rectangles at any offset and width, one past the end of guest memory, and wide rows whose
 // spans pass the end part way. Then both timed on a 1280x720 colour resolve and a depth one.
 // Run: gfx_write_back_tests [--bench]
@@ -31,8 +32,9 @@ void Random() {
   std::vector<uint8_t> a(kMemory), b(kMemory), src, stencil;
   for (int round = 0; round < 3000; ++round) {
     WriteBack w;
-    w.element = rng() % 3 == 0 ? 8 : rng() % 4 == 0 ? 1 : 4;
+    w.element = rng() % 3 == 0 ? 8 : rng() % 4 == 0 ? 1 : rng() % 3 == 0 ? 2 : 4;
     w.depth = w.element == 4 && rng() % 4 == 0;
+    w.exchange_5_bit_fields = w.element == 2 && rng() % 2;
     w.float24 = rng() % 2;
     w.endian = rng() % 6;
     w.pitch = 32 * (1 + rng() % 12) + (rng() % 3 == 0 ? rng() % 32 : 0);
@@ -70,13 +72,14 @@ void Random() {
 void MemoryEnd() {
   std::vector<uint8_t> a(kMemory), b(kMemory), src;
   std::mt19937 rng(43);
-  for (uint32_t element : {1u, 4u, 8u}) {
+  for (uint32_t element : {1u, 2u, 4u, 8u}) {
     for (bool depth : {false, true}) {
       if (depth && element != 4) continue;
       for (uint32_t height : {1u, 2u, 5u, 33u}) {
         for (uint32_t pages = 1; pages <= 24; ++pages) {
           WriteBack w;
           w.element = element, w.depth = depth, w.float24 = pages % 2, w.endian = pages % 6;
+          w.exchange_5_bit_fields = element == 2 && pages % 4 < 2;
           w.width = 512, w.pitch = 512, w.height = height, w.x = 32 * (pages % 3), w.y = pages % 4;
           w.base = kMemory - 4096 * pages;
           src.resize(size_t(w.width) * w.height * w.element);

@@ -6,10 +6,12 @@
 // value of each component through k_8 / k_1_5_5_5 / k_2_10_10_10 / k_16_16_16_16 at every bias; half floats at their
 // edges (zeros, denormals, infinities, NaNs). The tiling's split (a tile's base plus the place in it) checked against
 // TiledOffset2D for every element size, and WriteTiledSmall (k_8, k_1_5_5_5) against an element-by-element model.
+// The GPU path's k_1_5_5_5 (its compute pass transcribed, then the renderer's write-back) against CpuResolveToGuest.
 // Then: no allocation a call once the caller's scratch is grown.
 // Run: gfx_resolve_cpu_tests [--bench]  (--bench: ns, bytes and allocations a call of both, on Fable II-like resolves)
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -222,6 +224,99 @@ void Small() {
   CHECK(failed == 0);
 }
 
+// The GPU path's k_1_5_5_5 resolve as C++: the word its compute pass writes for a texel (fixed16_shader.cpp, modes 5
+// and 6: an A1R5G5B5 word, red in the high field), in the pass's order of operations.
+uint16_t Pass1555(const CpuResolve& r, uint32_t x, uint32_t y) {
+  const uint32_t samples_wide = r.width * r.host_x;
+  float sum[4] = {};
+  for (uint32_t k = 0; k < r.sample_count; ++k) {
+    const uint32_t s = r.first_sample + k;
+    const uint8_t* texel =
+        r.samples + (size_t(y * r.host_y + (s & 1) * r.scale) * samples_wide + x * r.host_x + (s >> 1) * r.scale) * 4;
+    for (uint32_t c = 0; c < 4; ++c) sum[c] = sum[c] + float(texel[c]) * (1.0f / 255.0f);
+  }
+  const float factor = std::ldexp(1.0f, r.dest_bias) / float(r.sample_count);
+  float value[4];
+  for (uint32_t c = 0; c < 4; ++c) value[c] = std::clamp(sum[c] * factor, 0.0f, 1.0f);
+  if (r.dest_swap) std::swap(value[0], value[2]);
+  uint32_t q[4];
+  for (uint32_t c = 0; c < 4; ++c) q[c] = uint32_t(std::floor(value[c] * (c == 3 ? 1.0f : 31.0f) + 0.5f));
+  return uint16_t(q[2] | q[1] << 5 | q[0] << 10 | q[3] << 15);
+}
+
+// The pass's words written back as the renderer writes them (WriteBackTiled, 2-byte elements, the 5-bit fields
+// exchanged, the destination's byte order) against CpuResolveToGuest, byte for byte over guest memory.
+bool SameAsGpuPath(const CpuResolve& r, std::vector<uint8_t>& a, std::vector<uint8_t>& b, std::vector<uint8_t>& scratch,
+                   std::vector<uint16_t>& words, uint8_t fill) {
+  std::memset(a.data(), fill, a.size());
+  std::memset(b.data(), fill, b.size());
+  any360::gfx::vk::CpuResolveToGuest(a.data(), kMemory, r, scratch);
+  words.resize(size_t(r.width) * r.height);
+  for (uint32_t y = 0; y < r.height; ++y) {
+    for (uint32_t x = 0; x < r.width; ++x) words[size_t(y) * r.width + x] = Pass1555(r, x, y);
+  }
+  any360::gfx::vk::WriteBack w;
+  w.base = r.dest_base, w.x = r.x0, w.y = r.y0, w.width = r.width, w.height = r.height;
+  w.pitch = (r.dest_pitch + 31) & ~31u, w.endian = r.dest_endian, w.element = 2, w.exchange_5_bit_fields = true;
+  any360::gfx::vk::WriteBackTiled(b.data(), kMemory, reinterpret_cast<const uint8_t*>(words.data()), w);
+  if (a == b) return true;
+  const size_t at = size_t(std::mismatch(a.begin(), a.end(), b.begin()).first - a.begin());
+  if (g_failures < 20) std::printf("  GPU path differs at %zX (%02X, CPU path %02X): %s\n", at, b[at], a[at], Describe(r).c_str());
+  return false;
+}
+
+// k_1_5_5_5 from k_8_8_8_8 on the GPU path against the CPU path: every pair of bytes in each component through two
+// averaged samples (the sums of 255 land on the rounding's half), at biases -1, 0 and 1, both swaps, every byte order;
+// then random resolves of 1, 2 and 4 samples (one taken or averaged), scale 1 and 2, biases, swaps, byte orders,
+// rectangles of any width at any multiple of 8 within pitches as wide or wider, destinations past the end of memory.
+void GpuPath1555() {
+  std::vector<uint8_t> a(kMemory), b(kMemory), samples, scratch;
+  std::vector<uint16_t> words;
+  int failed = 0, cases = 0;
+  for (int32_t bias = -1; bias <= 1; ++bias) {
+    for (uint32_t endian = 0; endian < 8; ++endian) {
+      CpuResolve r;
+      r.host = ResolveHost::kRgba8, r.dest_format = 3, r.dest_bias = bias, r.dest_swap = (endian + uint32_t(bias)) & 1;
+      r.dest_endian = endian;
+      r.width = 256, r.height = 256, r.dest_pitch = 256, r.dest_base = 0x40000;
+      r.host_x = 1, r.host_y = 2, r.sample_count = 2;
+      samples.resize(size_t(r.width) * r.height * 2 * 4);
+      for (uint32_t y = 0; y < r.height; ++y) {
+        for (uint32_t x = 0; x < r.width; ++x) {
+          for (uint32_t c = 0; c < 4; ++c) {
+            samples[((size_t(2 * y) * r.width) + x) * 4 + c] = uint8_t(x + 37 * c);
+            samples[((size_t(2 * y + 1) * r.width) + x) * 4 + c] = uint8_t(y + 101 * c);
+          }
+        }
+      }
+      r.samples = samples.data();
+      ++cases;
+      if (!SameAsGpuPath(r, a, b, scratch, words, 0x3C)) ++failed;
+    }
+  }
+  std::mt19937 rng(97);
+  for (int round = 0; round < 1500; ++round) {
+    CpuResolve r;
+    r.host = ResolveHost::kRgba8, r.dest_format = 3;
+    PickSamples(rng, r);
+    r.dest_bias = rng() % 3 == 0 ? int32_t(rng() % 13) - 6 : 0;
+    r.dest_swap = rng() % 2;
+    r.dest_endian = rng() % 8;
+    r.x0 = 8 * (rng() % 12), r.y0 = 8 * (rng() % 8);
+    r.width = rng() % 4 == 0 ? 8 * (1 + rng() % 40) : 1 + rng() % 300;
+    r.height = 1 + rng() % 70;
+    r.dest_pitch = r.x0 + r.width + (rng() % 2 ? rng() % 64 : 0);
+    r.dest_base = (rng() % 128) << 12;
+    if (round % 50 == 0) r.dest_base = kMemory - 4096 * (1 + rng() % 16);
+    FillSamples(rng, r, samples);
+    r.samples = samples.data();
+    ++cases;
+    if (!SameAsGpuPath(r, a, b, scratch, words, uint8_t(rng()))) ++failed;
+  }
+  CHECK(failed == 0);
+  std::printf("k_1_5_5_5 GPU path model against the CPU path: %d resolves, %d differ\n", cases, failed);
+}
+
 struct Case {
   const char* name;
   ResolveHost host;
@@ -355,6 +450,7 @@ int main(int argc, char** argv) {
   Small();
   EveryByte();
   Random();
+  GpuPath1555();
   NoAllocations();
   std::printf("gfx_resolve_cpu_tests: %llu checks, %d failures\n", (unsigned long long)g_checks, g_failures);
   if (bench) Bench();
