@@ -1,0 +1,75 @@
+xdk_memcpy_word_order_bench (codbo 825F8A40): ns a call, the fastest of 5 interleaved runs and the median's spread above it
+addresses         size |         original |          before |             now | orig/now  bef/now
+varied               0 |      22.06  0.2% |      2.74  4.7% |      3.21 12.4% |    6.87x    0.85x 
+16-aligned           0 |      22.95  3.1% |      2.60  6.5% |      3.60  1.3% |    6.37x    0.72x 
+varied               1 |      30.19  2.5% |      3.29  6.7% |      3.94  4.9% |    7.67x    0.84x 
+16-aligned           1 |      31.46  1.2% |      3.35  1.7% |      3.93  2.9% |    8.01x    0.85x 
+varied               3 |      32.00  1.2% |      3.00 21.0% |      4.47  4.7% |    7.16x    0.67x 
+16-aligned           3 |      33.00  1.5% |      3.13 15.6% |      3.78  3.4% |    8.74x    0.83x 
+varied               4 |      28.48  0.5% |      2.93 14.7% |      4.65  1.7% |    6.12x    0.63x 
+16-aligned           4 |      24.13  1.4% |      2.99 10.0% |      3.96  8.1% |    6.10x    0.75x 
+varied               7 |      36.28  5.5% |      3.07  8.1% |      4.76  2.1% |    7.62x    0.65x 
+16-aligned           7 |      36.95  1.9% |      3.01  9.8% |      3.81 14.7% |    9.69x    0.79x 
+varied               8 |      36.25  0.7% |      3.23  1.1% |      4.69  5.1% |    7.73x    0.69x 
+16-aligned           8 |      24.71  3.9% |      2.97  4.0% |      4.08  3.3% |    6.06x    0.73x 
+varied              12 |      40.99  2.5% |      3.08  9.4% |      5.13  3.7% |    7.99x    0.60x 
+16-aligned          12 |      25.26  1.5% |      2.65 22.0% |      3.92 14.2% |    6.45x    0.68x 
+varied              16 |      43.15  0.8% |      3.11  7.9% |      5.41  1.9% |    7.98x    0.57x 
+16-aligned          16 |      25.07  0.3% |      3.11  1.1% |      4.38  3.1% |    5.72x    0.71x 
+varied              24 |      50.77  1.1% |      2.91 15.8% |      5.63  2.5% |    9.02x    0.52x 
+16-aligned          24 |      26.24  0.5% |      2.93  9.5% |      4.48 10.2% |    5.86x    0.65x 
+varied              32 |      58.44  1.7% |      3.36  4.0% |      6.15  0.1% |    9.51x    0.55x 
+16-aligned          32 |      27.56  2.5% |      3.03  4.6% |      4.85  4.1% |    5.68x    0.63x 
+varied              48 |      69.82  5.7% |      3.79  5.3% |      6.11  4.7% |   11.42x    0.62x 
+16-aligned          48 |      29.35  3.8% |      3.46 13.7% |      5.08  9.4% |    5.78x    0.68x 
+varied              64 |      84.55  2.7% |      3.95  7.1% |      6.48  4.2% |   13.05x    0.61x 
+16-aligned          64 |      31.03  0.3% |      4.33  0.6% |      5.26  1.0% |    5.89x    0.82x 
+varied              96 |     113.24  0.1% |      5.33 12.4% |      6.31 15.6% |   17.95x    0.84x 
+16-aligned          96 |      35.85  0.6% |      5.01 17.5% |      5.63  9.3% |    6.37x    0.89x 
+varied             104 |     118.15  0.3% |      6.01  2.3% |      7.35  1.9% |   16.08x    0.82x 
+16-aligned         104 |      36.92  0.7% |      5.23  8.8% |      5.52 11.2% |    6.69x    0.95x 
+varied             128 |     138.10  5.4% |      5.44 13.4% |      7.40  6.4% |   18.67x    0.74x 
+16-aligned         128 |      41.91  0.9% |      5.93  0.5% |      6.58  1.3% |    6.37x    0.90x 
+varied             192 |     176.13  5.9% |      6.31 17.6% |      8.36 11.8% |   21.07x    0.75x 
+16-aligned         192 |      51.97  1.2% |      7.26  6.7% |      7.18  6.3% |    7.24x    1.01x 
+varied             256 |     210.55  0.6% |      8.56  3.3% |     10.17  0.3% |   20.70x    0.84x 
+16-aligned         256 |      59.55  0.1% |      8.02  1.6% |      8.09  2.3% |    7.36x    0.99x 
+varied             512 |     340.34  2.0% |     10.60 14.6% |     13.51  9.2% |   25.18x    0.78x 
+16-aligned         512 |      87.86  0.5% |     13.83  3.4% |     11.87  3.2% |    7.40x    1.17x 
+varied            1024 |     626.42  0.5% |     18.09  1.6% |     23.17  3.6% |   27.04x    0.78x 
+16-aligned        1024 |     153.26  2.1% |     17.75  9.1% |     16.35 15.7% |    9.37x    1.09x 
+varied            4096 |    2186.91  3.8% |     53.26  8.3% |     74.67  8.2% |   29.29x    0.71x 
+16-aligned        4096 |     470.19  0.5% |     59.88  5.1% |     69.97  0.3% |    6.72x    0.86x 
+varied           14864 |    7940.16  1.2% |    301.68  1.1% |    334.69  5.3% |   23.72x    0.90x 
+16-aligned       14864 |    1658.57  0.1% |    294.38  1.2% |    304.13  1.7% |    5.45x    0.97x 
+varied           16384 |    8648.44  1.4% |    347.14  1.1% |    372.01  2.5% |   23.25x    0.93x 
+16-aligned       16384 |    1819.95  1.6% |    327.18  1.4% |    332.00  2.0% |    5.48x    0.99x 
+varied           65536 |   34319.43  2.5% |   1340.04  6.2% |   1354.88  3.3% |   25.33x    0.99x 
+16-aligned       65536 |    7095.31  1.2% |   1188.38 12.7% |   1213.77  7.2% |    5.85x    0.98x 
+varied          262160 |  139249.90  0.1% |   4968.65  2.1% |   5192.87  2.5% |   26.82x    0.96x 
+16-aligned      262160 |   28512.60  0.1% |   4680.57  4.7% |   4702.44  2.7% |    6.06x    1.00x 
+varied         1048576 |  567796.97  0.8% |  18735.25  2.1% |  20849.61  3.6% |   27.23x    0.90x 
+16-aligned     1048576 |  113223.93  0.5% |  17453.61  0.8% |  17390.72  7.6% |    6.51x    1.00x 
+the titles' mixes (ns a call, the mean of three draws' fastest runs, the largest spread):
+  Test Drive Unlimited   varied        original    98.79 (1.2%), before    5.28 (5.9%), now   18.52 (0.6%): 5.33x the original, 0.29x before 
+  Crackdown              varied        original   114.96 (2.0%), before    6.76 (7.4%), now   21.98 (1.8%): 5.23x the original, 0.31x before 
+  The Simpsons Game      varied        original    92.37 (1.2%), before    5.50 (3.6%), now   17.43 (1.4%): 5.30x the original, 0.32x before 
+  all three              varied        original   102.04, before    5.85, now   19.31: 5.28x the original, 0.30x before
+  Test Drive Unlimited   rounded to 8  original    40.41 (1.7%), before    5.35 (2.1%), now   11.24 (3.5%): 3.60x the original, 0.48x before 
+  Crackdown              rounded to 8  original    45.12 (0.9%), before    6.44 (19.1%), now   13.76 (1.5%): 3.28x the original, 0.47x before 
+  The Simpsons Game      rounded to 8  original    39.60 (5.6%), before    5.16 (5.4%), now    9.83 (10.9%): 4.03x the original, 0.53x before 
+  all three              rounded to 8  original    41.71, before    5.65, now   11.61: 3.59x the original, 0.49x before
+memmove's backward copy (destination 8 bytes above its source) and XMemCpy, ns a call (spread), before -> now:
+        8 | memmove     2.94 (1.2%) ->     5.98 (2.2%) 0.49x | XMemCpy     3.32 (3.1%) ->     4.86 (0.1%) 0.68x
+       16 | memmove     2.92 (3.3%) ->     6.47 (0.2%) 0.45x | XMemCpy     3.41 (2.3%) ->     5.32 (0.2%) 0.64x
+       64 | memmove     3.59 (0.2%) ->     7.22 (0.4%) 0.50x | XMemCpy     4.62 (0.7%) ->     6.46 (0.2%) 0.72x
+      100 | memmove     4.75 (1.2%) ->     7.50 (0.4%) 0.63x | XMemCpy     5.45 (1.8%) ->     6.39 (0.2%) 0.85x
+      128 | memmove     4.70 (0.6%) ->     7.92 (0.0%) 0.59x | XMemCpy     5.38 (1.5%) ->     6.94 (0.3%) 0.78x
+      256 | memmove     7.66 (0.9%) ->    10.46 (0.4%) 0.73x | XMemCpy     6.61 (3.1%) ->     8.30 (3.5%) 0.80x
+     1024 | memmove    16.23 (0.6%) ->    34.36 (0.3%) 0.47x | XMemCpy    14.41 (0.3%) ->    19.81 (1.4%) 0.73x
+     1536 | memmove    21.99 (0.3%) ->    50.72 (0.3%) 0.43x | XMemCpy    20.88 (0.3%) ->    28.07 (0.1%) 0.74x
+     4096 | memmove    53.40 (21.3%) ->   132.27 (7.9%) 0.40x | XMemCpy    51.40 (0.1%) ->    69.43 (0.6%) 0.74x
+    14864 | memmove   221.39 (1.5%) ->   490.04 (1.7%) 0.45x | XMemCpy   310.60 (1.5%) ->   325.88 (0.8%) 0.95x
+    65536 | memmove   874.32 (0.3%) ->  2099.12 (0.5%) 0.42x | XMemCpy  1200.00 (1.0%) ->  1336.62 (0.6%) 0.90x
+memcpy rows and mixes slower than the title's own code: 0
+xdk_memcpy_word_order_bench: allocated per call 0.00 B in 0.0000 allocations over 867205120 timed calls (at most 0.00 B a call in a run)

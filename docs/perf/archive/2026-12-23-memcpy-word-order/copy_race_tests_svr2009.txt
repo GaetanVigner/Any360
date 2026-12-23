@@ -1,0 +1,59 @@
+source      memmove      0 mod 16  below dest 00200000 source 00400000 size    100 (apart 0 mod 8): title 0 in 706140, ours 0 in 1210659
+destination memmove      0 mod 16  below dest 00200000 source 00400000 size    100 (apart 0 mod 8): title 0 in 873066, ours 0 in 3616700
+source      memmove      0 mod 16  above dest 02A00000 source 00400000 size    100 (apart 0 mod 8): title 658121 in 592625, ours 0 in 1375472
+destination memmove      0 mod 16  above dest 02A00000 source 00400000 size    100 (apart 0 mod 8): title 367330 in 711580, ours 0 in 3611576
+source      memmove      0 mod 16  below dest 00200000 source 00400000 size  14864 (apart 0 mod 8): title 0 in 11694, ours 0 in 16338
+destination memmove      0 mod 16  below dest 00200000 source 00400000 size  14864 (apart 0 mod 8): title 0 in 30244, ours 0 in 274610
+source      memmove      0 mod 16  above dest 02A00000 source 00400000 size  14864 (apart 0 mod 8): title 18857 in 6898, ours 0 in 17291
+destination memmove      0 mod 16  above dest 02A00000 source 00400000 size  14864 (apart 0 mod 8): title 18611 in 12506, ours 0 in 298248
+source      memmove      8 mod 16  below dest 002000E8 source 00400200 size  14864 (apart 0 mod 8): title 0 in 12550, ours 0 in 15012
+destination memmove      8 mod 16  below dest 002000E8 source 00400200 size  14864 (apart 0 mod 8): title 0 in 33108, ours 0 in 134356
+source      memmove      8 mod 16  above dest 02A000E8 source 00400200 size  14864 (apart 0 mod 8): title 20552 in 8012, ours 0 in 16412
+destination memmove      8 mod 16  above dest 02A000E8 source 00400200 size  14864 (apart 0 mod 8): title 15626 in 13304, ours 0 in 147336
+source      memmove      0 mod 8   below dest 00200003 source 00400003 size     61 (apart 0 mod 8): title 0 in 781817, ours 0 in 1695374
+destination memmove      0 mod 8   below dest 00200003 source 00400003 size     61 (apart 0 mod 8): title 0 in 832474, ours 0 in 3535126
+source      memmove      0 mod 8   above dest 02A00003 source 00400003 size     61 (apart 0 mod 8): title 551412 in 691815, ours 0 in 1849732
+destination memmove      0 mod 8   above dest 02A00003 source 00400003 size     61 (apart 0 mod 8): title 294111 in 934204, ours 0 in 4205828
+source      memmove      4 mod 8   below dest 00200004 source 00400000 size     13 (apart 4 mod 8): title 0 in 976267, ours 0 in 2667489
+destination memmove      4 mod 8   below dest 00200004 source 00400000 size     13 (apart 4 mod 8): title 0 in 837586, ours 0 in 4055812
+source      memmove      4 mod 8   above dest 02A00004 source 00400000 size     13 (apart 4 mod 8): title 0 in 1245828, ours 0 in 2449822
+destination memmove      4 mod 8   above dest 02A00004 source 00400000 size     13 (apart 4 mod 8): title 0 in 1381252, ours 0 in 4217996
+source      memmove      4 mod 8   below dest 0020000C source 00400008 size    117 (apart 4 mod 8): title 0 in 465536, ours 0 in 1262533
+destination memmove      4 mod 8   below dest 0020000C source 00400008 size    117 (apart 4 mod 8): title 0 in 678312, ours 0 in 3192702
+source      memmove      4 mod 8   above dest 02A0000C source 00400008 size    117 (apart 4 mod 8): title 0 in 510901, ours 0 in 975393
+destination memmove      4 mod 8   above dest 02A0000C source 00400008 size    117 (apart 4 mod 8): title 0 in 616634, ours 0 in 3404030
+source      memmove      4 mod 8   below dest 00200004 source 00400200 size  14864 (apart 4 mod 8): title 0 in 7217, ours 0 in 11728
+destination memmove      4 mod 8   below dest 00200004 source 00400200 size  14864 (apart 4 mod 8): title 0 in 14214, ours 0 in 128478
+source      memmove      4 mod 8   above dest 02A00004 source 00400200 size  14864 (apart 4 mod 8): title 0 in 7162, ours 0 in 13591
+destination memmove      4 mod 8   above dest 02A00004 source 00400200 size  14864 (apart 4 mod 8): title 0 in 11620, ours 0 in 124682
+source      memmove      odd       below dest 00200001 source 00400000 size    100 (apart 1 mod 8): title 1605218 in 249103, ours 12408 in 1017058
+destination memmove      odd       below dest 00200001 source 00400000 size    100 (apart 1 mod 8): title 770616 in 256056, ours 0 in 3393296
+source      memmove      odd       above dest 02A00001 source 00400000 size    100 (apart 1 mod 8): title 1593243 in 286716, ours 156473 in 1187266
+destination memmove      odd       above dest 02A00001 source 00400000 size    100 (apart 1 mod 8): title 0 in 450538, ours 0 in 4353096
+source      memmove      odd       below dest 00200001 source 00400000 size  14864 (apart 1 mod 8): title 99449 in 4550, ours 4018 in 14215
+destination memmove      odd       below dest 00200001 source 00400000 size  14864 (apart 1 mod 8): title 232 in 5794, ours 0 in 317130
+source      memmove      odd       above dest 02A00001 source 00400000 size  14864 (apart 1 mod 8): title 55086 in 4185, ours 10284 in 14248
+destination memmove      odd       above dest 02A00001 source 00400000 size  14864 (apart 1 mod 8): title 0 in 5886, ours 0 in 315030
+source      memmove      2 mod 4   below dest 00200002 source 00400000 size  14864 (apart 2 mod 8): title 96094 in 4714, ours 4590 in 14835
+destination memmove      2 mod 4   below dest 00200002 source 00400000 size  14864 (apart 2 mod 8): title 220 in 5618, ours 0 in 294816
+source      memmove      2 mod 4   above dest 02A00002 source 00400000 size  14864 (apart 2 mod 8): title 46100 in 4422, ours 11906 in 12862
+destination memmove      2 mod 4   above dest 02A00002 source 00400000 size  14864 (apart 2 mod 8): title 0 in 6502, ours 0 in 333774
+source      XMemCpy      0 mod 16  below dest 00200000 source 00400000 size    100 (apart 0 mod 8): title 0 in 621016, ours 0 in 1533378
+destination XMemCpy      0 mod 16  below dest 00200000 source 00400000 size    100 (apart 0 mod 8): title 0 in 744558, ours 0 in 4096256
+source      XMemCpy      0 mod 16  below dest 00200000 source 00400000 size  14864 (apart 0 mod 8): title 0 in 14135, ours 0 in 16898
+destination XMemCpy      0 mod 16  below dest 00200000 source 00400000 size  14864 (apart 0 mod 8): title 2250228 in 38930, ours 0 in 238962
+source      XMemCpy      8 mod 16  below dest 002000E8 source 00400200 size  14864 (apart 0 mod 8): title 0 in 10550, ours 0 in 17145
+destination XMemCpy      8 mod 16  below dest 002000E8 source 00400200 size  14864 (apart 0 mod 8): title 1688486 in 35124, ours 0 in 123502
+source      XMemCpy      0 mod 8   below dest 00200003 source 00400003 size     61 (apart 0 mod 8): title 0 in 779577, ours 0 in 1765024
+destination XMemCpy      0 mod 8   below dest 00200003 source 00400003 size     61 (apart 0 mod 8): title 125434 in 776704, ours 0 in 4220294
+source      XMemCpy      4 mod 8   below dest 0020000C source 00400008 size    117 (apart 4 mod 8): title 0 in 379594, ours 0 in 906967
+destination XMemCpy      4 mod 8   below dest 0020000C source 00400008 size    117 (apart 4 mod 8): title 1860 in 642346, ours 0 in 3345250
+source      XMemCpy      4 mod 8   below dest 00200004 source 00400200 size  14864 (apart 4 mod 8): title 0 in 9783, ours 0 in 11465
+destination XMemCpy      4 mod 8   below dest 00200004 source 00400200 size  14864 (apart 4 mod 8): title 252394 in 24638, ours 0 in 105512
+source      XMemCpy      odd       below dest 00200001 source 00400000 size    100 (apart 1 mod 8): title 888216 in 408342, ours declined (the title's code)
+destination XMemCpy      odd       below dest 00200001 source 00400000 size    100 (apart 1 mod 8): title 53400 in 681402, ours declined (the title's code)
+source      XMemCpy      odd       below dest 00200001 source 00400000 size  14864 (apart 1 mod 8): title 9370 in 9744, ours declined (the title's code)
+destination XMemCpy      odd       below dest 00200001 source 00400000 size  14864 (apart 1 mod 8): title 450491 in 34520, ours declined (the title's code)
+source      XMemCpy      2 mod 4   below dest 00200002 source 00400000 size  14864 (apart 2 mod 8): title 10460 in 9526, ours declined (the title's code)
+destination XMemCpy      2 mod 4   below dest 00200002 source 00400000 size  14864 (apart 2 mod 8): title 356430 in 30322, ours declined (the title's code)
+xdk_copy_race_tests (svr2009): 0 case(s) where the title's function showed no torn or half-written piece and ours did

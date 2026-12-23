@@ -1,0 +1,47 @@
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 5 runs
+[case] memmove_s (destination above)
+memmove_s (destination above) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      18.44 ->      7.09 (   2.60x) |    1.21 |      4.00 |      4.00 |    56% |     4.61x
+    reference: avg 19.39, median 17.77, 10% low 19.34, 1% low 29.39 ns over 9925 passes, cpu 87.2%
+    native   : avg 8.37, median 7.03, 10% low 9.57, 1% low 13.57 ns over 9925 passes, cpu 91.9%
+         4 |      18.81 ->      7.40 (   2.54x) |    1.20 |      4.18 |      4.18 |    56% |     4.50x
+    reference: avg 19.64, median 18.26, 10% low 20.02, 1% low 30.86 ns over 9100 passes, cpu 85.4%
+    native   : avg 7.86, median 6.93, 10% low 7.32, 1% low 12.89 ns over 9100 passes, cpu 64.0%
+         8 |      20.14 ->      7.37 (   2.73x) |    1.22 |      4.08 |      4.08 |    55% |     4.94x
+    reference: avg 20.98, median 19.24, 10% low 23.34, 1% low 35.25 ns over 8190 passes, cpu 79.9%
+    native   : avg 8.14, median 7.03, 10% low 7.91, 1% low 14.45 ns over 8190 passes, cpu 114.4%
+        16 |      23.07 ->      7.57 (   3.05x) |    1.20 |      4.11 |      4.11 |    54% |     5.61x
+    reference: avg 24.22, median 21.58, 10% low 27.15, 1% low 42.77 ns over 6825 passes, cpu 110.8%
+    native   : avg 7.94, median 7.32, 10% low 8.11, 1% low 13.67 ns over 6825 passes, cpu 28.1%
+        32 |      27.56 ->      7.91 (   3.48x) |    1.21 |      4.13 |      4.13 |    52% |     6.67x
+    reference: avg 28.34, median 25.68, 10% low 31.35, 1% low 48.63 ns over 5120 passes, cpu 105.2%
+    native   : avg 8.74, median 7.91, 10% low 9.86, 1% low 19.04 ns over 5120 passes, cpu 68.2%
+        64 |      38.72 ->      8.95 (   4.33x) |    1.23 |      5.83 |      5.83 |    65% |     6.65x
+    reference: avg 40.24, median 34.57, 10% low 40.82, 1% low 71.48 ns over 3410 passes, cpu 77.8%
+    native   : avg 10.94, median 8.59, 10% low 9.18, 1% low 19.92 ns over 3410 passes, cpu 122.8%
+       128 |      53.06 ->     10.07 (   5.27x) |    1.21 |      5.65 |      5.65 |    56% |     9.39x
+    reference: avg 57.60, median 53.81, 10% low 58.40, 1% low 119.73 ns over 2045 passes, cpu 90.7%
+    native   : avg 10.75, median 9.77, 10% low 10.35, 1% low 15.62 ns over 2045 passes, cpu 69.4%
+       256 |      91.49 ->     13.22 (   6.92x) |    1.19 |      8.32 |      8.32 |    63% |    10.99x
+    reference: avg 96.49, median 88.09, 10% low 94.14, 1% low 282.23 ns over 1135 passes, cpu 83.6%
+    native   : avg 14.37, median 13.48, 10% low 14.36, 1% low 24.41 ns over 1135 passes, cpu 93.6%
+      1024 |     298.22 ->     39.31 (   7.59x) |    1.20 |     20.83 |     20.83 |    53% |    14.32x
+    reference: avg 313.08, median 290.72, 10% low 328.32, 1% low 688.96 ns over 310 passes, cpu 78.6%
+    native   : avg 40.96, median 34.38, 10% low 42.29, 1% low 425.78 ns over 310 passes, cpu 120.2%
+      4096 |    1211.30 ->    153.69 (   7.88x) |    1.24 |     84.55 |     84.55 |    55% |    14.33x
+    reference: avg 1637.49, median 1296.39, 10% low 2138.28, 1% low 3345.80 ns over 75 passes, cpu 99.4%
+    native   : avg 465.89, median 157.42, 10% low 226.76, 1% low 1059.28 ns over 75 passes, cpu 43.7%
+     16384 |    4696.55 ->    566.83 (   8.29x) |    1.20 |    291.15 |    291.15 |    51% |    16.13x
+    reference: avg 5197.92, median 4752.83, 10% low 6808.89, 1% low 9088.48 ns over 15 passes, cpu 97.9%
+    native   : avg 679.64, median 577.83, 10% low 1001.17, 1% low 1133.69 ns over 15 passes, cpu 0.0%
+     65536 |   18319.53 ->   2133.79 (   8.59x) |    1.17 |   1010.06 |   1010.06 |    47% |    18.14x
+    reference: avg 19428.65, median 19027.83, 10% low 22267.09, 1% low 22267.09 ns over 5 passes, cpu 110.0%
+    native   : avg 2306.68, median 2330.96, 10% low 2493.36, 1% low 2493.36 ns over 5 passes, cpu 0.0%
+    262144 |   74616.99 ->   8753.71 (   8.52x) |    1.17 |   4842.48 |   4842.48 |    55% |    15.41x
+    reference: avg 77084.61, median 75727.93, 10% low 83533.11, 1% low 83533.11 ns over 5 passes, cpu 95.0%
+    native   : avg 8971.19, median 8961.82, 10% low 9124.32, 1% low 9124.32 ns over 5 passes, cpu 102.1%
+   1048576 |  308848.93 ->  33998.83 (   9.08x) |    1.17 |  15042.29 |  15042.29 |    44% |    20.53x
+    reference: avg 335876.48, median 329549.90, 10% low 365724.80, 1% low 365724.80 ns over 5 passes, cpu 95.4%
+    native   : avg 35061.48, median 34831.93, 10% low 35866.60, 1% low 35866.60 ns over 5 passes, cpu 95.7%
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 283637760 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 0 declined as documented

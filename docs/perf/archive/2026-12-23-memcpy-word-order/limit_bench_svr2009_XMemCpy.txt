@@ -1,0 +1,41 @@
+xdk_crt_limit_bench: svr2009's recompiled functions against the natives, fastest of 5 runs
+[case] XMemCpy
+XMemCpy (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+        16 |      32.54 ->      6.45 (   5.05x) |    1.42 |      4.07 |      4.07 |    63% |     8.00x
+    reference: avg 36.48, median 29.98, 10% low 54.79, 1% low 70.31 ns over 6825 passes, cpu 98.1%
+    native   : avg 7.63, median 6.25, 10% low 10.74, 1% low 13.18 ns over 6825 passes, cpu 87.9%
+        32 |      35.18 ->      7.41 (   4.75x) |    1.41 |      3.97 |      3.97 |    54% |     8.85x
+    reference: avg 42.90, median 33.50, 10% low 63.28, 1% low 102.25 ns over 5120 passes, cpu 97.3%
+    native   : avg 8.84, median 6.84, 10% low 11.91, 1% low 22.27 ns over 5120 passes, cpu 67.4%
+        64 |      40.60 ->      8.02 (   5.06x) |    1.42 |      5.04 |      5.04 |    63% |     8.05x
+    reference: avg 42.98, median 39.26, 10% low 44.63, 1% low 79.59 ns over 3410 passes, cpu 93.7%
+    native   : avg 8.35, median 7.91, 10% low 8.69, 1% low 12.50 ns over 3410 passes, cpu 107.1%
+       128 |      50.42 ->      9.41 (   5.36x) |    1.43 |      5.59 |      5.59 |    59% |     9.02x
+    reference: avg 52.06, median 48.24, 10% low 53.12, 1% low 104.88 ns over 2045 passes, cpu 129.0%
+    native   : avg 10.05, median 9.28, 10% low 10.35, 1% low 17.97 ns over 2045 passes, cpu 0.0%
+       256 |      65.11 ->     12.52 (   5.20x) |    1.42 |      6.59 |      6.59 |    53% |     9.88x
+    reference: avg 67.23, median 62.50, 10% low 68.26, 1% low 127.83 ns over 1135 passes, cpu 100.0%
+    native   : avg 13.80, median 13.09, 10% low 14.16, 1% low 20.80 ns over 1135 passes, cpu 97.4%
+      1024 |     134.49 ->     34.95 (   3.85x) |    1.40 |     15.88 |     15.88 |    45% |     8.47x
+    reference: avg 149.30, median 129.88, 10% low 153.81, 1% low 526.56 ns over 310 passes, cpu 65.9%
+    native   : avg 38.04, median 34.38, 10% low 40.62, 1% low 74.71 ns over 310 passes, cpu 129.4%
+      1440 |     174.90 ->     46.82 (   3.74x) |    1.42 |     21.15 |     21.15 |    45% |     8.27x
+    reference: avg 177.80, median 165.23, 10% low 183.79, 1% low 558.98 ns over 220 passes, cpu 39.0%
+    native   : avg 51.02, median 46.97, 10% low 50.20, 1% low 61.04 ns over 220 passes, cpu 271.9%
+      4096 |     416.38 ->    126.66 (   3.29x) |    1.44 |     54.60 |     54.60 |    43% |     7.63x
+    reference: avg 427.92, median 400.00, 10% low 482.42, 1% low 790.53 ns over 75 passes, cpu 95.1%
+    native   : avg 133.15, median 126.17, 10% low 155.18, 1% low 230.96 ns over 75 passes, cpu 152.8%
+     16384 |    1612.04 ->    558.24 (   2.89x) |    1.43 |    350.07 |    350.07 |    63% |     4.60x
+    reference: avg 2410.49, median 1807.62, 10% low 2940.04, 1% low 8374.90 ns over 15 passes, cpu 126.6%
+    native   : avg 599.33, median 574.41, 10% low 666.11, 1% low 816.31 ns over 15 passes, cpu 0.0%
+     65536 |    6354.00 ->   2024.80 (   3.14x) |    1.37 |   1223.05 |   1223.05 |    60% |     5.20x
+    reference: avg 7862.36, median 6528.12, 10% low 13214.16, 1% low 13214.16 ns over 5 passes, cpu 116.4%
+    native   : avg 2195.88, median 2150.39, 10% low 2492.19, 1% low 2492.19 ns over 5 passes, cpu 0.0%
+    262144 |   25998.73 ->   8484.28 (   3.06x) |    1.37 |   5018.36 |   5018.36 |    59% |     5.18x
+    reference: avg 26570.45, median 26381.93, 10% low 27644.34, 1% low 27644.34 ns over 5 passes, cpu 80.4%
+    native   : avg 9606.95, median 9200.68, 10% low 11932.71, 1% low 11932.71 ns over 5 passes, cpu 127.1%
+   1048576 |  103019.34 ->  33022.75 (   3.12x) |    1.46 |  20098.73 |  20098.73 |    61% |     5.13x
+    reference: avg 104989.00, median 103104.98, 10% low 109328.81, 1% low 109328.81 ns over 5 passes, cpu 95.9%
+    native   : avg 33955.90, median 33571.48, 10% low 35348.24, 1% low 35348.24 ns over 5 passes, cpu 89.9%
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 117780480 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 0 declined as documented

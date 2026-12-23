@@ -144,9 +144,9 @@ Outside crt.h:
 - The three titles' mixes: varied, and rounded to 8.
 - memmove's backward copy and XMemCpy: before and now.
 
-The bench is built but not run yet; it waits for a timed slot.
+Run in the suite slot: see "Run on lane A" below.
 
-## The destination side (branch memcpy-destination-words, not compiled yet)
+## The destination side (branch memcpy-destination-words)
 
 A thread reading the destination during a copy must not see a piece half-written where the title's code writes it
 whole. What the titles' code writes, read from the instructions (Black Ops' memcpy 825F8A40, SvR 2009's memmove
@@ -189,7 +189,7 @@ Copiers: the title's memcpy, MoveAscending, MoveDescending, XMemCpy (when it tak
 of crt.h does not. The title's memmove and XMemCpy are not modelled in that program: their stores are compared by
 reading above.
 
-## All six copies beside the title's functions (xdk_copy_race_tests_<title>, not compiled yet)
+## All six copies beside the title's functions (xdk_copy_race_tests_<title>)
 
 memcpy, the forward copy, memmove (destination below and above), memcpy_s, memmove_s (both) and XMemCpy, each beside
 the title's recompiled function (tools/crt_reference_models.py, as xdk_crt_limit_bench), ours through the entry a bind
@@ -205,3 +205,71 @@ from 13 to 14,864 bytes. Fails where the title shows no torn or half-written pie
 
 The natives that copy inside are covered by these cases: DrawVerticesUP copies through CrtMemcpy (the memcpy rows),
 the XAudio mix through XMemCpy (the XMemCpy rows, 0 mod 16).
+
+## Run on lane A (2026-12-23 23:22-23:28, commit a92bfa84, the suite slot)
+
+Built and run in one slot: the correctness tests one at a time (23 of 23 passed), the benches alone, then the full
+suite. Outputs here: copy_race_tests_crackdown.txt, copy_race_tests_svr2009.txt, word_order_bench_codbo.txt,
+word_order_bench_svr2009.txt, limit_bench_<title>_<function>.txt.
+
+### Races: the six copies beside the title's functions
+
+Cases a copy, per side; "torn" counts the cases with at least one torn or half-written piece read. Both programs print
+0 cases where the title's function showed none and ours did.
+
+| title | copy | side | cases | title shows torn pieces | ours shows torn pieces | ours declined (title's code) | ours torn where the title was not |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Crackdown | memcpy | source | 10 | 6 | 3 | 0 | 0 |
+| Crackdown | memcpy | destination | 10 | 6 | 0 | 0 | 0 |
+| Crackdown | forward copy | source | 10 | 7 | 3 | 0 | 0 |
+| Crackdown | forward copy | destination | 10 | 4 | 0 | 0 | 0 |
+| Crackdown | memmove | source | 20 | 12 | 6 | 0 | 0 |
+| Crackdown | memmove | destination | 20 | 10 | 0 | 0 | 0 |
+| Crackdown | memcpy_s | source | 10 | 5 | 3 | 0 | 0 |
+| Crackdown | memcpy_s | destination | 10 | 6 | 0 | 0 | 0 |
+| Crackdown | memmove_s | source | 20 | 13 | 6 | 0 | 0 |
+| Crackdown | memmove_s | destination | 20 | 10 | 0 | 0 | 0 |
+| Crackdown | XMemCpy | source | 9 | 3 | 0 | 3 | 0 |
+| Crackdown | XMemCpy | destination | 9 | 8 | 0 | 3 | 0 |
+| SvR 2009 | memmove | source | 20 | 10 | 6 | 0 | 0 |
+| SvR 2009 | memmove | destination | 20 | 7 | 0 | 0 | 0 |
+| SvR 2009 | XMemCpy | source | 9 | 3 | 0 | 3 | 0 |
+| SvR 2009 | XMemCpy | destination | 9 | 8 | 0 | 3 | 0 |
+
+- Destination side: ours shows no torn piece in any case, the title's code does in most.
+- Source side: ours shows torn pieces only where the title's code does too: source and destination an odd number or
+  2 mod 4 bytes apart, where the title itself reads byte by byte or in pieces that cross a writer's doublewords.
+- XMemCpy from 16 bytes 1 to 3 mod 4 apart is declined (the title's code runs it): 3 cases a side on each title.
+
+### Speed
+
+The word-order bench, 5 runs, the three titles' mixes (ns a call, the mean of the three; on both titles' memcpy):
+
+| build | mix | title's code | before (torn) | now | now vs title | now vs before |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Black Ops (825F8A40) | varied | 108.91 | 5.84 | 21.93 | 4.97x | 0.27x |
+| Black Ops (825F8A40) | rounded to 8 | 43.90 | 5.53 | 13.42 | 3.27x | 0.41x |
+| SvR 2009 (8257B820) | varied | 107.59 | 5.69 | 21.50 | 5.00x | 0.26x |
+| SvR 2009 (8257B820) | rounded to 8 | 43.37 | 5.61 | 13.27 | 3.27x | 0.42x |
+
+- 0 memcpy rows and mixes slower than the title's code on either build; 0 B and 0 allocations a call over
+  1,220,689,920 timed calls.
+- Against the old copy, 0.26-0.42x: the price of whole destination words and of reading the source in the title's
+  aligned pieces.
+
+The limit bench (5 runs) on the copies the word-order bench does not time against the title's own code:
+
+| title | function | sizes | title's code -> native, slowest row | fastest row |
+| --- | --- | ---: | ---: | ---: |
+| Crackdown | XMemCpy | 16-1048576 (12) | 2.93x (262144 B: 25992.77 -> 8877.25 ns) | 6.21x (16 B) |
+| Crackdown | memcpy (plain forward copy) | 1-1048576 (14) | 1.26x (1 B: 5.55 -> 4.40 ns) | 25.28x (4096 B) |
+| Crackdown | memcpy_s | 1-1048576 (14) | 3.23x (1 B: 18.83 -> 5.84 ns) | 27.40x (4096 B) |
+| Crackdown | memmove (destination above) | 1-1048576 (14) | 2.25x (1 B: 13.77 -> 6.12 ns) | 8.85x (65536 B) |
+| Crackdown | memmove_s (destination above) | 1-1048576 (14) | 2.54x (4 B: 18.81 -> 7.40 ns) | 9.08x (1048576 B) |
+| SvR 2009 | XMemCpy | 16-1048576 (12) | 2.89x (16384 B: 1612.04 -> 558.24 ns) | 5.36x (128 B) |
+| SvR 2009 | memmove (destination above) | 1-1048576 (14) | 2.00x (1 B: 13.93 -> 6.98 ns) | 8.68x (262144 B) |
+
+Every row is at least as fast as the title's code (0 slower); every call compared, 0 different.
+The earlier 22:27 run of the word-order bench (commit 35b92ec6, before the destination side) is kept as
+bench_codbo.txt and bench_svr2009.txt: 5.3x and 3.6x the title, 0.3x and 0.5x the old copy. It did not time the
+title's own memmove and XMemCpy.
