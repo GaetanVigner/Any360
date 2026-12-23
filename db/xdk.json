@@ -1473,7 +1473,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0EE0",
-   "tdu": "0x82666F88"
+   "tdu": "0x82666F88",
+   "sonic06": "0x82542A08"
   },
   "note": "returns the whole register (VGT_MULTI_PRIM_IB_RESET_INDX)"
  },
@@ -1851,14 +1852,14 @@
    "farcry3": "0x8365E578",
    "forza2": "0x8236E228",
    "gta4": "0x829D14E0",
-   "sonic06": "0x825429F0",
+   "sonic06": "0x825470F8",
    "splitsecond": "0x888DBC78",
    "svr2009": "0x82260DA0",
-   "tdu": "0x82666F70",
+   "tdu": "0x8266C1F0",
    "simpsons": "0x82445798",
    "fable2": "0x822225C8"
   },
-  "note": "the index buffer bound (+11540); dirty 0x80000"
+  "note": "the index buffer bound (+11540); dirty 0x80000; sonic06 and tdu, an older build: dirty 1 << 51 of the word at +16 (tdu 8266C1E8, its getter, takes a reference): not the native's bits, not to be bound to it"
  },
  {
   "name": "D3DDevice_SetPixelShader",
@@ -2212,14 +2213,15 @@
    "farcry3": "0x836603E0",
    "forza2": "0x82370058",
    "gta4": "0x829C9440",
-   "sonic06": "0x825470F8",
+   "sonic06": "0x825429F0",
+   "tdu": "0x82666F70",
    "splitsecond": "0x888D55C8",
    "svr2009": "0x82259818",
    "mirrorsedge": "0x82801930",
    "codbo": "0x824A9208",
    "simpsons": "0x8243B780"
   },
-  "note": "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits"
+  "note": "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits; sonic06 and tdu, an older build: dirty 0x80000 of the word at +24 (its getters beside it: sonic06 82542A08, tdu 82666F88): not the native's bits, not to be bound to it"
  },
  {
   "name": "D3DDevice_SetRenderState_SeparateAlphaBlendEnable",

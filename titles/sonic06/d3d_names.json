@@ -181,9 +181,9 @@
   "the same instructions as crackdown's"
  ],
  "0x825429F0": [
-  "D3DDevice_SetIndices",
-  "the index buffer bound (+11540); dirty 0x80000",
-  "the same instructions as crackdown's"
+  "D3DDevice_SetRenderState_PrimitiveResetIndex",
+  "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX, +10328); dirty 0x80000 of the word at +24",
+  "tdu 82666F70's instructions; 82542A08 beside it returns the same word; in game called with 0xFFFF"
  ],
  "0x82542EC0": [
   "D3DDevice_SetSamplerState_LodByteBit0",
@@ -246,9 +246,9 @@
   "96% the same as crackdown's"
  ],
  "0x825470F8": [
-  "D3DDevice_SetRenderState_PrimitiveResetIndex",
-  "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits",
-  "the same instructions as crackdown's"
+  "D3DDevice_SetIndices",
+  "the index buffer bound (+11536); dirty 1 << 51 of the word at +16",
+  "tdu 8266C1F0's instructions; the title's index_buffer (d3d layout)"
  ],
  "0x82547118": [
   "D3DDevice_CreateVertexDeclaration",
