@@ -5020,7 +5020,7 @@
 <text x="170" y="555" font-size="11" fill="#8b949e">reference (recompiler)</text>
 <rect x="318" y="546" width="10" height="10" rx="2" fill="#f85149"/>
 <text x="332" y="555" font-size="11" fill="#8b949e">missing</text>
-<text x="0" y="577" font-size="16" fill="#c9d1d9" font-weight="600">XDK library functions native: 96.7% (295/305) <tspan font-size="12" font-weight="400" fill="#8b949e">· named by signature so far · one square per function</tspan></text>
+<text x="0" y="577" font-size="16" fill="#c9d1d9" font-weight="600">XDK library functions native: 97.0% (296/305) <tspan font-size="12" font-weight="400" fill="#8b949e">· named by signature so far · one square per function</tspan></text>
 <rect x="0" y="586" width="1000" height="140" fill="#0d1117"/>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>D3D: 216 (97% native/ported; 210 native, 6 todo)</title>
 <rect x="0.00" y="586.00" width="20.96" height="19.50" fill="#2ea043"/>
@@ -5346,9 +5346,9 @@
 <rect x="981.10" y="665.29" width="18.40" height="23.79" fill="#2ea043"/>
 <rect x="962.2" y="665.3" width="37.8" height="24.3" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>zlib: 2 (50% native/ported; 1 native, 1 todo)</title>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>zlib: 2 (100% native/ported; 2 native)</title>
 <rect x="962.20" y="689.57" width="24.70" height="17.71" fill="#2ea043"/>
-<rect x="962.20" y="707.79" width="24.70" height="17.71" fill="#f85149"/>
+<rect x="962.20" y="707.79" width="24.70" height="17.71" fill="#2ea043"/>
 <rect x="962.2" y="689.6" width="25.2" height="36.4" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 </g></a>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>libpng: 1 (100% native/ported; 1 native)</title>

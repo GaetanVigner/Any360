@@ -4076,7 +4076,7 @@
  {
   "name": "zlib 1.2.3 inflate_fast",
   "library": "zlib",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "crackdown": "0x826AB8D0",
    "fable2": "0x82B59D28",
@@ -4089,7 +4089,7 @@
    "tdu": "0x8260C7A0",
    "svr2009": "0x8246EE60"
   },
-  "note": "inflate_fast(strm, start) of zlib 1.2.x (inffast.c), the decoding loop under inflate(): r3 the stream, r4 the avail_out inflate() was entered with, 4-byte table entries, the state's window, bit buffer and tables at +40 to +88; returns nothing. Not zlib 1.1.4's of six arguments (the entry before). Twelve copies in ten titles, two each in Far Cry 3 (0x83C391B8 too, zlib 1.2.5's: its bad mode is 29 and it reads the state's sane flag at +7104) and Split/Second (0x88D9F778 too; both in generated/splitsecond1). Forza 2's and Sonic's have the same instructions; GTA IV's table entries are value, operation, bits, the others' operation, bits, value; Fable II's leaves no table entry at r1 - 144. The inflate() calling each: crackdown 0x826A9C38, fable2 0x82B53A40, farcry3 0x83686EC0 and 0x83C34700, forza2 0x827FEE40, gta4 0x82803DC0, mirrorsedge 0x827F0788, sonic06 0x826DC180, splitsecond 0x88885630 and 0x88D7FFE0, tdu 0x82608478, svr2009 0x82455618"
+  "note": "inflate_fast(strm, start) of zlib 1.2.x (inffast.c), the decoding loop under inflate(): r3 the stream, r4 the avail_out inflate() was entered with, 4-byte table entries, the state's window, bit buffer and tables at +40 to +88; returns nothing. Not zlib 1.1.4's of six arguments (the entry before). Twelve copies in ten titles, two each in Far Cry 3 (0x83C391B8 too, zlib 1.2.5's: its bad mode is 29 and it reads the state's sane flag at +7104) and Split/Second (0x88D9F778 too; both in generated/splitsecond1). Forza 2's and Sonic's have the same instructions; GTA IV's table entries are value, operation, bits, the others' operation, bits, value; Fable II's leaves no table entry at r1 - 144. The inflate() calling each: crackdown 0x826A9C38, fable2 0x82B53A40, farcry3 0x83686EC0 and 0x83C34700, forza2 0x827FEE40, gta4 0x82803DC0, mirrorsedge 0x827F0788, sonic06 0x826DC180, splitsecond 0x88885630 and 0x88D7FFE0, tdu 0x82608478, svr2009 0x82455618. Any360: xdk::InflateFast123 (InflateFast123Build), 0 different from each title's recompiled code; 1.3x to 7.5x a call of 8 to 4,096 symbols, 1.03x to 1.8x of 1 or 2, 0.92x when the block ends at once (docs/perf/archive/2026-12-23-zlib-inflate-123-f22). Not bound while that last one is under 1x; each title's line in docs/NATIVE_FUNCTIONS.md"
  },
  {
   "name": "zlib inflate_fast",
