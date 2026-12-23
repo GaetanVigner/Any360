@@ -83,3 +83,101 @@ runs its callees inline, so those other callers keep calling the title's functio
 Stack: the block's own frame and its callees' frames below it are written as the title writes them (the statements
 store the same words); the verify and the tests compare the bytes below r1 down to the deepest callee frame (the block's
 frame plus its callees' save areas), none left out.
+
+## What 82C5F810's callers read after it returns (read, 2026-12-24)
+
+82C5F810 has three call sites in Fable II's generated code. Two are in 82C5B2E0 (0x82C5B33C and 0x82C5B528,
+fable2_recomp.127.cpp). One is in 82C5B490 (0x82C5B52C, fable2_recomp.226.cpp). It is also in the function table
+(fable2_init.cpp), but no other code takes its address. Its arguments are r3 (the processor, loaded from the owner +
+196), r4, r5 (the sample buffer, owner + 232 in 82C5B2E0) and r6.
+
+The liveness pass is `F:\Crackdown\scratch\fn-handler\f29\callers.py` (read only). It is f28's pass with the caller's
+return reading what the PowerPC ABI keeps across a call: r1, r2, r13-r31, f14-f31, v14-v31, v64-v127, cr2-cr4, lr,
+and r3, r4, f1 and v2 as possible return values. The same rule applies to every callee summary. For each call site, it
+lists the volatile registers (r0, r3-r12, f0-f13, v0-v13, v32-v63, cr0, cr1, cr5-cr7, ctr, xer, the flush mode)
+that are read after the call before being written again, intersected with what 82C5F810 may write.
+
+| call site | volatile registers read after the return |
+|---|---|
+| 82C5B2E0, first call | f1, v2, xer.so, flush mode |
+| 82C5B2E0, second call | f1, v2, xer.so, flush mode |
+| 82C5B490 | f1, v2, xer.so, flush mode |
+
+None of those four is a real use:
+
+- **f1 and v2** are live only as the callers' own return values. They pass untouched through every later call down to
+  the return. Both callers end with a call to 82C60458, which does not always write f1 (it writes f0 and f11-f13), so
+  neither 82C60458 nor the callers return a float or a vector. The callers have no direct caller: they are reached
+  only through the title's pointer table, so the ABI's "a void function's f1 is dead" is inferred, not shown.
+- **xer.so** is read by every compare statement (`compare(..., ctx.xer)` copies SO into the CR field). Program-wide,
+  one function writes it (sub_82CBA43C), and it is not in 82C5F810's call tree (50 functions). The block leaves SO
+  as it found it.
+- **The flush mode:** every floating-point use after the call sets it first. 82C5B490 statement 72 does
+  `disableFlushMode()` before its compares, 82C5B2E0 has no floating-point statement, and 82C60458 sets it before
+  each use. Each callee reached after the call (82C5DE68, 82C60638, 82C605D8, 82C60180, 82C60458) reads only
+  r3-r6 at entry, besides the same f1, v2, xer.so and flush mode.
+
+No caller reads r3 after the call: the block's return value is not used.
+
+The pass with every return reading every register (as the verify compares them) instead lists all of cr0, cr1, cr5,
+cr7, ctr, f0-f13, r0, r6-r12, v0-v13, v32-v63 and xer at the three sites. That comes from that convention, not from
+the callers' code.
+
+**Result:** the callers read none of the volatile registers 82C5F810 writes. The block's exit contract under the ABI:
+
+- every byte of guest memory the block writes (the processor's state, the sample buffers);
+- r1, r2, r13-r31, f14-f31, v14-v31, v64-v127, cr2-cr4 and lr as at entry;
+- xer.so untouched;
+- the stack below r1, which the callers never read before a later call writes it.
+
+This revises the section above for the whole block. Its "simple form refuted" holds only under the verify's
+convention. Inside a native block, the callees need only their memory effects and the values the block itself
+consumes.
+
+## The whole block: design (no code before step 1's bench)
+
+- **Native and binding.** `lionhead::DynamicsBlock(Guest g, const DynamicsBuild& b, uint32_t processor, uint32_t a4,
+  uint32_t buffer, uint32_t a6)`, bound at 82C5F810 (`ANY360_ENGINE_BIND_LIONHEAD_DYNAMICS_BLOCK(82C5F810,
+  kDynamics)`). It reads r3-r6 and writes guest memory and nothing else. The binding saves and restores nothing,
+  because the native touches no guest register. r3 is left as the title leaves it (one store), which costs nothing.
+- **Reads and writes.**
+  - Reads: the processor's state at r3 (detector and envelope states, thresholds, ratio, attack and release
+    coefficients, gain, the per-channel filter state 82C62210 keeps, min/max trackers, the control-update counter and
+    chunk position), the channel count, the buffers, and the build's constants (`DynamicsBuild`: 0x8200DE18,
+    0x82000C0C, 0x82000CB0, plus what the rest of the tree reads).
+  - Writes: the same state fields and the samples in place, as the title's statements do: same words, same order of
+    rounding.
+  - The field offsets come from reading the 50 functions, one struct per build.
+- **Callees taken in (all of the call tree, inline, no guest dispatch):**
+  - the peak 82C5F1B8 and the envelope follower 82C613D0 (twice; step 1's fast path);
+  - the per-channel filter 82C62210 with 82C61898, 82C61B28, 82C61D78, 82C61FC8, 82C61950 and the copy 82C605D8;
+  - 82C5ECE0 with 82C5EC70 and 82C5EC38, 82C5E698/E730/E7D8 and 82C5EB78;
+  - the min/max tracking 82C5F330, the gain 82C606E8 and the clamp 82C5F2D8 (step 1);
+  - the helpers 82C5DB00-82C5DE68, 82C5F0A8-82C5F0F8, 82C5F440, 82C5F610 and 82C61888;
+  - memcpy 82CA30E8 as xdk::CrtMemcpy;
+  - `__savegprlr`/`__restgprlr`/`__savefpr`/`__restfpr` are left out (no guest frame).
+
+  82C5DE68, 82C5F440, 82C5F0E8, 82C61888 and 82C605D8 have other callers too; those keep calling the title's
+  functions.
+- **Exactness.**
+  - Singles computed as the title does: double operations rounded once to single for `fmuls`, `fsubs` and `fmadds`,
+    compares on doubles, `(float)(1.0 / channels)`.
+  - Non-finite values are the open point. x86 and PowerPC give different NaN payloads and signs, so the block checks
+    at entry that the state and the samples are finite and within a bound that keeps every intermediate finite. If
+    not, it runs the title's code (a decline, counted in the report).
+  - Whether such a bound exists for the filter's recursion is the first thing to settle when the code is read whole.
+    If it does not, the decline must snapshot the state and buffers instead.
+- **Tests.**
+  1. `lionhead_dynamics_tests`: the native against `dynamics_reference.h` (the statements as a C++ model) on random
+     states.
+  2. `lionhead_dynamics_builds_tests_fable2`: the native against Fable II's recompiled sub_82C5F810 through the ABI.
+     - Inputs: random processor states and buffers; 1-6 channels; 1-1024 samples; chunk boundaries and control
+       updates inside the block; silence, full scale, denormals, values at the thresholds and the decline's edges.
+     - Compared: every byte of guest memory the original writes above r1, plus r1, r2, r13-r31, f14-f31, cr2-cr4, lr
+       and xer.so.
+     - Not compared, by this section: the volatile registers and the bytes below r1. The test lists them.
+  3. The verify mode in game: the title's block and the native on copies of the same state, compared the same way.
+  4. The bench: one block, 2 and 6 channels, at the chunk and block sizes the frame report gives, against the title's
+     82C5F810 (ns, bytes and allocations a call).
+- **Order.** Step 1's bench first (envelope and clamp, in its slot). Then read the 50 functions' state layout and
+  settle the non-finite bound, then write the block, its reference and its tests.
