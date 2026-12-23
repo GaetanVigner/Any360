@@ -118,7 +118,7 @@ void Random(uint32_t seed, uint32_t count) {
     const bool accepted = Copy(p, dest, source, size, small_sizes);
     CHECK(accepted == xdk::XMemCpyAccepts(dest, source, size, small_sizes));
     const bool apart = dest >= source ? dest - source >= size : source - dest >= size;
-    CHECK(accepted == (apart && (size >= 16 || small_sizes)));
+    CHECK(accepted == (apart && (size >= 16 ? ((dest - source) & 3) == 0 : small_sizes)));
     CHECK(p.Same(dest, dest + size, 300));
     if (i % 2048 == 0) CHECK(p.SameEverywhere());
   }
