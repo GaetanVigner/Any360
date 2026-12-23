@@ -2346,6 +2346,8 @@ inline void D3dCreateTexture(PPCContext& ctx, uint8_t* base, GuestFunction origi
 // Calls verified against the functions' own code and found different, since the start (any360_xdk_verify).
 struct Counters {
   uint64_t verified = 0, different = 0;
+  // Calls whose sides differed while another thread rewrote their source (not in `different`).
+  uint64_t source_rewritten = 0;
 };
 Counters GetCounters();
 

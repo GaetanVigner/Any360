@@ -107,6 +107,11 @@ std::atomic<uint64_t> g_around_logged{0};
 // function that is wrong for an input is wrong at every try.
 std::atomic<uint64_t> g_settled[kFunctions] = {};
 constexpr int kTries = 3;
+// Calls whose two sides still differed after kTries and whose source was not the same after the last side as before
+// the first: another thread rewrote what they copy (counted apart from the differences, which keep an unchanged
+// source).
+std::atomic<uint64_t> g_source_rewritten[kFunctions] = {};
+std::atomic<uint64_t> g_source_rewritten_total{0};
 
 // Timed calls by function and size class (class c: sizes with bit_width c, so 0, 1, 2-3, 4-7, ...).
 struct Timed {
@@ -352,6 +357,23 @@ bool RunsTwiceInPlace(Function function, const Call& c) {
   }
 }
 
+// The bytes a copy reads, apart from what it writes: the copies of `size` bytes. None for the others, and for a copy
+// whose source overlaps what it writes (its own sides change it).
+any360::xdk::Range SourceRead(Function function, const Call& c) {
+  switch (function) {
+    case Function::kMemcpy:
+    case Function::kCopyForward:
+    case Function::kMemmove:
+    case Function::kXMemCpy:
+      if (c.size && any360::xdk::AreApart(c.write.at, c.second, c.write.size) &&
+          any360::xdk::IsPlainMemory(c.second, c.size)) {
+        return {c.second, c.size};
+      }
+      return {};
+    default: return {};
+  }
+}
+
 // The 8 bytes below the stack pointer are compared for the functions that are leaves (memcpy leaves its
 // destination there; the others leave it alone). XMemCpy and XMemSet build a frame there, which no caller can see.
 bool ComparesStackSlot(Function function) { return function != Function::kXMemCpy && function != Function::kXMemSet; }
@@ -563,6 +585,8 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
     // on a copy of the registers and runs last when the call runs in place: its result is what stays.
     const Margins margins = MarginsOf(call);
     const std::vector<uint8_t> around_before = ReadMargins(margins);
+    const any360::xdk::Range source = SourceRead(function, call);
+    const std::vector<uint8_t> source_before(g_memory.Host(source.at), g_memory.Host(source.at) + source.size);
     PPCContext reference = ctx;
     std::vector<uint8_t> first;
     uint8_t slot_first[8];
@@ -604,15 +628,19 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
       if (ReturnsDouble(function)) same_r3 = same_r3 && call.f1_result == reference.f1.u64;
       if (same_bytes && same_slot && same_r3) break;
     }
+    const bool source_rewritten =
+        source.size && std::memcmp(g_memory.Host(source.at), source_before.data(), source.size) != 0;
     if (tries && tries < kTries) g_settled[f].fetch_add(1, std::memory_order_relaxed);
     g_verified_by[f].fetch_add(1, std::memory_order_relaxed);
     const uint64_t verified = g_verified.fetch_add(1, std::memory_order_relaxed) + 1;
     if (verified == 1000 || verified % 1000000 == 0) {
       REXLOG_INFO("Any360 xdk: {} calls verified against the functions' own code ({}), {} different; bytes next to a "
                   "destination changed during its own code: {}; during the replacement: {}; left to its own code: {}; "
-                  "different at first and the same when run again (another thread wrote meanwhile): {}",
+                  "different at first and the same when run again (another thread wrote meanwhile): {}; different with "
+                  "their source rewritten meanwhile (not counted as different): {} ({})",
                   verified, CountsByFunction(g_verified_by), g_different.load(), CountsByFunction(g_around_own),
-                  CountsByFunction(g_around_native), CountsByFunction(g_declined_by), CountsByFunction(g_settled));
+                  CountsByFunction(g_around_native), CountsByFunction(g_declined_by), CountsByFunction(g_settled),
+                  g_source_rewritten_total.load(), CountsByFunction(g_source_rewritten));
     }
     if (own_code_outside || native_outside) {
       if (own_code_outside) g_around_own[f].fetch_add(1, std::memory_order_relaxed);
@@ -627,7 +655,14 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
       if (ReturnsValue(function)) ctx.r3.u64 = reference.r3.u64;
       return;
     }
-    if (g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
+    if (source_rewritten) {
+      g_source_rewritten[f].fetch_add(1, std::memory_order_relaxed);
+      if (g_source_rewritten_total.fetch_add(1, std::memory_order_relaxed) < 20) {
+        REXLOG_WARN("Any360 xdk: {} r3 {:016X} source {:08X} size {}: the sides differ and the source changed between "
+                    "the first side and the last (another thread rewrote it): not counted as different",
+                    kNames[f], dest_register, second, size);
+      }
+    } else if (g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
       uint64_t slot_now, slot_other;
       std::memcpy(&slot_now, slot, 8);
       std::memcpy(&slot_other, slot_first, 8);
@@ -1839,7 +1874,7 @@ void RunCrtMath2Slow(Function function, PPCContext& ctx, uint8_t* base, GuestFun
   RunSides(mode, sides, ctx, base, original);
 }
 
-Counters GetCounters() { return {g_verified.load(), g_different.load()}; }
+Counters GetCounters() { return {g_verified.load(), g_different.load(), g_source_rewritten_total.load()}; }
 
 const D3dWaitSettings& D3dWait() {
   static const D3dWaitSettings settings = [] {

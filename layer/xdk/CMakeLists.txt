@@ -152,6 +152,48 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2 svr
     add_test(NAME xdk_xaudio_mix_original_tests COMMAND xdk_xaudio_mix_original_tests)
   endif()
 endforeach()
+# memcpy's build with the 4-byte head and the 12-byte tail against the native, through the ABI on the title's own
+# recompiled function (xdk_memcpy_builds_tests_<title>, built where the title's generated code is): title, address.
+# The same instructions are in Fable II, GTA IV, Far Cry 3, Mirror's Edge, Burnout Paradise, Split/Second and SVR 2009.
+set(XDK_MEMCPY_BUILDS "codbo 825F8A40")
+foreach(_build ${XDK_MEMCPY_BUILDS})
+  string(REPLACE " " ";" _build "${_build}")
+  list(GET _build 0 _title)
+  list(GET _build 1 _address)
+  set(_json "")
+  foreach(_config pipeline.json progress.json)
+    set(_path ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/${_title}/${_config})
+    if(_json STREQUAL "" AND EXISTS ${_path})
+      file(READ ${_path} _json)
+    endif()
+  endforeach()
+  if(NOT Python3_Interpreter_FOUND OR _json STREQUAL "")
+    continue()
+  endif()
+  string(JSON _generated ERROR_VARIABLE _no_generated GET "${_json}" generated)
+  if(_no_generated OR NOT EXISTS ${_generated})
+    continue()
+  endif()
+  file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/memcpy_${_title})
+  add_custom_command(
+    OUTPUT ${_out}/memcpy_${_title}.h
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_out}
+    COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_generated}
+            memcpy_${_title} ${_out}/memcpy_${_title}.h ${_address}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_sources}
+    VERBATIM)
+  set(_target xdk_memcpy_builds_tests_${_title})
+  add_executable(${_target} tests/xdk_memcpy_builds_tests.cpp ${_out}/memcpy_${_title}.h)
+  target_include_directories(${_target} PRIVATE ${_out})
+  target_compile_definitions(${_target} PRIVATE XDK_MEMCPY_TITLE="${_title}" XDK_MEMCPY_ADDRESS="${_address}"
+                             XDK_MEMCPY_HEADER="memcpy_${_title}.h"
+                             XDK_MEMCPY_FUNCTION=any360::xdk::reference::memcpy_${_title}::sub_${_address})
+  target_link_libraries(${_target} PRIVATE any360_xdk)
+  target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
+  add_test(NAME ${_target} COMMAND ${_target})
+endforeach()
 # XAudio's mix and I3DL2 reverb of every build at hand against the title's own recompiled code
 # (xdk_xaudio_mix_builds_tests_<title>, xdk_xaudio_i3dl2_builds_tests_<title>, built where the title's generated code
 # and image are): title, the function's address, the mix's lock or the reverb's build (and the mix ramp the mix calls,
