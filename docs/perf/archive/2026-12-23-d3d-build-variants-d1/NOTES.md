@@ -117,6 +117,40 @@ filter group), and BeginVertices in Crackdown and Forza 2 (also the first stage'
   write as the runtime does (r1 + 28, r1 + 48, r1 - 48; frames of 112, 128 and 176 bytes): not in the layout.
 - `d3d_reference.h`: the reference's literals, used by the tests only.
 
+## The layouts' second-reading rule
+
+`tools/d3d_layout_map.py` keeps a field's value when every pairing with the reference gives it and nothing contradicts
+it. Any other value (a minority of pairings, or one inferred from the fields around it) needs a second reading of the
+title's code that gives the same: functions of the same instructions, the pairs `db/xdk.json` names, the flushes' own
+uploads, or a hand reading in `titles/<title>/d3d_layout_read.json`. Without one the field is unread and its candidate is
+kept under `unconfirmed`.
+
+What it corrected: `fetch_constants` (The Simpsons Game 1172 and Split/Second 1024, now 1152) and `shader_flags` (the
+byte SetVertexShader clears its bit of, one further in eight titles).
+
+**Landing order: these layouts go to main in the same push as this step's code, never before.** With the old code an
+older runtime's setter marks Crackdown's dirty bits, whatever the layout says.
+
+`tools/d3d_setter_check.py` runs a title's setter and Crackdown's on the same random device, the title's offsets mapped
+by its layout. It found fields the rule had dropped that bound setters use (GTA IV's and SvR 2009's alpha test, GTA IV's
+stencil and clip plane words, Fable II's wrap word): read by hand since. It compares title code with title code, not
+with the native.
+
+## The natives against each title's own code
+
+`host_d3d_limit_bench_<title> check` runs for twelve titles. `layer/host/rexglue/tests/d3d_title_rows.json` lists the
+setters each port binds or is offered (502 functions in eleven titles); the check fails when one differs from the title's
+code, or when the native takes none of its calls.
+
+Not covered by it, bound or offered:
+- the shader setters (Forza 2 8236DD10 and 8236E010, GTA IV 829D1058, The Simpsons Game 82445278 and 82445578),
+  DrawVerticesUp (Mirror's Edge, The Simpsons Game, Sonic '06, Split/Second), FlushCpuRange (Forza 2, GTA IV, Sonic '06,
+  TDU), VertexBufferUnlock (Burnout Paradise, Forza 2, GTA IV, Split/Second, SvR 2009), Reserve (Burnout Paradise, The
+  Simpsons Game, Sonic '06), BeginVizQuery and EndVizQuery (The Simpsons Game), GpuBeginShaderConstantF4 (The Simpsons
+  Game, Sonic '06), SetDepthStencilSurface (Burnout Paradise, off);
+- the draw handlers (`ANY360_D3D_BIND`): reference counts, LinkShaders, waits, segments, flushes;
+- TDU 826674F8 (SeparateZFilterEnable): no native.
+
 ## The cost on the title's path
 
 What depends on the build is worked out once, before the title runs. For each kind of setter a plan (`SetterPlan`,
@@ -203,7 +237,7 @@ The one-field getters stay with the title's code, which is faster.
 - `host_d3d_layout_tests`: an old header, the plans before they are made, with a field unread, with a group's word or bit
   unread, and with a group moved; the verify's written ranges.
 - `host_d3d_limit_bench[_<title>] check`: each setter against the title's own recompiled code, every byte written.
-- `tools/test_d3d_layout_map.py` (Split/Second is skipped there: its generated code is in three folders),
-  `tools/test_d3d_layout_header.py`, `tools/test_native_recognise.py`: pass.
+- `tools/test_d3d_layout_map.py`, `tools/test_d3d_layout_header.py`, `tools/test_d3d_setter_check.py`,
+  `tools/test_native_recognise.py`: pass.
 
 The C++ tests passed on the first version. They have not run yet on the plans, nor on the branch since its rebase.
