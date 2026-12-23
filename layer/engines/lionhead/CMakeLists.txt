@@ -1,5 +1,5 @@
 # The Lionhead engine (layer/engines/lionhead/include/any360/engines/lionhead): its streaming decoder's Huffman block
-# image decoders, with their reference model, tests and benchmark.
+# image decoders and lhaudio's dither and noise-shaping block, with their reference models, tests and benchmarks.
 add_library(any360_engine_lionhead INTERFACE)
 target_include_directories(any360_engine_lionhead INTERFACE include)
 target_link_libraries(any360_engine_lionhead INTERFACE any360_xdk)
@@ -74,6 +74,70 @@ foreach(_build ${LIONHEAD_HUFFMAN_BUILDS})
                              LH_HEAP_TABLE=${_g0}u LH_LEVELS_READY=${_g1}u LH_ALPHA_LEVELS=${_g2}u
                              LH_NIBBLE_LEVELS=${_g3}u LH_SMALL_LEVELS=${_g4}u LH_ALPHA_TABLES=${_g5}u
                              LH_BLOCK_KINDS=${_g6}u LH_COLOUR_DELTAS=${_g7}u)
+  target_link_libraries(${_target} PRIVATE any360_engine_lionhead)
+  target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
+  add_test(NAME ${_target} COMMAND ${_target} ${_image})
+endforeach()
+
+add_executable(lionhead_noise_shaping_tests tests/lionhead_noise_shaping_tests.cpp)
+target_link_libraries(lionhead_noise_shaping_tests PRIVATE any360_engine_lionhead)
+target_compile_options(lionhead_noise_shaping_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                       -Wno-unused-but-set-variable -Wno-unused-parameter)
+add_test(NAME lionhead_noise_shaping_tests COMMAND lionhead_noise_shaping_tests)
+
+# The dither and noise-shaping block against each build's own code (lionhead_noise_shaping_builds_tests_<title>):
+# title, the block function's address, then the build's constants (lionhead::NoiseShapingBuild: 2.0, 1.0, -1.0, 0.0,
+# 0.5, the draw's scale, 0.0f). The model: the function and its callees' recompiled statements (tools/ppc_model.py).
+# `bench` timings: lionhead_noise_shaping_builds_tests_<title> <image> bench [runs].
+set(LIONHEAD_NOISE_SHAPING_BUILDS
+    "fable2 82C60180 0x82000DE0 0x82000CB0 0x82000CA8 0x82000D30 0x82000D28 0x8200DD98 0x82000C0C")
+foreach(_build ${LIONHEAD_NOISE_SHAPING_BUILDS})
+  string(REPLACE " " ";" _build "${_build}")
+  list(GET _build 0 _title)
+  list(GET _build 1 _block)
+  list(SUBLIST _build 2 7 _constants)
+  set(_json "")
+  foreach(_config pipeline.json progress.json)
+    set(_path ${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_title}/${_config})
+    if(_json STREQUAL "" AND EXISTS ${_path})
+      file(READ ${_path} _json)
+    endif()
+  endforeach()
+  if(NOT Python3_Interpreter_FOUND OR _json STREQUAL "")
+    continue()
+  endif()
+  string(JSON _generated ERROR_VARIABLE _no_generated GET "${_json}" generated)
+  string(JSON _image ERROR_VARIABLE _no_image GET "${_json}" image)
+  if(_no_image)
+    set(_image ${_generated}/../../out/image/default_image.bin)
+  endif()
+  if(_no_generated OR NOT EXISTS ${_generated} OR NOT EXISTS ${_image})
+    continue()
+  endif()
+  file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/lionhead_noise_shaping_${_title})
+  add_custom_command(
+    OUTPUT ${_out}/lionhead_noise_shaping_${_title}.h
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_out}
+    COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py ${_generated}
+            lionhead_noise_shaping_${_title} ${_out}/lionhead_noise_shaping_${_title}.h ${_block}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py ${_sources}
+    VERBATIM)
+  set(_target lionhead_noise_shaping_builds_tests_${_title})
+  add_executable(${_target} tests/lionhead_noise_shaping_builds_tests.cpp ${_out}/lionhead_noise_shaping_${_title}.h)
+  target_include_directories(${_target} PRIVATE ${_out})
+  list(GET _constants 0 _c0)
+  list(GET _constants 1 _c1)
+  list(GET _constants 2 _c2)
+  list(GET _constants 3 _c3)
+  list(GET _constants 4 _c4)
+  list(GET _constants 5 _c5)
+  list(GET _constants 6 _c6)
+  target_compile_definitions(${_target} PRIVATE LNS_TITLE="${_title}" LNS_MODEL_HEADER="lionhead_noise_shaping_${_title}.h"
+                             LNS_MODEL_NS=lionhead_noise_shaping_${_title} LNS_FUNCTION=sub_${_block}
+                             LNS_TWO=${_c0}u LNS_ONE=${_c1}u LNS_MINUS_ONE=${_c2}u LNS_ZERO=${_c3}u LNS_HALF=${_c4}u
+                             LNS_DRAW_SCALE=${_c5}u LNS_ZERO_FLOAT=${_c6}u)
   target_link_libraries(${_target} PRIVATE any360_engine_lionhead)
   target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter)
