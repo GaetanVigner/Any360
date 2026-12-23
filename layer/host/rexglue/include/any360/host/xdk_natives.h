@@ -1291,7 +1291,8 @@ inline void TakeD3dLayout(const any360::xdk::D3dLayout& layout) {
 inline void SetD3dLayout(const any360::xdk::D3dTitleLayout<any360::xdk::kD3dLayoutVersion>& layout) { TakeD3dLayout(layout); }
 [[deprecated(
     "this title's d3d_layout.h is old: D3D natives are off and the title's own code runs in their place (correct, slower). "
-    "In the Any360 checkout run: python -I tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h")]]
+    "Let the build make it: any360_d3d_layout(<target> <title> <generated folder>) in the title's CMakeLists.txt and this "
+    "file removed. Or by hand, in the Any360 checkout: python -I tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h")]]
 inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) { TakeD3dLayout(layout); }
 // A kind whose function returns nothing (its r3 left as its code last used it) says so with kVoid.
 template <class Kind>

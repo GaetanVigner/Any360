@@ -1,5 +1,5 @@
 {
- "_comment": "D3dLayout of nfsmw (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title.",
+ "_comment": "D3dLayout of nfsmw (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title. code: a digest of the instructions of each function named here (tools/d3d_layout_code.py).",
  "reference": "crackdown",
  "fields": {
   "blend_flags": {
@@ -809,5 +809,43 @@
    "value": 10388,
    "evidence": "segment -384 (fields 10760 and 10780 of the reference)"
   }
+ },
+ "code": {
+  "sub_82587C80": "cb2ae71d4999b051",
+  "sub_82588790": "80fb84c144880624",
+  "sub_825888B8": "c4ef68f9d15c776b",
+  "sub_82589488": "c0a5669b87b6a958",
+  "sub_82589518": "646c55b6510eb306",
+  "sub_825898A0": "c546ac700939af35",
+  "sub_8258A450": "80248d5743e911d6",
+  "sub_8258B4C8": "a43a6a32156fcd8a",
+  "sub_8258B530": "1bd22c1dac696e02",
+  "sub_8258B5D0": "47062407f18ff413",
+  "sub_8258BBA0": "6fc63b7022b138eb",
+  "sub_8258BBC0": "a460773f668bd391",
+  "sub_8258BDA8": "14e51f3b87ea6b0f",
+  "sub_8258C870": "5690765e73283400",
+  "sub_8258CBF8": "b026c69b71d2bcbc",
+  "sub_8258CD08": "f7beef891355094a",
+  "sub_8258CD88": "9e846c62de3b3e18",
+  "sub_8258CFF0": "9340f53e08ab79a7",
+  "sub_8258D070": "ae12fa451b066056",
+  "sub_8258F478": "0873ad9a95bee9ef",
+  "sub_825902F8": "9fddce5a7f8d577d",
+  "sub_825963C8": "68adeb197fcd4580",
+  "sub_82596FB0": "8b8ee910975fe3ab",
+  "sub_82597070": "1f3d3d52b4623371",
+  "sub_82597970": "f9f69a79ad26be08",
+  "sub_82597A30": "6a656e606b39deda",
+  "sub_825A15B8": "235cedd78d8bf84d",
+  "sub_825A3EC8": "bcca8fffb99bf46c",
+  "sub_825A40E8": "54d2b8f54676a14f",
+  "sub_825A4EC8": "4e38c26bcf470450",
+  "sub_825A6AD0": "dbe8dbd22667ad2b",
+  "sub_825A7278": "6c17045a8508f258",
+  "sub_825A89B0": "cbabd9021afde7d5",
+  "sub_825AA730": "e201522459fb90d4",
+  "sub_825AC218": "b938bf5b8569e143",
+  "sub_825AC908": "2cce5da3bd51eabd"
  }
 }

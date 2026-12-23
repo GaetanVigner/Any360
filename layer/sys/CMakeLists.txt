@@ -151,6 +151,10 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_native_recognise_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_recognise.py)
   # The titles' D3D layouts as their headers and the tests' files give them.
   add_test(NAME tools_d3d_layout_header_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_layout_header.py)
+  # A title's build that makes its d3d_layout.h (any360_d3d_layout), built here with this build's programs.
+  add_test(NAME tools_d3d_layout_build_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_layout_build.py)
+  set_tests_properties(tools_d3d_layout_build_tests PROPERTIES ENVIRONMENT
+                       "ANY360_CMAKE=${CMAKE_COMMAND};ANY360_NINJA=${CMAKE_MAKE_PROGRAM};ANY360_CXX=${CMAKE_CXX_COMPILER};ANY360_TEST_DIR=${CMAKE_CURRENT_BINARY_DIR}")
   add_test(NAME tools_d3d_setter_check_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_setter_check.py)
   # The functions the D3D limit bench checks with their callees stood in for (tools/d3d_reference_models.py).
   add_test(NAME tools_d3d_reference_models_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_reference_models.py)

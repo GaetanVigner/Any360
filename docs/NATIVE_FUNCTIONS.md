@@ -130,10 +130,18 @@ executable's and a module's cases together when both have a D3D device.
 
 A D3D native holds no device offset and no dirty bit of one title: both come from the title's `D3dLayout`
 (`titles/<title>/d3d_layout.json`, read from its code by `tools/d3d_layout_map.py`; the C++ of
-`tools/d3d_layout_header.py`). A title's header is made again when `D3dLayout` changes:
-`python tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h`. With one made before the layout
-had its dirty groups the title's own code runs in place of the natives on the device: the title's build warns at its
-`SetD3dLayout` line and its log says so once, both with this command. A field added to `D3dLayout` raises
+`tools/d3d_layout_header.py`). The title's build makes its `d3d_layout.h` with one line, for the target (executable or
+guest DLL module) that holds the D3D runtime and that one's generated folder:
+
+    any360_d3d_layout(<target> <title> <generated folder>)
+
+It is made again when the layout, the tools or the generated code change. The layout names the functions it was read from
+with a digest of their instructions: the build stops when the folder has others. A title without a layout builds with a
+warning and every field unread. A `d3d_layout.h` left in the title's `src/` stops the configuration. By hand:
+`python -I tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h`; with one made before the
+layout had its dirty groups the title's own code runs in place of the natives on the device, the title's build warns at
+its `SetD3dLayout` line and its log says so once. A title of several code modules has its layout read from the one
+module it binds (`d3d_layout_map.py --folder <its generated folder's name>`). A field added to `D3dLayout` raises
 `kD3dLayoutVersion` (d3d_state.h) and `LAYOUT_VERSION` (d3d_layout_header.py) together.
 
 - Fields: a new native reads offsets through the layout. A setter says once what it needs of it, a

@@ -79,5 +79,33 @@ would break every one of them. None of their top CMakeLists.txt has `-Werror`, `
 `test_layout_version` fails when a field is added and they do not. A header made again needs an Any360 that has
 `D3dTitleLayout`: update the checkout first, then the header.
 
-Tests: `host_d3d_layout_header_old_builds`, `_old_warns` and `_new_silent` compile a title's call with an old header (it
+Tests: every title's header is written with the command and compiled alone (`host_d3d_layout_header_<title>_write`,
+`_compiles`). `host_d3d_layout_header_old_builds`, `_old_warns` and `_new_silent` compile a title's call with an old header (it
 builds, with the command in the warning) and with one the tool writes in the test (no such warning). Not run yet.
+
+## The title's build makes its d3d_layout.h
+
+`any360_d3d_layout(<target> <title> <generated folder>)` (layer/host/rexglue/cmake/any360_d3d_layout.cmake), beside
+`any360_bind_xdk_crt`, writes the header into the build folder and puts it first in the target's include folders.
+
+- What is checked at each build that remakes it: the functions the layout's fields were read from (36 to 125 a title,
+  four a field at most) have the same instructions, operands and branch targets as when it was read ("code" in
+  d3d_layout.json: a digest a function, tools/d3d_layout_code.py). Not checked: a function no field names.
+- Why not the whole layout read again: it takes about 15 s a title (13 titles in 3 min 18 s) against 0.6 to 3.3 s for the
+  check, and it needs the reference's generated code, which a title's machine need not have.
+- An `#include "d3d_layout.h"` takes the file beside the source first, whatever the include folders say. A file left in
+  the title's src/ would win, so the configuration stops and names it.
+- No layout: every field unread, a warning at configuration and at compilation. The two uploads bound with the layout's
+  cursor offset (`D3dDirtyWords`, `D3dDirtyConstants`) took an unread offset as a place (0xFFFFFFFF, the word before the
+  device): they decline an offset that is not on 4 bytes now. Fable II and Need for Speed: Most Wanted have that offset
+  unread; neither binds them.
+- Burnout Paradise's and Split/Second's layouts were read from two D3D runtimes at once, the launcher's and the game's
+  (15 of 91 functions and 35 of 67 were not the game module's). They are read from the game's module alone now
+  ("folder"): the same fields with the same values, so nothing was wrong, but the check needs one module's functions.
+- Far Cry 3's layout is new here. Crackdown is the reference and has none.
+
+Tests: `tools_d3d_layout_build_tests` runs CMake on a small title with an executable's objects and a module's (fresh,
+nothing to do, stale, a changed function, another module's folder, no layout, a header left in src/);
+`tools_d3d_layout_header_tests` checks each title's layout against its generated code where it is on the machine, and
+that the title's other modules are refused; `host_module_bindings_*` compile Burnout's and Split/Second's module with
+theirs. The two CMake ones have not run yet.

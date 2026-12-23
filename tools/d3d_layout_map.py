@@ -45,6 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_dirty  # noqa: E402  (the dirty groups)
 import d3d_flag_bits  # noqa: E402
+import d3d_layout_code  # noqa: E402
 import inventory  # noqa: E402  (a title's generated folders)
 import shared_functions as sf  # noqa: E402
 
@@ -54,8 +55,12 @@ LIS = re.compile(r'^lis (r\d+),(-?\d+)$')
 ADDI = re.compile(r'^addi (r\d+),(r\d+),(-?\d+)$')
 
 
-def raw_bodies(title):
-    """Each function's listing as generated (operands kept), cut after its last return."""
+def layout_file(title):
+    return ROOT / 'titles' / title / 'd3d_layout.json'
+
+
+def generated_of(title, folder=None):
+    """The title's generated folders; the one named `folder` alone, when its layout is that module's."""
     generated = None
     for config in ('progress.json', 'pipeline.json'):
         path = ROOT / 'titles' / title / config
@@ -63,8 +68,17 @@ def raw_bodies(title):
             generated = json.loads(path.read_text(encoding='utf-8')).get('generated')
             if generated:
                 break
+    if folder:
+        generated = [g for g in inventory.generated_dirs(generated) if g.name == folder]
+        if not generated:
+            sys.exit(f'{title}: no generated folder named {folder}')
+    return generated
+
+
+def raw_bodies(title, folder=None):
+    """Each function's listing as generated (operands kept), cut after its last return."""
     bodies = {}
-    for path in inventory.generated_files(generated, '*recomp*.cpp'):
+    for path in inventory.generated_files(generated_of(title, folder), '*recomp*.cpp'):
         name, asm = None, []
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
             m = sf.DEFINE.match(line)
@@ -467,8 +481,12 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--min-ratio', type=float, default=0.85)
     ap.add_argument('--range', help='START-END (hex): the D3D range of the title when it has no modules.json yet')
+    ap.add_argument('--folder', help="for a title of several code modules, the generated folder (its name) of the one "
+                                     "whose D3D runtime this is; kept in the layout, the default the next time")
     args = ap.parse_args()
-    ref_all, tit_all = raw_bodies(args.reference), raw_bodies(args.title)
+    if not args.folder and layout_file(args.title).exists():
+        args.folder = json.loads(layout_file(args.title).read_text(encoding='utf-8')).get('folder')
+    ref_all, tit_all = raw_bodies(args.reference), raw_bodies(args.title, args.folder)
     ref = {n: a for n, a in ref_all.items() if in_ranges(n, d3d_range(args.reference))}
     title_range = ([tuple(int(x, 16) for x in args.range.split('-'))] if args.range else d3d_range(args.title))
     tit = {n: a for n, a in tit_all.items() if in_ranges(n, title_range)}
@@ -629,14 +647,22 @@ def main():
         mark = '' if d['value'] == d['reference'] else ' MOVED'
         print(f"  {f}: {d['reference']} -> {d['value']}{mark}  [{d['evidence']}]")
     if args.out:
+        sources = {f for d in out.values() for f in d.get('functions', [])}
+        code = d3d_layout_code.digests(inventory.generated_dirs(generated_of(args.title, args.folder)), sources)
+        if set(code) != sources:
+            sys.exit(f"{args.title}: not in its generated code: {', '.join(sorted(sources - set(code)))}")
         Path(args.out).write_text(json.dumps({'_comment': f'D3dLayout of {args.title} (any360::xdk::D3dLayout), read by '
                                                           f'tools/d3d_layout_map.py from the functions of its D3D runtime '
                                                           f'paired with those of {args.reference} (whose values are the '
                                                           f'defaults). unknown: no evidence; the natives that read those '
-                                                          f'fields are not bound in this title.',
-                                              'reference': args.reference, 'fields': out, 'unknown': unknown,
+                                                          f'fields are not bound in this title. code: a '
+                                                          f'digest of the instructions of each function named here '
+                                                          f'(tools/d3d_layout_code.py).',
+                                              'reference': args.reference, **({'folder': args.folder} if args.folder else {}),
+                                              'fields': out, 'unknown': unknown,
                                               'unknown_reference': {f: fields[f] for f in unknown},
-                                              'unconfirmed': {f: d for f, d in unconfirmed.items() if f in unknown}},
+                                              'unconfirmed': {f: d for f, d in unconfirmed.items() if f in unknown},
+                                              'code': dict(sorted(code.items()))},
                                              indent=1) + '\n', encoding='utf-8')
     return 0
 

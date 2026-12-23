@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import d3d_dirty  # noqa: E402
 import d3d_layout_header as lh  # noqa: E402
 import d3d_layout_map as lm  # noqa: E402
+import inventory  # noqa: E402
 
 TITLES = sorted(p.parent.name for p in (lh.ROOT / 'titles').glob('*/d3d_layout.json'))
 
@@ -72,6 +73,27 @@ class Headers(unittest.TestCase):
             self.assertEqual(lh.title_header(title).count(f'any360::xdk::D3dTitleLayout<{lh.LAYOUT_VERSION}>'), 2, title)
         # A field added to D3dLayout: another version (d3d_state.h, d3d_layout_header.py), and its count here.
         self.assertEqual((lh.LAYOUT_VERSION, len(lm.layout_defaults())), (1, 190))
+
+    def test_code(self):
+        """A title's layout goes with its own code, where that is on this machine, and with no other module's; a title
+        without a layout gets every field unread; the reference and a layout that names no code are refused."""
+        for title in TITLES:
+            data = lh.load(title)
+            self.assertEqual(set(data['code']), {f for e in data['fields'].values() for f in e.get('functions', [])}, title)
+            for folder in inventory.generated_dirs(lm.generated_of(title)):
+                if not list(folder.glob('*recomp*.cpp')):
+                    continue
+                wrong = lh.check(title, lh.ROOT / 'titles', str(folder))
+                if folder.name == data.get('folder', folder.name):
+                    self.assertIsNone(wrong)
+                else:
+                    self.assertIn('Name the generated folder', wrong)
+        self.assertIsNone(lh.check('none', lh.ROOT / 'titles', '.'))
+        none = lh.title_header('none')
+        self.assertEqual(set(re.findall(r'l\.([\w\[\]]+) = 0xFFFFFFFFu;', none)), set(lm.layout_defaults()) - {'variant'})
+        self.assertIn('#warning', none)
+        self.assertNotIn('#warning', lh.title_header(TITLES[0]))
+        self.assertIn('reference', lh.check(lh.REFERENCE, lh.ROOT / 'titles', '.'))
 
     def test_groups_table(self):
         source = (lh.ROOT / 'layer/xdk/include/any360/xdk/d3d_state.h').read_text(encoding='utf-8')

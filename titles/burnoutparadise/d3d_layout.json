@@ -1,6 +1,7 @@
 {
- "_comment": "D3dLayout of burnoutparadise (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title.",
+ "_comment": "D3dLayout of burnoutparadise (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title. code: a digest of the instructions of each function named here (tools/d3d_layout_code.py).",
  "reference": "crackdown",
+ "folder": "burnoutupdate",
  "fields": {
   "state_dirty": {
    "value": 16,
@@ -120,10 +121,10 @@
    "value": 1152,
    "evidence": "read 3 ways: the flush that sends them, the sampler state getters, the stage plus a constant, times 24",
    "functions": [
-    "sub_825B9708",
-    "sub_825B97C8",
-    "sub_825B9800",
-    "sub_825B9898"
+    "sub_88687C80",
+    "sub_88687D40",
+    "sub_88687D78",
+    "sub_88687E10"
    ],
    "reference": 1024
   },
@@ -925,120 +926,116 @@
   },
   "dirty_word[0]": {
    "value": 16,
-   "evidence": "the depth group (12 bits) as 12 flushes read it",
+   "evidence": "the depth group (12 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 16
   },
   "dirty_top[0]": {
    "value": 11,
-   "evidence": "the depth group (12 bits) as 12 flushes read it",
+   "evidence": "the depth group (12 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 11
   },
   "dirty_word[1]": {
    "value": 16,
-   "evidence": "the wrap group (5 bits) as 12 flushes read it",
+   "evidence": "the wrap group (5 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 16
   },
   "dirty_top[1]": {
    "value": 16,
-   "evidence": "the wrap group (5 bits) as 12 flushes read it",
+   "evidence": "the wrap group (5 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 16
   },
   "dirty_word[2]": {
    "value": 16,
-   "evidence": "the shader group (4 bits) as 6 flushes read it",
+   "evidence": "the shader group (4 bits) as 3 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_8868BBF8"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
    ],
    "reference": 16
   },
   "dirty_top[2]": {
    "value": 20,
-   "evidence": "the shader group (4 bits) as 6 flushes read it",
+   "evidence": "the shader group (4 bits) as 3 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_8868BBF8"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
    ],
    "reference": 20
   },
   "dirty_word[3]": {
    "value": 16,
-   "evidence": "the vgt group (21 bits) as 12 flushes read it",
+   "evidence": "the vgt group (21 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 16
   },
   "dirty_top[3]": {
    "value": 41,
-   "evidence": "the vgt group (21 bits) as 12 flushes read it",
+   "evidence": "the vgt group (21 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 41
   },
   "dirty_word[4]": {
    "value": 16,
-   "evidence": "the surface group (16 bits) as 12 flushes read it",
+   "evidence": "the surface group (16 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 16
   },
   "dirty_top[4]": {
    "value": 57,
-   "evidence": "the surface group (16 bits) as 12 flushes read it",
+   "evidence": "the surface group (16 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 57
   },
   "dirty_word[5]": {
    "value": 24,
-   "evidence": "the stage group (32 bits) as 4 flushes read it",
+   "evidence": "the stage group (32 bits) as 2 flushes read it",
    "functions": [
-    "sub_825BBC58",
-    "sub_825BC040",
     "sub_8868C0A8",
     "sub_8868C490"
    ],
@@ -1046,10 +1043,8 @@
   },
   "dirty_top[5]": {
    "value": 31,
-   "evidence": "the stage group (32 bits) as 4 flushes read it",
+   "evidence": "the stage group (32 bits) as 2 flushes read it",
    "functions": [
-    "sub_825BBC58",
-    "sub_825BC040",
     "sub_8868C0A8",
     "sub_8868C490"
    ],
@@ -1057,111 +1052,105 @@
   },
   "dirty_word[6]": {
    "value": 24,
-   "evidence": "the raster group (21 bits) as 10 flushes read it",
+   "evidence": "the raster group (21 bits) as 5 flushes read it",
    "functions": [
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20",
-    "sub_825C4A98"
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358",
+    "sub_88692E08"
    ],
    "reference": 24
   },
   "dirty_top[6]": {
    "value": 54,
-   "evidence": "the raster group (21 bits) as 10 flushes read it",
+   "evidence": "the raster group (21 bits) as 5 flushes read it",
    "functions": [
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20",
-    "sub_825C4A98"
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358",
+    "sub_88692E08"
    ],
    "reference": 54
   },
   "dirty_word[7]": {
    "value": 32,
-   "evidence": "the filter group (38 bits) as 12 flushes read it",
+   "evidence": "the filter group (38 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 32
   },
   "dirty_top[7]": {
    "value": 37,
-   "evidence": "the filter group (38 bits) as 12 flushes read it",
+   "evidence": "the filter group (38 bits) as 6 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 37
   },
   "dirty_word[8]": {
    "value": 32,
-   "evidence": "the offset group (8 bits) as 6 flushes read it",
+   "evidence": "the offset group (8 bits) as 3 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_8868BBF8"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
    ],
    "reference": 32
   },
   "dirty_top[8]": {
    "value": 45,
-   "evidence": "the offset group (8 bits) as 6 flushes read it",
+   "evidence": "the offset group (8 bits) as 3 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_8868BBF8"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
    ],
    "reference": 45
   },
   "dirty_word[9]": {
    "value": 32,
-   "evidence": "the clip group (6 bits) as 6 flushes read it",
+   "evidence": "the clip group (6 bits) as 3 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_8868BBF8"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
    ],
    "reference": 32
   },
   "dirty_top[9]": {
    "value": 54,
-   "evidence": "the clip group (6 bits) as 6 flushes read it",
+   "evidence": "the clip group (6 bits) as 3 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_8868BBF8"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
    ],
    "reference": 54
   },
   "dirty_word[10]": {
    "value": 32,
-   "evidence": "the constant group (1 bits) as 6 flushes read it",
+   "evidence": "the constant group (1 bits) as 3 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_8868BBF8"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
    ],
    "reference": 32
   },
   "dirty_top[10]": {
    "value": 56,
-   "evidence": "the constant group (1 bits) as 6 flushes read it",
+   "evidence": "the constant group (1 bits) as 3 flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_8868BBF8"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
    ],
    "reference": 56
   },
@@ -1169,10 +1158,10 @@
    "value": 120,
    "evidence": "as the flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 112
   },
@@ -1180,10 +1169,10 @@
    "value": 376,
    "evidence": "as the flushes read it",
    "functions": [
-    "sub_825BB7A8",
-    "sub_825BBC58",
-    "sub_825BC040",
-    "sub_825C2E20"
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490",
+    "sub_88691358"
    ],
    "reference": 368
   },
@@ -1221,32 +1210,30 @@
   },
   "tiled_mask": {
    "value": 16,
-   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 22 functions",
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 11 functions",
    "functions": [
-    "sub_825B7AE0",
-    "sub_825BAB08",
-    "sub_825BAE70",
-    "sub_825BB148"
+    "sub_88686058",
+    "sub_88689080",
+    "sub_886893E8",
+    "sub_886896C0"
    ],
    "reference": 16
   },
   "tiled_match_mask": {
    "value": 32,
-   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 22 functions",
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 11 functions",
    "functions": [
-    "sub_825B7AE0",
-    "sub_825BAB08",
-    "sub_825BAE70",
-    "sub_825BB148"
+    "sub_88686058",
+    "sub_88689080",
+    "sub_886893E8",
+    "sub_886896C0"
    ],
    "reference": 32
   },
   "tiling_options_mask": {
    "value": 32,
-   "evidence": "the options tested before the whole rect of a tiling, in 4 functions",
+   "evidence": "the options tested before the whole rect of a tiling, in 2 functions",
    "functions": [
-    "sub_825B7AE0",
-    "sub_825C8A58",
     "sub_88686058",
     "sub_886971A8"
    ],
@@ -1254,28 +1241,24 @@
   },
   "recording_mask": {
    "value": 128,
-   "evidence": "the flags tested once no tiled recording is on, in 2 functions",
+   "evidence": "the flags tested once no tiled recording is on, in 1 function",
    "functions": [
-    "sub_825C0C80",
     "sub_8868FBC8"
    ],
    "reference": 128
   },
   "direct_scratch_mask": {
    "value": 2,
-   "evidence": "the kick's test and set of the query byte, in 2 functions",
+   "evidence": "the kick's test and set of the query byte, in 1 function",
    "functions": [
-    "sub_825C0C80",
     "sub_8868FBC8"
    ],
    "reference": 4
   },
   "depth_word_mask": {
    "value": 32,
-   "evidence": "the depth surface's bit put in the depth byte, in 4 functions",
+   "evidence": "the depth surface's bit put in the depth byte, in 2 functions",
    "functions": [
-    "sub_825BAE70",
-    "sub_825BB148",
     "sub_886893E8",
     "sub_886896C0"
    ],
@@ -1283,63 +1266,56 @@
   },
   "tiling_whole_mask": {
    "value": 64,
-   "evidence": "the flags tested after the options for the whole rect, in 2 functions",
+   "evidence": "the flags tested after the options for the whole rect, in 1 function",
    "functions": [
-    "sub_825B7AE0",
     "sub_88686058"
    ],
    "reference": 64
   },
   "query_mask": {
    "value": 1,
-   "evidence": "the tests before the predicated-query bit, in 6 functions",
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
    "functions": [
-    "sub_825BAB08",
-    "sub_825BAE70",
-    "sub_825BB148",
-    "sub_88689080"
+    "sub_88689080",
+    "sub_886893E8",
+    "sub_886896C0"
    ],
    "reference": 2
   },
   "no_query_mask": {
    "value": 12,
-   "evidence": "the tests before the predicated-query bit, in 6 functions",
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
    "functions": [
-    "sub_825BAB08",
-    "sub_825BAE70",
-    "sub_825BB148",
-    "sub_88689080"
+    "sub_88689080",
+    "sub_886893E8",
+    "sub_886896C0"
    ],
    "reference": 8
   },
   "query_options_mask": {
    "value": 0,
-   "evidence": "the tests before the predicated-query bit, in 6 functions",
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
    "functions": [
-    "sub_825BAB08",
-    "sub_825BAE70",
-    "sub_825BB148",
-    "sub_88689080"
+    "sub_88689080",
+    "sub_886893E8",
+    "sub_886896C0"
    ],
    "reference": 64
   },
   "query_pending": {
    "value": 1,
-   "evidence": "the tests before the predicated-query bit, in 6 functions",
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
    "functions": [
-    "sub_825BAB08",
-    "sub_825BAE70",
-    "sub_825BB148",
-    "sub_88689080"
+    "sub_88689080",
+    "sub_886893E8",
+    "sub_886896C0"
    ],
    "reference": 2
   },
   "target_format_mask": {
    "value": 8,
-   "evidence": "the options' bit set for a target's format, in 4 functions",
+   "evidence": "the options' bit set for a target's format, in 2 functions",
    "functions": [
-    "sub_825BAB08",
-    "sub_825BB148",
     "sub_88689080",
     "sub_886896C0"
    ],
@@ -1521,5 +1497,87 @@
    "value": 12720,
    "evidence": "segment +280 (fields 12436 and 12448 of the reference)"
   }
+ },
+ "code": {
+  "sub_88686058": "51ebafd09a1de7b0",
+  "sub_886863D0": "274634807ce658cb",
+  "sub_88686580": "77fa40e6d823fe51",
+  "sub_886866F0": "6bdf6d576a6872c9",
+  "sub_88686760": "766dccb2fc24ba2c",
+  "sub_886867F8": "7723d80935d7a051",
+  "sub_88686830": "cb27dfef78c1cab4",
+  "sub_88686890": "18803f1aeeac2971",
+  "sub_88686930": "ff7b94334452291f",
+  "sub_88686B30": "9479f9cde01aa743",
+  "sub_88686CE0": "227010d8f6ac642c",
+  "sub_88686E60": "675b7fcb7d8ae7b5",
+  "sub_88686F08": "a81cefff2a89ceda",
+  "sub_88686F28": "788d860885931e96",
+  "sub_886870E0": "f6a82a926b367c27",
+  "sub_88687130": "2189633bc3b3b429",
+  "sub_886871E8": "92c1c88c1ec2ca27",
+  "sub_88687370": "c25761c7548dd16c",
+  "sub_88687458": "2e916188d7e03d5a",
+  "sub_886875A0": "a754cef49dea1680",
+  "sub_886879C0": "b08c3beb15b10cd0",
+  "sub_88687B38": "2826c14ad44a8260",
+  "sub_88687C00": "5033aebd43fe4640",
+  "sub_88687C80": "d96a5acd1c930bd5",
+  "sub_88687D40": "b026c69b71d2bcbc",
+  "sub_88687D78": "d1ef5f0a5d1bf0f2",
+  "sub_88687E10": "c742a6b05cdfdfda",
+  "sub_88688250": "0771c56f18b880c1",
+  "sub_886882D0": "af1a9b8da4d4d193",
+  "sub_88688350": "a07a9ba8b7c9b3a1",
+  "sub_886885B8": "26d872d5a5df8358",
+  "sub_88688670": "6dd2e800d172376a",
+  "sub_88688770": "e865c5ab8708582e",
+  "sub_88688918": "be5094912fe77a89",
+  "sub_88688CD0": "83a4ed49d1d10425",
+  "sub_88688F48": "a66c0c5d8459f8d9",
+  "sub_88688FE8": "fd473dcda105280b",
+  "sub_88689080": "6c902a26cb5f2e12",
+  "sub_886893E8": "3ca9da7f1d7323e8",
+  "sub_886896C0": "7c4fc4b88d217910",
+  "sub_88689D20": "d480b0804bbcbb9a",
+  "sub_8868A8A0": "d13881fa648f691f",
+  "sub_8868A9A0": "c31e1594b5a3aff7",
+  "sub_8868B948": "73d92950f20df388",
+  "sub_8868BBF8": "7da32d9b5227166f",
+  "sub_8868C0A8": "5a0bda8064941b5c",
+  "sub_8868C490": "59292f14ea3c28a6",
+  "sub_8868D2C0": "5a2916672e9d6629",
+  "sub_8868D3A8": "920de449c3fc4383",
+  "sub_8868D660": "310579513b0642b7",
+  "sub_8868DD70": "0dd5e8f19e68c164",
+  "sub_8868E030": "49837e8b2f3dde5c",
+  "sub_8868E5F0": "9a4ae2a8429e74b4",
+  "sub_8868EB40": "8db9f611cd8c0769",
+  "sub_8868ED10": "3844e483afa2d315",
+  "sub_8868F630": "ffbb1579b582bb6b",
+  "sub_8868FA40": "a978f36aa1a7bf2f",
+  "sub_8868FBC8": "0e7d69739277b36f",
+  "sub_8868FD00": "000b07511323aba3",
+  "sub_8868FDE0": "8cad855ddfe53d52",
+  "sub_8868FF18": "a6e060d345d5d001",
+  "sub_88690510": "ef11edf6567b9c5f",
+  "sub_88690640": "f1391120378ec69a",
+  "sub_88690878": "72aebee7f7686193",
+  "sub_88690DC8": "08853f38104060bc",
+  "sub_88691358": "52a4517aa65b2754",
+  "sub_886919E8": "076baf81f53771a9",
+  "sub_88691BD0": "221a5598548c75c2",
+  "sub_886921D8": "6582d36732deda84",
+  "sub_88692D30": "09828ca3eecdd329",
+  "sub_88692E08": "d70aaa8b478393b1",
+  "sub_88696238": "65f7fbcdf2b3eb28",
+  "sub_88696FA8": "4ef59e178485b8c3",
+  "sub_886971A8": "ce2f2a6289c0901d",
+  "sub_88698328": "4baba55571edce56",
+  "sub_88698538": "8a704c1f927c066c",
+  "sub_88698FA0": "a177e9bf4dbe363a",
+  "sub_8869A760": "5da767edd897c823",
+  "sub_8869BD28": "abad5e0a0fc74a77",
+  "sub_8869E8D0": "c6a493382608e4e9"
  }
 }

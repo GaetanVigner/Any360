@@ -98,6 +98,8 @@ function(any360_bind_xdk_crt target generated)
   _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
   any360_check_xaudio_binds(${target} "${generated}")
 endfunction()
+# any360_d3d_layout(<target> <title> <generated folder>): the title's D3D layout (d3d_layout.h), made by its build.
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/any360_d3d_layout.cmake")
 # any360_bind_d3d_gpu_wait(<target> <generated folder> MODULE [EXCEPT <address>...]): a guest DLL module's copy of the
 # D3D runtime's GPU wait step, found in the module's generated code by its instructions (tools/xdk_d3d_wait.py) and
 # bound on D3dGpuWaitStep (any360_bind_module_targets first), written at build time into <target>_d3d_gpu_wait.cpp. The
@@ -631,6 +633,21 @@ if(WIN32)
                      "${_layout_source}"
              COMMAND_EXPAND_LISTS)
     set_tests_properties(host_d3d_layout_header_new_silent PROPERTIES FIXTURES_REQUIRED d3d_layout_header)
+    # The command that makes each title's header by hand, and the header compiled alone.
+    file(GLOB _layouts CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/*/d3d_layout.json")
+    foreach(_layout ${_layouts})
+      get_filename_component(_t "${_layout}" DIRECTORY)
+      get_filename_component(_t "${_t}" NAME)
+      set(_layout_header "${CMAKE_CURRENT_BINARY_DIR}/d3d_layout_${_t}.h")
+      add_test(NAME host_d3d_layout_header_${_t}_write
+               COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py" ${_t}
+                       --out "${_layout_header}")
+      add_test(NAME host_d3d_layout_header_${_t}_compiles
+               COMMAND ${CMAKE_CXX_COMPILER} -std=c++23 -fsyntax-only -x c++ -Wall -Wextra -Werror
+                       -Wno-pragma-once-outside-header "-I${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/include" "${_layout_header}")
+      set_tests_properties(host_d3d_layout_header_${_t}_write PROPERTIES FIXTURES_SETUP d3d_layout_header_${_t})
+      set_tests_properties(host_d3d_layout_header_${_t}_compiles PROPERTIES FIXTURES_REQUIRED d3d_layout_header_${_t})
+    endforeach()
     # The titles' guest DLL modules: every binding the MODULE form of the functions above writes for them, compiled as
     # in the module, for those whose generated code is on this machine.
     foreach(_t burnoutparadise splitsecond)
@@ -652,6 +669,14 @@ if(WIN32)
           any360_bind_d3d_textures(${_lib} "${_g}" MODULE)
           any360_bind_xapi_fibers(${_lib} "${_g}" MODULE)
           any360_bind_d3d_gpu_wait(${_lib} "${_g}" MODULE)
+          file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_t}/d3d_layout.json" _module_layout)
+          string(JSON _folder ERROR_VARIABLE _no_folder GET "${_module_layout}" folder)
+          if(_folder STREQUAL _m)
+            any360_d3d_layout(${_lib} ${_t} "${_g}")
+            target_sources(${_lib} PRIVATE tests/host_d3d_layout_header.cpp)
+            target_compile_definitions(${_lib} PRIVATE "ANY360_TEST_LAYOUT_HEADER=\"d3d_layout.h\""
+                                       ANY360_TEST_LAYOUT=${_t}_d3d::kLayout)
+          endif()
         endif()
       endforeach()
     endforeach()
