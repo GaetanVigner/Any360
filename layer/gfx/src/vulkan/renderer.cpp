@@ -427,6 +427,11 @@ VulkanRenderer::~VulkanRenderer() {
   for (VkShaderModule module : tess_control_modules_) {
     if (module) f.vkDestroyShaderModule(d, module, nullptr);
   }
+  for (auto& modules : point_modules_) {
+    for (VkShaderModule module : modules) {
+      if (module) f.vkDestroyShaderModule(d, module, nullptr);
+    }
+  }
   if (pool_) f.vkDestroyDescriptorPool(d, pool_, nullptr);
   for (auto& [key, layout] : pipeline_layouts_) f.vkDestroyPipelineLayout(d, layout, nullptr);
   for (auto& [key, layout] : texture_layouts_) f.vkDestroyDescriptorSetLayout(d, layout, nullptr);
@@ -492,6 +497,8 @@ bool VulkanRenderer::Initialize() {
   if (const char* two = std::getenv("ANY360_HALF_BIAS_TWO_PASSES"); two && *two == '1') half_bias_one_pass_ = false;  // A/B
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
+  const char* point_geometry = std::getenv("ANY360_POINT_GEOMETRY");
+  point_geometry_ = device_.point_geometry() && !(point_geometry && *point_geometry == '0');
   // Compute too: a memory-exporting vertex shader without rasterization runs as a compute dispatch.
   // Tessellated draws: the translated vertex shader runs as the evaluation stage, the helper stages read the system
   // constants.
@@ -3271,6 +3278,12 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
     if (!vs || (r.ps_hash && !ps) || !layout) continue;
     PipelineKey key{};
     key.vs_module = uint64_t(vs), key.ps_module = uint64_t(ps), key.layout = uint64_t(layout);
+    if (SpirvShaderTranslator::Modification(r.vs_modification).vertex.point_in_geometry_shader) {
+      // Recorded where points had their geometry shader: drawn otherwise now without it.
+      if (!point_geometry_) continue;
+      key.point_module = uint64_t(PointModule(r.vs_modification));
+      if (!key.point_module) continue;
+    }
     key.topology = r.topology, key.cull_mode = r.cull_mode, key.front_face_clockwise = r.front_face_clockwise;
     key.polygon_mode = r.polygon_mode, key.depth_control = r.depth_control;
     key.depth_format = r.depth_format != VK_FORMAT_UNDEFINED ? uint32_t(depth_format_) : uint32_t(VK_FORMAT_UNDEFINED);
@@ -3320,6 +3333,7 @@ VkPipeline VulkanRenderer::CreatePipeline(const PipelineKey& key) {
     add_stage(VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT, key.vs_module);
   } else {
     add_stage(VK_SHADER_STAGE_VERTEX_BIT, key.vs_module);
+    if (key.point_module) add_stage(VK_SHADER_STAGE_GEOMETRY_BIT, key.point_module);
   }
   // The pixel shader's texture specialization constants: one a fetch constant, ids ignored where the shader has none.
   VkSpecializationMapEntry specialization_entries[32];
@@ -3729,7 +3743,17 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
                                   tess_type == rg::Shader::HostVertexShaderType::kQuadDomainPatchIndexed;
   const bool rectangle_list = draw.primitive_type == 0x08, quad_list = draw.primitive_type == 0x0D && !tessellated,
              line_loop = draw.primitive_type == 0x0C, point_list = draw.primitive_type == 0x01;
+  // Points: the guest's vertex shader once a point and a geometry shader for its corners, where the device has them
+  // (Fable II's grass, 4096 points a draw: 41% of its scene's draw time went into running it once a corner). User
+  // clip planes stay with the strips (their distances are per corner), and vertex shaders that export to memory.
+  bool point_geometry =
+      point_list && point_geometry_ && ((regs[kPaClClipCntl] >> 16 & 1) || !(regs[kPaClClipCntl] & 0x3F));
+  if (point_geometry) {
+    const TranslatedShader* shader = GetShader(*draw.vertex_shader);
+    point_geometry = shader && !shader->shader->memexport_eM_written();
+  }
   const VkPrimitiveTopology topology = tessellated ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST
+                                       : point_geometry ? VK_PRIMITIVE_TOPOLOGY_POINT_LIST
                                        : rectangle_list || point_list ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP
                                        : quad_list    ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
                                        : line_loop    ? VK_PRIMITIVE_TOPOLOGY_LINE_STRIP
@@ -3738,7 +3762,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
                               : quad_list    ? draw.index_count / 4
                               : line_loop || point_list ? draw.index_count
                                                         : 0;
-  const uint32_t host_index_count = rectangle_list || point_list ? (primitives ? 5 * primitives - 1 : 0)
+  const uint32_t host_index_count = point_geometry ? primitives
+                                    : rectangle_list || point_list ? (primitives ? 5 * primitives - 1 : 0)
                                     : quad_list    ? 6 * primitives
                                     : line_loop    ? (primitives ? primitives + 1 : 0)
                                                    : draw.index_count;
@@ -3769,7 +3794,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   const uint32_t reset_index = regs[kVgtMultiPrimIbResetIndx];
   const bool strip = topology == VK_PRIMITIVE_TOPOLOGY_LINE_STRIP || topology == VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP ||
                      topology == VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN;
-  const bool restart = rectangle_list || point_list || (indexed && strip && ((regs[kPaSuScModeCntl] >> 21) & 1) &&
+  const bool restart = rectangle_list || (point_list && !point_geometry) || (indexed && strip && ((regs[kPaSuScModeCntl] >> 21) & 1) &&
                                           (draw.index_32 || reset_index <= UINT16_MAX));
 
   const bool wants_ps = edram_mode == 4 && draw.pixel_shader && !draw.pixel_shader->microcode.empty();
@@ -3845,7 +3870,9 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   vs_modification.vertex.user_clip_plane_count = uint32_t(std::popcount(clip_planes));
   vs_modification.vertex.user_clip_plane_cull = clip_planes ? clip_cull : 0;
   vs_modification.vertex.output_point_parameters = uint32_t(point_list && param_gen < 16);
+  vs_modification.vertex.point_in_geometry_shader = uint32_t(point_geometry);
   vs_module = GetModule(*vs, vs_modification.value);
+  shader_memo_.point_module = point_geometry ? PointModule(vs_modification.value) : VK_NULL_HANDLE;
   ps_module = VK_NULL_HANDLE;
   if (ps) {
     SpirvShaderTranslator::Modification ps_modification(
@@ -3863,7 +3890,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     }
     ps_module = GetModule(*ps, ps_modification.value);
   }
-  if (!vs_module || (ps && !ps_module)) {
+  if (!vs_module || (ps && !ps_module) || (point_geometry && !shader_memo_.point_module)) {
     Fail("shader translation");
     return;
   }
@@ -4209,6 +4236,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   key.vs_module = uint64_t(vs_module);
   key.layout = uint64_t(pipeline_layout);
   key.ps_module = uint64_t(ps_module);
+  key.point_module = uint64_t(shader_memo_.point_module);
   key.topology = topology;
   key.primitive_restart = restart ? 1 : 0;
   key.polygon_mode = VK_POLYGON_MODE_FILL;
@@ -4294,7 +4322,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
                         kFetchBytes + 5 * constant_alignment_ + kFloatBufferBytes;
   // Everything this draw takes from the batch, checked up front: a flush once its constants are written would let
   // later draws overwrite them.
-  const uint32_t index_need = rectangle_list || quad_list || line_loop || point_list ? host_index_count * 4 + 4
+  const uint32_t index_need = point_geometry ? 0
+                              : rectangle_list || quad_list || line_loop || point_list ? host_index_count * 4 + 4
                               : indexed ? index_bytes + 4
                                         : 0;
   const uint32_t immediate_need = immediate ? index_bytes + 4 : 0;  // the packet's indices staged too
@@ -4492,12 +4521,16 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
       Fail("index buffer outside the mirrored memory");
       return;
     }
-    job.indices = rectangle_list || point_list ? DrawJob::Indices::kRectangles
-                  : quad_list    ? DrawJob::Indices::kQuads
-                                 : DrawJob::Indices::kLineLoop;
-    job.index_type = VK_INDEX_TYPE_UINT32;
-    job.index_offset = index_head_;
-    index_head_ = AlignUp(index_head_ + host_index_count * 4, 4);
+    if (point_geometry) {
+      job.indices = DrawJob::Indices::kNone;  // the vertex shader loads the guest's indices itself
+    } else {
+      job.indices = rectangle_list || point_list ? DrawJob::Indices::kRectangles
+                    : quad_list    ? DrawJob::Indices::kQuads
+                                   : DrawJob::Indices::kLineLoop;
+      job.index_type = VK_INDEX_TYPE_UINT32;
+      job.index_offset = index_head_;
+      index_head_ = AlignUp(index_head_ + host_index_count * 4, 4);
+    }
   } else if (indexed) {
     if ((!immediate && uint64_t(draw.index_base) + draw.index_bytes > mirror_bytes_) || index_bytes > batch().indices.size) {
       Fail("index buffer outside the mirrored memory");
@@ -4804,6 +4837,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     section = now;
   }
   ++stats_.draws;
+  stats_.points_once += point_geometry;
   if (!exports.empty()) {
     ++stats_.memexport_sync_drawn;
     if (ps && ps->shader->memexport_eM_written()) ++stats_.memexport_sync_drawn_pixel;
@@ -8271,6 +8305,21 @@ struct TessellationConstants {
 std::vector<uint32_t> BuildTessellationVertexShader(bool adaptive, const TessellationConstants& constants);  // tess_shader.cpp
 std::vector<uint32_t> BuildTessellationControlShader(bool quads, bool adaptive, uint32_t inputs, uint32_t outputs,
                                                      const TessellationConstants& constants);
+
+std::vector<uint32_t> BuildPointShader(uint32_t interpolators, bool coordinates);  // point_shader.cpp
+
+VkShaderModule VulkanRenderer::PointModule(uint64_t vs_modification) {
+  const SpirvShaderTranslator::Modification m(vs_modification);
+  const uint32_t interpolators = uint32_t(std::popcount(uint32_t(m.vertex.interpolator_mask)));
+  VkShaderModule& module = point_modules_[interpolators][m.vertex.output_point_parameters];
+  if (module) return module;
+  const std::vector<uint32_t> code = BuildPointShader(interpolators, m.vertex.output_point_parameters);
+  VkShaderModuleCreateInfo info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+  info.codeSize = code.size() * 4;
+  info.pCode = code.data();
+  if (device_.fn().vkCreateShaderModule(device_.device(), &info, nullptr, &module) != VK_SUCCESS) module = VK_NULL_HANDLE;
+  return module;
+}
 
 VkShaderModule VulkanRenderer::TessellationModule(bool control, bool quads, bool patch_indexed, bool adaptive) {
   VkShaderModule& module = control ? tess_control_modules_[uint32_t(quads) << 2 | uint32_t(patch_indexed) << 1 | uint32_t(adaptive)]

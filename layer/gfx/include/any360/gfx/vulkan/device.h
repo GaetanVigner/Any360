@@ -78,6 +78,8 @@ class Device {
   bool depth_clamp() const { return depth_clamp_; }  // depth clamped instead of clipped (depthClampEnable)
   bool tessellation() const { return tessellation_; }                    // tessellation control and evaluation stages
   bool multiview_tessellation() const { return multiview_tessellation_; }  // tessellation inside a multiview pass
+  // Geometry shaders, inside a multiview pass too, with room for a point's corner (16 interpolators, its coordinates).
+  bool point_geometry() const { return point_geometry_; }
   bool full_draw_index_uint32() const { return full_draw_index_uint32_; }  // every 32-bit index value drawn as is
   // Sampled images and samplers in runtime arrays written while bound (update after bind, partially bound,
   // unused while pending), with at least `bindless_images()` images and `bindless_samplers()` samplers a set.
@@ -217,6 +219,7 @@ class Device {
   bool depth_clamp_ = false;
   bool tessellation_ = false;
   bool multiview_tessellation_ = false;
+  bool point_geometry_ = false;
   bool full_draw_index_uint32_ = false;
   bool device_fault_ = false;
   PFN_vkGetDeviceFaultInfoEXT get_fault_ = nullptr;

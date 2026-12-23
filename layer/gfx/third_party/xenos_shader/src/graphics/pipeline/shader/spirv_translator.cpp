@@ -126,6 +126,7 @@ void SpirvShaderTranslator::Reset() {
   input_sample_mask_ = spv::NoResult;
   std::fill(input_output_interpolators_.begin(), input_output_interpolators_.end(), spv::NoResult);
   output_point_coordinates_ = spv::NoResult;
+  output_point_radius_ = spv::NoResult;
   output_point_size_ = spv::NoResult;
   output_per_vertex_member_count_ = 0;
   output_per_vertex_member_clip_distance_ = UINT32_MAX;
@@ -1931,7 +1932,15 @@ void SpirvShaderTranslator::StartVertexOrTessEvalShaderBeforeMain() {
 
   Modification shader_modification = GetSpirvShaderModification();
 
-  if (shader_modification.vertex.output_point_parameters) {
+  if (shader_modification.vertex.point_in_geometry_shader) {
+    // any360: the geometry shader writes the point coordinates.
+    output_point_radius_ = builder_->createVariable(spv::NoPrecision, spv::StorageClassOutput,
+                                                    type_float2_, "xe_out_point_radius");
+    builder_->addDecoration(output_point_radius_, spv::DecorationLocation, int(output_location));
+    builder_->addDecoration(output_point_radius_, spv::DecorationInvariant);
+    main_interface_.push_back(output_point_radius_);
+    ++output_location;
+  } else if (shader_modification.vertex.output_point_parameters) {
     if (shader_modification.vertex.host_vertex_shader_type ==
         Shader::HostVertexShaderType::kPointListAsTriangleStrip) {
       // Create the point coordinates output.
@@ -2059,7 +2068,9 @@ void SpirvShaderTranslator::StartVertexOrTessEvalShaderInMain() {
   // primitive to make sure export is done only once for each guest vertex.
   if (IsMemoryExportUsed()) {
     spv::Id memexport_allowed_for_host_vertex_of_guest_primitive = spv::NoResult;
-    if (host_vertex_shader_type == Shader::HostVertexShaderType::kPointListAsTriangleStrip ||
+    // any360: with point_in_geometry_shader, one invocation a point already.
+    if ((host_vertex_shader_type == Shader::HostVertexShaderType::kPointListAsTriangleStrip &&
+         !shader_modification.vertex.point_in_geometry_shader) ||
         host_vertex_shader_type == Shader::HostVertexShaderType::kRectangleListAsTriangleStrip) {
       spv::Id host_vertex_in_guest_primitive = builder_->createBinOp(
           spv::OpBitwiseAnd, type_uint_,
@@ -2246,9 +2257,12 @@ void SpirvShaderTranslator::StartVertexOrTessEvalShaderInMain() {
                Shader::HostVertexShaderType::kRectangleListAsTriangleStrip)) {
         spv::Id const_uint_2 = builder_->makeUintConstant(2);
         spv::Id two_triangle_strip_vertex_index = vertex_index;
-        // Extract the primitive index from the two-triangle strip vertex index.
-        vertex_index = builder_->createBinOp(spv::OpShiftRightLogical, type_uint_,
-                                             two_triangle_strip_vertex_index, const_uint_2);
+        // Extract the primitive index from the two-triangle strip vertex index
+        // (any360: with point_in_geometry_shader, it is the point's index).
+        if (!shader_modification.vertex.point_in_geometry_shader) {
+          vertex_index = builder_->createBinOp(spv::OpShiftRightLogical, type_uint_,
+                                               two_triangle_strip_vertex_index, const_uint_2);
+        }
         if (host_vertex_shader_type ==
             Shader::HostVertexShaderType::kRectangleListAsTriangleStrip) {
           spv::Id const_uint_3 = builder_->makeUintConstant(3);
@@ -2911,10 +2925,11 @@ void SpirvShaderTranslator::CompleteVertexOrTessEvalShaderInMain() {
     // simply based on counterclockwise meaning front with
     // frontFace = VkFrontFace(0), but faceness is ignored for non-polygon
     // primitive types).
+    // any360: with point_in_geometry_shader, the geometry shader's part.
     id_vector_temp_.clear();
     id_vector_temp_.push_back(builder_->makeUintConstant(0b10));
     id_vector_temp_.push_back(builder_->makeUintConstant(0b01));
-    spv::Id point_vertex_positive = builder_->createBinOp(
+    spv::Id point_vertex_positive = output_point_radius_ != spv::NoResult ? spv::NoResult : builder_->createBinOp(
         spv::OpINotEqual, type_bool2_,
         builder_->createBinOp(
             spv::OpBitwiseAnd, type_uint2_,
@@ -2976,13 +2991,18 @@ void SpirvShaderTranslator::CompleteVertexOrTessEvalShaderInMain() {
     uint_vector_temp_.clear();
     uint_vector_temp_.push_back(0);
     uint_vector_temp_.push_back(1);
-    spv::Id point_position_xy = builder_->createNoContractionBinOp(
-        spv::OpFAdd, type_float2_,
-        builder_->createRvalueSwizzle(spv::NoPrecision, type_float2_, position_xyz,
-                                      uint_vector_temp_),
-        builder_->createTriOp(
-            spv::OpSelect, type_float2_, point_vertex_positive, point_radius,
-            builder_->createNoContractionUnaryOp(spv::OpFNegate, type_float2_, point_radius)));
+    spv::Id point_position_xy = builder_->createRvalueSwizzle(
+        spv::NoPrecision, type_float2_, position_xyz, uint_vector_temp_);
+    if (output_point_radius_ != spv::NoResult) {
+      // any360: the center as the position, the geometry shader adds the radius.
+      builder_->createStore(point_radius, output_point_radius_);
+    } else {
+      point_position_xy = builder_->createNoContractionBinOp(
+          spv::OpFAdd, type_float2_, point_position_xy,
+          builder_->createTriOp(
+              spv::OpSelect, type_float2_, point_vertex_positive, point_radius,
+              builder_->createNoContractionUnaryOp(spv::OpFNegate, type_float2_, point_radius)));
+    }
     spv::Id point_position_z = builder_->createCompositeExtract(position_xyz, type_float_, 2);
 
     // Store the position.

@@ -71,6 +71,10 @@ class SpirvShaderTranslator : public ShaderTranslator {
       Shader::HostVertexShaderType host_vertex_shader_type : Shader::kHostVertexShaderTypeBitCount;
       // For domain host vertex shader types only, xenos::TessellationMode.
       uint32_t tessellation_mode : 2;
+      // any360: for kPointListAsTriangleStrip, the shader runs once a point (the host draws a point list): it writes
+      // the point's center and, in the location after the interpolators, its radius in clip space; a geometry shader
+      // (point_shader.cpp) makes the four corners. Not with user clip planes.
+      uint32_t point_in_geometry_shader : 1;
     } vertex;
     struct PixelShaderModification {
       // uint32_t 0.
@@ -1058,6 +1062,8 @@ class SpirvShaderTranslator : public ShaderTranslator {
   // VS, only for HostVertexShaderType::kPointListAsTriangleStrip when needed
   // for the PS - float2.
   spv::Id output_point_coordinates_;
+  // any360: VS, with point_in_geometry_shader - float2.
+  spv::Id output_point_radius_;
   // VS, only when needed - float.
   spv::Id output_point_size_;
 

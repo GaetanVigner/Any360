@@ -80,6 +80,7 @@ struct RendererStats {
   uint32_t memexports = 0;  // draws whose shaders export to memory
   uint64_t memexport_bytes = 0;  // the bytes of their streams' ranges sent to the GPU again and read back
   uint32_t memexports_logged = 0;   // of them, their stores logged by the shader and written once their batch has run
+  uint32_t points_once = 0;  // point lists whose vertex shader ran once a point (a geometry shader for the corners)
   uint32_t memexports_before_pass = 0;  // of them, recorded before the open pass (its prologue): the pass kept open
   uint64_t memexport_logged_stores = 0;  // the stores those wrote into guest memory
   uint32_t memexport_waits = 0;  // times the renderer waited for a batch's logged exports before reading that memory
@@ -581,6 +582,7 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t patch_control_points;  // tessellated: control points a patch (vs_module is then the evaluation stage)
     uint32_t depth_clamp;           // PA_CL_CLIP_CNTL clip_disable: no near/far clipping, depth clamped to 0-1
     uint64_t tess_vertex_module, tess_control_module;  // tessellated: the helper vertex and control shaders
+    uint64_t point_module;  // a point list whose vertex shader runs once a point: the geometry shader of its corners
     // The pixel shader's texture specialization constants (SpirvShaderTranslator::TextureSpecialization): post-swizzle
     // signs, a byte a fetch constant, and a bit a fetch constant for 3D data, resolution-scaled textures, textures the
     // size of the scissor (textures_whole_target) and point magnification of resolution-scaled textures.
@@ -1251,6 +1253,12 @@ class VulkanRenderer : public gfx::Renderer {
   VkShaderModule TessellationModule(bool control, bool quads, bool patch_indexed, bool adaptive);
   VkShaderModule tess_vertex_modules_[2] = {};
   VkShaderModule tess_control_modules_[8] = {};
+  // Point lists whose vertex shader runs once a point: the geometry shader that makes a point's four corners
+  // (point_shader.cpp), by the vertex shader's interpolators and point coordinates (its modification), made on first
+  // use. ANY360_POINT_GEOMETRY=0: the vertex shader run once a corner, as without geometry shaders.
+  VkShaderModule PointModule(uint64_t vs_modification);
+  VkShaderModule point_modules_[17][2] = {};
+  bool point_geometry_ = false;
   // A resolve's exponent bias on the GPU: an RGBA16F resolve image's texels over a rectangle times 2^bias, in place
   // (scale_shader.cpp; its sets from the batch's depth pool).
   bool ScalePass();
@@ -1423,6 +1431,7 @@ class VulkanRenderer : public gfx::Renderer {
     bool valid = false;
     TranslatedShader *vs = nullptr, *ps = nullptr;
     VkShaderModule vs_module = VK_NULL_HANDLE, ps_module = VK_NULL_HANDLE;
+    VkShaderModule point_module = VK_NULL_HANDLE;  // PointModule, for a point list drawn with it
     uint32_t fetch_slots = 0;  // the 6-dword fetch constants the two shaders read (vertex and texture fetches)
   } shader_memo_;
   struct LayoutMemo {

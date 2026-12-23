@@ -226,6 +226,14 @@ bool Device::Create(const DeviceOptions& options) {
   v11.multiview = VK_TRUE;
   v11.multiviewTessellationShader = supported.features.tessellationShader && v11_supported.multiviewTessellationShader;
   multiview_tessellation_ = v11.multiviewTessellationShader;
+  {
+    // A corner: 16 interpolators, the point coordinates and the position (70 components), four a point.
+    const VkPhysicalDeviceLimits& limits = properties_.limits;
+    point_geometry_ = supported.features.geometryShader && v11_supported.multiviewGeometryShader &&
+                      limits.maxGeometryInputComponents >= 70 && limits.maxGeometryOutputComponents >= 70 &&
+                      limits.maxGeometryOutputVertices >= 4 && limits.maxGeometryTotalOutputComponents >= 4 * 70;
+  }
+  v11.multiviewGeometryShader = point_geometry_;
   VkPhysicalDeviceVulkan12Features v12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES, &v11};
   v12.uniformBufferStandardLayout = v12_supported.uniformBufferStandardLayout;
   v12.scalarBlockLayout = v12_supported.scalarBlockLayout;  // the system constants' vec3 + float members
@@ -259,6 +267,7 @@ bool Device::Create(const DeviceOptions& options) {
   fill_mode_non_solid_ = supported.features.fillModeNonSolid;
   enabled.features.tessellationShader = supported.features.tessellationShader;
   tessellation_ = supported.features.tessellationShader;
+  enabled.features.geometryShader = point_geometry_;
   occlusion_query_precise_ = supported.features.occlusionQueryPrecise;
   enabled.features.shaderStorageImageExtendedFormats = supported.features.shaderStorageImageExtendedFormats;
   storage_image_extended_formats_ = supported.features.shaderStorageImageExtendedFormats;
