@@ -1,24 +1,29 @@
-﻿gfx_span_index_tests: random: 168399 queries (707226774 items found), 109314 most-recent picks (106664 among ties), 47789 items left
+﻿gfx_span_index_tests: random: 168379 queries (70924279 items found), 108875 most-recent picks (90473 among ties), 20 evictions of 44014 items, 1520 items left
+gfx_span_index_tests: ranges: 3000 calls of 1-64 ranges, 6772804 items found, same as the one pass
+gfx_span_index_tests: allocations: 0 over 40,000 queries (2643029 hits), 0 over 17000 moves and 2,000 removals put back
+gfx_span_index_tests: 908140 checks, 0 failures
+exit 0, tests alone 12,8 s
+gfx_span_index_tests: random: 168379 queries (70924279 items found), 108875 most-recent picks (90473 among ties), 20 evictions of 44014 items, 1520 items left
 gfx_span_index_tests: ranges: 3000 calls of 1-64 ranges, 6772804 items found, same as the one pass
 gfx_span_index_tests: allocations: 0 over 40,000 queries (2643029 hits), 0 over 17000 moves and 2,000 removals put back
 gfx_span_index_tests: bench (ns a call, best of 7; CPU only)
 textures case                                 walk        index     speed   allocs
-100      MemoryChanged one page              246.9         46.7      5.3x        0
-100      MemoryChanged 720p resolve          254.2         52.7      4.8x        0
-100      CachedOver, none there              231.1         17.0     13.6x        0
-100      MemoryChanged 4 pages               315.7        130.7      2.4x        0
-100      MemoryChanged 64 pages              736.1       2862.0      0.3x        0
-100      4 changes (move, remove, add)            -         34.7                  2
-1000     MemoryChanged one page             3559.8         92.2     38.6x        0
-1000     MemoryChanged 720p resolve         3556.9        111.7     31.9x        0
-1000     CachedOver, none there             3380.3         14.0    241.4x        0
-1000     MemoryChanged 4 pages              5565.4        260.1     21.4x        0
-1000     MemoryChanged 64 pages             8269.8       4930.2      1.7x        0
-1000     4 changes (move, remove, add)            -        156.0                  2
-10000    MemoryChanged one page            64369.0        476.5    135.1x        0
-10000    MemoryChanged 720p resolve        66520.0       1029.9     64.6x        0
-10000    CachedOver, none there            47657.0         28.5   1672.2x        0
-10000    MemoryChanged 4 pages            102624.5       1537.2     66.8x        0
-10000    MemoryChanged 64 pages           111680.5      29502.8      3.8x        0
-10000    4 changes (move, remove, add)            -        993.5                  2
-gfx_span_index_tests: 908200 checks, 0 failures
+100      MemoryChanged one page              228.3         43.5      5.2x        0
+100      MemoryChanged 720p resolve          232.7         49.5      4.7x        0
+100      CachedOver, none there              222.6         13.5     16.5x        0
+100      MemoryChanged 4 pages               316.5        130.4      2.4x        0
+100      MemoryChanged 64 pages              648.5       2407.9      0.3x        0
+100      4 changes (move, remove, add)            -         32.2                  2
+1000     MemoryChanged one page             3356.9         83.3     40.3x        0
+1000     MemoryChanged 720p resolve         3441.3        107.1     32.1x        0
+1000     CachedOver, none there             3250.8         12.0    270.4x        0
+1000     MemoryChanged 4 pages              4838.6        256.9     18.8x        0
+1000     MemoryChanged 64 pages             8382.3       4965.7      1.7x        0
+1000     4 changes (move, remove, add)            -         94.5                  2
+10000    MemoryChanged one page            61006.0        473.7    128.8x        0
+10000    MemoryChanged 720p resolve        62805.5        714.2     87.9x        0
+10000    CachedOver, none there            48827.5         28.6   1704.3x        0
+10000    MemoryChanged 4 pages             96458.5       1533.5     62.9x        0
+10000    MemoryChanged 64 pages           112267.0      27825.5      4.0x        0
+10000    4 changes (move, remove, add)            -        647.5                  2
+gfx_span_index_tests: 908140 checks, 0 failures

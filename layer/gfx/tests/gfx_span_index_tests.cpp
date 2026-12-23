@@ -1,6 +1,7 @@
 // The texture cache's index of spans (any360/gfx/span_index.h) against the walk over every texture it replaces, on a
 // model of the cache's map (std::map by a 5-word key to a heap-allocated texture, as TextureCache::textures_):
-// - Random: inserts, moves (rebasing, the same span again), removals and queries in random order, the items' spans and
+// - Random: inserts, moves (rebasing, the same span again), removals, evictions (30-90% of the items removed in a row)
+//   and queries in random order (at most 4,000 items), the items' spans and
 //   the queries anywhere in 32 bits, empty, reversed, touching each other's edges, at 0 and 0xFFFFFFFF, query ends past
 //   4 GB (CachedOver's 64-bit bounds): the same items found, once each; the most recently used compressed texture
 //   (CompressedOver) the same one, ties included; whether any overlaps (CachedOver) the same.
@@ -198,15 +199,23 @@ void Random() {
   std::mt19937_64 rng(0xC3C3);
   Model m;
   std::vector<uint32_t> walk, index;
-  uint64_t queries = 0, found = 0, picks = 0, ties = 0;
-  for (int op = 0; op < 400000; ++op) {
+  uint64_t queries = 0, found = 0, picks = 0, ties = 0, bursts = 0, burst_removed = 0;
+  for (int op = 0; op < 160000; ++op) {
+    if (op % 8000 == 7999) {
+      // An eviction: 30-90% of the items removed in a row (holes, then a merge once they are half the sorted part).
+      const size_t remove = m.live.size() * (30 + rng() % 61) / 100;
+      for (size_t i = 0; i < remove; ++i) m.Remove(rng() % m.live.size());
+      ++bursts, burst_removed += remove;
+    }
     const uint32_t kind = uint32_t(rng() % 100);
-    if (kind < 25 || m.live.size() < 8) {
+    if (m.live.size() < 8 || (kind < 25 && m.live.size() < 4000)) {
       uint32_t b, e;
       Span(rng, m, b, e);
       const Key key = {uint32_t(rng() % 4096), (uint32_t(rng() % 64) & 0x3F) | (uint32_t(rng()) & 0xFFFFF000u),
                        uint32_t(rng() % 8), 0, 0};
       if (Item* item = m.Insert(key, b, e)) item->used = rng() % 4;
+    } else if (kind < 25) {
+      m.Remove(rng() % m.live.size());  // full: an insert becomes a removal
     } else if (kind < 45) {
       Item* item = m.live[rng() % m.live.size()];
       uint32_t b = item->begin, e = item->end;
@@ -240,9 +249,10 @@ void Random() {
     }
     CHECK(m.index.size() == m.live.size());
   }
-  std::printf("gfx_span_index_tests: random: %llu queries (%llu items found), %llu most-recent picks (%llu among ties), %zu items left\n",
+  std::printf("gfx_span_index_tests: random: %llu queries (%llu items found), %llu most-recent picks (%llu among ties), "
+              "%llu evictions of %llu items, %zu items left\n",
               (unsigned long long)queries, (unsigned long long)found, (unsigned long long)picks, (unsigned long long)ties,
-              m.live.size());
+              (unsigned long long)bursts, (unsigned long long)burst_removed, m.live.size());
   // Everything removed: nothing found.
   while (!m.live.empty()) m.Remove(m.live.size() - 1);
   CHECK(m.index.size() == 0 && !m.index.Any(0, ~0ull));

@@ -51,20 +51,26 @@ report. The same walk was in `CachedOver` (asked per resolve), `CompressedOver` 
 ## Tests
 
 `layer/gfx/tests/gfx_span_index_tests.cpp` (CTest `gfx_span_index_tests`, no GPU). The cache cannot make a texture
-without a Vulkan device (`vkCreateImage` in `ViewMiss`), so the test drives the index on a model of the cache's map
+without a Vulkan device: `ViewMiss` and `PatchedView` create the image (`vkCreateImage`) before the span is set, and
+the cache's CPU-only test (`gfx_texture_load_tests`, a default `Device`) reaches only the load paths
+(`LoadBlocks`, `LoadLevelBlocks`), never `View`; `gfx_texture_watch_tests` skips without a device. So the test drives
+the index on a model of the cache's map
 (`std::map<std::array<uint32_t, 5>, std::unique_ptr<Item>>`, 200-byte items) and compares it with the walks as the
 cache had them (copied):
 
-- Random: 400,000 operations (inserts with keys that collide, moves to another span or the same one, removals, queries)
-  over spans and queries anywhere in 32 bits: empty, reversed, on items' edges and one off, at 0 and 0xFFFFFFFF, the
-  cache's never-set (0, 0), query ends past 4 GB. 168,399 queries, 707 M items found: the same items as the walk, once
-  each; `Any` the same as the walk's "found one"; the `CompressedOver` pick (most recently used compressed texture) the
-  same base and age in 109,314 picks, 106,664 of them among textures of equal age (the key-order tie-break).
+- Random: 160,000 operations (inserts with keys that collide, moves to another span or the same one, removals,
+  queries; at most 4,000 items) and an eviction every 8,000 (30-90% of the items removed in a row, as `Evict` does:
+  holes, then the merge once they are half the sorted part), over spans and queries anywhere in 32 bits: empty,
+  reversed, on items' edges and one off, at 0 and 0xFFFFFFFF, the cache's never-set (0, 0), query ends past 4 GB.
+  The same items as the walk, once each; `Any` the same as the walk's "found one"; the `CompressedOver` pick (most
+  recently used compressed texture) the same base and age, most picks among textures of equal age (the key-order
+  tie-break). Figures of the run: 67,267 queries (12.6 M items found), 42,326 picks (30,139 among ties), 20 evictions of 18,302 items.
 - Ranges: 3,000 calls of 1-64 ranges (pages, empty ones, anywhere), merged as `MemoryChanged` merges them: the union of
   a lookup a range is the set the one pass finds.
 - Allocations: 0 over 40,000 queries; 0 over 17,000 moves and 2,000 removals put back once the index has grown to its
   5,000 items.
-- 908,200 checks, 0 failures (raw output: `gfx_span_index_tests_bench.txt`).
+- 364,804 checks, 0 failures, 2.4 s (`gfx_span_index_tests.txt`; the bench run, `gfx_span_index_tests_bench.txt`, came
+  from the same code with a 400,000-operation random phase: 908,140 checks, 0 failures).
 
 ## Bench (CPU only, lot C)
 
@@ -73,33 +79,33 @@ cache had them (copied):
 
 | textures | case | walk (ns) | index (ns) | speed |
 |---:|---|---:|---:|---:|
-| 100 | MemoryChanged, one page | 246.9 | 46.7 | 5.3x |
-| 100 | MemoryChanged, a 720p resolve (3.5 MB) | 254.2 | 52.7 | 4.8x |
-| 100 | CachedOver, nothing there | 231.1 | 17.0 | 13.6x |
-| 100 | MemoryChanged, 4 pages at once | 315.7 | 130.7 | 2.4x |
-| 100 | MemoryChanged, 64 pages at once | 736.1 | 2,862.0 | 0.3x (walk kept: see below) |
-| 1,000 | MemoryChanged, one page | 3,559.8 | 92.2 | 38.6x |
-| 1,000 | MemoryChanged, a 720p resolve | 3,556.9 | 111.7 | 31.9x |
-| 1,000 | CachedOver, nothing there | 3,380.3 | 14.0 | 241.4x |
-| 1,000 | MemoryChanged, 4 pages at once | 5,565.4 | 260.1 | 21.4x |
-| 1,000 | MemoryChanged, 64 pages at once | 8,269.8 | 4,930.2 | 1.7x (walk kept: 64 x 16 > 1,000) |
-| 10,000 | MemoryChanged, one page | 64,369.0 | 476.5 | 135.1x |
-| 10,000 | MemoryChanged, a 720p resolve | 66,520.0 | 1,029.9 | 64.6x |
-| 10,000 | CachedOver, nothing there | 47,657.0 | 28.5 | 1,672.2x |
-| 10,000 | MemoryChanged, 4 pages at once | 102,624.5 | 1,537.2 | 66.8x |
-| 10,000 | MemoryChanged, 64 pages at once | 111,680.5 | 29,502.8 | 3.8x |
+| 100 | MemoryChanged, one page | 228.3 | 43.5 | 5.2x |
+| 100 | MemoryChanged, a 720p resolve (3.5 MB) | 232.7 | 49.5 | 4.7x |
+| 100 | CachedOver, nothing there | 222.6 | 13.5 | 16.5x |
+| 100 | MemoryChanged, 4 pages at once | 316.5 | 130.4 | 2.4x |
+| 100 | 64 pages at once (raw lookup a range) | 648.5 | 2,407.9 | 0.3x (the cache keeps the walk here) |
+| 1,000 | MemoryChanged, one page | 3,356.9 | 83.3 | 40.3x |
+| 1,000 | MemoryChanged, a 720p resolve | 3,441.3 | 107.1 | 32.1x |
+| 1,000 | CachedOver, nothing there | 3,250.8 | 12.0 | 270.4x |
+| 1,000 | MemoryChanged, 4 pages at once | 4,838.6 | 256.9 | 18.8x |
+| 1,000 | 64 pages at once (raw lookup a range) | 8,382.3 | 4,965.7 | 1.7x (the cache keeps the walk: 64 x 16 > 1,000) |
+| 10,000 | MemoryChanged, one page | 61,006.0 | 473.7 | 128.8x |
+| 10,000 | MemoryChanged, a 720p resolve | 62,805.5 | 714.2 | 87.9x |
+| 10,000 | CachedOver, nothing there | 48,827.5 | 28.6 | 1,704.3x |
+| 10,000 | MemoryChanged, 4 pages at once | 96,458.5 | 1,533.5 | 62.9x |
+| 10,000 | 64 pages at once (raw lookup a range) | 112,267.0 | 27,825.5 | 4.0x |
 
 Bytes and allocations a call: 0 B and 0 allocations on both sides for every lookup (the walk reads the map; the index
-reads its arrays). Keeping the index in step costs 34.7 / 156.0 / 993.5 ns for 4 changes (a move, a move back, a
+reads its arrays). Keeping the index in step costs 32.2 / 94.5 / 647.5 ns for 4 changes (a move, a move back, a
 removal, an add) at 100 / 1,000 / 10,000 textures, the merge's O(n) every 64 changes included; 2 allocations in all
 over the 70,000+ timed calls (arrays growing to their size once), 0 in steady state (the Allocations test). A span set
 again unchanged (every `ViewMiss` of a texture already cached) is one compare.
 
-The cache evicts above 1,024 textures (`renderer.cpp`: `EvictTextures(1200)`), so the 1,000 row is the one a title
-like Fable II sits on: a page written by the CPU, 3.6 us -> 92 ns.
+How many textures Fable II's cache holds is not known here: `renderer.cpp` evicts only textures unused for 1,200
+frames, and only once more than 1,024 are cached, which is no cap. The rows above bracket it.
 
 Several ranges at once: a lookup a range costs about log n plus the textures found, the one pass about n; measured, the
-index wins up to about one range for 10 textures (2.4x at 25, 1.7x at 15.6, 0.3x at 1.6). `MemoryChanged` looks the
+index wins up to about one range for 10 textures (2.4x at 25 textures a range, 1.7x at 15.6, 0.3x at 1.6). `MemoryChanged` looks the
 ranges up while textures >= 16 x ranges (`kRangesPerTextureLookup`), else keeps the one pass: never slower than before
 on these figures.
 
@@ -110,7 +116,11 @@ on these figures.
   mismatches` when each cache is destroyed (stderr; the first 16 mismatches are printed with their range).
 - The full suite (`layer\sys\test.ps1` without `-BuildOnly`) was not run: GPUs were reserved for other sessions. Only
   the build (`-BuildOnly`, every test program registered) and the CPU-only `gfx_span_index_tests` ran.
-- Fable II in game: the profile's 0.8 s is not re-measured.
+- Fable II in game: the profile's 0.8 s is not re-measured, and which overload it is spent in is not known. Under a
+  memory watch the CPU's writes arrive through `TakeChanges` into the several-ranges overload, where the index is used
+  only while textures >= 16 x ranges after the merge: the gain on those 0.8 s depends on the ranges a call there.
+- No slot is replaced while it holds a span: `ViewMiss` and `PatchedView` make a texture only under `if (!slot)`, and
+  `Evict` is the only erase (checked by reading `textures.cpp`, not by a test).
 
 ## GPU commands to run later
 
@@ -122,8 +132,13 @@ Invoke-WithMachineLock -Lot G -Name 'c3 suite' -ScriptBlock { & powershell -NoPr
 # The texture tests with the index checked against the walk on every lookup:
 $env:ANY360_TEXTURE_INDEX = 'check'
 Invoke-WithMachineLock -Lot G -Name 'c3 check' -ScriptBlock { .\out\sys\gfx\gfx_render_tests.exe; .\out\sys\gfx\gfx_texture_watch_tests.exe; .\out\sys\gfx\gfx_resource_tests.exe }
+# A replay of a capture (any title's; Fable II's for the profile) the same way:
+Invoke-WithMachineLock -Lot G -Name 'c3 replay check' -ScriptBlock { .\out\sys\gfx\gfx_replay.exe <capture> }
 Remove-Item Env:\ANY360_TEXTURE_INDEX
 ```
+
+A mismatch shows only on stderr (`texture index check: ...`); it does not change a test's exit code. Read the lines
+`texture index check: <n> lookups, <m> mismatches` and require m = 0.
 
 Then Fable II's profile again (Ports handler: game runs are theirs), `TextureCache::MemoryChanged` and `CachedOver`
 against 0.1.1116's 0.8 s, and an A/B with `ANY360_TEXTURE_INDEX=linear` as the before.
