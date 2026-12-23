@@ -44,6 +44,13 @@ class Headers(unittest.TestCase):
                 if f'dirty_word[{i}]' not in read:
                     self.assertEqual(place, (lh.UNKNOWN, lh.UNKNOWN), title)
 
+    def test_an_unread_dirty_word(self):
+        data = lh.load('crackdown' if 'crackdown' in TITLES else 'fable2')
+        self.assertEqual(lh.variant(data), 1)
+        for word in ('state_dirty', 'fetch_dirty', 'constant_dirty'):
+            fields = {f: e for f, e in data['fields'].items() if f != word}
+            self.assertEqual(lh.variant(dict(data, fields=fields)), 3, word)
+
     def test_groups_table(self):
         source = (lh.ROOT / 'layer/xdk/include/any360/xdk/d3d_state.h').read_text(encoding='utf-8')
         table = source[source.index('kD3dDirtyGroups[kD3dDirtyGroupCount] = {'):]

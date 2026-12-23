@@ -40,10 +40,12 @@ def load(title):
 
 
 def variant(data):
-    """D3dLayout::variant of a title: its own fields (1), and 2 when a group of dirty bits is moved or not read."""
+    """D3dLayout::variant of a title: its own fields (1), and 2 when a group of dirty bits is moved or not read, or a dirty
+    word itself: the natives then use the groups' own places only."""
     groups = {f: e for f, e in data['fields'].items() if f.startswith(('dirty_word[', 'dirty_top['))}
     moved = any(e['value'] != e['reference'] for e in groups.values())
-    return 1 | (2 if moved or len(groups) < 2 * len(d3d_dirty.GROUPS) else 0)
+    words = all(f in data['fields'] for f in ('state_dirty', 'fetch_dirty', 'constant_dirty'))
+    return 1 | (2 if moved or not words or len(groups) < 2 * len(d3d_dirty.GROUPS) else 0)
 
 
 def assignments(data, unknown_value, indent):

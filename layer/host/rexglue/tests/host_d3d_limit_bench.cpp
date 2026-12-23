@@ -469,7 +469,9 @@ Unread CheckUnread(const Row& row) {
       value = any360::xdk::kD3dUnread;
       std::memcpy(reinterpret_cast<uint8_t*>(&one) + 4 * w, &value, 4);
       one.variant |= any360::xdk::kD3dVariantFields;
-      if (w <= 2 * any360::xdk::kD3dDirtyGroupCount) one.variant |= any360::xdk::kD3dVariantDirty;
+      const bool dirty_word = one.state_dirty == any360::xdk::kD3dUnread || one.fetch_dirty == any360::xdk::kD3dUnread ||
+                              one.constant_dirty == any360::xdk::kD3dUnread;
+      if (w <= 2 * any360::xdk::kD3dDirtyGroupCount || dirty_word) one.variant |= any360::xdk::kD3dVariantDirty;
       hx::g_d3d_layout = one;
       const Left left = RunLeft(row, call, start);
       hx::g_d3d_layout = known;

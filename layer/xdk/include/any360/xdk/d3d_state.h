@@ -24,8 +24,8 @@ namespace any360::xdk {
 // the runtime Crackdown links; another runtime gives its own.
 struct D3dLayout {
   // Which runtime the layout is: 0 the reference's (every value the default), else a title's own (kD3dVariantFields),
-  // with kD3dVariantDirty when a group of its dirty bits is not where the reference has it or is unread. Written by
-  // tools/d3d_layout_header.py.
+  // with kD3dVariantDirty when a group of its dirty bits is not where the reference has it, or a group or one of the
+  // three dirty words below is unread. Written by tools/d3d_layout_header.py.
   uint32_t variant = 0;
   // Where the runtime keeps each group of dirty bits (kD3dDirtyGroups): the device's 64-bit word and the group's top
   // bit in it. Unread: 0xFFFFFFFF.
