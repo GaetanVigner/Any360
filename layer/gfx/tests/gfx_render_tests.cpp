@@ -8958,7 +8958,10 @@ int main(int argc, char** argv) {
                       ok = host_unorm ? std::abs(int64_t(got) - int64_t(unorm)) <= 1
                                       : got == f24 || (f24 > 0x3F800000u && got == 0x3F800000u);
                     } else {
-                      ok = host_unorm ? got == d24 : std::lround(double(std::bit_cast<float>(got)) * 16777215.0) == long(d24);
+                      // As a float: the shader's division by 16777215, which a driver may make a product with the rounded
+                      // reciprocal (one unit above from 0.5 up).
+                      ok = host_unorm ? got == d24
+                                      : std::abs(std::lround(double(std::bit_cast<float>(got)) * 16777215.0) - long(d24)) <= 1;
                     }
                     wrong_depth += !ok;
                   }
