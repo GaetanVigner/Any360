@@ -1755,10 +1755,11 @@ void ZeroDelayPacingThreadTests() {
     }
     return Scheduler::ThreadIdleSlices() - before_slices;
   };
+  Result *warmed_out = nullptr, *fresh_out = nullptr;  // a start context is a guest word: too small for a pointer
   // Warmed: 12 short streaks at alternating 3 / 9 ms gaps (no cadence), then 20 ms of zero delays and yields, a
   // 0.1 ms delay, and 0.6 ms more.
-  g_code[0x1C00] = [&](uint32_t pcr, uint64_t context, uint64_t) {
-    Result& r = *reinterpret_cast<Result*>(context);
+  g_code[0x1C00] = [&](uint32_t pcr, uint64_t, uint64_t) {
+    Result& r = *warmed_out;
     Result scratch;
     for (int i = 0; i < 12; ++i) {
       spin_for(pcr, microseconds(200), scratch);
@@ -1775,8 +1776,8 @@ void ZeroDelayPacingThreadTests() {
     return 0;
   };
   // Fresh: 20 ms of zero delays and yields at once.
-  g_code[0x1C10] = [&](uint32_t pcr, uint64_t context, uint64_t) {
-    Result& r = *reinterpret_cast<Result*>(context);
+  g_code[0x1C10] = [&](uint32_t pcr, uint64_t, uint64_t) {
+    Result& r = *fresh_out;
     r.slices = spin_for(pcr, milliseconds(20), r);
     return 0;
   };
@@ -1785,9 +1786,10 @@ void ZeroDelayPacingThreadTests() {
     Threads().SetIdleBackoff(true);
     Threads().SetYieldPacing(true);
     Threads().SetZeroDelayPacing(pacing);
-    CHECK(Threads().CreateThread(gm, out, 0, 0, 0, 0x1C00, uint64_t(uintptr_t(&warmed)), 0) == 0);
+    warmed_out = &warmed, fresh_out = &fresh;
+    CHECK(Threads().CreateThread(gm, out, 0, 0, 0, 0x1C00, 0, 0) == 0);
     const uint32_t a = gm.Load32(out);
-    CHECK(Threads().CreateThread(gm, out, 0, 0, 0, 0x1C10, uint64_t(uintptr_t(&fresh)), 0) == 0);
+    CHECK(Threads().CreateThread(gm, out, 0, 0, 0, 0x1C10, 0, 0) == 0);
     const uint32_t b = gm.Load32(out);
     CHECK(Objects().WaitForHandle(gm, a, kMainThread, &hang) == 0 && Objects().Close(a) == 0);
     CHECK(Objects().WaitForHandle(gm, b, kMainThread, &hang) == 0 && Objects().Close(b) == 0);
