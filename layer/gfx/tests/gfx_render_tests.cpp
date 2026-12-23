@@ -1604,9 +1604,9 @@ int main(int argc, char** argv) {
     }
     // A k_8_8_8_8 target resolved to a k_1_5_5_5 texture on the GPU (the compute pass into an R16_UINT image, written
     // back with its 5-bit fields exchanged) against the CPU path (SetCpuResolves), byte for byte over the tiled
-    // destination: 8x8 blocks of distinct colours (all four components vary, alpha across 127/128), each block's
-    // lower-left triangle in the complement colour, so at 2x the pixels on the diagonal average two samples summing to
-    // 255 (each component on the rounding's half). At 1x, at 2x (samples averaged, sample 1 alone), the red/blue swap
+    // destination: 8x8 blocks of distinct colours (all four components vary, alpha across 127/128), then in each block
+    // (scissored to it) the target's lower-left triangle in the block's complement colour, so at 2x the pixels the
+    // triangle's edge crosses average two samples summing to 255 (each component on the rounding's half). At 1x, at 2x (samples averaged, sample 1 alone), the red/blue swap
     // on and off, the four byte orders that move 16-bit texels (8-in-32 and 16-in-32 at a bias of -1 and 1), whole
     // and part of the target, into destinations as wide as the copy and wider. Fable II resolves 8_8_8_8 to k_1_5_5_5
     // swapped at 256..32 square, four a frame (on the CPU path before: a wait for the GPU to be idle each time).
@@ -1681,9 +1681,57 @@ int main(int argc, char** argv) {
         }
       }
       renderer.SetCpuResolves(false);
+      // A k_1_5_5_5 texture over such a resolve, its write-back not forced: copied from the resolve's R16_UINT image
+      // (one GPU copy, no source miss), with no wait for the resolve's batch and no upload from memory.
+      const bool gpu_1555 = renderer.Converts1555OnGpu();
+      uint32_t texture_copies = 0, texture_misses = 0, texture_waits = 0, texture_uploads = 0;
+      if (vk::TextureCache* cache = renderer.texture_cache()) {
+        const uint32_t endian = 1, swap = 1;
+        const float rv[3][2] = {{0, 0}, {64, 0}, {64, 64}};
+        for (uint32_t i = 0; i < 3; ++i) {
+          SetBig(rect + 8 * i, Bits(rv[i][0]));
+          SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+        }
+        std::memset(g_memory + dest, 0xCD, 64 * 64 * 2);
+        const float zero[4] = {};
+        CHECK(renderer.ClearColor({1536, kSize, 0, 0}, zero));
+        cache->source_misses().clear();
+        scenario("k_1_5_5_5 resolve under a texture", nullptr, [&] {
+          s.Reg(0x2001, 0u << 16 | 1536);
+          s.Vertices(0);
+          s.Color(200, 100, 50, 255);
+          s.DrawAuto(kTriangleStrip, 4);
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+          s.Put({Type0(0x2318, 4), 0u, dest, 64u | 64u << 16, endian | 3u << 7 | swap << 24});
+          s.Reg(0x2208, 6);
+          s.DrawAuto(8, 3);
+          s.Reg(0x2208, 4);
+        });
+        const auto before = renderer.stats();
+        const uint32_t copies_before = cache->gpu_copies();
+        // k_1_5_5_5, 64x64, tiled, pitch 64, 8-in-16.
+        const uint32_t fetch[6] = {2u | (64u / 32) << 22 | 1u << 31, dest | 3u | endian << 6, 63u | 63u << 13,
+                                   0x688u << 1, 0, 1u << 9};
+        std::string error;
+        CHECK(cache->View(fetch, vk::TextureCache::ViewType::k2DArray, error) != VK_NULL_HANDLE);
+        const auto after = renderer.stats();
+        texture_copies = cache->gpu_copies() - copies_before;
+        for (const auto& [why, miss] : cache->source_misses()) {
+          std::printf("gfx_render_tests:   miss: %s\n", vk::TextureCache::FormatSourceMiss(why, miss).c_str());
+          texture_misses += miss.count;
+        }
+        cache->source_misses().clear();
+        texture_waits = after.resolve_read_waits - before.resolve_read_waits;
+        texture_uploads = after.texture_uploads - before.texture_uploads;
+        renderer.WaitIdle();
+      }
+      std::printf("gfx_render_tests: a k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve: %u copies, %u misses, %u waits, "
+                  "%u uploads\n", texture_copies, texture_misses, texture_waits, texture_uploads);
+      CHECK(!gpu_1555 || !renderer.texture_cache() ||
+            (texture_copies == 1 && texture_misses == 0 && texture_waits == 0 && texture_uploads == 0));
+      SetBig(rect + 8 * 1, Bits(float(kSize)));
       SetBig(rect + 8 * 2, Bits(float(kSize)));
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
-      const bool gpu_1555 = renderer.Converts1555OnGpu();
       std::printf("gfx_render_tests: k_1_5_5_5 resolves on the GPU against the CPU path (%u cases, 1x and 2x MSAA, swap "
                   "on and off, 4 byte orders): %u of %u bytes differ; %u on the GPU%s, %u on the CPU\n",
                   cases, wrong, bytes, on_gpu, gpu_1555 ? "" : " (no R16_UINT storage images)", on_cpu);
@@ -4252,10 +4300,10 @@ int main(int argc, char** argv) {
   // surface read over it (49).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
-  // over the logged memory exports (17), the two textures over a GPU source they cannot use (19).
+  // over the logged memory exports (17), the two textures over a GPU source they cannot use (19); the k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve is copied from its image (uploaded only without R16_UINT storage images).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the 12 to k_8 on the GPU and on the CPU (417); the 96 to k_1_5_5_5 on the GPU and on the CPU (513).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 && stats.resolves == 513);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the 12 to k_8 on the GPU and on the CPU (417); the 96 to k_1_5_5_5 on the GPU and on the CPU and the one under a k_1_5_5_5 texture (514).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 + (renderer.Converts1555OnGpu() ? 0u : 1u) && stats.resolves == 514);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
