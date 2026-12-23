@@ -813,6 +813,54 @@ void TestEachFieldNoticed() {
   CHECK(unnoticed == 0);
 }
 
+// What SetRenderTarget and SetDepthStencilSurface list as written (xdk_natives.h SurfaceWrites): the reference's bytes on
+// its layout, each range where the layout has its field on another, nothing (declined) with one of the fields unread.
+void TestSurfaceWrites() {
+  namespace ds = any360::host::rexglue::xdk::d3d_state;
+  using Ranges = std::vector<any360::xdk::Range>;
+  const auto saved = ds::g_surface_viewport;
+  ds::g_surface_viewport = [](PPCContext&, uint8_t*) {};
+  uint32_t D3dLayout::* const fields[] = {
+      &D3dLayout::tile_count,     &D3dLayout::surface_info, &D3dLayout::window_scissor, &D3dLayout::viewport_scale,
+      &D3dLayout::sample_control, &D3dLayout::viewport_set, &D3dLayout::scissor_set};
+  const uint32_t sizes[] = {0, 4, 8, 24, 4, 28, 16};
+  const auto listed = [&](const D3dLayout& l, bool depth, Ranges& w) {
+    hx::g_d3d_layout = l;
+    Put(kDevice + l.command_cursor, 0x1000), Put(kDevice + l.command_end, 0x3000);
+    if (l.tile_count < kDeviceSpan) Put(kDevice + l.tile_count, 3);
+    PPCContext ctx{};
+    ctx.r3.u64 = kDevice;
+    const bool ok = depth ? ds::SetDepthStencilSurface::Writes(ctx, w) : ds::SetRenderTarget::Writes(ctx, w);
+    hx::g_d3d_layout = D3dLayout{};
+    return ok;
+  };
+  const auto holds = [](const Ranges& w, uint32_t at, uint32_t size) {
+    for (uint32_t a = at; a < at + size; ++a) {
+      bool in = false;
+      for (const auto& r : w) in |= a - r.at < r.size;
+      if (!in) return false;
+    }
+    return true;
+  };
+  for (const bool depth : {false, true}) {
+    Ranges w;
+    CHECK(listed(D3dLayout{}, depth, w));
+    for (const auto& [at, size] : {std::pair{10240u, 4u}, {10308u, 8u}, {10376u, 24u}, {10556u, 4u}, {12368u, 44u}})
+      CHECK(holds(w, kDevice + at, size));
+    for (size_t i = 0; i < std::size(fields); ++i) {
+      D3dLayout l;
+      l.*fields[i] = 0x7000;
+      w.clear();
+      CHECK(listed(l, depth, w));
+      if (sizes[i]) CHECK(holds(w, kDevice + 0x7000, sizes[i]));
+      l.*fields[i] = 0xFFFFFFFFu;
+      w.clear();
+      CHECK(!listed(l, depth, w));
+    }
+  }
+  ds::g_surface_viewport = saved;
+}
+
 // No numeric device offset left.
 void TestNoNumericOffsets() {
   static const std::regex patterns[] = {
@@ -851,6 +899,7 @@ int main() {
   any360::sys::Graphics().SetBackend(&g_backend);
   TestNoNumericOffsets();
   TestWordsListed();
+  TestSurfaceWrites();
   D3dLayout relocated;
   // Blocks the code walks by an index, each moved whole: the register mirrors (a packed copy of a register range, the
   // named registers in them) and the aligned uploads' sources (64 groups, one a dirty bit: 6 dwords for the fetch

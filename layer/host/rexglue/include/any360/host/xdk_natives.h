@@ -1412,24 +1412,31 @@ struct SurfaceViewport {
     ctx.r1.u64 = r1;
   }
 };
-// What the two setters write: their device fields, the viewport function's (Crackdown's runtime: SURFACE_INFO, +10308,
-// the viewport's floats at +10376, +10556, the viewport and scissor as set at +12368, the command buffer's cursor)
-// and, for a render target, the surface's word 28. Only those: the device's other fields are other threads' too (put
-// back when verified, their writes would be lost). The function's packets go past the cursor (the same on both sides
-// when verified). Declined when it could make room for them on the way (one header and a packet a tile, 8 words each,
-// past its end): run twice when verified, that would send twice.
-inline constexpr uint32_t kViewportTiles = 12468;  // the tiling's tile count (the viewport function's loop)
-inline constexpr any360::xdk::Range kViewportWrites[] = {{10240, 4}, {10308, 8}, {10376, 24}, {10556, 4}, {12368, 44}};
+// What the two setters write: their device fields, the viewport function's (the surface's word and sample count, the
+// window scissor, the viewport's scale, the viewport and scissor as set, the command buffer's cursor) and, for a render
+// target, the surface's word 28. Only those: the device's other fields are other threads' too (put back when verified,
+// their writes would be lost). The function's packets go past the cursor (the same on both sides when verified).
+// Declined when the layout has not read one of them, or when the function could make room for its packets on the way
+// (one header and a packet a tile, 8 words each, past its end): run twice when verified, that would send twice.
 inline bool SurfaceWrites(const PPCContext& ctx, uint32_t surface, std::vector<any360::xdk::Range>& w) {
   const any360::xdk::D3dLayout& l = g_d3d_layout;
   const uint32_t device = ctx.r3.u32;
   if (!g_surface_viewport || !any360::xdk::detail::SurfaceSetterAccepts(l, device, surface)) return false;
+  for (const uint32_t field : {l.tile_count, l.surface_info, l.window_scissor, l.viewport_scale, l.sample_control,
+                               l.viewport_set, l.scissor_set}) {
+    if (field == 0xFFFFFFFFu) return false;
+  }
   const any360::xdk::Memory& m = g_memory;
   const uint32_t cursor = any360::xdk::detail::Get32(m, device + l.command_cursor);
   const uint32_t end = any360::xdk::detail::Get32(m, device + l.command_end);
-  const uint32_t tiles = any360::xdk::detail::Get32(m, device + kViewportTiles);
+  const uint32_t tiles = any360::xdk::detail::Get32(m, device + l.tile_count);
   if (tiles > 64 || cursor > end || end - cursor < 4 * 8 * (tiles + 4)) return false;
-  for (const any360::xdk::Range& r : kViewportWrites) AddRange(w, device + r.at, r.size);
+  AddRange(w, device + l.surface_info, 4);
+  AddRange(w, device + l.window_scissor, 8);
+  AddRange(w, device + l.viewport_scale, 24);
+  AddRange(w, device + l.sample_control, 4);
+  AddRange(w, device + l.viewport_set, 28);
+  AddRange(w, device + l.scissor_set, 16);
   AddRange(w, device + l.command_cursor, 4);
   AddRange(w, device + l.state_dirty, 8);
   AddRange(w, device + l.constant_dirty, 8);
