@@ -184,7 +184,25 @@ Where a 16x16 colour call goes (stage counters, ticks): header and weights 1.5k,
 the kept ideas, heaps 39-40k, codes 3.4k, lookups 4.8k), bound and checks 1.1k, stores 5.6k, the 16 blocks 1.9k.
 The heaps are most of a small call: 255 + 121 + 61 merges replayed in the engine's order.
 
-## Results (lot C, run 2; cores 4-7 shared with other CPU work, final lane bench to come)
+## Results on an exclusive lane (cores 8-11, nothing else timed or built)
+
+`lionhead_huffman_bench_lane_run1.txt` and `_run2.txt`, 17 checks and 0 failing in each. Run 1, ns a call, 0 B and 0
+allocations a call for the native; run 2 is within 4%.
+
+| Function | Original | Any360 | Speed |
+|---|---:|---:|---:|
+| HuffmanDxt1Image 0x0 | 101,400 | 13,100 | 7.74x |
+| HuffmanAlphaImage 0x0 | 37,300 | 4,800 | 7.77x |
+| HuffmanDxt1Image 16x16 | 103,000 | 13,300 | 7.74x |
+| HuffmanAlphaImage 16x16 | 38,700 | 5,000 | 7.74x |
+| HuffmanDxt1Image 64x64 | 145,500 | 16,400 | 8.87x |
+| HuffmanAlphaImage 64x64 | 121,400 | 10,300 | 11.79x |
+| HuffmanDxt1Image 256x256 | 973,100 | 74,900 | 12.99x |
+| HuffmanAlphaImage 256x256 | 174,400 | 18,000 | 9.69x |
+
+Not measured in game yet, and not verified in game (`--any360_xdk_verify`).
+
+## Results on lot C (run 2; cores 4-7 shared with other CPU work)
 
 Tests: `lionhead_huffman_image_tests` 452 calls against the model, codes up to 255 bits, 991 checks, 0 failing;
 `lionhead_huffman_image_builds_tests_fable2` 294 calls against Fable II's code, 991 checks, 0 failing;
