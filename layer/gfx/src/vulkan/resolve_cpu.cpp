@@ -435,8 +435,9 @@ void CpuResolveToGuest(uint8_t* physical, uint32_t mirror_bytes, const CpuResolv
   };
   const float factor = std::ldexp(1.0f, r.dest_bias) / float(r.sample_count);
   const float scale = std::ldexp(1.0f, r.dest_bias);
-  // One sample of 8-bit components to a unorm destination: each component's value a function of its byte alone.
-  const bool lut = m.unorm_convert && source_bytes == 4 && r.sample_count == 1;
+  // One sample of 8-bit components to a unorm destination: each component's value a function of its byte alone (a
+  // table of 256 when the rectangle has more texels than that several times over).
+  const bool lut = m.unorm_convert && source_bytes == 4 && r.sample_count == 1 && uint64_t(width) * r.height >= 1024;
   uint32_t table[4][256];
   uint32_t component[4] = {0, 1, 2, 3};  // the source component of each destination one
   if (r.dest_swap) component[0] = 2, component[2] = 0;

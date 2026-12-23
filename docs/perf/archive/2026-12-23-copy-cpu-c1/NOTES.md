@@ -23,8 +23,17 @@ red/blue swap at 256, 128, 64 and 32 square (2725 each), small k_8 (54). Ranked:
 5. ClearColourOverDepth 2.1 s: walks every surface per colour clear, two vectors allocated per overlapping surface,
    and a quadratic std::find over the rows taken whole.
 
-The G7 replay's "targets 2050 ms" (Bowerstone, 14 frames) is almost all pipeline creation (2029.6 ms creating
-pipelines in the same run), not Copy.
+The G7 replay's "targets 2050 ms" (Bowerstone, 14 frames): Draw's `ns_draw_targets` interval (renderer.cpp, from the
+setup mark to the targets mark) contains GetPipeline, and the same run reports 2029.6 ms creating pipelines: almost all
+of it is pipeline creation on a cold run, not Copy.
+
+The depth write-backs (WriteGroup<1>) are queued from three places: a texture read over a stale resolve kept on the
+GPU (TextureCache's before-read hook, late reads), WriteBackResolved, and WriteBackResolvesUnder in Copy's CPU branch
+(an older GPU resolve under a CPU resolve's destination). Which one Fable II hits is not known without a run; if it
+is the last, G7's GPU k_8 path removes it with the k_8 CPU resolve.
+
+CPU ResolveDepth is unreachable: `depth_on_gpu` takes exactly the four formats it accepts. ConvertGroups<1,0,1> is
+the index-buffer conversion (guest_indices.cpp, SSSE3 already): no cheap win seen.
 
 ## Changes
 
@@ -35,7 +44,8 @@ pipelines in the same run), not Copy.
     written with WriteBackTiled (4/8-byte elements: one table a row, spans unrolled, SSSE3 byte order) or the new
     WriteTiledSmall (1/2-byte: one TiledOffset2D a 32-element tile column, 8 elements a copy).
   - One sample of 8-bit components to k_8 / k_1_5_5_5 / k_2_10_10_10 / k_16_16_16_16: a 256-entry table per component
-    built with the same float expression per call (exact by construction, checked for every byte and bias).
+    built with the same float expression per call (exact by construction, checked for every byte and bias), from
+    1,024 texels up (Fable II's 8x8..16x16 k_8 resolves keep the per-texel conversion; the bench times 8x8-64x64).
   - 32-bit copies as they are: straight from the read-back through WriteBackTiled, no threads started a call.
   - A rectangle reaching past its pitch or past guest memory goes through the reference (1 thread).
 - `WriteBackTiled` k_8: WriteTiledSmall (was one TiledOffset2D per 8 bytes).
@@ -53,7 +63,11 @@ with the scratch grown. All pass; a mutation of the table's rounding (0.5 -> 0.4
 
 ## To run when the lanes are free
 
-    gfx_resolve_cpu_tests --bench   (reference vs new: us a call, allocations and bytes a call, Fable II's shapes)
+    . F:\Crackdown\tools\machine-lock.ps1
+    Invoke-WithMachineLock -Lane AB -Name 'copy-c1 bench' -ScriptBlock {
+      F:\Any360\any360-fn-copy\out\copy-c1\gfx\gfx_resolve_cpu_tests.exe --bench }
+    (reference vs new: us a call, allocations and bytes a call, Fable II's shapes; plus
+     out\copy-c1\gfx\gfx_write_back_tests.exe --bench for the depth write-back)
 
 then the GPU suite (`layer\sys\test.ps1 -Gpus NVIDIA,Radeon`) and a Fable II A/B.
 
