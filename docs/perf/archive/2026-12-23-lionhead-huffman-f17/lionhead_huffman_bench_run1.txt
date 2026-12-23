@@ -1,0 +1,30 @@
+lionhead_huffman_image_builds_tests_fable2 bench (lot of cores given by the caller)
+  dependent load latency on this host: 1.031 ns
+  colour 0x0: stream 444 bytes, the native's bound 460 bytes
+  alpha 0x0: stream 200 bytes, the native's bound 214 bytes
+  colour 16x16: stream 528 bytes, the native's bound 882 bytes
+  alpha 16x16: stream 236 bytes, the native's bound 536 bytes
+  colour 64x64: stream 1748 bytes, the native's bound 8172 bytes
+  alpha 64x64: stream 2132 bytes, the native's bound 6678 bytes
+  colour 256x256: stream 24088 bytes, the native's bound 124876 bytes
+  alpha 256x256: stream 2328 bytes, the native's bound 106198 bytes
+ns a call, 5 alternating runs, the fastest median kept:
+  (function)                           | (original) |   (Any360)  (bytes) (alloc) |  (speed)
+  Lionhead HuffmanDxt1Image 0x0        |   104000.0 |    13000.0      0.0    0.0 |     8.00x
+  Lionhead HuffmanAlphaImage 0x0       |    38000.0 |     4800.0      0.0    0.0 |     7.92x
+  Lionhead HuffmanDxt1Image 16x16      |   105000.0 |    13200.0      0.0    0.0 |     7.95x
+  Lionhead HuffmanAlphaImage 16x16     |    39300.0 |     5000.0      0.0    0.0 |     7.86x
+  Lionhead HuffmanDxt1Image 64x64      |   146700.0 |    16400.0      0.0    0.0 |     8.95x
+  Lionhead HuffmanAlphaImage 64x64     |   122200.0 |    10200.0      0.0    0.0 |    11.98x
+  Lionhead HuffmanDxt1Image 256x256    |   946200.0 |    73800.0      0.0    0.0 |    12.82x
+  Lionhead HuffmanAlphaImage 256x256   |   176100.0 |    17800.0      0.0    0.0 |     9.89x
+floor (dependent steps x load latency: the longest tree build's pop levels, then each symbol decoded):
+  Lionhead HuffmanDxt1Image 0x0        bound     2747.6 ns, Any360 at   4.7x the bound, the bound    37.9x under the original
+  Lionhead HuffmanAlphaImage 0x0       bound      442.3 ns, Any360 at  10.9x the bound, the bound    85.9x under the original
+  Lionhead HuffmanDxt1Image 16x16      bound     2880.6 ns, Any360 at   4.6x the bound, the bound    36.5x under the original
+  Lionhead HuffmanAlphaImage 16x16     bound      505.2 ns, Any360 at   9.9x the bound, the bound    77.8x under the original
+  Lionhead HuffmanDxt1Image 64x64      bound     4296.2 ns, Any360 at   3.8x the bound, the bound    34.1x under the original
+  Lionhead HuffmanAlphaImage 64x64     bound     2987.8 ns, Any360 at   3.4x the bound, the bound    40.9x under the original
+  Lionhead HuffmanDxt1Image 256x256    bound    29130.9 ns, Any360 at   2.5x the bound, the bound    32.5x under the original
+  Lionhead HuffmanAlphaImage 256x256   bound     3637.4 ns, Any360 at   4.9x the bound, the bound    48.4x under the original
+lionhead_huffman_image_builds_tests_fable2 bench: 17 checks, 0 failing

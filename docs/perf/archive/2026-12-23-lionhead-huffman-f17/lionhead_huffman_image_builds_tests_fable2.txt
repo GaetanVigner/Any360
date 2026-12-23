@@ -1,0 +1,2 @@
+  fable2: 294 calls against the title's code (sub_82B8C1C8, sub_82B8D010)
+lionhead_huffman_image_builds_tests_fable2: 991 checks, 0 failing
