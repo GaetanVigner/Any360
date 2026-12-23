@@ -669,6 +669,25 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     m.memory_allocs = a.memory_allocs.load(std::memory_order_relaxed), m.memory_ns = a.memory_ns.load(std::memory_order_relaxed);
     return m;
   }
+  // The same counters over the whole period, in every report. The first period starts with the process, so it has the
+  // title's loading before its first frame. Reads on several threads at once add up: their time can pass the period's.
+  void LogPeriodTotals(const FrameMarks& now, double seconds) {
+    const FrameMarks& l = period_marks_;
+    char text[512];
+    std::snprintf(text, sizeof(text),
+                  "Any360: totals over %.1f s%s: files: %llu reads, %.2f MB, %.2f ms, the slowest %.2f ms; %u texture uploads, "
+                  "%.2f ms loading; %u images created, %.2f ms; %u staging buffers, %.1f MB, %.2f ms; %u pipelines created",
+                  seconds, period_marks_whole_ ? "" : " and the start before the first frame",
+                  static_cast<unsigned long long>(now.file_reads - l.file_reads),
+                  double(now.file_bytes - l.file_bytes) / 1048576.0, double(now.file_ns - l.file_ns) / 1e6,
+                  double(sys::SysActivity().file_slowest_ns.exchange(0, std::memory_order_relaxed)) / 1e6,
+                  now.uploads - l.uploads, double(now.ns_load - l.ns_load) / 1e6, now.images - l.images,
+                  double(now.ns_create - l.ns_create) / 1e6, now.staging - l.staging,
+                  double(now.staging_bytes - l.staging_bytes) / 1048576.0, double(now.ns_staging - l.ns_staging) / 1e6,
+                  now.pipelines - l.pipelines);
+    log_(text);
+    period_marks_ = now, period_marks_whole_ = true;
+  }
   std::string SlowestFrame() const {
     const FrameMarks& w = worst_cost_;
     char text[560];
@@ -723,6 +742,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     }
     const double seconds = std::chrono::duration<double>(now - since_).count();
     if (seconds < stats_seconds_) return;
+    LogPeriodTotals(marks, seconds);
     const gfx::vk::RendererStats& s = stats();
     const double n = double(frames_ - 1), ms = 1e6 * n;
     // Every other period runs without the diagnostics (timers, per-packet counts, wait sites, logs of uploads and
@@ -1148,6 +1168,8 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
   }
   double worst_ms_ = 0;
   FrameMarks last_marks_, worst_cost_;  // the last frame's counters; the cost of the period's slowest frame
+  FrameMarks period_marks_;             // the counters at the last report (zero before the first)
+  bool period_marks_whole_ = false;     // a report was made: the next period starts at it
   std::vector<float> intervals_;  // the period's frame times (ms)
   uint32_t slow_frames_ = 0, very_slow_frames_ = 0;
   std::map<uint64_t, ShaderTime> last_shader_times_;  // ANY360_DRAW_TIMING: shader_times() at the last report
