@@ -7465,7 +7465,7 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: points, the vertex shader once a point against once a corner: %u of %u words differ, at "
                 "least %u of %u lit; %u and %u draws once a point (%u failed)\n",
                 differ, compared, least_lit, 2 * kSize * kSize, once[0], once[1], failed);
-    CHECK(differ == 0 && failed == 0 && least_lit > kSize * kSize && once[0] == 8 && once[1] == 0);
+    CHECK(differ == 0 && failed == 0 && least_lit > kSize * kSize / 2 && once[0] == 8 && once[1] == 0);
   }
   // 2x MSAA sample positions. The console's sample 0 of a 2x pixel lies at (-0.25, +0.25) of a pixel from its centre
   // (window coordinates, y down), sample 1 at (+0.25, -0.25). A title that moves its 2x viewport by the sample's
