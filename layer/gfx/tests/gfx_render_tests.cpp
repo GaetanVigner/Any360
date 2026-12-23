@@ -227,6 +227,241 @@ void TestUnsampleableFormats(vk::Device& device) {
   f = g_real_fn;
 }
 
+void SetEnv(const char* name, const char* value) {
+#ifdef _WIN32
+  _putenv_s(name, value);
+#else
+  if (*value) setenv(name, value, 1);
+  else unsetenv(name);
+#endif
+}
+
+// A point list's vertex shader: r1 the position, r2 (size, shade) from 6 float vertices, `work` multiplies on r3 the
+// interpolators depend on, `outputs` interpolators that all hold (size, shade).
+std::vector<uint32_t> PointVertexShader(uint32_t outputs, uint32_t work) {
+  std::vector<uint32_t> words;
+  std::vector<std::pair<uint32_t, uint32_t>> bodies;  // instruction count, sequence
+  t::PushVertexFetch(words, 1, 0, 0, rex::graphics::xenos::VertexFormat::k_32_32_32_32_FLOAT, 6, 0);
+  t::PushVertexFetch(words, 2, 0, 0, rex::graphics::xenos::VertexFormat::k_32_32_FLOAT, 6, 4);
+  t::PushAluVector(words, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kVSPosition), true, 0b1111, {1, true}, {1, true});
+  t::PushAluVector(words, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kVSPointSizeEdgeFlagKillVertex), true, 0b0001,
+                   {2, true}, {2, true});
+  t::PushAluVector(words, uc::AluVectorOpcode::kMax, 3, false, 0b1111, {2, true}, {2, true});
+  bodies.push_back({5, 0b0101});
+  for (uint32_t left = work; left; left -= std::min(left, 6u)) {
+    const uint32_t count = std::min(left, 6u);
+    for (uint32_t i = 0; i < count; ++i) {
+      t::PushAluVector(words, uc::AluVectorOpcode::kMul, 3, false, 0b1111, {3, true}, {i % 2 ? 1u : 2u, true});
+    }
+    bodies.push_back({count, 0});
+  }
+  const size_t exports_at = bodies.size();
+  for (uint32_t i = 0; i < outputs; ++i) {
+    t::PushAluVector(words, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kVSInterpolator0) + i, true, 0b1111, {3, true},
+                     {3, true});
+    if (i % 6 == 0) bodies.push_back({0, 0});
+    ++bodies.back().first;
+  }
+  std::vector<t::Cf> cf;
+  uint32_t address = uint32_t(bodies.size() + 2 + 1) / 2;  // the instructions follow the control flow pairs
+  cf.push_back(t::CfAlloc(uc::AllocType::kVsPosition, 1));
+  for (size_t i = 0; i < bodies.size(); ++i) {
+    if (i == exports_at) cf.push_back(t::CfAlloc(uc::AllocType::kVsInterpolators, outputs - 1));
+    cf.push_back(t::CfExec(i + 1 == bodies.size() ? uc::ControlFlowOpcode::kExecEnd : uc::ControlFlowOpcode::kExec, address,
+                           bodies[i].first, bodies[i].second));
+    address += bodies[i].first;
+  }
+  return t::BuildCfShader(cf, words);
+}
+
+// oC0 = the point coordinates (r1.zwzw, the generated parameters) times `shade_register`'s y.
+std::vector<uint32_t> PointPixelShader(uint32_t shade_register) {
+  t::Alu shade;
+  shade.vector = uc::AluVectorOpcode::kMul, shade.vector_mask = 0b1111, shade.is_export = true;
+  shade.dest = uint32_t(uc::ExportRegister::kPSColor0), shade.src1 = {1, true}, shade.src2 = {shade_register, true};
+  shade.src1_swizzle = 2 | 2 << 2, shade.src2_swizzle = 1 | 3 << 4 | 2 << 6;
+  return t::BuildAluPixelShader({shade});
+}
+
+void PointState(Scene& w, uint32_t vertices, uint32_t count, uint32_t msaa) {
+  w.Reg(0x2000, kSize | msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
+  w.Reg(0x2281, 8191u << 16);         // PA_SU_POINT_MINMAX: any size
+  w.Reg(0x2180, 1u << 18);            // SQ_PROGRAM_CNTL: param_gen
+  w.Reg(0x2181, 1u << 8);             // SQ_CONTEXT_MISC: param_gen_pos 1
+  w.Reg(kRbBlendControl0, 6u | 7u << 8 | 6u << 16 | 7u << 24);  // source alpha, one minus source alpha
+  w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, vertices | 3, 2u | (6 * count) << 2});
+}
+
+// Point lists with the vertex shader run once a point (a geometry shader makes the corners) against once a corner:
+// overlapping points with their own size (0 and off the target among them) and W, an interpolator and the point
+// coordinates read by the pixel shader, blended (their order shows), 40 points then 8 of them again, auto-indexed then
+// through 16-bit DMA indices, at 1x and 2x MSAA (two views), scales 1 and 2, with 1 interpolator (12 components) and
+// 15 (68). Every word of the resolved target is the same whatever the minimum count and the component limit
+// (lowered to 64, as RADV has, to 12, and to 8: too low for any), and the path taken follows them, draw after draw.
+void TestPointsOnce(vk::Device& device) {
+  if (!device.point_geometry()) return;
+  constexpr uint32_t kPoints = 40, kFew = 8, kMinimum = 32;
+  const uint32_t points = kVertices + 0x3400, rect = kVertices + 0x3300, dest = 0x1D0000;
+  for (uint32_t i = 0; i < kPoints; ++i) {
+    const float w = 1.0f + float(i % 3), x = -1.1f + 2.2f * float(i * 17 % kPoints) / kPoints;
+    const float y = -1.1f + 2.2f * float(i * 7 % kPoints) / kPoints, size = i % 8 == 5 ? 0.0f : 1.3f + 0.61f * float(i % 23);
+    const float v[6] = {x * w, y * w, 0.5f * w, w, size, 0.2f + 0.02f * float(i)};
+    for (uint32_t k = 0; k < 6; ++k) SetBig(points + 24 * i + 4 * k, Bits(v[k]));
+  }
+  const float rv[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}};
+  for (uint32_t i = 0; i < 3; ++i) SetBig(rect + 8 * i, Bits(rv[i][0])), SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+  std::vector<uint32_t> index_words;  // the guest indices the other draws read, put back after
+  for (uint32_t i = 0; i < kPoints; i += 2) {
+    uint32_t old;
+    std::memcpy(&old, g_memory + kIndices + 2 * i, 4);
+    index_words.push_back(std::byteswap(old));
+    SetBig(kIndices + 2 * i, (kPoints - 1 - i) << 16 | (kPoints - 2 - i));  // backwards
+  }
+  struct Form {
+    const char* name;
+    uint32_t minimum, components;  // 0 components: the vertex shader once a corner (ANY360_POINT_GEOMETRY=0)
+  };
+  const Form forms[] = {{"once a corner", 1, 0},       {"any count", 1, UINT32_MAX},  {"32 points or more", kMinimum, UINT32_MAX},
+                        {"64 components", 1, 64},      {"12 components", 1, 12},      {"8 components", 1, 8}};
+  uint32_t differ = 0, compared = 0, least_lit = UINT32_MAX, failed = 0, wrong_path = 0, once[std::size(forms)] = {};
+  for (const bool wide : {false, true}) {
+    const std::vector<uint32_t> vs = PointVertexShader(wide ? 16 : 1, 0), ps = PointPixelShader(wide ? 15 : 0);
+    const uint32_t needed = wide ? 68 : 12;  // 15 interpolators: the generated parameters take r1's place
+    for (const uint32_t scale : {1u, 2u}) {
+      for (const uint32_t msaa : {0u, 1u}) {
+        std::vector<uint32_t> reference;
+        for (size_t form = 0; form < std::size(forms); ++form) {
+          const Form& f = forms[form];
+          SetEnv("ANY360_POINT_GEOMETRY", f.components ? "1" : "0");
+          vk::VulkanRenderer r(device, g_memory, kMemory, scale);
+          CHECK(r.Initialize());
+          SetEnv("ANY360_POINT_GEOMETRY", "");
+          if (f.components) r.LimitPointGeometry(f.minimum, f.components);
+          CommandProcessor c(g_memory);
+          c.SetRenderer(&r);
+          c.InitializeRingBuffer({}, kRing, 12);
+          Scene w{c};
+          std::vector<uint32_t> words;
+          for (const bool indexed : {false, true}) {
+            std::memset(g_memory + dest, 0xCD, kSize * kSize * 4);
+            w.Defaults();
+            w.Reg(0x2000, kSize | msaa << 16);
+            w.Shader(0, t::BuildFetchPositionShader());
+            w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+            w.Color(0, 0, 0, 0);
+            w.Vertices(0);
+            w.DrawAuto(kTriangleStrip, 4);
+            w.Shader(0, vs);
+            w.Shader(1, ps);
+            PointState(w, points, kPoints, msaa);
+            for (const uint32_t count : {kPoints, kFew, kPoints}) {
+              if (indexed) w.DrawIndexed16(1, count);
+              else w.DrawAuto(1, count);
+            }
+            w.Reg(kRbBlendControl0, 0x00010001);
+            w.Reg(0x2180, 0);
+            w.Reg(0x2181, 0);
+            w.Shader(0, t::BuildFetchPositionShader());
+            w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+            w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+            w.Put({Type0(0x2318, 4), msaa ? 4u << 4 : 0u, dest, kSize | kSize << 16, 2u | 6u << 7});
+            w.Reg(0x2208, 6);
+            w.DrawAuto(8, 3);
+            w.Reg(0x2208, 4);
+            w.Run();
+            r.WriteBackForTools(dest);
+            r.WaitIdle();
+            for (uint32_t i = 0; i < kSize * kSize; ++i) {
+              uint32_t word;
+              std::memcpy(&word, g_memory + dest + 4 * i, 4);
+              words.push_back(word);
+            }
+          }
+          const bool fits = needed <= std::min(f.components, device.point_geometry_components());
+          const uint32_t expected = !f.components || !fits ? 0 : f.minimum > kFew ? 4 : 6;  // of three draws, twice
+          wrong_path += r.stats().points_once != expected;
+          if (f.components) wrong_path += r.stats().point_components != needed;
+          once[form] += r.stats().points_once;
+          failed += r.stats().failed;
+          if (form == 0) {
+            reference = words;
+            uint32_t lit = 0;
+            for (uint32_t word : words) lit += word != 0 && word != 0xCDCDCDCD;
+            least_lit = std::min(least_lit, lit);
+          }
+          for (size_t i = 0; i < words.size(); ++i) differ += words[i] != reference[i], ++compared;
+        }
+      }
+    }
+  }
+  for (uint32_t i = 0; i < kPoints; i += 2) SetBig(kIndices + 2 * i, index_words[i / 2]);
+  std::printf("gfx_render_tests: points, the vertex shader once a point against once a corner: %u of %u words differ, at "
+              "least %u of %u lit (%u failed), %u unexpected paths; draws once a point, of 48:",
+              differ, compared, least_lit, 2 * kSize * kSize, failed, wrong_path);
+  for (size_t form = 0; form < std::size(forms); ++form) std::printf(" %s %u%s", forms[form].name, once[form], form + 1 < std::size(forms) ? "," : "\n");
+  CHECK(differ == 0 && failed == 0 && least_lit > 3000 && wrong_path == 0);
+}
+
+// --bench-points: the GPU time of point lists by their count, the vertex shader once a corner against once a point:
+// small points over a 64 x 64 target, a light vertex shader and a heavier one (48 multiplies more), 1x and 2x MSAA.
+// Each line: microseconds a draw, the medians of rounds that alternate the two forms. No reading of a real scene.
+void BenchPoints(vk::Device& device) {
+  if (!device.point_geometry()) return void(std::printf("bench-points: no geometry shaders\n"));
+  constexpr uint32_t kMost = 4096, kRounds = 9;
+  const uint32_t points = 0x300000;
+  for (uint32_t i = 0; i < kMost; ++i) {
+    const float x = -1.0f + 2.0f * float(i * 37 % 64) / 64, y = -1.0f + 2.0f * float(i * 23 % 61) / 61;
+    const float v[6] = {x, y, 0.5f, 1.0f, 1.0f, 0.5f};
+    for (uint32_t k = 0; k < 6; ++k) SetBig(points + 24 * i + 4 * k, Bits(v[k]));
+  }
+  for (const uint32_t work : {0u, 48u}) {
+    for (const uint32_t msaa : {0u, 1u}) {
+      const std::vector<uint32_t> vs = PointVertexShader(4, work), ps = PointPixelShader(0);
+      std::unique_ptr<vk::VulkanRenderer> r[2];
+      std::unique_ptr<CommandProcessor> c[2];
+      std::unique_ptr<Scene> w[2];
+      for (int form = 0; form < 2; ++form) {
+        SetEnv("ANY360_POINT_GEOMETRY", form ? "1" : "0");
+        r[form] = std::make_unique<vk::VulkanRenderer>(device, g_memory, kMemory);
+        CHECK(r[form]->Initialize());
+        SetEnv("ANY360_POINT_GEOMETRY", "");
+        c[form] = std::make_unique<CommandProcessor>(g_memory);
+        c[form]->SetRenderer(r[form].get());
+        c[form]->InitializeRingBuffer({}, kRing, 12);
+        w[form].reset(new Scene{*c[form]});
+      }
+      // Both rings are the same guest memory: each round writes its form's own packets before it runs them.
+      for (const uint32_t count : {1u, 2u, 4u, 8u, 12u, 16u, 24u, 32u, 48u, 64u, 128u, 256u, 1024u, 4096u}) {
+        const uint32_t draws = std::clamp(32768u / count, 16u, 1024u);
+        std::vector<double> us[2];
+        for (uint32_t round = 0; round <= kRounds; ++round) {
+          for (int k = 0; k < 2; ++k) {
+            const int form = (round + k) % 2;
+            Scene& s = *w[form];
+            s.Defaults();
+            s.Shader(0, vs);
+            s.Shader(1, ps);
+            PointState(s, points, kMost, msaa);
+            const uint64_t before = r[form]->stats().ns_gpu_kind[vk::kGpuDraws];
+            for (uint32_t i = 0; i < draws; ++i) s.DrawAuto(1, count);
+            s.Run();
+            r[form]->WaitIdle();
+            const uint64_t ns = r[form]->stats().ns_gpu_kind[vk::kGpuDraws] - before;
+            if (round) us[form].push_back(ns / 1e3 / draws);  // the first round makes the pipelines
+          }
+        }
+        for (auto& v : us) std::sort(v.begin(), v.end());
+        const double corner = us[0][kRounds / 2], point = us[1][kRounds / 2];
+        std::printf("bench-points: vertex shader +%u, %ux: %4u points: %8.3f us a draw once a corner, %8.3f once a point (%+.1f%%), "
+                    "middle half %.3f-%.3f and %.3f-%.3f\n",
+                    work, msaa ? 2u : 1u, count, corner, point, corner ? 100 * (point / corner - 1) : 0, us[0][2], us[0][6], us[1][2], us[1][6]);
+      }
+      CHECK(r[0]->stats().points_once == 0 && r[1]->stats().points_once > 0 && r[0]->stats().failed + r[1]->stats().failed == 0);
+      r[0]->WaitIdle(), r[1]->WaitIdle();
+    }
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -238,15 +473,18 @@ int main(int argc, char** argv) {
   CHECK(vk::VulkanRenderer::AutoRecordThreads(12) == 4 && vk::VulkanRenderer::AutoRecordThreads(16) == 4);
   vk::Device device;
   vk::DeviceOptions options;
+  bool bench_points = false;  // --bench-points: BenchPoints alone
   for (int i = 1; i < argc; ++i) {
     if (!std::strcmp(argv[i], "--copy")) g_memory = g_storage + 64;
     else if (!std::strcmp(argv[i], "--capture") && i + 1 < argc) g_capture = argv[++i];
+    else if (!std::strcmp(argv[i], "--bench-points")) bench_points = true;
     else options.prefer = argv[i];
   }
   if (!device.Create(options)) {
     std::printf("gfx_render_tests: skipped (%s)\n", device.error().c_str());
     return 0;
   }
+  if (bench_points) return BenchPoints(device), g_failures != 0;
   TestUnsampleableFormats(device);
   vk::VulkanRenderer renderer(device, g_memory, kMemory);
   CHECK(renderer.Initialize());
@@ -7353,120 +7591,7 @@ int main(int argc, char** argv) {
     CHECK(failed == 0 && differ == 0 && top_wrong == 0 && below == kWide * (kRead - kSplit) && lower.size() > 16 && copies >= 2);
     CHECK(draws[1] == 0 && (!device.stencil_export() || draws[0] > 0));
   }
-  // Point lists with the vertex shader run once a point (a geometry shader makes the corners) against once a corner:
-  // 40 overlapping points with their own size (0 and off the target among them) and W, an interpolator and the point
-  // coordinates read by the pixel shader, blended (their order shows), auto-indexed then through 16-bit DMA indices,
-  // at 1x and 2x MSAA (two views), scales 1 and 2: every word of the resolved target is the same.
-  if (device.point_geometry()) {
-    auto set_env = [](const char* name, const char* value) {
-#ifdef _WIN32
-      _putenv_s(name, value);
-#else
-      if (*value) setenv(name, value, 1);
-      else unsetenv(name);
-#endif
-    };
-    constexpr uint32_t kPoints = 40;
-    const uint32_t points = kVertices + 0x3400, rect = kVertices + 0x3300, dest = 0x1D0000;
-    for (uint32_t i = 0; i < kPoints; ++i) {
-      const float w = 1.0f + float(i % 3), x = -1.1f + 2.2f * float(i * 17 % kPoints) / kPoints;
-      const float y = -1.1f + 2.2f * float(i * 7 % kPoints) / kPoints, size = i % 8 == 5 ? 0.0f : 1.3f + 0.61f * float(i % 23);
-      const float v[6] = {x * w, y * w, 0.5f * w, w, size, 0.2f + 0.02f * float(i)};
-      for (uint32_t k = 0; k < 6; ++k) SetBig(points + 24 * i + 4 * k, Bits(v[k]));
-    }
-    const float rv[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}};
-    for (uint32_t i = 0; i < 3; ++i) SetBig(rect + 8 * i, Bits(rv[i][0])), SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
-    std::vector<uint32_t> index_words;  // the guest indices the other draws read, put back after
-    for (uint32_t i = 0; i < kPoints; i += 2) {
-      uint32_t old;
-      std::memcpy(&old, g_memory + kIndices + 2 * i, 4);
-      index_words.push_back(std::byteswap(old));
-      SetBig(kIndices + 2 * i, (kPoints - 1 - i) << 16 | (kPoints - 2 - i));  // backwards
-    }
-    // Vertex shader: oPos = the position, oPts.x = the size, o0 = (size, shade). Pixel shader: r0 = o0, r1 the
-    // generated parameters (point coordinates in zw), oC0 = r1.zwzw * r0.yyyy.
-    std::vector<uint32_t> vs_words;
-    t::PushVertexFetch(vs_words, 1, 0, 0, rex::graphics::xenos::VertexFormat::k_32_32_32_32_FLOAT, 6, 0);
-    t::PushVertexFetch(vs_words, 2, 0, 0, rex::graphics::xenos::VertexFormat::k_32_32_FLOAT, 6, 4);
-    t::PushAluVector(vs_words, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kVSPosition), true, 0b1111, {1, true}, {1, true});
-    t::PushAluVector(vs_words, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kVSPointSizeEdgeFlagKillVertex), true, 0b0001,
-                     {2, true}, {2, true});
-    t::PushAluVector(vs_words, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kVSInterpolator0), true, 0b1111, {2, true}, {2, true});
-    const std::vector<uint32_t> vs = t::BuildCfShader(
-        {t::CfAlloc(uc::AllocType::kVsPosition, 1), t::CfExec(uc::ControlFlowOpcode::kExec, 2, 4, 0b0101),
-         t::CfAlloc(uc::AllocType::kVsInterpolators, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 6, 1, 0)}, vs_words);
-    t::Alu shade;
-    shade.vector = uc::AluVectorOpcode::kMul, shade.vector_mask = 0b1111, shade.is_export = true;
-    shade.dest = uint32_t(uc::ExportRegister::kPSColor0), shade.src1 = {1, true}, shade.src2 = {0, true};
-    shade.src1_swizzle = 2 | 2 << 2, shade.src2_swizzle = 1 | 3 << 4 | 2 << 6;
-    const std::vector<uint32_t> ps = t::BuildAluPixelShader({shade});
-    uint32_t differ = 0, compared = 0, least_lit = UINT32_MAX, failed = 0, once[2] = {};
-    for (const uint32_t scale : {1u, 2u}) {
-      for (const uint32_t msaa : {0u, 1u}) {
-        std::vector<uint32_t> words[2];
-        for (const bool strips : {false, true}) {
-          set_env("ANY360_POINT_GEOMETRY", strips ? "0" : "1");
-          vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
-          CHECK(r2.Initialize());
-          set_env("ANY360_POINT_GEOMETRY", "");
-          CommandProcessor c(g_memory);
-          c.SetRenderer(&r2);
-          c.InitializeRingBuffer({}, kRing, 12);
-          Scene w{c};
-          for (const bool indexed : {false, true}) {
-            std::memset(g_memory + dest, 0xCD, kSize * kSize * 4);
-            w.Defaults();
-            w.Reg(0x2000, kSize | msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
-            w.Shader(0, t::BuildFetchPositionShader());
-            w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
-            w.Color(0, 0, 0, 0);
-            w.Vertices(0);
-            w.DrawAuto(kTriangleStrip, 4);
-            w.Shader(0, vs);
-            w.Shader(1, ps);
-            w.Reg(0x2281, 8191u << 16);       // PA_SU_POINT_MINMAX: any size
-            w.Reg(0x2180, 1u << 18);          // SQ_PROGRAM_CNTL: param_gen
-            w.Reg(0x2181, 1u << 8);           // SQ_CONTEXT_MISC: param_gen_pos 1
-            w.Reg(kRbBlendControl0, 6u | 7u << 8 | 6u << 16 | 7u << 24);  // source alpha, one minus source alpha
-            w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, points | 3, 2u | (6 * kPoints) << 2});
-            if (indexed) w.DrawIndexed16(1, kPoints);
-            else w.DrawAuto(1, kPoints);
-            w.Reg(kRbBlendControl0, 0x00010001);
-            w.Reg(0x2180, 0);
-            w.Reg(0x2181, 0);
-            w.Shader(0, t::BuildFetchPositionShader());
-            w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
-            w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
-            w.Put({Type0(0x2318, 4), msaa ? 4u << 4 : 0u, dest, kSize | kSize << 16, 2u | 6u << 7});
-            w.Reg(0x2208, 6);
-            w.DrawAuto(8, 3);
-            w.Reg(0x2208, 4);
-            w.Run();
-            r2.WriteBackForTools(dest);
-            r2.WaitIdle();
-            for (uint32_t i = 0; i < kSize * kSize; ++i) {
-              uint32_t word;
-              std::memcpy(&word, g_memory + dest + 4 * i, 4);
-              words[strips].push_back(word);
-            }
-          }
-          once[strips] += r2.stats().points_once;
-          failed += r2.stats().failed;
-        }
-        uint32_t lit = 0;
-        for (size_t i = 0; i < words[0].size(); ++i) {
-          differ += words[0][i] != words[1][i], ++compared;
-          lit += words[0][i] != 0 && words[0][i] != 0xCDCDCDCD;
-        }
-        least_lit = std::min(least_lit, lit);
-      }
-    }
-    for (uint32_t i = 0; i < kPoints; i += 2) SetBig(kIndices + 2 * i, index_words[i / 2]);
-    std::printf("gfx_render_tests: points, the vertex shader once a point against once a corner: %u of %u words differ, at "
-                "least %u of %u lit; %u and %u draws once a point (%u failed)\n",
-                differ, compared, least_lit, 2 * kSize * kSize, once[0], once[1], failed);
-    CHECK(differ == 0 && failed == 0 && least_lit > 3000 && once[0] == 8 && once[1] == 0);
-  }
+  TestPointsOnce(device);
   // 2x MSAA sample positions. The console's sample 0 of a 2x pixel lies at (-0.25, +0.25) of a pixel from its centre
   // (window coordinates, y down), sample 1 at (+0.25, -0.25). A title that moves its 2x viewport by the sample's
   // offset sees, in that sample, what a 1x pass sees at the pixel's centre, to the bit: Mirror's Edge resolves the

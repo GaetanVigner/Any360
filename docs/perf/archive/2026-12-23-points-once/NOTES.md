@@ -18,9 +18,16 @@ resolution (484 us a draw at scales 1 and 2) and halved with one sample: it is v
   no host index buffer.
 - The strips stay for user clip planes, vertex shaders that export to memory, devices without geometry shaders under
   multiview or without room for the shader's interpolators, and `ANY360_POINT_GEOMETRY=0`.
-- After the measurements below: lists under 32 points keep the strips, and so does RADV by default. RADV takes 64
-  geometry input components (14 interpolators), so the room is checked a draw at a time. `ANY360_POINT_GEOMETRY=1`
-  uses the geometry shader wherever the device can, at any count.
+- After the measurements below: lists under 32 points keep the strips (a placeholder until the count sweep), and so does
+  RADV by default. `ANY360_POINT_GEOMETRY=1` uses the geometry shader at any count and on RADV, never past the
+  device's limits.
+- The limits are checked a draw at a time (`VulkanRenderer::PointComponents`): 4 components for each interpolator the
+  vertex shader writes and the pixel shader reads, 4 for the position, 4 for the location of the radius or the point
+  coordinates. Bowerstone's shader passes 4 interpolators: 24 components. RADV takes 64 in (Mesa's
+  radv_physical_device.c: 64 in, 128 out, 256 vertices, 1024 in total), room for 14 interpolators.
+- The first draft of the minimum count (7b513398, never run) left the chosen path out of the shader memo's key: a short
+  list after a long one with the same shaders would have used the wrong vertex shader. The key has it now, and the
+  test draws 40, 8 and 40 points in a row.
 
 ## Measured (30440f86: every point list on the new path)
 
@@ -34,6 +41,13 @@ medians; the difference is taken pair by pair (new - old).
 | NVIDIA | Bowerstone | 1.69 | 1.63 | -0.05 | -0.16 to +0.06 | 3 |
 | NVIDIA | city | 1.11 | 1.14 | +0.03 | +0.02 to +0.05 | 3 |
 
+Every pair, draws in ms a frame (once a corner / once a point), scale 1, 2x MSAA as the titles set it:
+
+- Radeon, Bowerstone: 53.287 / 35.631, 53.353 / 35.780, 53.341 / 35.958, 53.268 / 35.734, 53.234 / 35.687
+- Radeon, city: 31.021 / 31.199, 31.134 / 31.155, 31.169 / 31.132, 31.085 / 31.006, 31.019 / 30.953
+- NVIDIA, Bowerstone: 1.786 / 1.630, 1.685 / 1.633, 1.691 / 1.752
+- NVIDIA, city: 1.109 / 1.144, 1.107 / 1.130, 1.108 / 1.160
+
 The other kinds of GPU time and the peak private memory did not move. The city's small loss on NVIDIA, seen in each
 pair, is why short lists keep the strips.
 
@@ -46,8 +60,9 @@ pair, is why short lists keep the strips.
 
 ## Not verified
 
-- The final form (32-point minimum, room a draw, RADV default): PENDING.
+- The final form (minimum count, components counted a draw, RADV default) and its test with lowered limits: PENDING.
+- The minimum count: PENDING, from `gfx_render_tests GPU --bench-points` (1 to 4096 points, a light and a heavier vertex
+  shader, 1x and 2x MSAA) on both cards.
 - The Steam Deck, and any RADV or Intel device. Measure with `ANY360_POINT_GEOMETRY=1` against `=0`, then set RADV's
   default.
-- The 32-point minimum is a judgement, not a measured break-even.
 - No game was run.

@@ -501,7 +501,7 @@ bool VulkanRenderer::Initialize() {
   const char* point_geometry = std::getenv("ANY360_POINT_GEOMETRY");
   const bool force_points = point_geometry && *point_geometry == '1';
   point_geometry_ = device_.point_geometry() && (force_points || (!radv_ && !(point_geometry && *point_geometry == '0')));
-  point_geometry_minimum_ = force_points ? 1 : kPointGeometryMinimum;
+  LimitPointGeometry(force_points ? 1 : kPointGeometryMinimum, UINT32_MAX);
   // Compute too: a memory-exporting vertex shader without rasterization runs as a compute dispatch.
   // Tessellated draws: the translated vertex shader runs as the evaluation stage, the helper stages read the system
   // constants.
@@ -3283,8 +3283,8 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
     key.vs_module = uint64_t(vs), key.ps_module = uint64_t(ps), key.layout = uint64_t(layout);
     if (const SpirvShaderTranslator::Modification m(r.vs_modification); m.vertex.point_in_geometry_shader) {
       // Recorded where points had their geometry shader: drawn otherwise now without it.
-      if (!point_geometry_ || uint32_t(std::popcount(uint32_t(m.vertex.interpolator_mask))) >
-                                  device_.point_geometry_interpolators()) {
+      if (!point_geometry_ || PointComponents(uint32_t(std::popcount(uint32_t(m.vertex.interpolator_mask)))) >
+                                  point_geometry_components_) {
         continue;
       }
       key.point_module = uint64_t(PointModule(r.vs_modification));
@@ -3752,13 +3752,25 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   // Points: the guest's vertex shader once a point and a geometry shader for its corners, where the device has them
   // (Fable II's grass, 4096 points a draw: 41% of its scene's draw time went into running it once a corner). User
   // clip planes stay with the strips (their distances are per corner), and vertex shaders that export to memory.
-  bool point_geometry =
-      point_list && point_geometry_ && draw.index_count >= point_geometry_minimum_ &&
-      ((regs[kPaClClipCntl] >> 16 & 1) || !(regs[kPaClClipCntl] & 0x3F));
-  if (point_geometry) {
-    const TranslatedShader* shader = GetShader(*draw.vertex_shader);
-    point_geometry = shader && !shader->shader->memexport_eM_written() &&
-                     uint32_t(std::popcount(shader->shader->writes_interpolators())) <= device_.point_geometry_interpolators();
+  const bool wants_ps = edram_mode == 4 && draw.pixel_shader && !draw.pixel_shader->microcode.empty();
+  bool point_geometry = false;
+  if (point_list && point_geometry_ && ((regs[kPaClClipCntl] >> 16 & 1) || !(regs[kPaClClipCntl] & 0x3F))) {
+    const TranslatedShader* vertex = GetShader(*draw.vertex_shader);
+    const TranslatedShader* pixel = wants_ps ? GetShader(*draw.pixel_shader) : nullptr;
+    if (vertex && !vertex->shader->memexport_eM_written()) {
+      rg::reg::SQ_PROGRAM_CNTL program_cntl;
+      program_cntl.value = regs[kSqProgramCntl];
+      rg::reg::SQ_CONTEXT_MISC context_misc;
+      context_misc.value = regs[kSqContextMisc];
+      uint32_t param_gen;
+      const uint32_t interpolators =
+          pixel ? vertex->shader->writes_interpolators() &
+                      pixel->shader->GetInterpolatorInputMask(program_cntl, context_misc, param_gen)
+                : 0;
+      const uint32_t components = PointComponents(uint32_t(std::popcount(interpolators)));
+      stats_.point_components = std::max(stats_.point_components, components);
+      point_geometry = draw.index_count >= point_geometry_minimum_ && components <= point_geometry_components_;
+    }
   }
   const VkPrimitiveTopology topology = tessellated ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST
                                        : point_geometry ? VK_PRIMITIVE_TOPOLOGY_POINT_LIST
@@ -3805,7 +3817,6 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   const bool restart = rectangle_list || (point_list && !point_geometry) || (indexed && strip && ((regs[kPaSuScModeCntl] >> 21) & 1) &&
                                           (draw.index_32 || reset_index <= UINT16_MAX));
 
-  const bool wants_ps = edram_mode == 4 && draw.pixel_shader && !draw.pixel_shader->microcode.empty();
   // User clip planes (PA_CL_CLIP_CNTL ucp_ena_0-5, unless clip_disable): the vertex shader writes a clip (or, with
   // ucp_cull_only_ena, cull) distance for each enabled one, as the reference translates them.
   const uint32_t clip_cntl = regs[kPaClClipCntl];
@@ -3828,7 +3839,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
                                       uint64_t(guest_msaa) << 10 | uint64_t(regs[kSqInterpolatorCntl] >> 16) << 12 |
                                       uint64_t(alpha_tested) << 28 | uint64_t(alpha_to_coverage) << 29 |
                                       uint64_t(textures_specialized) << 30 | uint64_t(tess_type) << 31 |
-                                      uint64_t(tessellated ? tess_mode : 0) << 36};
+                                      uint64_t(tessellated ? tess_mode : 0) << 36 | uint64_t(point_geometry) << 38};
   const bool shaders_known = shader_memo_.valid && std::memcmp(shader_memo_.key, shader_key, sizeof(shader_key)) == 0;
   TranslatedShader* vs = shaders_known ? shader_memo_.vs : GetShader(*draw.vertex_shader);
   TranslatedShader* ps = shaders_known ? shader_memo_.ps : wants_ps ? GetShader(*draw.pixel_shader) : nullptr;

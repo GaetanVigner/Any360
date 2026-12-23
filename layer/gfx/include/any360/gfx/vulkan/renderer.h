@@ -81,6 +81,7 @@ struct RendererStats {
   uint64_t memexport_bytes = 0;  // the bytes of their streams' ranges sent to the GPU again and read back
   uint32_t memexports_logged = 0;   // of them, their stores logged by the shader and written once their batch has run
   uint32_t points_once = 0;  // point lists whose vertex shader ran once a point (a geometry shader for the corners)
+  uint32_t point_components = 0;  // the most components a point list's corner carries (PointComponents)
   uint32_t memexports_before_pass = 0;  // of them, recorded before the open pass (its prologue): the pass kept open
   uint64_t memexport_logged_stores = 0;  // the stores those wrote into guest memory
   uint32_t memexport_waits = 0;  // times the renderer waited for a batch's logged exports before reading that memory
@@ -296,6 +297,14 @@ class VulkanRenderer : public gfx::Renderer {
   // it, else D32S8; VK_FORMAT_D32_SFLOAT_S8_UINT takes D32S8 on every device. Set before Initialize.
   void SetDepthFormat(VkFormat format) { depth_format_request_ = format; }
   bool Initialize();
+  // The components a point passes to its geometry shader, and the shader to each corner: every interpolator the vertex
+  // shader writes and the pixel shader reads, the position, and the radius or point coordinates (their whole location).
+  static constexpr uint32_t PointComponents(uint32_t interpolators) { return 4 * interpolators + 4 + 4; }
+  // Tests: point lists take the geometry shader from `minimum` points and up to `components` (never past the device's).
+  void LimitPointGeometry(uint32_t minimum, uint32_t components) {
+    point_geometry_minimum_ = minimum;
+    point_geometry_components_ = std::min(components, device_.point_geometry_components());
+  }
   // Threads that record draws (into secondary command buffers, a chunk of a render pass's draws each) while this
   // thread prepares the next ones; 0 records them here. Set before the first draw.
   void SetRecordThreads(uint32_t count);
@@ -1257,13 +1266,14 @@ class VulkanRenderer : public gfx::Renderer {
   // (point_shader.cpp), by the vertex shader's interpolators and point coordinates (its modification), made on first
   // use. For lists of kPointGeometryMinimum points or more: below, the vertex runs saved are not worth the extra stage
   // (Crackdown's city, small lists: 0.04 ms a frame slower on NVIDIA). Not on RADV by default (not measured there).
-  // ANY360_POINT_GEOMETRY=0: the vertex shader once a corner, as without geometry shaders; 1: once a point wherever
-  // the device can, any count.
+  // ANY360_POINT_GEOMETRY=0: the vertex shader once a corner, as without geometry shaders; 1: once a point, any count,
+  // RADV too. Never past the device's component limits.
   static constexpr uint32_t kPointGeometryMinimum = 32;
   VkShaderModule PointModule(uint64_t vs_modification);
   VkShaderModule point_modules_[17][2] = {};
   bool point_geometry_ = false;
   uint32_t point_geometry_minimum_ = kPointGeometryMinimum;
+  uint32_t point_geometry_components_ = 0;  // the device's, or less (LimitPointGeometry)
   bool radv_ = false;
   // A resolve's exponent bias on the GPU: an RGBA16F resolve image's texels over a rectangle times 2^bias, in place
   // (scale_shader.cpp; its sets from the batch's depth pool).

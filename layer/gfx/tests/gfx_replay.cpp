@@ -1000,6 +1000,8 @@ int main(int argc, char** argv) {
           last_kind[k] = g.ns_gpu_kind[k];
         }
         std::printf("%c", 10);
+        std::printf("gfx_replay: pass %d: %u draws of point lists once a point so far, at most %u components a point%c", pass,
+                    g.points_once, g.point_components, 10);
         // --resolve-times: each resolve path's GPU time in this pass, ms a frame (its parts after " |").
         if (resolve_times) {
           static std::map<std::string, uint64_t> last_paths;

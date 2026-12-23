@@ -227,14 +227,13 @@ bool Device::Create(const DeviceOptions& options) {
   v11.multiviewTessellationShader = supported.features.tessellationShader && v11_supported.multiviewTessellationShader;
   multiview_tessellation_ = v11.multiviewTessellationShader;
   {
-    // A corner: its interpolators (4 components each), the point coordinates or radius (2) and the position (4), four
-    // corners a point. 16 interpolators need 70 components: RADV takes 64 in (14 interpolators), a draw at a time.
+    // What a point may pass to its geometry shader, and the shader to a corner (four corners a point). RADV takes 64
+    // components in: the renderer counts each draw's (VulkanRenderer::PointComponents).
     const VkPhysicalDeviceLimits& limits = properties_.limits;
-    const uint32_t components = std::min({limits.maxGeometryInputComponents, limits.maxGeometryOutputComponents,
+    point_geometry_components_ = std::min({limits.maxGeometryInputComponents, limits.maxGeometryOutputComponents,
                                           limits.maxGeometryTotalOutputComponents / 4});
     point_geometry_ = supported.features.geometryShader && v11_supported.multiviewGeometryShader &&
-                      limits.maxGeometryOutputVertices >= 4 && components >= 6;
-    point_geometry_interpolators_ = point_geometry_ ? std::min((components - 6) / 4, 16u) : 0;
+                      limits.maxGeometryOutputVertices >= 4;
   }
   v11.multiviewGeometryShader = point_geometry_;
   VkPhysicalDeviceVulkan12Features v12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES, &v11};
