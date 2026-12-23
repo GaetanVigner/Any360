@@ -1,0 +1,63 @@
+# Variants round 1 (lot C): each a copy of the native's header, timed on the same title-free calls (native only,
+# median of the fastest of 7 runs, steady_clock), each checked against the model first. Lines as the run printed them
+# (the run's file was deleted with its folder before archiving; these lines were copied from its console output).
+# cur: the second pass's native before the variants (64-bit reader, 10-bit lookup for the 256-symbol table,
+# {weight, node} heap keys, word stores); head: the first pass's native; lut8: cur with an 8-bit lookup;
+# oldheap: cur with the first pass's heap; oldreader: cur with the first pass's reader; together: cur with the trees
+# built side by side; stages: cur with tick counters.
+cur        colour   0x0      13900.0 ns
+cur        colour  16x16     14200.0 ns
+cur        colour  64x64     17800.0 ns
+cur        colour 256x256    63800.0 ns
+cur        alpha    0x0       5800.0 ns
+cur        alpha   16x16      6100.0 ns
+cur        alpha   64x64      6200.0 ns
+cur        alpha  256x256    57700.0 ns
+head       colour   0x0      17600.0 ns
+head       colour  16x16     17900.0 ns
+head       colour  64x64     23300.0 ns
+head       colour 256x256   133300.0 ns
+head       alpha    0x0       7000.0 ns
+head       alpha   16x16      7700.0 ns
+head       alpha   64x64      7600.0 ns
+head       alpha  256x256    94000.0 ns
+lut8       colour   0x0      13700.0 ns
+lut8       colour  16x16     14100.0 ns
+lut8       colour  64x64     17600.0 ns
+lut8       colour 256x256    64900.0 ns
+lut8       alpha    0x0       5600.0 ns
+lut8       alpha   16x16      6000.0 ns
+lut8       alpha   64x64      6100.0 ns
+lut8       alpha  256x256    60200.0 ns
+oldheap    colour   0x0      17500.0 ns
+oldheap    colour  16x16     17600.0 ns
+oldheap    colour  64x64     21000.0 ns
+oldheap    colour 256x256    68900.0 ns
+oldheap    alpha    0x0       6700.0 ns
+oldheap    alpha   16x16      7200.0 ns
+oldheap    alpha   64x64      7300.0 ns
+oldheap    alpha  256x256    60800.0 ns
+oldreader  colour   0x0      14100.0 ns
+oldreader  colour  16x16     14600.0 ns
+oldreader  colour  64x64     20200.0 ns
+oldreader  colour 256x256   145900.0 ns
+oldreader  alpha    0x0       5800.0 ns
+oldreader  alpha   16x16      6400.0 ns
+oldreader  alpha   64x64      6300.0 ns
+oldreader  alpha  256x256    92900.0 ns
+together   colour   0x0      13600.0 ns
+together   colour  16x16     13800.0 ns
+together   colour  64x64     17200.0 ns
+together   colour 256x256    65000.0 ns
+together   alpha    0x0       4700.0 ns
+together   alpha   16x16      5100.0 ns
+together   alpha   64x64      5200.0 ns
+together   alpha  256x256    58900.0 ns
+stages     colour   0x0      14100.0 ns
+  stages (ticks a call): header+weights 1470, builds 51414, bound+checks 1028, stores 5587, decode 665
+stages     colour  16x16     14500.0 ns
+  stages (ticks a call): header+weights 1511, builds 51982, bound+checks 1117, stores 5590, decode 1863
+stages     colour  64x64     18000.0 ns
+  stages (ticks a call): header+weights 1499, builds 59480, bound+checks 1095, stores 5513, decode 16237
+stages     colour 256x256    64900.0 ns
+  stages (ticks a call): header+weights 1518, builds 52577, bound+checks 1112, stores 5647, decode 223089

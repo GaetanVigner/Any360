@@ -1,0 +1,36 @@
+sub_82B8E320: 776 statements, calls to ['sub_82B8C1C8', 'sub_82B8D010'] at [382, 551, 568, 690]
+format 0: calls reached [382, 551, 568, 690], 3 reads
+format 1: calls reached [382, 551, 568, 690], 3 reads
+format 2: calls reached [382, 551, 568, 690], 3 reads
+format 3: calls reached [382, 551, 568, 690], 3 reads
+format 4: calls reached [690], 0 reads
+format 5: calls reached [690], 0 reads
+format 6: calls reached [690], 0 reads
+format 7: calls reached [690], 0 reads
+format 8: calls reached [690], 0 reads
+format 9: calls reached [690], 0 reads
+format 10: calls reached [690], 0 reads
+format 11: calls reached [690], 0 reads
+format 12: calls reached [382, 551, 568, 690], 3 reads
+format None: calls reached [382, 551, 568, 690], 3 reads
+dirty at sub_82B8E320's returns: ['cr0', 'cr6', 'ctr', 'lr', 'r0', 'r10', 'r11', 'r12', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'xer_ca']
+  into sub_82B8F568 after its call at 35: dirty at its returns ['cr0', 'cr6', 'ctr', 'lr', 'r0', 'r10', 'r11', 'r12', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'xer_ca']
+18 reads of a register left by the calls:
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+382 format 0')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+551 format 0')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+568 format 0')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+382 format 1')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+551 format 1')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+568 format 1')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+382 format 2')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+551 format 2')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+568 format 2')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+382 format 3')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+551 format 3')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+568 format 3')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+382 format 12')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+551 format 12')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+568 format 12')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+382 format None')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+551 format None')
+   ('sub_82B8E320', 584, 'ctx.r11.s64 = ctx.r5.s64 + -4;', ['r5'], 'read', 'sub_82B8E320+568 format None')

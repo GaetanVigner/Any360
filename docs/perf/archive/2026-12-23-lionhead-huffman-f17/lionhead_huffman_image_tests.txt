@@ -1,0 +1,2 @@
+  452 calls against the model, longest code 255 bits
+lionhead_huffman_image_tests: 991 checks, 0 failing
