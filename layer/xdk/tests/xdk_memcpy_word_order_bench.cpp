@@ -80,6 +80,11 @@ NOINLINE uint32_t BeforeXMemCpy(const Call& c) {
 }
 NOINLINE uint32_t NowXMemCpy(const Call& c) { return uint32_t(xdk::XMemCpy(g_memory, c.dest, c.source, c.size, true)); }
 
+// The destination moved to `apart` mod `to` from its source.
+std::vector<Call> Apart(std::vector<Call> calls, uint32_t apart, uint32_t to) {
+  for (Call& c : calls) c.dest = (c.dest & ~(to - 1)) | ((c.source + apart) & (to - 1));
+  return calls;
+}
 std::vector<Call> Aligned(std::vector<Call> calls, uint32_t to) {
   for (Call& c : calls) c.dest &= ~(to - 1), c.source &= ~(to - 1);
   return calls;
@@ -149,6 +154,7 @@ int main(int argc, char** argv) {
     const std::vector<Call> calls = CallsOfSize(sizes[i], uint32_t(i) + 1);
     PrintRow("varied", sizes[i], Time(calls, repeats));
     PrintRow("16-aligned", sizes[i], Time(Aligned(calls, 16), repeats));
+    PrintRow("4 mod 8", sizes[i], Time(Apart(calls, 4, 8), repeats));
   }
 
   std::printf("the titles' mixes (ns a call, the mean of three draws' fastest runs, the largest spread):\n");
@@ -175,17 +181,22 @@ int main(int argc, char** argv) {
                 all[1] / all[2]);
   }
 
-  std::printf("memmove's backward copy (destination 8 bytes above its source) and XMemCpy, ns a call (spread), "
-              "before -> now:\n");
+  std::printf("memmove's backward copy (destination 8 and 12 bytes above its source) and XMemCpy (16-byte aligned "
+              "alike), ns a call (spread), before -> now:\n");
   for (uint32_t size : {8u, 16u, 64u, 100u, 128u, 256u, 1024u, 1536u, 4096u, 14864u, 65536u}) {
     std::vector<Call> backward = CallsOfSize(size, 50 + size);
     for (Call& c : backward) c.source = c.dest - 8;
+    std::vector<Call> backward4 = backward;
+    for (Call& c : backward4) c.source = c.dest - 12;
+    const auto [b4b, b4n] = TimeTwo(backward4, repeats, BeforeBackward, NowBackward);
     const auto [bb, bn] = TimeTwo(backward, repeats, BeforeBackward, NowBackward);
-    const std::vector<Call> apart = CallsOfSize(size, 80 + size);
+    const std::vector<Call> apart = Apart(CallsOfSize(size, 80 + size), 0, 16);
     const auto [xb, xn] = TimeTwo(apart, repeats, BeforeXMemCpy, NowXMemCpy);
-    std::printf("%9u | memmove %8.2f (%.1f%%) -> %8.2f (%.1f%%) %.2fx | XMemCpy %8.2f (%.1f%%) -> %8.2f (%.1f%%) %.2fx\n",
-                size, bb.fastest, bb.Spread(), bn.fastest, bn.Spread(), bb.fastest / bn.fastest, xb.fastest,
-                xb.Spread(), xn.fastest, xn.Spread(), xb.fastest / xn.fastest);
+    std::printf("%9u | memmove %8.2f (%.1f%%) -> %8.2f (%.1f%%) %.2fx | 12 below %8.2f -> %8.2f %.2fx | XMemCpy %8.2f "
+                "(%.1f%%) -> %8.2f (%.1f%%) %.2fx\n",
+                size, bb.fastest, bb.Spread(), bn.fastest, bn.Spread(), bb.fastest / bn.fastest, b4b.fastest,
+                b4n.fastest, b4b.fastest / b4n.fastest, xb.fastest, xb.Spread(), xn.fastest, xn.Spread(),
+                xb.fastest / xn.fastest);
   }
   std::printf("memcpy rows and mixes slower than the title's own code: %u\n", g_slower_than_original);
   PrintAllocated("xdk_memcpy_word_order_bench");
