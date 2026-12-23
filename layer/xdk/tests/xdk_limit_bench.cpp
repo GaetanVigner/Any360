@@ -165,11 +165,11 @@ double BestNs(int repeats, int calls, F&& f) {
   return best;
 }
 
-// XAudio's fill (xaudio.h): 256 to 4096 floats of a block's value. Bound: its bytes over the host's measured store
+// XAudio's fill (xaudio.h): 128 to 16384 floats of a block's value. Bound: its bytes over the host's measured store
 // bandwidth, or the call floor.
 void FillRows(int repeats, xdk::Memory& memory, double floor) {
   constexpr uint32_t kBlock = 0x40000;
-  for (uint32_t floats : {256u, 512u, 1024u, 2048u, 4096u}) {
+  for (uint32_t floats : {128u, 256u, 512u, 1024u, 2048u, 4096u, 16384u}) {
     const uint32_t bytes = 8 + 4 * floats;
     const int calls = int((64u << 20) / bytes);
     uint32_t bits = 0;

@@ -127,7 +127,7 @@ inline void XAudioMixRamp(const Memory& memory, VmxRegisters& x) {
 }
 #endif
 
-// XAudio's fill (TDU's sub_826B9E38 and its four siblings), instruction by instruction: `rounds` rounds of eight
+// XAudio's fill (TDU's sub_826B9E38 and its six siblings), instruction by instruction: `rounds` rounds of eight
 // stores of the float at +4, from +8; then 0 at +0.
 inline void XAudioFill(const Memory& memory, uint32_t r3, uint32_t rounds) {
   uint32_t r11 = r3 + 12;
