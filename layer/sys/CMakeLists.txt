@@ -152,6 +152,8 @@ if(Python3_Interpreter_FOUND)
   # The titles' D3D layouts as their headers and the tests' files give them.
   add_test(NAME tools_d3d_layout_header_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_layout_header.py)
   add_test(NAME tools_d3d_setter_check_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_setter_check.py)
+  # The functions the D3D limit bench checks with their callees stood in for (tools/d3d_reference_models.py).
+  add_test(NAME tools_d3d_reference_models_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_reference_models.py)
   # The titles' library functions: ported and proved per title, the database kept consistent (tools/library_progress.py).
   add_test(NAME tools_library_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_progress.py)
   # Every library function a title links, one entry a function shared by the titles (tools/library_inventory.py).

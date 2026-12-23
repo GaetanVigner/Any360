@@ -1,5 +1,5 @@
 {
- "_comment": "The D3D setters each title's port binds, or is offered, that a row of d3d_limit_rows.inc covers: title function -> Crackdown's of the same role. host_d3d_limit_bench_<title> check holds the native against the title's own code on each.",
+ "_comment": "The D3D setters each title's port binds, or is offered, that a row of d3d_limit_rows.inc covers: title function -> Crackdown's of the same role. host_d3d_limit_bench_<title> check holds the native against the title's own code on each. calls: the same for the functions of d3d_call_rows.inc.",
  "titles": {
   "burnoutparadise": {
    "886863D0": "826AF950", "88686760": "826AFCE0", "88686890": "826AFE10", "88686930": "826AFEB0",
@@ -154,5 +154,17 @@
    "82667AB8": "826B1AA8", "82668050": "826B1E50", "82670A80": "826AD598", "82670E48": "826ACFE8",
    "826786D0": "826ACDB0"
   }
+ },
+ "calls": {
+  "burnoutparadise": {"8868E378": "826ACC90", "8868E3F0": "826ACD08", "8868E588": "826ACE90"},
+  "codbo": {"824A4810": "826ACC90", "824A5638": "826ACD08"},
+  "forza2": {"82369FF0": "826ACE90", "8236DD10": "826B3458", "82376FE8": "826C4C70"},
+  "gta4": {"829D92C0": "826ACC90", "829D9338": "826ACD08", "829D94D0": "826ACE90", "829DE2F0": "826C4C70", "829D1058": "826B3458", "829D9E78": "826C5D40", "829D9CF8": "826C5BC0"},
+  "mirrorsedge": {"827FEAE0": "826ACC90", "827FEB58": "826ACD08", "82804DD0": "826B9688"},
+  "simpsons": {"82441690": "826ACC90", "82441708": "826ACD08", "824419A0": "826ACE90", "82445278": "826B3458", "8244C910": "826B9688"},
+  "sonic06": {"8253B3C0": "826ACC90", "8253B438": "826ACD08", "8253E798": "826C4C70", "826FE5C0": "826B9688"},
+  "splitsecond": {"888D8720": "826ACC90", "888D9838": "826ACD08", "888D88C8": "826ACE90", "888E4418": "826B9688"},
+  "svr2009": {"822525A0": "826ACC90", "82252618": "826ACD08", "82252818": "826ACE90"},
+  "tdu": {"82679150": "826ACC90", "826791C8": "826ACD08", "82679470": "826ACE90", "8268F160": "826C4C70"}
  }
 }

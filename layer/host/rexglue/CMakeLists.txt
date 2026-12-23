@@ -512,7 +512,7 @@ if(WIN32)
         set(_d3d_ref_layout ${_d3d_ref_titles}/${_d3d_ref_title}/d3d_layout.json)
       endif()
       add_custom_command(
-        OUTPUT ${_d3d_ref_out}/d3d_reference_models.h
+        OUTPUT ${_d3d_ref_out}/d3d_reference_models.h ${_d3d_ref_out}/d3d_call_models.h
         COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py ${_d3d_ref_title}
                 ${_d3d_ref_rows} ${_d3d_ref_out}
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py
@@ -520,6 +520,8 @@ if(WIN32)
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_dirty.py ${_d3d_ref_rows}
                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d_title_rows.json
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d_call_rows.inc
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_map.py
                 ${_d3d_ref_titles}/crackdown/d3d_names.json ${_d3d_ref_titles}/${_d3d_ref_title}/d3d_names.json
                 ${_d3d_ref_layout}
         VERBATIM)

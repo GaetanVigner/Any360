@@ -142,13 +142,35 @@ with the native.
 setters each port binds or is offered (502 functions in eleven titles); the check fails when one differs from the title's
 code, or when the native takes none of its calls.
 
-Not covered by it, bound or offered:
-- the shader setters (Forza 2 8236DD10 and 8236E010, GTA IV 829D1058, The Simpsons Game 82445278 and 82445578),
-  DrawVerticesUp (Mirror's Edge, The Simpsons Game, Sonic '06, Split/Second), FlushCpuRange (Forza 2, GTA IV, Sonic '06,
-  TDU), VertexBufferUnlock (Burnout Paradise, Forza 2, GTA IV, Split/Second, SvR 2009), Reserve (Burnout Paradise, The
-  Simpsons Game, Sonic '06), BeginVizQuery and EndVizQuery (The Simpsons Game), GpuBeginShaderConstantF4 (The Simpsons
-  Game, Sonic '06), SetDepthStencilSurface (Burnout Paradise, off);
-- the draw handlers (`ANY360_D3D_BIND`): reference counts, LinkShaders, waits, segments, flushes;
+### Functions that call others
+
+`d3d_call_rows.inc` adds rows for functions whose code reaches further into the title's runtime, 38 title functions in
+ten titles (`calls` in `d3d_title_rows.json`): AddRef, Release, VertexBuffer_Unlock, FlushCpuRange, SetPixelShader,
+FlushFetchConstants, FlushWaitGroup and DrawVerticesUP. **Written, not yet compiled or run: no result yet.**
+
+- The handler run is the one a title binds (`...OrOriginal`, `D3dState<...>`).
+- A callee that itself calls another function (the destroy, the kick, the slow upload, the release list's next block,
+  BeginVertices) is a stand-in: it notes r1 and r3 (BeginVertices: r4 to r6 too) and leaves garbage in the volatile
+  registers. Both sides must make the same calls. A leaf such as memcpy is the title's own code.
+- Reference counts: 0, 1, 0x80000000, 0xFFFFFFFF, chains of parents up to ten, a null parent, a null resource. Release
+  must reach the destroy. Unlock: every value of the lock field, lines locked or not, cached or not.
+- The two flushes run against the title's PM4 as PM4 and as Any360's records (decoded to the same list), with the command
+  buffer full now and then.
+- AddRef, Release and the unlock also run from four threads on the same resources, two in the title's code, two in the
+  native: no count lost, each resource destroyed once. The title's code runs there without the runtime's global lock.
+
+What these rows do not show: what the title's destroy, kick, slow upload or BeginVertices do; a resource destroyed while
+another thread takes a reference; the write-back to the GPU (dcbf and sync are nothing in recompiled code). For the two
+flushes a layout field left unread is not tested here: they do not refuse one yet. DrawVerticesUP's r3 is not compared:
+Sonic '06's code leaves the device there on one path, the native the block; the API returns nothing, and no caller in
+five titles reads it right after the call (one in Test Drive Unlimited, where it is not bound, ends with the call).
+
+Still not covered, bound or offered:
+- SetVertexShader (Forza 2 8236E010, The Simpsons Game 82445578), Reserve (Burnout Paradise, The Simpsons Game,
+  Sonic '06), BeginVizQuery and EndVizQuery (The Simpsons Game), GpuBeginShaderConstantF4 (The Simpsons Game, Sonic '06),
+  SetDepthStencilSurface (Burnout Paradise, off);
+- the other draw handlers (`ANY360_D3D_BIND`): LinkShaders, the resource and vertex buffer locks, ConstantList, waits,
+  segments;
 - TDU 826674F8 (SeparateZFilterEnable): no native.
 
 ## The cost on the title's path

@@ -23,6 +23,12 @@
 // own functions of the same names, on the title's layout (its binding's: unread fields 0xFFFFFFFF). A row is proven
 // when it is bound, some of its calls were taken by the native (not declined) and none differs. The rows of
 // d3d_title_rows.json (the setters the title's port binds or is offered) must be proven: `check` fails otherwise.
+// The rows of d3d_call_rows.inc are functions that call others (the reference counts, the unlock, the shader setter, the
+// draws' group uploads, DrawVerticesUP), run through what a title binds: the title's callees that reach further into its
+// runtime are stand-ins that note their registers, and the native must make the same calls. `check` also runs the
+// reference counts and the unlock from four threads at once on the same resources, two in the title's code and two in
+// the native: no count lost, each resource destroyed once. The title's code runs there without the runtime's global
+// lock (mfmsr / mtmsrd: nothing in this program), so its lwarx / stwcx. pair alone keeps the count.
 // Run: host_d3d_limit_bench <image.bin of the title> [check | all | <part of a row's name>] [runs] [device, hex]
 #include <algorithm>
 #include <atomic>
@@ -268,6 +274,18 @@ struct WorkOf<xs::Field<F>> {
 // An empty function of the models' signature: the title's side's call floor.
 NOINLINE void BareModel(any360::xdk::ppc_model::Ctx&, const any360::xdk::Memory&) { asm volatile(""); }
 
+#include "d3d_call_cases.inc"
+#undef ANY360_CPU_CHECK_GLOBAL_LOCK
+#undef ANY360_CPU_ENTER_GLOBAL_LOCK
+#undef ANY360_CPU_LEAVE_GLOBAL_LOCK
+#define ANY360_CPU_CHECK_GLOBAL_LOCK() uint64_t(0)
+#define ANY360_CPU_ENTER_GLOBAL_LOCK() (void)0
+#define ANY360_CPU_LEAVE_GLOBAL_LOCK() (void)0
+#define ANY360_PPC_MODEL_EXTERNAL(ctx, base, address) CallStandIn(ctx)
+}  // namespace
+#include "d3d_call_models.h"
+namespace {
+
 struct Row {
   const char* name;
   uint32_t address;
@@ -278,18 +296,26 @@ struct Row {
   Hook work;
   bool bound;
   hx::D3dStateWrites writes;
+  bool refuses_unread = true, must_call = false;
+  StandIn stand_in = StandIn::kRoom;
+  void (*normalize)(d3d::CallSetup&, PPCContext&) = nullptr;
 };
 #define ANY360_STRIP(...) __VA_ARGS__
 #define ROW(name, address, kind, inputs)                                                                           \
   Row{name, 0x##address##u, &Bound<ANY360_STRIP kind>, &d3d::State<ANY360_STRIP kind, ANY360_STRIP inputs>::Setup, \
       hx::KeepsR3<ANY360_STRIP kind>(), &ANY360_D3D_REF(address), WorkOf<ANY360_STRIP kind>::kHook,  \
       !hx::RunsTitleCode<ANY360_STRIP kind>(), &ANY360_STRIP kind::Writes},
+#define CALL_ROW(name, address, kind, calls)                                                                       \
+  Row{name, 0x##address##u, &ANY360_STRIP kind::Hook, &ANY360_STRIP kind::Setup, ANY360_STRIP kind::kKeepsR3,      \
+      &ANY360_D3D_CALL_REF(address), nullptr, true, ANY360_STRIP kind::kWrites, ANY360_STRIP kind::kRefusesUnread,  \
+      ANY360_STRIP kind::kMustCall, ANY360_STRIP kind::kStandIn, ANY360_STRIP kind::kNormalize},
 const Row kRows[] = {
 #ifdef ANY360_D3D_REF_ROWS
 #include ANY360_D3D_REF_ROWS
 #else
 #include "d3d_limit_rows.inc"
 #endif
+#include ANY360_D3D_CALL_ROWS
 };
 #undef ROW
 
@@ -338,6 +364,7 @@ bool MustBeProven([[maybe_unused]] uint32_t address) {
 
 struct Checked {
   uint32_t calls = 0, declined = 0, escaped = 0, different = 0, quieted = 0;
+  uint32_t notes = 0;  // the calls into stand-ins both sides made alike
   uint64_t alloc_bytes = 0, alloc_count = 0;
 };
 
@@ -356,6 +383,10 @@ bool SignalingNan(const PPCContext& c) {
 // difference on a call with a signaling NaN in its registers is counted apart (SignalingNan), not as a failure.
 Checked Check(const Row& row) {
   Checked c;
+  g_stand_in = row.stand_in;
+  g_noting = true;
+  d3d::CallSetup s;
+  s.base = g_base, s.device = g_device, s.scratch = kScratch, s.stack = kStack;
   std::mt19937_64 rng(0xD3D00000u ^ row.address);
   for (uint32_t i = 0; i < 256; ++i) {
     WithinRow("check");
@@ -364,7 +395,13 @@ Checked Check(const Row& row) {
     any360::xdk::ppc_model::Ctx own = ModelContext(call);
     g_escaped = false;
     _mm_setcsr(call.fpscr.csr);
+    g_notes.clear();
     row.model(own, hx::g_memory);
+    const std::vector<CallNote> own_notes = g_notes;
+    if (row.normalize) {
+      PPCContext left{};
+      row.normalize(s, left);
+    }
     const Pages own_end = TakePages();
     PutPages(start);
     if (g_escaped) {
@@ -374,6 +411,8 @@ Checked Check(const Row& row) {
     PPCContext mine = call;
     const uint64_t declined = g_declined;
     _mm_setcsr(call.fpscr.csr);
+    g_notes.clear();
+    g_notes.reserve(64);
     const any360::sys::AllocCounts before = any360::sys::ThreadAllocations();
     row.hook(mine, g_base);
     const any360::sys::AllocCounts spent = any360::sys::ThreadAllocations() - before;
@@ -384,9 +423,11 @@ Checked Check(const Row& row) {
       continue;
     }
     c.alloc_bytes += spent.bytes, c.alloc_count += spent.count;
+    if (row.normalize) row.normalize(s, mine);
     const Pages mine_end = TakePages();
     PutPages(start);
-    bool same = !row.keeps_r3 || own.r3.u64 == mine.r3.u64;
+    bool same = (!row.keeps_r3 || own.r3.u64 == mine.r3.u64) && own_notes == g_notes && mine.r1.u64 == call.r1.u64;
+    c.notes += uint32_t(g_notes.size());
     uint32_t where = 0;
     static uint8_t a[kPage], b[kPage];
     for (uint32_t page : g_touched) {
@@ -408,6 +449,7 @@ Checked Check(const Row& row) {
       ++g_failures;
     }
   }
+  g_noting = false;
   return c;
 }
 
@@ -444,7 +486,7 @@ struct Unread {
 };
 Unread CheckUnread(const Row& row) {
   Unread u;
-  if (!row.bound) return u;
+  if (!row.bound || !row.refuses_unread) return u;
   std::mt19937_64 rng(0x0F1E0000u ^ row.address);
   const D3dLayout known = hx::g_d3d_layout;
   constexpr size_t kWords = sizeof(D3dLayout) / 4;
@@ -455,7 +497,7 @@ Unread CheckUnread(const Row& row) {
     const Pages start = TakePages();
     std::vector<any360::xdk::Range> ranges;
     PPCContext listed = call;
-    const bool lists = row.writes(listed, ranges);
+    const bool lists = row.writes && row.writes(listed, ranges);
     PutPages(start);
     const Left whole = RunLeft(row, call, start);
     if (whole.declined) continue;
@@ -516,6 +558,78 @@ Unread CheckUnread(const Row& row) {
   return u;
 }
 
+// Four threads on the same resources, two in the title's code and two in the native, started together: every count as
+// many times changed as it was asked, and each resource whose count they bring to 0 destroyed once.
+constexpr int kThreads = 4;
+template <class Call>
+void OnThreads(const Row& row, Call&& call) {
+  std::atomic<int> ready{0};
+  std::vector<std::thread> threads;
+  for (int t = 0; t < kThreads; ++t) {
+    threads.emplace_back([&, t] {
+      ready.fetch_add(1);
+      while (ready.load() < kThreads) _mm_pause();
+      PPCContext mine{};
+      mine.r13.u64 = kThread;
+      any360::xdk::ppc_model::Ctx own = ModelContext(mine);
+      call([&](uint32_t resource) {
+        const uint32_t r1 = kStack - 0x800 * uint32_t(t);
+        if (t & 1) {
+          mine.r1.u64 = r1, mine.r3.u64 = resource;
+          row.hook(mine, g_base);
+        } else {
+          own.r1.u64 = r1, own.r3.u64 = resource;
+          row.model(own, hx::g_memory);
+        }
+      });
+    });
+  }
+  for (std::thread& t : threads) t.join();
+}
+bool CheckThreads(const Row& row) {
+  const bool add = row.hook == &RefCounts<false>::Hook, release = row.hook == &RefCounts<true>::Hook;
+  const bool unlock = row.hook == &Unlock::Hook;
+  if (!add && !release && !unlock) return true;
+  std::mt19937_64 rng(0x7EAD0000u ^ row.address);
+  Build(row, rng);
+  const auto word = [](uint32_t a) {
+    const uint8_t* p = Host(a);
+    return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+  };
+  g_in_threads = true;
+  bool right = true;
+  // Eight resources, each called 25,000 times a thread.
+  constexpr uint32_t kFew = 8, kTimes = 25000, kStart = 1u << 20;
+  for (uint32_t i = 0; i < kFew; ++i) {
+    const uint32_t r = kScratch + kSharedBytes * i;
+    Put(r, unlock ? 0x00200F01u : 1), Put(r + 4, kStart), Put(r + 20, 0x00010003u), Put(r + 24, kScratch + 0x10000);
+  }
+  OnThreads(row, [&](auto&& one) {
+    for (uint32_t n = 0; n < kFew * kTimes; ++n) one(kScratch + kSharedBytes * (n % kFew));
+  });
+  for (uint32_t i = 0; i < kFew; ++i) {
+    const uint32_t r = kScratch + kSharedBytes * i, done = kThreads * kTimes;
+    if (unlock) right &= word(r) == 0x00200F01u - 0x100u * done && word(r + 20) == 0xFFFF0000u;
+    else right &= word(r) == 1 && word(r + 4) == (add ? kStart + done : kStart - done);
+  }
+  if (release) {
+    for (uint32_t i = 0; i < kSharedResources; ++i) {
+      Put(kScratch + kSharedBytes * i, 1), Put(kScratch + kSharedBytes * i + 4, kThreads);
+      g_destroyed[i] = 0;
+    }
+    OnThreads(row, [&](auto&& one) {
+      for (uint32_t i = 0; i < kSharedResources; ++i) one(kScratch + kSharedBytes * i);
+    });
+    for (uint32_t i = 0; i < kSharedResources; ++i)
+      right &= g_destroyed[i] == 1 && word(kScratch + kSharedBytes * i + 4) == 0;
+  }
+  g_in_threads = false;
+  g_failures += !right;
+  std::printf("%-44s          %d threads, the title's code and the native on the same resources: %s\n", "", kThreads,
+              right ? "every count right" : "WRONG COUNT");
+  return right;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Timing.
 
@@ -569,6 +683,7 @@ struct Timed {
 // run whole (declined, past the modelled code) left out.
 Timed Time(const Row& row, int runs) {
   Timed t;
+  g_stand_in = row.stand_in;
   std::mt19937_64 rng(0x71AE0000u ^ row.address);
   PPCContext call = Build(row, rng);
   d3d::CallSetup s;
@@ -667,6 +782,8 @@ int main(int argc, char** argv) {
   hx::g_memory.physical_offset = 0;
   d3d::g_selftest_memory = hx::g_memory;
   hx::g_mode = hx::Mode::kNative;
+  draw::g_runtime.destroy_resource = &NativeCall;
+  xs::g_begin_vertices = &NativeCall, xs::g_vertex_copy = &NativeCall;
 #ifdef ANY360_D3D_REF_LAYOUT
   hx::SetD3dLayout(ANY360_D3D_REF_LAYOUT);
 #else
@@ -690,7 +807,9 @@ int main(int argc, char** argv) {
     StartRow(row.name);
     std::fprintf(stderr, "%s\n", row.name);
     const Checked c = Check(row);
-    const bool row_proven = row.bound && c.calls > c.declined && c.different == 0;
+    const bool threads_right = !check_only || CheckThreads(row);
+    const bool row_proven = row.bound && c.calls > c.declined && c.different == 0 && threads_right &&
+                            (!row.must_call || c.notes > 0);
     (row_proven ? proven : unproven) += 1;
     if (check_only && !row_proven && !c.different && MustBeProven(row.address)) ++g_failures;
     if (check_only) {
