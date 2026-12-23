@@ -159,11 +159,18 @@ FlushFetchConstants, FlushWaitGroup and DrawVerticesUP. **Written, not yet compi
 - AddRef, Release and the unlock also run from four threads on the same resources, two in the title's code, two in the
   native: no count lost, each resource destroyed once. The title's code runs there without the runtime's global lock.
 
-What these rows do not show: what the title's destroy, kick, slow upload or BeginVertices do; a resource destroyed while
-another thread takes a reference; the write-back to the GPU (dcbf and sync are nothing in recompiled code). For the two
-flushes a layout field left unread is not tested here: they do not refuse one yet. DrawVerticesUP's r3 is not compared:
-Sonic '06's code leaves the device there on one path, the native the block; the API returns nothing, and no caller in
-five titles reads it right after the call (one in Test Drive Unlimited, where it is not bound, ends with the call).
+Not covered by the mock:
+- What the title's destroy, kick, slow upload, release block and BeginVertices do themselves.
+- A resource destroyed while another thread takes a reference. The title's code does not protect against it either: its
+  Release lowers the count with one lwarx / stwcx. pair and destroys on 0, its AddRef raises it the same way, and nothing
+  holds the two together (mfmsr / mtmsrd covers the one word's update only). The native has the same window. It differs in
+  one way: it reads the resource's first word and its parents before it changes the count, the title's code after, so on
+  a resource already freed it can decline where the title's code would go on.
+- The cache write-back: dcbf and sync are nothing in recompiled code.
+- An unread layout field in the two flushes, which do not refuse one yet.
+- DrawVerticesUP's r3. Sonic '06's code leaves the device there on one path, the native the block; the API returns
+  nothing, and no caller in five titles reads it right after the call (one in Test Drive Unlimited, where it is not
+  bound, ends with the call).
 
 Still not covered, bound or offered:
 - SetVertexShader (Forza 2 8236E010, The Simpsons Game 82445578), Reserve (Burnout Paradise, The Simpsons Game,

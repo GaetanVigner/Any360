@@ -18,6 +18,8 @@
 // allocations a native call made.
 // `check` also runs every row with each word of the layout unread in turn (0xFFFFFFFF): declined with nothing written, or
 // the same result; and holds the bytes a call changes against the ranges the native lists (its Writes).
+// Each row's RESULT line: title, address, name, calls compared, different, and proven, different, not bound or not
+// reached (no call compared, or none that made the calls the row is for).
 // A row past 60 s of wall clock (check and timing) stops the run with exit code 4; runs are capped at 25.
 // Another title's bench (host_d3d_limit_bench_<title>) runs the rows tools/d3d_reference_models.py moved to the title's
 // own functions of the same names, on the title's layout (its binding's: unread fields 0xFFFFFFFF). A row is proven
@@ -808,8 +810,10 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "%s\n", row.name);
     const Checked c = Check(row);
     const bool threads_right = !check_only || CheckThreads(row);
-    const bool row_proven = row.bound && c.calls > c.declined && c.different == 0 && threads_right &&
-                            (!row.must_call || c.notes > 0);
+    // The calls whose results were compared; none, or a function that never made the calls its row is for: not reached.
+    const uint32_t compared = c.calls - c.declined - c.quieted;
+    const bool reached = compared > 0 && (!row.must_call || c.notes > 0);
+    const bool row_proven = row.bound && reached && c.different == 0 && threads_right;
     (row_proven ? proven : unproven) += 1;
     if (check_only && !row_proven && !c.different && MustBeProven(row.address)) ++g_failures;
     if (check_only) {
@@ -818,7 +822,9 @@ int main(int argc, char** argv) {
                   row.name, row.address, c.calls, c.declined, c.escaped, c.different, c.quieted,
                   (unsigned long long)c.alloc_bytes, (unsigned long long)c.alloc_count,
                   row_proven ? "proven" : !row.bound ? "not bound (the title's code runs)"
-                             : c.different ? "DIFFERENT" : "not proven (every call declined)");
+                             : c.different ? "DIFFERENT" : !threads_right ? "WRONG COUNT" : "not reached");
+      std::printf("RESULT|%s|%08X|%s|%u|%u|%s\n", ANY360_D3D_REF_TITLE, row.address, row.name, compared, c.different,
+                  row_proven ? "proven" : !row.bound ? "not bound" : c.different || !threads_right ? "different" : "not reached");
       const Unread u = CheckUnread(row);
       if (row.bound)
         std::printf("%-44s          unread fields: %u calls, %u words it declines without, %u wrong; writes not listed: %u\n",

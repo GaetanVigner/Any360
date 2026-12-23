@@ -135,6 +135,9 @@ def main():
     known = json.loads(beside.read_text(encoding='utf-8')) if beside.exists() else {'titles': {}}
     given, calls = known['titles'].get(title, {}), known.get('calls', {}).get(title, {})
     text = title_rows(title, rows.read_text(encoding='utf-8'), given)
+    left_out = [a for a in given if not re.search(r'^\s*ROW\("[^"]*",\s*%s,' % a, text, re.M)]
+    if left_out:
+        sys.exit('%s: no ROW for %s' % (title, ', '.join(sorted(left_out))))
     addresses = re.findall(r'^\s*ROW\("[^"]*",\s*([0-9A-F]{8}),', text, re.M)
     if not addresses:
         sys.exit('%s: no ROW lines for %s' % (rows, title))
