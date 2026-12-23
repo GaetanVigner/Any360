@@ -319,6 +319,8 @@ class VulkanRenderer : public gfx::Renderer {
   // the batch, instead of the batch flushed and waited for there. Off by default: a title mixing CPU-written and
   // resolved texels in one texture would see them a frame apart.
   void SetLateResolveReads(bool on) { late_resolve_reads_ = on; }
+  // Every colour resolve through the CPU path (read back and packed on the CPU), as a reference for tests.
+  void SetCpuResolves(bool on) { cpu_resolves_ = on; }
   // A count for this machine: what its cores leave after the title's threads and the command processor's.
   // `allowed`: the processors the process may run on (0: not known, the machine's are counted).
   static uint32_t AutoRecordThreads(uint32_t allowed = 0);
@@ -1290,10 +1292,20 @@ class VulkanRenderer : public gfx::Renderer {
   std::map<std::string, uint32_t>& resolve_paths() { return resolve_paths_; }
   // With the diagnostics on: the renderer thread's time in each path's resolves (nanoseconds; cleared with them).
   std::map<std::string, uint64_t>& resolve_path_ns() { return resolve_path_ns_; }
+  // With the diagnostics on: each submission of an open batch by the code address that asked for it (Flush's
+  // return address, for llvm-symbolizer), and the renderer thread's time in Flush from there (nanoseconds).
+  struct FlushSite {
+    uint64_t count = 0, ns = 0;
+  };
+  std::map<uintptr_t, FlushSite>& flush_sites() { return flush_sites_; }
+  // The same for WaitIdle: its callers and the time waited there.
+  std::map<uintptr_t, FlushSite>& idle_wait_sites() { return idle_wait_sites_; }
 
  private:
   std::map<std::string, uint32_t> resolve_paths_;
   std::map<std::string, uint64_t> resolve_path_ns_;
+  std::map<uintptr_t, FlushSite> flush_sites_, idle_wait_sites_;
+  bool cpu_resolves_ = false;
   uint64_t resolve_generation_ = 0;
   // Readback buffers of resolve write-backs (a score a frame): back from the completion thread, kept for the next.
   bool AcquireReadback(VkDeviceSize size, Buffer& out);

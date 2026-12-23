@@ -1164,6 +1164,23 @@ int main(int argc, char** argv) {
       std::printf("gfx_replay: texture over a GPU resolve, not using it: %llu more\n",
                   (unsigned long long)renderer.texture_cache()->source_misses_over());
     }
+    {
+#ifdef _WIN32
+      const auto module = reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr));
+#else
+      const uintptr_t module = 0;
+#endif
+      for (auto* sites : {&renderer.flush_sites(), &renderer.idle_wait_sites()}) {
+        std::vector<std::pair<uint64_t, uintptr_t>> order;
+        for (const auto& [address, site] : *sites) order.push_back({site.count, address});
+        std::sort(order.rbegin(), order.rend());
+        for (const auto& [count, address] : order) {
+          std::printf("gfx_replay: %s from gfx_replay+0x%llX x%llu, %.3f ms in them\n",
+                      sites == &renderer.flush_sites() ? "flushes" : "idle waits", (unsigned long long)(address - module),
+                      (unsigned long long)count, (*sites)[address].ns / 1e6);
+        }
+      }
+    }
     for (const auto& [path, count] : renderer.resolve_paths()) {
       std::printf("gfx_replay: resolve path %s x%u, %.3f ms\n", path.c_str(), count, renderer.resolve_path_ns()[path] / 1e6);
     }

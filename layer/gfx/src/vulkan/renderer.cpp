@@ -27,7 +27,9 @@ namespace any360::gfx::vk {
 namespace {
 // Bytes a texel of a resolve image: the four-component 16-bit formats 8, the others 4.
 uint32_t ResolveElementBytes(VkFormat format) {
-  return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16A16_UNORM ? 8 : 4;
+  return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16A16_UNORM ? 8
+         : format == VK_FORMAT_R8_UNORM                                                  ? 1
+                                                                                         : 4;
 }
 // The texture formats a colour resolve writes (the reference's kResolvable formats).
 bool ResolvableFormat(uint32_t format) {
@@ -5796,6 +5798,17 @@ bool VulkanRenderer::SizeBatchRings(Batch& b) {
 
 void VulkanRenderer::Flush() {
   if (!batch_open_) return;
+  struct SiteTimer {
+    FlushSite* site = nullptr;
+    uint64_t start = 0;
+    ~SiteTimer() {
+      if (site) ++site->count, site->ns += ClockNs(ClockNow() - start);
+    }
+  } site_timer;
+  if (Diagnosing()) {
+    site_timer.site = &flush_sites_[reinterpret_cast<uintptr_t>(__builtin_return_address(0))];
+    site_timer.start = ClockNow();
+  }
   Timer submit_timer(stats_.ns_submit);
   Timer flush_timer(stats_.ns_flush);
   const Functions& f = device_.fn();
@@ -6158,7 +6171,12 @@ void VulkanRenderer::WaitBatch(uint32_t index) {
 
 void VulkanRenderer::WaitIdle() {
   ++stats_.idle_waits;
+  const uint64_t start = Diagnosing() ? ClockNow() : 0;
   for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+  if (start) {
+    FlushSite& site = idle_wait_sites_[reinterpret_cast<uintptr_t>(__builtin_return_address(0))];
+    ++site.count, site.ns += ClockNs(ClockNow() - start);
+  }
 }
 
 size_t VulkanRenderer::batches_in_flight() {
@@ -6524,8 +6542,7 @@ bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, in
                  offset_y = (sample_y > scale_ ? sample & 1 : 0) * scale_ + centre;
   const VkDeviceSize depth_bytes = VkDeviceSize(samples_wide) * samples_high * 4;
   Buffer readback;
-  if (!CreateBuffer(device_, depth_bytes + VkDeviceSize(samples_wide) * samples_high, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                    true, readback)) {
+  if (!AcquireReadback(depth_bytes + VkDeviceSize(samples_wide) * samples_high, readback)) {
     return Fail("resolve readback buffer");
   }
   const bool ok = device_.Submit([&](VkCommandBuffer cb) {
@@ -6563,7 +6580,7 @@ bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, in
       }
     }
   }
-  DestroyBuffer(device_, readback);
+  ReleaseReadback(readback);
   return ok ? true : Fail("depth resolve copy");
 }
 
@@ -7045,6 +7062,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       // converts it (Fixed16Pass), the bias and an 8-bit destination's red/blue swap with it (the swapped components
       // in an R8G8B8A8 image: the same bytes). Split/Second's HDR, bloom and luminance chain.
       gpu_format = dest_format == 32 ? VK_FORMAT_R16G16B16A16_SFLOAT : VK_FORMAT_R8G8B8A8_UNORM;
+    } else if (!dest_swap && dest_format == 2 && host_format == VK_FORMAT_R8G8B8A8_UNORM) {
+      gpu_format = VK_FORMAT_R8_UNORM;  // k_8: the first component, as the CPU path packs it
     } else if (dest_format == 7 &&
                (host_format == VK_FORMAT_A8B8G8R8_UNORM_PACK32 || host_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
       // k_2_10_10_10 (a 10-bit front buffer: The Simpsons Game) from a k_2_10_10_10 target, its red/blue swap kept
@@ -7063,6 +7082,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       gpu_format = VK_FORMAT_UNDEFINED;
     }
   }
+  if (cpu_resolves_) gpu_format = VK_FORMAT_UNDEFINED;
   // A depth resolve: one sample a pixel, the depth value for the depth texture formats, on the GPU too.
   const bool depth_on_gpu = is_depth && (dest_format == 6 || dest_format == 22 || dest_format == 23 || dest_format == 36);
   const bool on_gpu = gpu_format != VK_FORMAT_UNDEFINED || depth_on_gpu;
@@ -7108,10 +7128,11 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                               (dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) ||
                               (dest_format == 36 && gpu_format == VK_FORMAT_R32_SFLOAT) ||
                               (dest_format == 7 && gpu_format != VK_FORMAT_UNDEFINED) ||
+                              (dest_format == 2 && gpu_format == VK_FORMAT_R8_UNORM) ||
                               (dest_format == 26 && gpu_format == VK_FORMAT_R16G16B16A16_UNORM) ||
                               (fixed_target && (dest_format == 32 || dest_format == 6) && gpu_format != VK_FORMAT_UNDEFINED);
   const bool read_back = writes &&
-      (!on_gpu || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : 4) <= kReadBackMaxBytes ||
+      (!on_gpu || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : dest_format == 2 ? 1 : 4) <= kReadBackMaxBytes ||
                                      (front_buffers_.count(dest_base) && !front_on_gpu_.count(dest_base)))));
   if (read_back && on_gpu) {
     // Its write into guest memory recorded in the batch, done when the batch has run (no wait here).
@@ -7176,8 +7197,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     }
     const uint32_t samples_wide = width * host_x, samples_high = height * host_y;
     Buffer readback;
-    if (!CreateBuffer(device_, VkDeviceSize(samples_wide) * samples_high * source_bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                      true, readback)) {
+    if (!AcquireReadback(VkDeviceSize(samples_wide) * samples_high * source_bytes, readback)) {
       Fail("resolve readback buffer");
       return;
     }
@@ -7416,7 +7436,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
         }
       }
     }
-    DestroyBuffer(device_, readback);
+    ReleaseReadback(readback);
     if (!ok) {
       Fail("resolve copy");
       return;
@@ -9082,7 +9102,7 @@ void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format,
   // resolves the second's depth at the base plus x 864's tiled offset; apart, its depth texture found neither image
   // whole and read guest memory, both written back every frame.
   const uint32_t aligned_pitch = (dest_pitch + 31) & ~31u;
-  const uint32_t texel_log2 = ResolveElementBytes(format) == 8 ? 3 : 2;
+  const uint32_t texel_log2 = uint32_t(std::countr_zero(ResolveElementBytes(format)));
   // A front buffer is presented whole from its own base, never a band of another image: two front buffers back to
   // back (Split/Second's, the second's base the first's end) joined, the second showed a stale frame every other
   // swap.

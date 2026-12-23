@@ -1534,6 +1534,74 @@ int main(int argc, char** argv) {
                   "differ from the CPU path's, %u on the GPU\n", wrong, words, on_gpu);
       CHECK(wrong == 0 && words == 3 * (kSize * kSize + kSize * kSize / 2) * 4 && on_gpu == 6);
     }
+    // A k_8_8_8_8 target resolved to a k_8 texture on the GPU (an R8 image, written back as the CPU reads it) against
+    // the CPU path (SetCpuResolves), byte for byte over the tiled destination: a grid of 8x8 blocks of distinct
+    // colours, at 1x and at 2x MSAA (samples averaged), whole and part of the target, into destinations as wide as the
+    // copy and wider. Fable II resolves its 1120x720 k_8_8_8_8 target to k_8 every frame (on the CPU path before: a
+    // wait for the GPU to be idle each time).
+    {
+      const uint32_t rect = kVertices + 0x800, dest = 0x180000;
+      uint32_t cases = 0, wrong = 0, bytes = 0, on_gpu = 0, on_cpu = 0;
+      for (const uint32_t msaa : {0u, 1u}) {
+        for (const auto [w, h, pitch] : {std::array<uint32_t, 3>{64, 64, 64}, {48, 40, 64}, {64, 32, 160}}) {
+          const uint32_t rows = msaa ? h / 2 : h;
+          std::vector<uint8_t> result[2];
+          for (const bool cpu : {true, false}) {
+            const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(rows)}};
+            for (uint32_t i = 0; i < 3; ++i) {
+              SetBig(rect + 8 * i, Bits(rv[i][0]));
+              SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+            }
+            const size_t span = size_t(pitch) * ((rows + 31) & ~31u);
+            std::memset(g_memory + dest, 0xCD, span);
+            const vk::SurfaceKey target{1536, kSize, 0, 0};
+            const float zero[4] = {};
+            CHECK(renderer.ClearColor(target, zero));
+            renderer.SetCpuResolves(cpu);
+            const auto before = renderer.stats();
+            scenario("k_8 resolve", nullptr, [&] {
+              s.Reg(0x2000, kSize | msaa << 16);
+              s.Reg(0x2001, 0u << 16 | 1536);
+              s.Reg(0x2302, 1);
+              s.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(rows) / 2.0f), Bits(rows / 2.0f),
+                     Bits(1), Bits(0)});
+              s.Vertices(0);
+              for (uint32_t by = 0; by < rows; by += 8) {
+                for (uint32_t bx = 0; bx < kSize; bx += 8) {
+                  s.Put({Type0(0x200E, 2), by << 16 | bx, (by + 8) << 16 | (bx + 8)});
+                  s.Color((bx * 29 + by * 7 + 3) & 0xFF, (bx + by) & 0xFF, 9, 255);
+                  s.DrawAuto(kTriangleStrip, 4);
+                }
+              }
+              s.Put({Type0(0x200E, 2), 0, kSize << 16 | kSize});
+              s.Reg(0x2302, 0);
+              s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+              // Control (colour 0; at 2x samples 0 and 1 averaged), base, pitch | height, info: k_8, no swap.
+              s.Put({Type0(0x2318, 4), (msaa ? 4u : 0u) << 4, dest, pitch | rows << 16, 2u << 7});
+              s.Reg(0x2208, 6);
+              s.DrawAuto(8, 3);
+              s.Reg(0x2208, 4);
+              s.Reg(0x2000, kSize);
+            });
+            renderer.texture_cache()->BeforeMemoryRead()(dest, dest + uint32_t(span));
+            renderer.WaitIdle();
+            const auto after = renderer.stats();
+            (cpu ? on_cpu : on_gpu) += uint32_t(cpu ? after.resolves_read_back - before.resolves_read_back
+                                                    : after.resolves_on_gpu - before.resolves_on_gpu);
+            result[cpu].assign(g_memory + dest, g_memory + dest + span);
+          }
+          ++cases;
+          bytes += uint32_t(result[0].size());
+          for (size_t i = 0; i < result[0].size(); ++i) wrong += result[0][i] != result[1][i];
+        }
+      }
+      renderer.SetCpuResolves(false);
+      SetBig(rect + 8 * 2, Bits(float(kSize)));
+      SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+      std::printf("gfx_render_tests: k_8 resolves on the GPU against the CPU path (%u cases, 1x and 2x MSAA): %u of %u "
+                  "bytes differ; %u on the GPU, %u on the CPU\n", cases, wrong, bytes, on_gpu, on_cpu);
+      CHECK(wrong == 0 && on_gpu == cases && on_cpu == cases);
+    }
     // A k_16_16_16_16 target resolved to k_16_16_16_16_FLOAT and k_8_8_8_8 textures, against the reference's resolve
     // shaders (resolve_full_64bpp / resolve_full_32bpp): each sample's word times 32/32767, no lower than -1, the
     // samples summed, times 2^bias / samples; then half floats (8-in-16), or clamped to 0...1 and rounded to 8 bits
