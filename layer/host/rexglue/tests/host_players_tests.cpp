@@ -140,6 +140,7 @@ int main() {
     CHECK(PlayerFamily(0) == ControllerFamily::kSteamDeck && state(0, b) && b == 0x1000);
     const uint32_t forced = PlayerGlyphGeneration();
     fake->Press(3, 0);
+    CHECK(state(0, b) && b == 0);
     fake->Press(4, 0x4000);
     CHECK(state(0, b) && b == 0x4000);
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
