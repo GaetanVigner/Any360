@@ -4074,6 +4074,24 @@
   "note": "libpng 1.0.5's png_read_filter_row (pngrutil.c): undoes a row's filter (Sub, Up, Average, Paeth); the same instructions in Crackdown's two copies (0x82A7F5D0, the PNG loader's; 0x8280F5C8, D3DX's) and The Simpsons Game's. Any360: xdk::PngReadFilterRow (Paeth a pixel at a time in SSE2), bound in Crackdown at 0x82A7F5D0 (D3DX's copy not bound); The Simpsons Game's is D3DX's, read and not called in two scripted runs: not bound"
  },
  {
+  "name": "zlib 1.2.3 inflate_fast",
+  "library": "zlib",
+  "any360": "todo",
+  "titles": {
+   "crackdown": "0x826AB8D0",
+   "fable2": "0x82B59D28",
+   "farcry3": "0x8368ABE8",
+   "forza2": "0x82802458",
+   "gta4": "0x828087F0",
+   "mirrorsedge": "0x827FDF40",
+   "sonic06": "0x826DD850",
+   "splitsecond": "0x8888A498",
+   "tdu": "0x8260C7A0",
+   "svr2009": "0x8246EE60"
+  },
+  "note": "inflate_fast(strm, start) of zlib 1.2.x (inffast.c), the decoding loop under inflate(): r3 the stream, r4 the avail_out inflate() was entered with, 4-byte table entries, the state's window, bit buffer and tables at +40 to +88; returns nothing. Not zlib 1.1.4's of six arguments (the entry before). Twelve copies in ten titles, two each in Far Cry 3 (0x83C391B8 too, zlib 1.2.5's: its bad mode is 29 and it reads the state's sane flag at +7104) and Split/Second (0x88D9F778 too; both in generated/splitsecond1). Forza 2's and Sonic's have the same instructions; GTA IV's table entries are value, operation, bits, the others' operation, bits, value; Fable II's leaves no table entry at r1 - 144. The inflate() calling each: crackdown 0x826A9C38, fable2 0x82B53A40, farcry3 0x83686EC0 and 0x83C34700, forza2 0x827FEE40, gta4 0x82803DC0, mirrorsedge 0x827F0788, sonic06 0x826DC180, splitsecond 0x88885630 and 0x88D7FFE0, tdu 0x82608478, svr2009 0x82455618"
+ },
+ {
   "name": "zlib inflate_fast",
   "library": "zlib",
   "any360": "native",
@@ -4083,6 +4101,6 @@
    "forza2": "0x823C58B8",
    "sonic06": "0x8272F088"
   },
-  "note": "zlib 1.1.4's inflate_fast (inffast.c), the decoding loop under inflate_codes: the same instructions in Crackdown's two copies (0x82A88378, under libpng 1.0.5 in the PNG loader; 0x8281BE00, the copy D3DX links) and The Simpsons Game's. Any360: xdk::InflateFast (invalid codes handed back to the function's own code), bound in Crackdown at 0x82A88378 (D3DX's copy not called on the route: not bound); The Simpsons Game's is D3DX's, read and not called in two scripted runs: not bound"
+  "note": "zlib 1.1.4's inflate_fast (inffast.c), the decoding loop under inflate_codes: the same instructions in Crackdown's two copies (0x82A88378, under libpng 1.0.5 in the PNG loader; 0x8281BE00, the copy D3DX links) and The Simpsons Game's; Forza 2's (0x823C58B8) and Sonic's (0x8272F088) read too: the same six-argument form (245 instructions, 8-byte table entries, the blocks state in r7), not zlib 1.2.3's, which both titles also link (the next entry). Any360: xdk::InflateFast (invalid codes handed back to the function's own code), bound in Crackdown at 0x82A88378 (D3DX's copy not called on the route: not bound); The Simpsons Game's is D3DX's, read and not called in two scripted runs: not bound"
  }
 ]
