@@ -7,6 +7,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import xdk_crt  # noqa: E402
@@ -179,6 +180,20 @@ class XdkCrtTests(unittest.TestCase):
         self.assertEqual(binds['module'], [line for line in binds['exe'] if line != wait])
         self.assertEqual(len(binds['module']), 1)
 
+    def test_left_to_the_title(self):
+        # What the title's own sources bind is left out with one line each; --except leaves out without a line.
+        self.write([(ISDIGIT, ISDIGIT_ASM), (ISSPACE, ISSPACE_ASM)])
+        out = self.dir / 'out.cpp'
+        line = 'xdk_crt: ctype 0x%08X left to the title: its own sources bind it' % ISDIGIT
+        with mock.patch.object(xdk_crt, 'load_signatures', signatures):
+            for extra, logged in ((forms.own_sources(self, 'REX_FUNC(sub_%08X) {\n}\n' % ISDIGIT), 1),
+                                  (['--except', '%08X' % ISDIGIT], 0)):
+                code, lines = forms.printed(xdk_crt.main, ['--generated', str(self.dir), '--out', str(out)] + extra)
+                self.assertEqual(code, 0)
+                self.assertNotIn('(%08X' % ISDIGIT, out.read_text())
+                self.assertIn('(%08X' % ISSPACE, out.read_text())
+                self.assertEqual(lines.count(line), logged)
+
     def test_plain_kinds_bound_by_handler(self):
         body = ['addi r9,r3,-1', 'lbzu r6,1(r4)', 'ori r6,r6,32', 'stbu r6,1(r9)', 'b 0x82000904', 'blr']
         sig = {'functions': [{'kind': kind, 'sha256': xdk_crt.digest(xdk_crt.normalize(0x82000900 + 0x100 * i,
@@ -212,11 +227,12 @@ class XdkCrtTests(unittest.TestCase):
         (gen / 'title_recomp.0.cpp').write_text('ANY360_XDK_BIND(82000E00, Nothing)\n')
         src = self.dir / 'src'
         src.mkdir()
-        (src / 'natives.cpp').write_text('ANY360_XDK_BIND(82000A00, D3dGpuWaitStep)\nTITLE_BIND(0x82000B00, Poll)\n')
+        (src / 'natives.cpp').write_text('ANY360_XDK_BIND(82000A00, D3dGpuWaitStep)\nTITLE_BIND(0x82000B00, Poll)\n'
+                                         'TITLE_BIND_D3D(82000F00, TextureOrOriginal)\n')
         (src / 'hooks.cpp').write_text('REX_HOOK_RAW(sub_82000C00)\nextern "C" void sub_82000D00(PPCContext& ctx, uint8_t* base) {}\n')
         (self.dir / 'list.txt').write_text('src/natives.cpp\nsrc/hooks.cpp\ngenerated/title_recomp.0.cpp\nsrc/missing.cpp\n')
         self.assertEqual(xdk_crt.bound_in(self.dir / 'list.txt', self.dir, gen),
-                         {0x82000A00, 0x82000B00, 0x82000C00, 0x82000D00})
+                         {0x82000A00, 0x82000B00, 0x82000C00, 0x82000D00, 0x82000F00})
 
     def bound_by(self, source):
         (self.dir / 'own.cpp').write_text(source)

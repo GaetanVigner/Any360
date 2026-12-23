@@ -33,6 +33,20 @@ function(_any360_add_binding target out module)
   endif()
 endfunction()
 include(cmake/xaudio_vmaddfp_check.cmake)
+# The title's own sources of `target`, for the tools below: a function they bind or define themselves is left to them (no
+# symbol defined twice), with a line in the build's log. `list` gets the file naming them (written once a target),
+# `sources` the same as an expression to depend on; the generated code and the files these functions write are not in it.
+function(_any360_own_sources target list sources)
+  set(_own "$<FILTER:$<FILTER:$<TARGET_PROPERTY:${target},SOURCES>,INCLUDE,\\.(c|cc|cpp|cxx|h|hpp|inl)$>,EXCLUDE,(/${target}_(xdk_crt|xapi_fibers|d3d_textures|d3d_gpu_wait)\\.cpp|_recomp\\.[0-9]+\\.cpp)$>")
+  get_target_property(_list ${target} ANY360_OWN_SOURCES_LIST)
+  if(NOT _list)
+    set(_list "${CMAKE_CURRENT_BINARY_DIR}/${target}_own_sources.txt")
+    file(GENERATE OUTPUT "${_list}" CONTENT "$<JOIN:${_own},\n>\n")
+    set_target_properties(${target} PROPERTIES ANY360_OWN_SOURCES_LIST "${_list}")
+  endif()
+  set(${list} "${_list}" PARENT_SCOPE)
+  set(${sources} "${_own}" PARENT_SCOPE)
+endfunction()
 # any360_bind_xapi_fibers(<title target> <title's generated folder> [MODULE]): XAPI's fiber functions found in the
 # title's generated code (tools/xapi_fibers.py) and bound on Any360's guest fibers (any360/host/guest_fibers.h), the
 # bindings written at build time into <target>_xapi_fibers.cpp. A title with no fibers gets no binding.
@@ -42,10 +56,13 @@ function(any360_bind_xapi_fibers target generated)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_xapi_fibers.cpp")
   file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
+  _any360_own_sources(${target} _list _own)
   add_custom_command(OUTPUT "${_out}"
     COMMAND Python3::Interpreter -I "${ANY360_XAPI_FIBERS_TOOL}" --generated "${generated}" --out "${_out}"
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_xapi_fibers.json"
-    DEPENDS "${ANY360_XAPI_FIBERS_TOOL}" ${_sources}
+            --sources "${_list}" --source-dir "${CMAKE_CURRENT_SOURCE_DIR}"
+    DEPENDS "${ANY360_XAPI_FIBERS_TOOL}" "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_D3D_WAIT_TOOL}" ${_sources} "${_list}"
+            "${_own}"
     COMMENT "XAPI fibers of ${target} (tools/xapi_fibers.py)" VERBATIM)
   _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
   any360_check_xaudio_binds(${target} "${generated}")
@@ -59,10 +76,13 @@ function(any360_bind_d3d_textures target generated)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_textures.cpp")
   file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
+  _any360_own_sources(${target} _list _own)
   add_custom_command(OUTPUT "${_out}"
     COMMAND Python3::Interpreter -I "${ANY360_D3D_TEXTURES_TOOL}" --generated "${generated}" --out "${_out}"
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_textures.json"
-    DEPENDS "${ANY360_D3D_TEXTURES_TOOL}" ${_sources}
+            --sources "${_list}" --source-dir "${CMAKE_CURRENT_SOURCE_DIR}"
+    DEPENDS "${ANY360_D3D_TEXTURES_TOOL}" "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_D3D_WAIT_TOOL}" ${_sources} "${_list}"
+            "${_own}"
     COMMENT "D3D CreateTexture of ${target} (tools/d3d_textures.py)" VERBATIM)
   _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
   any360_check_xaudio_binds(${target} "${generated}")
@@ -85,15 +105,13 @@ function(any360_bind_xdk_crt target generated)
     set(_module --module)
   endif()
   file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
-  # The title's own sources: a function they bind themselves is left out (no symbol defined twice).
-  set(_own "$<FILTER:$<FILTER:$<TARGET_PROPERTY:${target},SOURCES>,INCLUDE,\\.(c|cc|cpp|cxx|h|hpp|inl)$>,EXCLUDE,(_xdk_crt\\.cpp|_recomp\\.[0-9]+\\.cpp)$>")
-  set(_list "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt_sources.txt")
-  file(GENERATE OUTPUT "${_list}" CONTENT "$<JOIN:${_own},\n>\n")
+  _any360_own_sources(${target} _list _own)
   add_custom_command(OUTPUT "${_out}"
     COMMAND Python3::Interpreter -I "${ANY360_XDK_CRT_TOOL}" --generated "${generated}" --out "${_out}"
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt.json" "--except=${_except}"
             --sources "${_list}" --source-dir "${CMAKE_CURRENT_SOURCE_DIR}" ${_module}
-    DEPENDS "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_CRT_SIGNATURES}" ${_sources} "${_list}" "${_own}"
+    DEPENDS "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_D3D_WAIT_TOOL}" "${ANY360_XDK_CRT_SIGNATURES}" ${_sources} "${_list}"
+            "${_own}"
     COMMENT "C runtime natives of ${target} (tools/xdk_crt.py)" VERBATIM)
   _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
   any360_check_xaudio_binds(${target} "${generated}")
@@ -114,10 +132,12 @@ function(any360_bind_d3d_gpu_wait target generated)
   set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_gpu_wait.cpp")
   string(REPLACE ";" "," _except "${ARG_EXCEPT}")
   file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
+  _any360_own_sources(${target} _list _own)
   add_custom_command(OUTPUT "${_out}"
     COMMAND Python3::Interpreter -I "${ANY360_XDK_D3D_WAIT_TOOL}" --generated "${generated}" --out "${_out}"
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_gpu_wait.json" "--except=${_except}" --module
-    DEPENDS "${ANY360_XDK_D3D_WAIT_TOOL}" ${_sources}
+            --sources "${_list}" --source-dir "${CMAKE_CURRENT_SOURCE_DIR}"
+    DEPENDS "${ANY360_XDK_D3D_WAIT_TOOL}" "${ANY360_XDK_CRT_TOOL}" ${_sources} "${_list}" "${_own}"
     COMMENT "D3D GPU wait step of ${target} (tools/xdk_d3d_wait.py)" VERBATIM)
   _any360_add_binding(${target} "${_out}" TRUE)
   any360_check_xaudio_binds(${target} "${generated}")

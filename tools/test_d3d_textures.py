@@ -8,10 +8,12 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_textures  # noqa: E402
+from test_xdk_d3d_wait import own_sources, printed  # noqa: E402
 
 
 def function(address, asm):
@@ -83,6 +85,23 @@ class Bindings(unittest.TestCase):
                       'kD3dTextureBuild);', text)
         self.assertIn('&sub_8222CA28, &sub_822023F0, nullptr, nullptr, &sub_821FB520,', text)
         self.assertIn('{0x82B9247Cu, 0x00000000u}, {0x82B924A8u, 0x00000000u},', text)
+
+    def test_left_to_the_title(self):
+        # CreateTexture bound by the title's own sources: no binding, one line that says so; bound when they bind another.
+        line = 'd3d_textures: CreateTexture 0x82B923B8 left to the title: its own sources bind it'
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(d3d_textures, 'recognise', return_value=(self.PLAIN, [])):
+            out = pathlib.Path(folder, 'textures.cpp')
+            for own, left in (('TITLE_BIND_D3D(82B923B8, CreateTextureOrOriginal)\n', True),
+                              ('REX_FUNC(sub_82B923B8) {\n}\n', True), ('REX_FUNC(sub_82B923C0) {\n}\n', False)):
+                with self.subTest(own):
+                    arguments = ['--generated', folder, '--out', str(out)] + own_sources(self, own)
+                    code, lines = printed(d3d_textures.main, arguments)
+                    text = out.read_text(encoding='utf-8')
+                    self.assertEqual(code, 0)
+                    self.assertEqual('ANY360_XDK_BIND_WITH(82B923B8' in text, not left)
+                    self.assertEqual('CreateTexture 0x82B923B8: left to the title' in text, left)
+                    self.assertEqual(lines.count(line), int(left))
 
     def test_scoped(self):
         b = dict(self.PLAIN, free=0x82380C78, scope_put=0x82380BC0, scope_end=0x82380C78, scope_object=144,

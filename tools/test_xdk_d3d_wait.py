@@ -3,6 +3,8 @@ from the step's instructions in each XDK build seen (tools/test_xdk_d3d_wait_for
 its offsets, each fixed point changed and no longer recognised, a lock's spin and a frame limiter left alone, the
 callers looping on it, the binding written (executable and module), a title with none, two steps, --except."""
 
+import contextlib
+import io
 import json
 import pathlib
 import re
@@ -106,6 +108,23 @@ class FormsTests(unittest.TestCase):
         self.assertIsNone(xdk_d3d_wait.step_form(address('pause-ctr+priority'), asm))
 
 
+def own_sources(case, text):
+    """A title's own source holding `text`, outside its generated folder, as the binding tools' options name it."""
+    folder = tempfile.TemporaryDirectory()
+    case.addCleanup(folder.cleanup)
+    (pathlib.Path(folder.name) / 'own.cpp').write_text(text)
+    (pathlib.Path(folder.name) / 'list.txt').write_text('own.cpp\n')
+    return ['--sources', str(pathlib.Path(folder.name) / 'list.txt'), '--source-dir', folder.name]
+
+
+def printed(run, *args):
+    """What `run` returns, and the lines it prints."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        result = run(*args)
+    return result, out.getvalue().splitlines()
+
+
 class ToolTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -154,6 +173,30 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn('ANY360_XDK_BIND', text)
         self.assertIn('Left out', text)
+
+    def test_left_to_the_title(self):
+        # A step the title's own sources bind or define: no binding, one line that says so. Its --except stands as before
+        # with those sources given, and another function of theirs changes nothing.
+        self.write(self.title())
+        line = 'xdk_d3d_wait: the GPU wait step 0x824B3F38 left to the title: its own sources bind it'
+        for own in ('REX_FUNC(sub_824B3F38) {\n}\n', 'ANY360_MODULE_XDK_BIND(824B3F38, D3dGpuWaitStep)\n'):
+            (code, text, _), lines = printed(self.run_tool, '--module', *own_sources(self, own))
+            self.assertEqual(code, 0)
+            self.assertNotIn('ANY360_MODULE_XDK_BIND', text)
+            self.assertIn('// Left to the title, whose own sources bind it.', text)
+            self.assertEqual(lines.count(line), 1)
+        other = own_sources(self, 'REX_FUNC(sub_82100200) {\n}\n')
+        (code, text, _), lines = printed(self.run_tool, '--module', *other)
+        self.assertEqual(code, 0)
+        self.assertIn('ANY360_MODULE_XDK_BIND(824B3F38, D3dGpuWaitStep)', text)
+        self.assertNotIn(line, lines)
+        for extra in (other, own_sources(self, 'REX_FUNC(sub_824B3F38) {\n}\n')):
+            (code, text, _), lines = printed(self.run_tool, '--module', '--except', '824B3F38', *extra)
+            self.assertEqual(code, 0)
+            self.assertNotIn('ANY360_MODULE_XDK_BIND', text)
+            self.assertIn('Left out (--except)', text)
+            self.assertNotIn(line, lines)
+            self.assertTrue(lines[-1].endswith('(left out: --except)'))
 
     def test_caller_pause_form_needs_a_pausing_caller(self):
         self.write(self.title('caller-pause', pauses=100))

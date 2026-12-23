@@ -502,9 +502,9 @@ def learn(generated, specs):
     return 0
 
 
-# How a title's own sources bind a function: its bind macros (ANY360_XDK_BIND, CRACKDOWN_BIND ...), the runtime's
+# How a title's own sources bind a function: its bind macros (ANY360_XDK_BIND, SONIC06_BIND_D3D ...), the runtime's
 # hooks, a definition of the weak symbol itself, or one by the generated code's own macros (DEFINED).
-BOUND = (re.compile(r'\b[A-Z][A-Z0-9_]*_BIND(?:_WITH)?\(\s*(?:0x)?([0-9A-Fa-f]{8})\b'),
+BOUND = (re.compile(r'\b[A-Z][A-Z0-9_]*_BIND(?:_[A-Z0-9_]+)?\(\s*(?:0x)?([0-9A-Fa-f]{8})\b'),
          re.compile(r'\bREX_HOOK\w*\(\s*(?:sub_)?(?:0x)?([0-9A-Fa-f]{8})\b'),
          re.compile(r'extern\s+"C"\s+void\s+sub_([0-9A-Fa-f]{8})\s*\('))
 # A definition by one of those macros: its body follows, which a declaration (REX_FUNC(sub_X);) does not have. Read with
@@ -539,6 +539,22 @@ def bound_in(list_file, source_dir, generated):
     return found
 
 
+def source_options(parser):
+    """The options every binding tool names the title's own sources with (layer/host/rexglue/CMakeLists.txt)."""
+    parser.add_argument('--sources')
+    parser.add_argument('--source-dir', default='.')
+
+
+def left_to_title(tool, functions, args):
+    """The addresses among `functions` ((name, address) of what `tool` would bind) that the title's own sources bind, one
+    line printed for each: a native a title does without always shows in the build's log."""
+    own = bound_in(args.sources, args.source_dir, args.generated) if args.sources else set()
+    left = [(name, address) for name, address in functions if address in own]
+    for name, address in left:
+        print('%s: %s 0x%08X left to the title: its own sources bind it' % (tool, name, address))
+    return {address for _, address in left}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--generated', required=True)
@@ -546,8 +562,7 @@ def main(argv=None):
     p.add_argument('--json')
     p.add_argument('--learn', nargs='+')
     p.add_argument('--except', dest='excluded', default='')
-    p.add_argument('--sources')
-    p.add_argument('--source-dir', default='.')
+    source_options(p)
     p.add_argument('--module', action='store_true')
     args = p.parse_args(argv)
     try:
@@ -555,8 +570,8 @@ def main(argv=None):
             return learn(args.generated, args.learn)
         found = recognise(args.generated)
         excluded = {int(a, 16) for a in args.excluded.replace(';', ',').split(',') if a.strip()}
-        if args.sources:
-            excluded |= bound_in(args.sources, args.source_dir, args.generated)
+        ours = [(k, a) for a, k, _ in found if a not in excluded and not (args.module and k == 'd3d_wait_step')]
+        excluded |= left_to_title('xdk_crt', ours, args)
         found = [f for f in found if f[0] not in excluded and not (args.module and f[1] == 'd3d_wait_step')]
     except Unrecognised as e:
         print('xdk_crt: ' + str(e), file=sys.stderr)
