@@ -4,23 +4,23 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "15 functions of the same instructions, all agreeing (253 of 257 pairings)",
+   "evidence": "48 functions of the same instructions, all agreeing (253 of 257 pairings)",
    "functions": [
-    "sub_8243A010",
-    "sub_8243A1C0",
-    "sub_8243A330",
-    "sub_8243A3A0"
+    "sub_82439F00",
+    "sub_82439F30",
+    "sub_82439F60",
+    "sub_8243A010"
    ],
    "reference": 16
   },
   "constant_dirty": {
    "value": 32,
-   "evidence": "6 functions of the same instructions, all agreeing (94 of 95 pairings)",
+   "evidence": "8 functions of the same instructions, all agreeing (94 of 95 pairings)",
    "functions": [
     "sub_8243AAA0",
     "sub_8243AB68",
     "sub_8243CB00",
-    "sub_82444F80"
+    "sub_82444F20"
    ],
    "reference": 32
   },
@@ -108,7 +108,7 @@
   },
   "float_dirty[0]": {
    "value": 0,
-   "evidence": "74 functions of the same instructions, all agreeing (597 of 611 pairings)",
+   "evidence": "76 functions of the same instructions, all agreeing (597 of 611 pairings)",
    "functions": [
     "sub_8243C430",
     "sub_8243C5C0",
@@ -582,6 +582,17 @@
    ],
    "reference": 14540
   },
+  "color_control": {
+   "value": 10556,
+   "evidence": "7 functions of the same instructions, all agreeing (segment +128 (fields 10424 and 10432 of the reference))",
+   "functions": [
+    "sub_82439F60",
+    "sub_82439F88",
+    "sub_8243A4A0",
+    "sub_8243A4C0"
+   ],
+   "reference": 10428
+  },
   "blend_color": {
    "value": 10464,
    "evidence": "2 of 2 pairings",
@@ -758,6 +769,17 @@
    ],
    "reference": 10328
   },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "15 functions of the same instructions, all agreeing (segment +128 (fields 10372 and 10416 of the reference))",
+   "functions": [
+    "sub_8243AF00",
+    "sub_8243AF20",
+    "sub_8243AF48",
+    "sub_8243AF70"
+   ],
+   "reference": 10412
+  },
   "surface_viewport": {
    "value": 2181472164,
    "evidence": "2 of 2 pairings",
@@ -769,7 +791,7 @@
   },
   "query_device": {
    "value": 0,
-   "evidence": "74 functions of the same instructions, all agreeing (597 of 611 pairings)",
+   "evidence": "76 functions of the same instructions, all agreeing (597 of 611 pairings)",
    "functions": [
     "sub_8243C430",
     "sub_8243C5C0",
@@ -791,12 +813,12 @@
   },
   "query_state": {
    "value": 16,
-   "evidence": "15 functions of the same instructions, all agreeing (253 of 257 pairings)",
+   "evidence": "48 functions of the same instructions, all agreeing (253 of 257 pairings)",
    "functions": [
-    "sub_8243A010",
-    "sub_8243A1C0",
-    "sub_8243A330",
-    "sub_8243A3A0"
+    "sub_82439F00",
+    "sub_82439F30",
+    "sub_82439F60",
+    "sub_8243A010"
    ],
    "reference": 16
   },
@@ -1530,9 +1552,7 @@
   "vertex_fetch_last",
   "sampler_filter_table",
   "tiling_pending[0]",
-  "color_control",
   "tile_rects",
-  "wrapping",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_scissor",
@@ -1550,9 +1570,7 @@
   "vertex_fetch_last": 1784,
   "sampler_filter_table": 2181996080,
   "tiling_pending[0]": 11841,
-  "color_control": 10428,
   "tile_rects": 12472,
-  "wrapping": 10412,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_scissor": 2181996064,
@@ -1575,17 +1593,9 @@
    "value": 12113,
    "evidence": "segment +272 (fields 11722 and 11907 of the reference)"
   },
-  "color_control": {
-   "value": 10556,
-   "evidence": "segment +128 (fields 10424 and 10432 of the reference)"
-  },
   "tile_rects": {
    "value": 12744,
    "evidence": "segment +272 (fields 12468 and 12892 of the reference)"
-  },
-  "wrapping": {
-   "value": 10540,
-   "evidence": "segment +128 (fields 10372 and 10416 of the reference)"
   },
   "stencil_ref_mask": {
    "value": 10496,

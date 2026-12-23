@@ -210,6 +210,32 @@ def names_of(title):
     return {f'sub_{a[2:].upper()}': v[0] for a, v in data.items() if a.startswith('0x')}
 
 
+def known_pairs(reference, title, ref, tit):
+    """The functions db/xdk.json names in both titles (read or found by their bodies, whatever the mnemonics say of
+    their twins: the setters of one word differ by a shift alone)."""
+    path = ROOT / 'db' / 'xdk.json'
+    out = []
+    for entry in json.loads(path.read_text(encoding='utf-8')) if path.exists() else []:
+        at = [f"sub_{entry['titles'].get(t, '0x')[2:].upper()}" for t in (reference, title)]
+        if entry.get('library') == 'D3D' and at[0] in ref and at[1] in tit:
+            out.append((at[0], at[1], entry['name']))
+    return out
+
+
+# The words of the fields longer than one: an operand inside a field (its second word, a byte of it) reads the field.
+SPANS = {'wrapping': 16}
+
+
+def inside(readings, start, span, starts):
+    """{the field's title offset: functions} from the readings of the bytes inside it that no other field starts at."""
+    out = defaultdict(set)
+    for x in range(start, start + span):
+        if x == start or x not in starts:
+            for y, functions in readings.get(x, {}).items():
+                out[y - (x - start)] |= functions
+    return out
+
+
 def scaled(asm):
     """Per instruction: the offset an indexed address starts at, when it adds a constant to an index then scales it
     (addi rX,index,2496 ; ... ; rlwinm rY,rX,2,0,29: 9984; mulli too), or None."""
@@ -485,8 +511,12 @@ def main():
         return None
 
     device_functions = {f for f, n in names_of(args.reference).items() if n.startswith('D3DDevice_') and 'Create' not in n}
-    exact = exact_readings(ref, tit, pairs, device_functions)
-    ranked = ranked_readings(ref, tit, pairs, device_functions)
+    known = known_pairs(args.reference, args.title, ref_all, tit_all)
+    device_functions |= {r for r, _, n in known if n.startswith('D3DDevice_') and 'Create' not in n}
+    both = sorted(set(pairs) | {(r, t) for r, t, _ in known})
+    exact = exact_readings(ref_all, tit_all, both, device_functions)
+    ranked = ranked_readings(ref_all, tit_all, both, device_functions)
+    starts = set(fields.values())
     fetch = read_fetch(tit)
     out, unknown, unconfirmed = {}, [], {}
     for f, v in fields.items():
@@ -502,6 +532,8 @@ def main():
         v -= base
         c = (image if kind == 'image' else disp).get(v, Counter())
         second = exact.get(v, {})
+        if kind == 'disp' and v >= 1024 and f != 'vertex_fetch_last':
+            second = inside(exact, v, SPANS.get(f, 4), starts)
         how, alone = 'functions of the same instructions', True
         if len(second) != 1 and len(ranked.get(v, {})) == 1:
             alone = False

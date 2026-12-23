@@ -4,7 +4,7 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "13 functions of the same instructions, all agreeing (183 of 184 pairings)",
+   "evidence": "14 functions of the same instructions, all agreeing (183 of 184 pairings)",
    "functions": [
     "sub_829C7E50",
     "sub_829C8000",
@@ -669,6 +669,15 @@
    ],
    "reference": 10328
   },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "2 functions of the same instructions, all agreeing (segment +128 (fields 10372 and 10416 of the reference))",
+   "functions": [
+    "sub_829C8DF0",
+    "sub_829C8ED8"
+   ],
+   "reference": 10412
+  },
   "surface_viewport": {
    "value": 2181694372,
    "evidence": "2 of 2 pairings",
@@ -702,7 +711,7 @@
   },
   "query_state": {
    "value": 16,
-   "evidence": "13 functions of the same instructions, all agreeing (183 of 184 pairings)",
+   "evidence": "14 functions of the same instructions, all agreeing (183 of 184 pairings)",
    "functions": [
     "sub_829C7E50",
     "sub_829C8000",
@@ -1347,17 +1356,44 @@
     "sub_829C97F8"
    ],
    "reference": 11722
+  },
+  "color_control": {
+   "value": 10556,
+   "evidence": "read in the title's code: SetRenderState_AlphaTestEnable: lwz/stw 10556(r3) around the bit it inserts (Crackdown's sub_826AF918: 10428)",
+   "functions": [
+    "sub_829C7E18"
+   ],
+   "reference": 10428
+  },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "read in the title's code: SetRenderState_StencilRef: stb r4,10499(r3), the word's low byte (Crackdown's sub_826B0298: 10371)",
+   "functions": [
+    "sub_829C87C8"
+   ],
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "read in the title's code: SetRenderState_CCW_StencilRef: stb r4,10495(r3), the word's low byte (Crackdown's sub_826B02F8: 10367)",
+   "functions": [
+    "sub_829C8828"
+   ],
+   "reference": 10364
+  },
+  "clip_plane_flag": {
+   "value": 10420,
+   "evidence": "read in the title's code: SetRenderState_ClipPlaneEnable: the word it writes at 10420(r3) (Crackdown's sub_826B0358: 10292)",
+   "functions": [
+    "sub_829C8888"
+   ],
+   "reference": 10292
   }
  },
  "unknown": [
   "tiling_pending[0]",
   "begin_end",
-  "color_control",
-  "clip_plane_flag",
   "tile_rects",
-  "wrapping",
-  "stencil_ref_mask",
-  "stencil_ref_mask_back",
   "query_block_count",
   "query_bytes",
   "viz_ids",
@@ -1389,12 +1425,7 @@
  "unknown_reference": {
   "tiling_pending[0]": 11841,
   "begin_end": 13076,
-  "color_control": 10428,
-  "clip_plane_flag": 10292,
   "tile_rects": 12472,
-  "wrapping": 10412,
-  "stencil_ref_mask": 10368,
-  "stencil_ref_mask_back": 10364,
   "query_block_count": 144,
   "query_bytes": 148,
   "viz_ids": 4294967295,
@@ -1428,29 +1459,9 @@
    "value": 12113,
    "evidence": "segment +272 (fields 11600 and 11907 of the reference)"
   },
-  "color_control": {
-   "value": 10556,
-   "evidence": "segment +128 (fields 10424 and 10432 of the reference)"
-  },
-  "clip_plane_flag": {
-   "value": 10420,
-   "evidence": "segment +128 (fields 10268 and 10308 of the reference)"
-  },
   "tile_rects": {
    "value": 12744,
    "evidence": "segment +272 (fields 12468 and 12892 of the reference)"
-  },
-  "wrapping": {
-   "value": 10540,
-   "evidence": "segment +128 (fields 10372 and 10416 of the reference)"
-  },
-  "stencil_ref_mask": {
-   "value": 10496,
-   "evidence": "segment +128 (fields 10348 and 10372 of the reference)"
-  },
-  "stencil_ref_mask_back": {
-   "value": 10492,
-   "evidence": "segment +128 (fields 10348 and 10372 of the reference)"
   },
   "segment_word": {
    "value": 14904,

@@ -4,11 +4,12 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "3 functions of the same instructions, all agreeing (32 of 36 pairings)",
+   "evidence": "5 functions of the same instructions, all agreeing (32 of 36 pairings)",
    "functions": [
+    "sub_822225C8",
+    "sub_8226B018",
     "sub_82B90BF8",
-    "sub_82B90FC0",
-    "sub_82B91278"
+    "sub_82B90FC0"
    ],
    "reference": 16
   },
@@ -22,8 +23,9 @@
   },
   "blend_control": {
    "value": 11848,
-   "evidence": "2 device functions, each one's offsets as a set, all agreeing (2 of 3 pairings)",
+   "evidence": "3 device functions, each one's offsets as a set, all agreeing (2 of 3 pairings)",
    "functions": [
+    "sub_821DC600",
     "sub_82B90860",
     "sub_82B908D0"
    ],
@@ -190,11 +192,12 @@
   },
   "query_state": {
    "value": 16,
-   "evidence": "3 functions of the same instructions, all agreeing (32 of 36 pairings)",
+   "evidence": "5 functions of the same instructions, all agreeing (32 of 36 pairings)",
    "functions": [
+    "sub_822225C8",
+    "sub_8226B018",
     "sub_82B90BF8",
-    "sub_82B90FC0",
-    "sub_82B91278"
+    "sub_82B90FC0"
    ],
    "reference": 16
   },
@@ -580,6 +583,14 @@
    ],
    "reference": 10440
   },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "read in the title's code: SetRenderState_Wrap0: lwz/stw 10540(r3) around the 4 bits it inserts (Crackdown's sub_826B07A0: 10412)",
+   "functions": [
+    "sub_822C08C0"
+   ],
+   "reference": 10412
+  },
   "blend_extent": {
    "value": 11856,
    "reference": 11576,
@@ -648,7 +659,6 @@
   "tile_offsets",
   "tile_bins",
   "sample_control",
-  "wrapping",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_viewport",
@@ -767,7 +777,6 @@
   "tile_offsets": 12712,
   "tile_bins": 12428,
   "sample_control": 10556,
-  "wrapping": 10412,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
@@ -851,10 +860,6 @@
   },
   "viewport_scale": {
    "value": 10504,
-   "evidence": "segment +128 (fields 10332 and 10420 of the reference)"
-  },
-  "wrapping": {
-   "value": 10540,
    "evidence": "segment +128 (fields 10332 and 10420 of the reference)"
   },
   "stencil_ref_mask": {

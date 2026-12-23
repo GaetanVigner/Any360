@@ -73,6 +73,7 @@
        l.tile_bins = 12708u;
        l.sample_control = 10684u;
        l.reset_index = 10456u;
+       l.wrapping = 10540u;
        l.surface_viewport = 2281706236u;
        l.query_device = 0u;
        l.query_type = 4u;
@@ -140,7 +141,6 @@
        l.clip_planes = 10272u;
        l.clip_plane_flag = 10420u;
        l.tile_rects = 12752u;
-       l.wrapping = 10540u;
        l.stencil_ref_mask_back = 10492u;
        l.query_block_count = 152u;
        l.query_bytes = 156u;
@@ -186,10 +186,12 @@
        l.float_dirty[1] = 8u;
        l.fetch_constants = 1152u;
        l.fetch_dirty = 24u;
+       l.texture_mip_floor = 12126u;
        l.resource_fence = 10908u;
        l.resource_busy_mask = 10912u;
        l.release_cursor = 13736u;
        l.release_end = 13740u;
+       l.stage_filter_index = 12100u;
        l.vertex_declaration = 12612u;
        l.pixel_shader = 12868u;
        l.vertex_shader = 12872u;
@@ -211,10 +213,12 @@
        l.command_cursor = 48u;
        l.command_limit = 52u;
        l.segment_top = 15128u;
+       l.color_control = 10556u;
        l.viewport_set = 12824u;
        l.viewport_scale = 10504u;
        l.tiled_size = 13356u;
        l.reset_index = 10456u;
+       l.wrapping = 10540u;
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
@@ -262,11 +266,9 @@
        l.vertex_fetch_last = 1912u;
        l.texture_bound = 12720u;
        l.stream_bound = 12636u;
-       l.texture_mip_floor = 12126u;
        l.texture_mip_ceiling = 12152u;
        l.stream_stride = 12704u;
        l.shader_stream_stride = 11680u;
-       l.stage_filter_index = 12100u;
        l.stage_lod_limit = 12178u;
        l.color_info = 10372u;
        l.color_mask_set = 12036u;
@@ -277,7 +279,6 @@
        l.command_end = 56u;
        l.begin_end = 13540u;
        l.segment = 13604u;
-       l.color_control = 10556u;
        l.blend_color = 10464u;
        l.clip_planes = 10272u;
        l.clip_plane_flag = 10420u;
@@ -290,7 +291,6 @@
        l.tile_offsets = 13168u;
        l.tile_bins = 12884u;
        l.sample_control = 10684u;
-       l.wrapping = 10540u;
        l.stencil_ref_mask_back = 10492u;
        l.query_block_count = 152u;
        l.query_flags = 10941u;
@@ -394,6 +394,7 @@
        l.blend_flags = 11852u;
        l.reset_index = 10456u;
        l.mode_control = 10568u;
+       l.wrapping = 10540u;
        l.blend_extent = 11856u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
@@ -449,7 +450,6 @@
        l.tile_offsets = 12992u;
        l.tile_bins = 12708u;
        l.sample_control = 10684u;
-       l.wrapping = 10540u;
        l.stencil_ref_mask_back = 10492u;
        l.query_frame = 20u;
        l.query_block_count = 152u;
@@ -506,6 +506,7 @@
        l.target_blend[3] = 10464u;
        l.bool_constants[0] = 9984u;
        l.bool_constants[1] = 10000u;
+       l.int_constants[0] = 10016u;
        l.int_constants[1] = 10080u;
        l.float_constant_base[0] = 112u;
        l.float_constant_base[1] = 368u;
@@ -580,6 +581,9 @@
        l.tile_bins = 12428u;
        l.sample_control = 10556u;
        l.reset_index = 10328u;
+       l.wrapping = 10412u;
+       l.stencil_ref_mask = 10368u;
+       l.stencil_ref_mask_back = 10364u;
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
@@ -649,10 +653,7 @@
        l.texture_record = 80u;
        l.stream_record = 64u;
        l.stream_offset = 1u;
-       l.int_constants[0] = 10016u;
        l.tile_rects = 12472u;
-       l.wrapping = 10412u;
-       l.stencil_ref_mask_back = 10364u;
        l.tiling_begin_flags = 12908u;
        l.clear_color = 12912u;
        l.clear_depth = 12928u;
@@ -736,6 +737,7 @@
        l.tile_bins = 12700u;
        l.sample_control = 10684u;
        l.reset_index = 10456u;
+       l.wrapping = 10540u;
        l.surface_viewport = 2181694372u;
        l.query_device = 0u;
        l.query_type = 4u;
@@ -809,13 +811,13 @@
        l.surface_scissor = 2181694396u;
        l.stage_filter_index = 11916u;
        l.stage_lod_limit = 11994u;
+       l.color_control = 10556u;
+       l.stencil_ref_mask = 10496u;
+       l.stencil_ref_mask_back = 10492u;
+       l.clip_plane_flag = 10420u;
        l.tiling_pending[0] = 12113u;
        l.begin_end = 13348u;
-       l.color_control = 10556u;
-       l.clip_plane_flag = 10420u;
        l.tile_rects = 12744u;
-       l.wrapping = 10540u;
-       l.stencil_ref_mask_back = 10492u;
        l.query_block_count = 152u;
        l.query_bytes = 156u;
        l.segment_word = 14904u;
@@ -853,12 +855,14 @@
        l.fetch_constants = 1152u;
        l.fetch_dirty = 24u;
        l.stream_bound = 12460u;
+       l.texture_mip_floor = 11950u;
        l.stream_stride = 12528u;
        l.shader_stream_stride = 11832u;
        l.resource_fence = 10908u;
        l.resource_busy_mask = 10912u;
        l.release_cursor = 13524u;
        l.release_end = 13528u;
+       l.stage_filter_index = 11924u;
        l.vertex_declaration = 12436u;
        l.pixel_shader = 12692u;
        l.vertex_shader = 12696u;
@@ -884,6 +888,7 @@
        l.begin_end = 13444u;
        l.segment = 13516u;
        l.segment_top = 14916u;
+       l.color_control = 10556u;
        l.blend_rounding = 2182037572u;
        l.viewport_set = 12648u;
        l.viewport_scale = 10504u;
@@ -891,6 +896,7 @@
        l.tile_count = 12748u;
        l.tile_bins = 12708u;
        l.reset_index = 10456u;
+       l.wrapping = 10540u;
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
@@ -950,9 +956,7 @@
        l.int_constants[0] = 10144u;
        l.int_constants[1] = 10208u;
        l.texture_bound = 12544u;
-       l.texture_mip_floor = 11950u;
        l.texture_mip_ceiling = 11976u;
-       l.stage_filter_index = 11924u;
        l.stage_lod_limit = 12002u;
        l.color_info = 10372u;
        l.color_mask_set = 11860u;
@@ -960,7 +964,6 @@
        l.tiling_options = 10943u;
        l.tiling_pending[0] = 12121u;
        l.command_limit = 52u;
-       l.color_control = 10556u;
        l.blend_color = 10464u;
        l.clip_planes = 10272u;
        l.clip_plane_flag = 10420u;
@@ -971,7 +974,6 @@
        l.tile_rects = 12752u;
        l.tile_offsets = 12992u;
        l.sample_control = 10684u;
-       l.wrapping = 10540u;
        l.stencil_ref_mask_back = 10492u;
        l.query_frame = 20u;
        l.query_block_count = 152u;
@@ -1223,6 +1225,7 @@
        l.begin_end = 13428u;
        l.segment = 13492u;
        l.segment_top = 14892u;
+       l.color_control = 10556u;
        l.blend_color = 10464u;
        l.clip_planes = 10272u;
        l.clip_plane_flag = 10420u;
@@ -1242,6 +1245,7 @@
        l.tile_bins = 12700u;
        l.sample_control = 10684u;
        l.reset_index = 10456u;
+       l.wrapping = 10540u;
        l.surface_viewport = 2181472164u;
        l.query_device = 0u;
        l.query_type = 4u;
@@ -1326,9 +1330,7 @@
        l.int_constants[1] = 10208u;
        l.vertex_fetch_last = 1912u;
        l.tiling_pending[0] = 12113u;
-       l.color_control = 10556u;
        l.tile_rects = 12744u;
-       l.wrapping = 10540u;
        l.stencil_ref_mask_back = 10492u;
        l.shader_interpolation = 12692u;
        l.fence_shift = 11324u;
@@ -1413,6 +1415,7 @@
        l.tile_count = 12472u;
        l.tile_bins = 12432u;
        l.sample_control = 10556u;
+       l.wrapping = 10412u;
        l.surface_viewport = 2181290404u;
        l.query_device = 0u;
        l.query_type = 4u;
@@ -1473,6 +1476,7 @@
        l.stream_record = 64u;
        l.stream_offset = 1u;
        l.begin_end = 13076u;
+       l.reset_index = 10328u;
        l.blend_extent = 11584u;
        l.bool_constants[0] = 9984u;
        l.int_constants[0] = 10016u;
@@ -1488,8 +1492,6 @@
        l.tiled_size = 12904u;
        l.tile_rects = 12476u;
        l.tile_offsets = 12716u;
-       l.reset_index = 10328u;
-       l.wrapping = 10412u;
        l.stencil_ref_mask_back = 10364u;
        l.query_blocks = 24u;
        l.query_block_count = 144u;
@@ -1559,6 +1561,7 @@
        l.tiled_size = 13356u;
        l.tile_count = 12924u;
        l.reset_index = 10456u;
+       l.wrapping = 10540u;
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
@@ -1634,7 +1637,6 @@
        l.tile_offsets = 13168u;
        l.tile_bins = 12884u;
        l.sample_control = 10684u;
-       l.wrapping = 10540u;
        l.stencil_ref_mask_back = 10492u;
        l.query_frame = 20u;
        l.query_block_count = 152u;
@@ -1722,6 +1724,7 @@
        l.tile_count = 12748u;
        l.tile_bins = 12708u;
        l.reset_index = 10456u;
+       l.wrapping = 10540u;
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
@@ -1761,6 +1764,7 @@
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
        l.index_buffer = 11820u;
+       l.color_control = 10556u;
        l.blend_extent = 11856u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
@@ -1782,7 +1786,6 @@
        l.command_end = 56u;
        l.begin_end = 13356u;
        l.segment = 13420u;
-       l.color_control = 10556u;
        l.blend_color = 10464u;
        l.clip_planes = 10272u;
        l.clip_plane_flag = 10420u;
@@ -1792,7 +1795,6 @@
        l.tile_rects = 12752u;
        l.tile_offsets = 12992u;
        l.sample_control = 10684u;
-       l.wrapping = 10540u;
        l.stencil_ref_mask_back = 10492u;
        l.query_block_count = 152u;
        l.query_bytes = 156u;
@@ -1876,6 +1878,7 @@
        l.tiled_surfaces = 12460u;
        l.surface_info = 10240u;
        l.color_info = 10244u;
+       l.depth_control = 10420u;
        l.depth_word = 10432u;
        l.color_mask_set = 11596u;
        l.depth_enable_set = 11612u;
@@ -1889,6 +1892,7 @@
        l.begin_end = 13092u;
        l.segment = 13160u;
        l.segment_top = 13524u;
+       l.color_control = 10428u;
        l.blend_color = 10336u;
        l.clip_planes = 10144u;
        l.index_buffer = 11544u;
@@ -1900,6 +1904,7 @@
        l.tile_count = 12480u;
        l.tile_bins = 12440u;
        l.sample_control = 10556u;
+       l.wrapping = 10412u;
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
@@ -1955,18 +1960,17 @@
        l.no_segment_mask = 64u;
        l.top_round_mask = 4095u;
        l.command_cursor = 40u;
+       l.reset_index = 10328u;
        l.blend_extent = 11592u;
        l.bool_constants[0] = 9984u;
        l.int_constants[0] = 10016u;
        l.fetch_dirty = 24u;
        l.pixel_shader = 12428u;
        l.vertex_shader = 12432u;
-       l.depth_control = 10420u;
        l.stencil_enable_set = 11616u;
        l.tiling_pending[0] = 11857u;
        l.tiling_hiz_pitch = 12904u;
        l.command_limit = 44u;
-       l.color_control = 10428u;
        l.clip_plane_flag = 10292u;
        l.viewport_set = 12384u;
        l.scissor_set = 12412u;
@@ -1975,8 +1979,6 @@
        l.tiled_size = 12912u;
        l.tile_rects = 12484u;
        l.tile_offsets = 12724u;
-       l.reset_index = 10328u;
-       l.wrapping = 10412u;
        l.stencil_ref_mask_back = 10364u;
        l.query_frame = 20u;
        l.query_blocks = 24u;

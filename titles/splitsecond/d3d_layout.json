@@ -4,34 +4,34 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "5 functions of the same instructions, all agreeing (81 of 83 pairings)",
+   "evidence": "8 functions of the same instructions, all agreeing (81 of 83 pairings)",
    "functions": [
-    "sub_98051B88",
-    "sub_98052208",
-    "sub_980522F0",
-    "sub_98052438"
+    "sub_888D5208",
+    "sub_888D55C8",
+    "sub_888DBC78",
+    "sub_98051B88"
    ],
    "reference": 16
   },
   "constant_dirty": {
    "value": 32,
-   "evidence": "5 functions of the same instructions, all agreeing (29 of 33 pairings)",
+   "evidence": "6 functions of the same instructions, all agreeing (29 of 33 pairings)",
    "functions": [
     "sub_888D1B10",
+    "sub_888D8428",
     "sub_9804FD78",
-    "sub_98051EB0",
-    "sub_98052790"
+    "sub_98051EB0"
    ],
    "reference": 32
   },
   "blend_control": {
    "value": 12024,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (5 of 7 pairings)",
+   "evidence": "6 device functions, each one's offsets as a set, all agreeing (5 of 7 pairings)",
    "functions": [
+    "sub_888D4070",
+    "sub_888D4400",
     "sub_980512A0",
-    "sub_98051450",
-    "sub_980515C0",
-    "sub_98051630"
+    "sub_98051450"
    ],
    "reference": 11568
   },
@@ -45,34 +45,34 @@
   },
   "target_blend[0]": {
    "value": 10552,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
+   "evidence": "6 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
+    "sub_888D4070",
+    "sub_888D4400",
     "sub_980512A0",
-    "sub_98051450",
-    "sub_980515C0",
-    "sub_98051630"
+    "sub_98051450"
    ],
    "reference": 10424
   },
   "target_blend[1]": {
    "value": 10584,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
+   "evidence": "6 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
+    "sub_888D4070",
+    "sub_888D4400",
     "sub_980512A0",
-    "sub_98051450",
-    "sub_980515C0",
-    "sub_98051630"
+    "sub_98051450"
    ],
    "reference": 10456
   },
   "target_blend[2]": {
    "value": 10588,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
+   "evidence": "6 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
+    "sub_888D4070",
+    "sub_888D4400",
     "sub_980512A0",
-    "sub_98051450",
-    "sub_980515C0",
-    "sub_98051630"
+    "sub_98051450"
    ],
    "reference": 10460
   },
@@ -89,12 +89,12 @@
   },
   "float_dirty[0]": {
    "value": 0,
-   "evidence": "8 functions of the same instructions, all agreeing (176 of 198 pairings)",
+   "evidence": "12 functions of the same instructions, all agreeing (176 of 198 pairings)",
    "functions": [
+    "sub_888D1B28",
     "sub_888D3A30",
-    "sub_888DA410",
-    "sub_888DCCF8",
-    "sub_888DCD10"
+    "sub_888D8428",
+    "sub_888D8720"
    ],
    "reference": 0
   },
@@ -119,12 +119,12 @@
   },
   "fetch_dirty": {
    "value": 24,
-   "evidence": "6 functions of the same instructions, all agreeing (17 of 23 pairings)",
+   "evidence": "9 functions of the same instructions, all agreeing (17 of 23 pairings)",
    "functions": [
     "sub_888D1B10",
     "sub_888D3A30",
     "sub_888D3B38",
-    "sub_9804FD78"
+    "sub_888D8428"
    ],
    "reference": 24
   },
@@ -418,46 +418,56 @@
    ],
    "reference": 10328
   },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "2 functions of the same instructions, all agreeing (segment +128 (fields 10240 and 10416 of the reference))",
+   "functions": [
+    "sub_98052208",
+    "sub_980522F0"
+   ],
+   "reference": 10412
+  },
   "query_device": {
    "value": 0,
-   "evidence": "8 functions of the same instructions, all agreeing (176 of 198 pairings)",
+   "evidence": "12 functions of the same instructions, all agreeing (176 of 198 pairings)",
    "functions": [
+    "sub_888D1B28",
     "sub_888D3A30",
-    "sub_888DA410",
-    "sub_888DCCF8",
-    "sub_888DCD10"
+    "sub_888D8428",
+    "sub_888D8720"
    ],
    "reference": 0
   },
   "query_type": {
    "value": 4,
-   "evidence": "3 functions of the same instructions, all agreeing (119 of 125 pairings)",
+   "evidence": "5 functions of the same instructions, all agreeing (119 of 125 pairings)",
    "functions": [
     "sub_888D3A30",
-    "sub_98050070",
-    "sub_98050E98"
+    "sub_888D8720",
+    "sub_888D9838",
+    "sub_98050070"
    ],
    "reference": 4
   },
   "query_state": {
    "value": 16,
-   "evidence": "5 functions of the same instructions, all agreeing (81 of 83 pairings)",
+   "evidence": "8 functions of the same instructions, all agreeing (81 of 83 pairings)",
    "functions": [
-    "sub_98051B88",
-    "sub_98052208",
-    "sub_980522F0",
-    "sub_98052438"
+    "sub_888D5208",
+    "sub_888D55C8",
+    "sub_888DBC78",
+    "sub_98051B88"
    ],
    "reference": 16
   },
   "query_blocks": {
    "value": 24,
-   "evidence": "6 functions of the same instructions, all agreeing (17 of 23 pairings)",
+   "evidence": "9 functions of the same instructions, all agreeing (17 of 23 pairings)",
    "functions": [
     "sub_888D1B10",
     "sub_888D3A30",
     "sub_888D3B38",
-    "sub_9804FD78"
+    "sub_888D8428"
    ],
    "reference": 24
   },
@@ -914,7 +924,6 @@
   "tile_offsets",
   "tile_bins",
   "sample_control",
-  "wrapping",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_viewport",
@@ -1001,7 +1010,6 @@
   "tile_offsets": 12712,
   "tile_bins": 12428,
   "sample_control": 10556,
-  "wrapping": 10412,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
@@ -1133,10 +1141,6 @@
   "sample_control": {
    "value": 10684,
    "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
-  },
-  "wrapping": {
-   "value": 10540,
-   "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
   },
   "stencil_ref_mask": {
    "value": 10496,

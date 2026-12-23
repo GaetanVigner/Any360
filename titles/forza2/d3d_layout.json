@@ -4,23 +4,23 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "22 functions of the same instructions, all agreeing (275 of 276 pairings)",
+   "evidence": "66 functions of the same instructions, all agreeing (275 of 276 pairings)",
    "functions": [
     "sub_8236DD10",
     "sub_8236E010",
-    "sub_8236EAF8",
-    "sub_8236ECA8"
+    "sub_8236E228",
+    "sub_8236EA60"
    ],
    "reference": 16
   },
   "constant_dirty": {
    "value": 32,
-   "evidence": "10 functions of the same instructions, all agreeing (107 of 108 pairings)",
+   "evidence": "12 functions of the same instructions, all agreeing (107 of 108 pairings)",
    "functions": [
+    "sub_8236DB68",
     "sub_8236DBC8",
-    "sub_8236DC80",
-    "sub_8236DD10",
-    "sub_8236E010"
+    "sub_8236DC28",
+    "sub_8236DC80"
    ],
    "reference": 32
   },
@@ -108,6 +108,14 @@
    ],
    "reference": 10000
   },
+  "int_constants[0]": {
+   "value": 10016,
+   "evidence": "read in the title's code: SetVertexShaderConstantI: addi r11,r4,2504, times 4, as Crackdown's",
+   "functions": [
+    "sub_8236DC28"
+   ],
+   "reference": 10016
+  },
   "int_constants[1]": {
    "value": 10080,
    "evidence": "read in the title's code: SetPixelShaderConstantI: addi r11,r4,2520, times 4, as Crackdown's",
@@ -138,12 +146,12 @@
   },
   "float_dirty[0]": {
    "value": 0,
-   "evidence": "4 functions of the same instructions, all agreeing (487 of 499 pairings)",
+   "evidence": "5 functions of the same instructions, all agreeing (487 of 499 pairings)",
    "functions": [
+    "sub_8236D958",
     "sub_8236E010",
     "sub_827308A8",
-    "sub_827313B0",
-    "sub_827317A0"
+    "sub_827313B0"
    ],
    "reference": 0
   },
@@ -686,11 +694,9 @@
   },
   "index_buffer": {
    "value": 11540,
-   "evidence": "3 functions of the same instructions, all agreeing (3 of 4 pairings)",
+   "evidence": "1 functions of the same instructions, all agreeing (3 of 4 pairings)",
    "functions": [
-    "sub_8236A108",
-    "sub_8236E738",
-    "sub_82383A70"
+    "sub_8236E228"
    ],
    "reference": 11540
   },
@@ -836,14 +842,45 @@
    ],
    "reference": 10328
   },
+  "wrapping": {
+   "value": 10412,
+   "evidence": "21 functions of the same instructions, all agreeing (segment +0 (fields 10404 and 10416 of the reference))",
+   "functions": [
+    "sub_8236F938",
+    "sub_8236F958",
+    "sub_8236F980",
+    "sub_8236F9A8"
+   ],
+   "reference": 10412
+  },
+  "stencil_ref_mask": {
+   "value": 10368,
+   "evidence": "3 functions of the same instructions, all agreeing (segment +0 (fields 10348 and 10372 of the reference))",
+   "functions": [
+    "sub_8236F440",
+    "sub_8236F460",
+    "sub_8236F480"
+   ],
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 10364,
+   "evidence": "3 functions of the same instructions, all agreeing (segment +0 (fields 10348 and 10372 of the reference))",
+   "functions": [
+    "sub_8236F4A0",
+    "sub_8236F4C0",
+    "sub_8236F4E0"
+   ],
+   "reference": 10364
+  },
   "query_device": {
    "value": 0,
-   "evidence": "4 functions of the same instructions, all agreeing (487 of 499 pairings)",
+   "evidence": "5 functions of the same instructions, all agreeing (487 of 499 pairings)",
    "functions": [
+    "sub_8236D958",
     "sub_8236E010",
     "sub_827308A8",
-    "sub_827313B0",
-    "sub_827317A0"
+    "sub_827313B0"
    ],
    "reference": 0
   },
@@ -860,12 +897,12 @@
   },
   "query_state": {
    "value": 16,
-   "evidence": "22 functions of the same instructions, all agreeing (275 of 276 pairings)",
+   "evidence": "66 functions of the same instructions, all agreeing (275 of 276 pairings)",
    "functions": [
     "sub_8236DD10",
     "sub_8236E010",
-    "sub_8236EAF8",
-    "sub_8236ECA8"
+    "sub_8236E228",
+    "sub_8236EA60"
    ],
    "reference": 16
   },
@@ -1508,21 +1545,10 @@
     "sub_82370E48"
    ],
    "reference": 1
-  },
-  "int_constants[0]": {
-   "value": 10016,
-   "evidence": "read in the title's code: SetVertexShaderConstantI: addi r11,r4,2504, times 4, as Crackdown's",
-   "functions": [
-    "sub_8236DC28"
-   ],
-   "reference": 10016
   }
  },
  "unknown": [
   "tile_rects",
-  "wrapping",
-  "stencil_ref_mask",
-  "stencil_ref_mask_back",
   "surface_viewport",
   "surface_scissor",
   "viz_ids",
@@ -1545,9 +1571,6 @@
  ],
  "unknown_reference": {
   "tile_rects": 12472,
-  "wrapping": 10412,
-  "stencil_ref_mask": 10368,
-  "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
   "viz_ids": 4294967295,
@@ -1569,18 +1592,6 @@
   "saved_command": 13040
  },
  "unconfirmed": {
-  "wrapping": {
-   "value": 10412,
-   "evidence": "segment +0 (fields 10404 and 10416 of the reference)"
-  },
-  "stencil_ref_mask": {
-   "value": 10368,
-   "evidence": "segment +0 (fields 10348 and 10372 of the reference)"
-  },
-  "stencil_ref_mask_back": {
-   "value": 10364,
-   "evidence": "segment +0 (fields 10348 and 10372 of the reference)"
-  },
   "tiling_begin_flags": {
    "value": 12908,
    "evidence": "segment +0 (fields 12904 and 12944 of the reference)"

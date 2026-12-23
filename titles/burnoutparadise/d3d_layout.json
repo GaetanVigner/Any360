@@ -4,7 +4,7 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "11 functions of the same instructions, all agreeing (182 of 183 pairings)",
+   "evidence": "12 functions of the same instructions, all agreeing (182 of 183 pairings)",
    "functions": [
     "sub_886863D0",
     "sub_88686580",
@@ -669,6 +669,15 @@
    ],
    "reference": 10328
   },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "2 functions of the same instructions, all agreeing (segment +128 (fields 10372 and 10416 of the reference))",
+   "functions": [
+    "sub_88687370",
+    "sub_88687458"
+   ],
+   "reference": 10412
+  },
   "surface_viewport": {
    "value": 2281706236,
    "evidence": "2 of 2 pairings",
@@ -702,7 +711,7 @@
   },
   "query_state": {
    "value": 16,
-   "evidence": "11 functions of the same instructions, all agreeing (182 of 183 pairings)",
+   "evidence": "12 functions of the same instructions, all agreeing (182 of 183 pairings)",
    "functions": [
     "sub_886863D0",
     "sub_88686580",
@@ -1219,7 +1228,6 @@
   "clip_planes",
   "clip_plane_flag",
   "tile_rects",
-  "wrapping",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_scissor",
@@ -1276,7 +1284,6 @@
   "clip_planes": 10144,
   "clip_plane_flag": 10292,
   "tile_rects": 12472,
-  "wrapping": 10412,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_scissor": 2181996064,
@@ -1341,10 +1348,6 @@
   "tile_rects": {
    "value": 12752,
    "evidence": "segment +280 (fields 12468 and 12892 of the reference)"
-  },
-  "wrapping": {
-   "value": 10540,
-   "evidence": "segment +128 (fields 10372 and 10416 of the reference)"
   },
   "stencil_ref_mask": {
    "value": 10496,

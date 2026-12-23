@@ -415,9 +415,12 @@
   },
   "depth_control": {
    "value": 10420,
-   "evidence": "1 functions of the same instructions, all agreeing (5 of 7 pairings)",
+   "evidence": "11 functions of the same instructions, all agreeing (5 of 7 pairings)",
    "functions": [
-    "sub_8253EE08"
+    "sub_82541AE0",
+    "sub_82541B20",
+    "sub_82541BA8",
+    "sub_82541BD8"
    ],
    "reference": 10420
   },
@@ -479,10 +482,11 @@
   },
   "depth_flags": {
    "value": 10810,
-   "evidence": "2 functions of the same instructions, all agreeing (24 of 25 pairings)",
+   "evidence": "3 functions of the same instructions, all agreeing (24 of 25 pairings)",
    "functions": [
     "sub_8253D220",
-    "sub_8253EE08"
+    "sub_8253EE08",
+    "sub_82554468"
    ],
    "reference": 10814
   },
@@ -664,6 +668,17 @@
    ],
    "reference": 10556
   },
+  "wrapping": {
+   "value": 10412,
+   "evidence": "5 functions of the same instructions, all agreeing (segment +0 (fields 10404 and 10424 of the reference))",
+   "functions": [
+    "sub_82542540",
+    "sub_82542550",
+    "sub_82542560",
+    "sub_82542580"
+   ],
+   "reference": 10412
+  },
   "surface_viewport": {
    "value": 2181290404,
    "evidence": "2 of 2 pairings",
@@ -739,12 +754,12 @@
   },
   "query_flags": {
    "value": 10809,
-   "evidence": "4 functions of the same instructions, all agreeing (16 of 22 pairings)",
+   "evidence": "5 functions of the same instructions, all agreeing (16 of 22 pairings)",
    "functions": [
     "sub_8253D888",
     "sub_8253EA08",
     "sub_8253EE08",
-    "sub_82556308"
+    "sub_82554468"
    ],
    "reference": 10813
   },
@@ -1243,6 +1258,14 @@
    ],
    "reference": 13076
   },
+  "reset_index": {
+   "value": 10328,
+   "evidence": "read in the title's code: GetRenderState_PrimitiveResetIndex: lwz r3,10328(r3) (Crackdown: 10328)",
+   "functions": [
+    "sub_82542A08"
+   ],
+   "reference": 10328
+  },
   "blend_extent": {
    "value": 11584,
    "reference": 11576,
@@ -1264,8 +1287,6 @@
   "tiled_size",
   "tile_rects",
   "tile_offsets",
-  "reset_index",
-  "wrapping",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_scissor",
@@ -1313,8 +1334,6 @@
   "tiled_size": 12900,
   "tile_rects": 12472,
   "tile_offsets": 12712,
-  "reset_index": 10328,
-  "wrapping": 10412,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_scissor": 2181996064,
@@ -1379,14 +1398,6 @@
   "scissor_enable": {
    "value": 11584,
    "evidence": "segment +8 (fields 11572 and 11580 of the reference)"
-  },
-  "reset_index": {
-   "value": 10328,
-   "evidence": "segment +0 (fields 10312 and 10336 of the reference)"
-  },
-  "wrapping": {
-   "value": 10412,
-   "evidence": "segment +0 (fields 10404 and 10424 of the reference)"
   },
   "stencil_ref_mask": {
    "value": 10368,

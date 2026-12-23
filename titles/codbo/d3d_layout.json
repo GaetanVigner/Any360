@@ -4,12 +4,12 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "5 functions of the same instructions, all agreeing (72 of 73 pairings)",
+   "evidence": "26 functions of the same instructions, all agreeing (72 of 73 pairings)",
    "functions": [
-    "sub_824A8598",
-    "sub_824A8C18",
-    "sub_824A8D00",
-    "sub_824A8E48"
+    "sub_824A3018",
+    "sub_824A7C18",
+    "sub_824A7C48",
+    "sub_824A7C78"
    ],
    "reference": 16
   },
@@ -26,12 +26,12 @@
   },
   "blend_control": {
    "value": 12024,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (5 of 7 pairings)",
+   "evidence": "4 functions of the same instructions, all agreeing (5 of 7 pairings)",
    "functions": [
-    "sub_824A7CB0",
-    "sub_824A7E60",
-    "sub_824A7FD0",
-    "sub_824A8040"
+    "sub_824A7DC0",
+    "sub_824A7E50",
+    "sub_824A7EE0",
+    "sub_824A7F50"
    ],
    "reference": 11568
   },
@@ -39,7 +39,7 @@
    "value": 12028,
    "evidence": "1 functions of the same instructions, all agreeing (6 of 9 pairings)",
    "functions": [
-    "sub_824A9340"
+    "sub_824A7D30"
    ],
    "reference": 11572
   },
@@ -128,6 +128,14 @@
    ],
    "reference": 24
   },
+  "texture_mip_floor": {
+   "value": 12126,
+   "evidence": "1 functions of the same instructions, all agreeing (segment +456 (fields 11600 and 12160 of the reference))",
+   "functions": [
+    "sub_824A9B30"
+   ],
+   "reference": 11670
+  },
   "resource_fence": {
    "value": 10908,
    "evidence": "8 of 8 pairings",
@@ -168,6 +176,14 @@
     "sub_824AA180"
    ],
    "reference": 13152
+  },
+  "stage_filter_index": {
+   "value": 12100,
+   "evidence": "1 functions of the same instructions, all agreeing (segment +456 (fields 11600 and 12160 of the reference))",
+   "functions": [
+    "sub_824A9968"
+   ],
+   "reference": 11644
   },
   "vertex_declaration": {
    "value": 12612,
@@ -352,6 +368,17 @@
    ],
    "reference": 14540
   },
+  "color_control": {
+   "value": 10556,
+   "evidence": "7 functions of the same instructions, all agreeing (segment +128 (fields 10424 and 10432 of the reference))",
+   "functions": [
+    "sub_824A7C78",
+    "sub_824A7CA0",
+    "sub_824A8138",
+    "sub_824A8158"
+   ],
+   "reference": 10428
+  },
   "viewport_set": {
    "value": 12824,
    "evidence": "1 of 1 pairings",
@@ -385,6 +412,17 @@
    ],
    "reference": 10328
   },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "9 functions of the same instructions, all agreeing (segment +128 (fields 10240 and 10416 of the reference))",
+   "functions": [
+    "sub_824A8AE8",
+    "sub_824A8BF8",
+    "sub_824A8C18",
+    "sub_824A8D00"
+   ],
+   "reference": 10412
+  },
   "query_device": {
    "value": 0,
    "evidence": "5 functions of the same instructions, all agreeing (110 of 123 pairings)",
@@ -408,12 +446,12 @@
   },
   "query_state": {
    "value": 16,
-   "evidence": "5 functions of the same instructions, all agreeing (72 of 73 pairings)",
+   "evidence": "26 functions of the same instructions, all agreeing (72 of 73 pairings)",
    "functions": [
-    "sub_824A8598",
-    "sub_824A8C18",
-    "sub_824A8D00",
-    "sub_824A8E48"
+    "sub_824A3018",
+    "sub_824A7C18",
+    "sub_824A7C48",
+    "sub_824A7C78"
    ],
    "reference": 16
   },
@@ -800,12 +838,10 @@
   "vertex_fetch_last",
   "texture_bound",
   "stream_bound",
-  "texture_mip_floor",
   "texture_mip_ceiling",
   "stream_stride",
   "shader_stream_stride",
   "sampler_filter_table",
-  "stage_filter_index",
   "stage_lod_limit",
   "zero_float",
   "color_info",
@@ -818,7 +854,6 @@
   "command_end",
   "begin_end",
   "segment",
-  "color_control",
   "blend_color",
   "clip_planes",
   "clip_plane_flag",
@@ -835,7 +870,6 @@
   "tile_offsets",
   "tile_bins",
   "sample_control",
-  "wrapping",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_viewport",
@@ -898,12 +932,10 @@
   "vertex_fetch_last": 1784,
   "texture_bound": 12264,
   "stream_bound": 12180,
-  "texture_mip_floor": 11670,
   "texture_mip_ceiling": 11696,
   "stream_stride": 12248,
   "shader_stream_stride": 11552,
   "sampler_filter_table": 2181996080,
-  "stage_filter_index": 11644,
   "stage_lod_limit": 11722,
   "zero_float": 2181505756,
   "color_info": 10244,
@@ -916,7 +948,6 @@
   "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
-  "color_control": 10428,
   "blend_color": 10336,
   "clip_planes": 10144,
   "clip_plane_flag": 10292,
@@ -933,7 +964,6 @@
   "tile_offsets": 12712,
   "tile_bins": 12428,
   "sample_control": 10556,
-  "wrapping": 10412,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
@@ -997,10 +1027,6 @@
    "value": 12636,
    "evidence": "segment +456 (fields 12176 and 12416 of the reference)"
   },
-  "texture_mip_floor": {
-   "value": 12126,
-   "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
-  },
   "texture_mip_ceiling": {
    "value": 12152,
    "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
@@ -1008,10 +1034,6 @@
   "stream_stride": {
    "value": 12704,
    "evidence": "segment +456 (fields 12176 and 12416 of the reference)"
-  },
-  "stage_filter_index": {
-   "value": 12100,
-   "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
   },
   "stage_lod_limit": {
    "value": 12178,
@@ -1040,10 +1062,6 @@
   "command_end": {
    "value": 56,
    "evidence": "6 of 9 pairings"
-  },
-  "color_control": {
-   "value": 10556,
-   "evidence": "segment +128 (fields 10424 and 10432 of the reference)"
   },
   "blend_color": {
    "value": 10464,
@@ -1080,10 +1098,6 @@
   "sample_control": {
    "value": 10684,
    "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
-  },
-  "wrapping": {
-   "value": 10540,
-   "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
   },
   "stencil_ref_mask": {
    "value": 10496,
