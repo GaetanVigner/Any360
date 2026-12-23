@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/perf_index.py's limit labels on made-up rows: an original that is a stub, a row slower than its reference, a
 LIMITS.md row that states how the two sides differ, a measure within and beyond the limit factor of its bound, 100x, a
-row without a bound, a bound without a reference, host_crypt_bench and host_d3d_limit_bench rows read back; and LIMITS.md's Differs column read back. Exits 1 on a failure.
+row without a bound, a bound without a reference, host_crypt_bench and host_d3d_limit_bench rows read back; and LIMITS.md's Differs column and the glyph benches' lines read back. Exits 1 on a failure.
 
   python -I tools/test_perf_index.py
 """
@@ -109,6 +109,21 @@ def main():
         read = dict(perf_index.limit_rows(path))
         check(read[('A', 'through the ABI')]['differs'] == '', 'an empty Differs cell')
         check(read[('B', 'through the ABI')]['differs'] == 'writes the whole buffer', 'a Differs cell read back')
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'sys_input_prompts_bench.txt'
+        path.write_text('\ufeffsys_input_tests: GlyphQuery::For: 2.59 ns a call, 0.000 allocations and 0.0 bytes a call (0)\n'
+                        'sys_input_tests: Map, 8 targets bound: 31.72 ns a sample, 0.500 allocations and 16.0 bytes a sample (0)\n'
+                        'sys_input_tests: Slots (a pad, back): 7.67 ns a call, 0.000 allocations and 0.0 bytes a call (0)\n'
+                        'host_prompts_tests: bound: 21.33 ns a call, 0.000 allocations and 0.0 bytes a call\n'
+                        'sys_input_tests: 0 failing checks\n', encoding='utf-8')
+        got = dict(perf_index.call_rows(path))
+        check(len(got) == 4, f'only the timed lines are read: {sorted(got)}')
+        check(got.get(('GlyphQuery::For', 'a call'), {}).get('ns') == 2.59, 'a line after a byte order mark, without a case')
+        mapped = got.get(('InputMapper::Map', '8 targets bound'), {})
+        check((mapped.get('ns'), mapped.get('allocs'), mapped.get('bytes')) == (31.72, 0.5, 16.0), f'a case read back: {mapped}')
+        check(('Slots (a pad, back)', 'a call') in got, f'a comma within parentheses stays in the name: {sorted(got)}')
+        check(got.get(("A title's prompt function", "bound to Any360's glyphs"), {}).get('versus', 0) is None, 'no original')
 
     print(f'tools/test_perf_index.py: {"all checks passed" if not FAILURES else f"{len(FAILURES)} failing"}')
     return 1 if FAILURES else 0

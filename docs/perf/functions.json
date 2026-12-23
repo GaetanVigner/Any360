@@ -908,6 +908,32 @@
 "limit":"open"
 },
 {
+"function":"A title's prompt function",
+"measure":"bound to Any360's glyphs",
+"ns":21.33,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-23-glyph-prompts",
+"first":"2026-12-23-glyph-prompts",
+"limit":""
+},
+{
+"function":"A title's prompt function",
+"measure":"the test's own, called alone",
+"ns":0.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-23-glyph-prompts",
+"first":"2026-12-23-glyph-prompts",
+"limit":""
+},
+{
 "function":"acos",
 "measure":"|x| above 0.5 (the square root), a chain of calls",
 "ns":12.35,
@@ -944,6 +970,19 @@
 "ceiling":1.4482142857142857,
 "of_bound":98.33187006145741,
 "limit":"limit < 100x"
+},
+{
+"function":"ActiveDevice::Input + Shown",
+"measure":"two devices alternating",
+"ns":2.44,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-11-24-glyph-query",
+"first":"2026-11-24-glyph-query",
+"limit":""
 },
 {
 "function":"ApplyScissor",
@@ -1488,6 +1527,45 @@
 "ceiling":4.180602006688963,
 "of_bound":47.46031746031746,
 "limit":"open"
+},
+{
+"function":"ChoosePrompt",
+"measure":"id 1",
+"ns":13.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-23-glyph-prompts",
+"first":"2026-12-23-glyph-prompts",
+"limit":""
+},
+{
+"function":"ChoosePrompt",
+"measure":"id 17",
+"ns":49.52,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-23-glyph-prompts",
+"first":"2026-12-23-glyph-prompts",
+"limit":""
+},
+{
+"function":"ChoosePrompt",
+"measure":"id 30",
+"ns":45.01,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-23-glyph-prompts",
+"first":"2026-12-23-glyph-prompts",
+"limit":""
 },
 {
 "function":"Clear (PM4)",
@@ -3177,6 +3255,19 @@
 "ceiling":0.9877551020408163,
 "of_bound":103.81355932203391,
 "limit":"limit < 100x"
+},
+{
+"function":"FamilyOf",
+"measure":"a call",
+"ns":2.11,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-11-24-glyph-query",
+"first":"2026-11-24-glyph-query",
+"limit":""
 },
 {
 "function":"fcfid (translated instruction)",
@@ -6856,6 +6947,58 @@
 "limit":"open (slower than the host)"
 },
 {
+"function":"GlyphQuery::For",
+"measure":"a call",
+"ns":2.59,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-11-24-glyph-query",
+"first":"2026-11-24-glyph-query",
+"limit":""
+},
+{
+"function":"GlyphQuery::For",
+"measure":"id 1",
+"ns":3.04,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-23-glyph-prompts",
+"first":"2026-12-23-glyph-prompts",
+"limit":""
+},
+{
+"function":"GlyphQuery::For",
+"measure":"id 17",
+"ns":3.28,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-23-glyph-prompts",
+"first":"2026-12-23-glyph-prompts",
+"limit":""
+},
+{
+"function":"GlyphQuery::For",
+"measure":"id 30",
+"ns":3.85,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-23-glyph-prompts",
+"first":"2026-12-23-glyph-prompts",
+"limit":""
+},
+{
 "function":"GpuBeginShaderConstantF4",
 "measure":"D3D native against the title",
 "ns":15.0,
@@ -7738,6 +7881,32 @@
 "limit":"open (slower than the 8-byte table)"
 },
 {
+"function":"InputMapper::Map",
+"measure":"8 targets bound",
+"ns":31.72,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-11-24-glyph-query",
+"first":"2026-11-23-input-bindings",
+"limit":""
+},
+{
+"function":"InputMapper::Map",
+"measure":"no bindings",
+"ns":5.31,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-11-24-glyph-query",
+"first":"2026-11-23-input-bindings",
+"limit":""
+},
+{
 "function":"InterlockedFlushSList",
 "measure":"through the ABI",
 "ns":5.0,
@@ -7834,6 +8003,19 @@
 "ceiling":1.4751773049645391,
 "of_bound":86.50306748466258,
 "limit":"limit < 100x"
+},
+{
+"function":"IsRealInput",
+"measure":"a call",
+"ns":1.57,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-11-24-glyph-query",
+"first":"2026-11-24-glyph-query",
+"limit":""
 },
 {
 "function":"KeAcquireSpinLockAtRaisedIrql",
@@ -11903,6 +12085,32 @@
 "ceiling":9.474193548387095,
 "of_bound":18.887083671811535,
 "limit":"open"
+},
+{
+"function":"PlayerSlots::ConnectPad + Disconnected (a pad unplugged and back)",
+"measure":"a call",
+"ns":7.67,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-11-24-glyph-query",
+"first":"2026-11-24-glyph-query",
+"limit":""
+},
+{
+"function":"PlayerSlots::UserOf",
+"measure":"a call",
+"ns":1.65,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-11-24-glyph-query",
+"first":"2026-11-24-glyph-query",
+"limit":""
 },
 {
 "function":"pow",

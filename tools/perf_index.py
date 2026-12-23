@@ -38,6 +38,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   Edge's layouts against their recompiled functions (xdk_d3d_binder_variants_tests --bench).
 - xdk_xaudio_i3dl2_bench_run*.txt: XAudio's I3DL2 reverb against the title's recompiled code, in the C runtime
   benches' form (a call, its floors: dependency chain and operations at throughput).
+- *bench.txt: the lines "<test>: <function>[, <case>]: <n> ns a call, <n> allocations and <n> bytes a call" the input and
+  glyph tests print with --bench: no original to compare with.
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
 of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 
@@ -353,6 +355,25 @@ def fiber_rows(path):
             ns = None
 
 
+CALL_LINE = re.compile(rf'^(\w+): (.+): {NUMBER} ns a (call|sample), {NUMBER} allocations and {NUMBER} bytes a \4\b')
+# The benches' labels that do not name the function by themselves.
+CALL_NAMES = {('sys_input_tests', 'Map'): ('InputMapper::Map', None),
+              ('host_prompts_tests', 'the function alone'): ('A title\'s prompt function', 'the test\'s own, called alone'),
+              ('host_prompts_tests', 'bound'): ('A title\'s prompt function', 'bound to Any360\'s glyphs')}
+
+
+def call_rows(path):
+    for line in path.read_text(encoding='utf-8-sig', errors='replace').splitlines():
+        m = CALL_LINE.match(line)
+        if not m:
+            continue
+        name, case = re.fullmatch(r'((?:\([^)]*\)|,(?! )|[^,])*)(?:, (.*))?', m.group(2)).groups()
+        name, measure = CALL_NAMES.get((m.group(1), name), (name, None))
+        yield (name, measure or case or f'a {m.group(4)}'), {
+            'ns': float(m.group(3)), 'bytes': float(m.group(6)), 'allocs': float(m.group(5)), 'versus': None,
+            'versus_ns': None}
+
+
 SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows), ('host_d3d_limit_bench_run*.txt', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows), ('xdk_xaudio_mix_bench_run*.txt', crt_limit_rows),
@@ -360,7 +381,8 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows),
            ('host_guest_fibers*.txt', fiber_rows), ('host_xapi_fiber_create_run*.txt', abi_rows),
            ('xdk_xaudio_i3dl2_bench_run*.txt', crt_limit_rows), ('bench_lane*_*-*.txt', build_rows),
-           ('host_d3d_texture_run*.txt', abi_rows), ('xdk_d3d_binder_variants_run*.txt', abi_rows)]
+           ('host_d3d_texture_run*.txt', abi_rows), ('xdk_d3d_binder_variants_run*.txt', abi_rows),
+           ('*bench.txt', call_rows)]
 
 
 def limit_rows(path):
