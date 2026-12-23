@@ -159,6 +159,7 @@ void Verify() {
     for (int pending = 0; pending < 2; ++pending) {
       Layout();
       if (pending) *At(kEffect + ax::XAudioI3dl2ProcessLayout::kParametersPending) = 1;
+      const uint32_t state = kState + (wrong == Wrong::kState ? 16 : 0), counter = Get32(state + 0x20);
       g_wrong = wrong;
       g_original_calls = 0, g_reverb_runs = 0;
       PPCContext ctx = Entry();
@@ -176,8 +177,7 @@ void Verify() {
       }
       CHECK(g_original_calls == 1);
       CHECK(g_reverb_runs == 1);
-      const uint32_t state = kState + (wrong == Wrong::kState ? 16 : 0);
-      CHECK(Get32(state + 0x20) == 1);
+      CHECK(Get32(state + 0x20) == counter + 1);
       CHECK(ctx.r3.u64 == kResult);
       CHECK(ctx.r1.u64 == kStack);
       if (wrong == Wrong::kLockTaken) {
