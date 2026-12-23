@@ -101,11 +101,21 @@ pending with an E_FAIL overlapped result. [code] Sample: fable2 `sub_8238E348` e
 all read. The first game run of each title after this change should grep its log for
 `xam: message ... not known`: each line names one id, once.
 
+### 3.3b Wrappers whose app and id come from their caller
+
+The extraction (`xmsg.py`) covers all four exports. Where r3/r4 are not constants at the call site, it records the wrapper and its direct callers:
+- **XMP (0xFA).** These are simpsons `sub_82B78490`/`sub_82B78440`, tdu `sub_826FC0C0`/`sub_826FC070`, svr2009 `sub_825F4140` and nfsmw `sub_826D5988`. [code] Their callers pass 0x70003, 0x70005, 0x70006 and 0x70007 (simpsons `sub_82B786E0`-`sub_82B78728`, tdu `sub_826FC310`-`sub_826FC400`, svr2009 `sub_825F4278`), and the StartIORequestEx form passes 0x70002. Every one is accepted, as before.
+- **Not resolved: an XDK asynchronous task**, Fable II `sub_82CBDF08` and Split/Second `sub_888FBF70`. [code] Both bodies are the same. App and id are read from a task descriptor (`*(*(task+12))`, words 0 and 4), and the function is reached only through a pointer. It sends `XMsgInProcessCall` with a 512-byte output, then reads a word from that output (448(r1)). On failure it completes the task's overlapped with `XMsgCompleteIORequest(..., 1627)`. Before this change it read an unwritten word on "success". Now, unless the id has a row, the task completes as failed, through the path the XDK provides for it. Which ids reach it is not known statically. The first run's `not known` log lines will name them.
+
 ### 3.4 Why "the reference failed them too" is evidence, and its limit
 
 Every port ran first on ReXGlue (stage 0), where every row above already had the answer it gets now (XSessionLeave
 aside). That shows the start-up paths those runs reached survive these answers. It says nothing for paths reached
 only since the move onto `any360::sys` [inferred].
+
+## 3.5 What N3 extends, and its limit
+
+N3 replaces a row's handler, or adds rows, in `xam_messages.cpp`. A handler sees the guest memory, the buffer and its length; it returns an X_HRESULT, and the XMsg calls apply the overlapped completion and the last error. A handler cannot leave a request pending and complete it later (a real search or a session create over the network): that needs the overlapped passed through, a change to `Handler`'s signature while it has four users.
 
 ## 4. Tests
 
@@ -126,5 +136,5 @@ output checked:
 - XMsgInProcessCall: NAT type, logon id, service info, friends, invite, unknown Live id, unknown app;
 - XMsgStartIORequest: XSessionStart, XSessionLeave, unknown Live id, unknown app.
 
-Expected checks: "=" everywhere except XSessionLeave (r3: 0 against the reference's E_FAIL, chosen in section 1).
+Expected checks: "=" everywhere except XSessionLeave (r3: 0 against the reference's E_FAIL, chosen in section 1). The bench reports a differing row in its check column without failing, and it is not a suite test. The existing rows that send 0x58001 to XGI and XamApp (an id neither knows) go from "r3 0x80004005/0" to "=".
 Results and the comparison table go here and in `docs/perf/README.md` once run (lot C, CPU only).
