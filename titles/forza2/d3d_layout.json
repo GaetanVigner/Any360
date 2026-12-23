@@ -2,6 +2,11 @@
  "_comment": "D3dLayout of forza2 (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title.",
  "reference": "crackdown",
  "fields": {
+  "device_bytes": {
+   "value": 16384,
+   "evidence": "segment +0 (fields 16352 and 21156 of the reference)",
+   "reference": 16384
+  },
   "state_dirty": {
    "value": 16,
    "evidence": "274 of 275 pairings",
@@ -160,11 +165,6 @@
     "sub_82730068"
    ],
    "reference": 11576
-  },
-  "device_bytes": {
-   "value": 16384,
-   "evidence": "segment +0 (fields 16352 and 21156 of the reference)",
-   "reference": 16384
   },
   "fetch_constants": {
    "value": 1024,
@@ -1253,6 +1253,272 @@
    "value": 13040,
    "evidence": "segment +0 (fields 12968 and 13076 of the reference)",
    "reference": 13040
+  },
+  "dirty_word[0]": {
+   "value": 16,
+   "evidence": "the depth group (12 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 16
+  },
+  "dirty_top[0]": {
+   "value": 11,
+   "evidence": "the depth group (12 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 11
+  },
+  "dirty_word[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 16
+  },
+  "dirty_top[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 16
+  },
+  "dirty_word[2]": {
+   "value": 16,
+   "evidence": "the shader group (4 bits) as 6 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0"
+   ],
+   "reference": 16
+  },
+  "dirty_top[2]": {
+   "value": 20,
+   "evidence": "the shader group (4 bits) as 6 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0"
+   ],
+   "reference": 20
+  },
+  "dirty_word[3]": {
+   "value": 16,
+   "evidence": "the vgt group (21 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 16
+  },
+  "dirty_top[3]": {
+   "value": 41,
+   "evidence": "the vgt group (21 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 41
+  },
+  "dirty_word[4]": {
+   "value": 16,
+   "evidence": "the surface group (16 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 16
+  },
+  "dirty_top[4]": {
+   "value": 57,
+   "evidence": "the surface group (16 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 57
+  },
+  "dirty_word[5]": {
+   "value": 24,
+   "evidence": "the stage group (32 bits) as 6 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0"
+   ],
+   "reference": 24
+  },
+  "dirty_top[5]": {
+   "value": 31,
+   "evidence": "the stage group (32 bits) as 6 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0"
+   ],
+   "reference": 31
+  },
+  "dirty_word[6]": {
+   "value": 24,
+   "evidence": "the raster group (21 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 24
+  },
+  "dirty_top[6]": {
+   "value": 54,
+   "evidence": "the raster group (21 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82375ED0",
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068"
+   ],
+   "reference": 54
+  },
+  "dirty_word[7]": {
+   "value": 32,
+   "evidence": "the filter group (38 bits) as 8 flushes read it",
+   "functions": [
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068",
+    "sub_827308A8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[7]": {
+   "value": 37,
+   "evidence": "the filter group (38 bits) as 8 flushes read it",
+   "functions": [
+    "sub_8237BD48",
+    "sub_8237D158",
+    "sub_82730068",
+    "sub_827308A8"
+   ],
+   "reference": 37
+  },
+  "dirty_word[8]": {
+   "value": 32,
+   "evidence": "the offset group (8 bits) as 5 flushes read it",
+   "functions": [
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0",
+    "sub_827317A0"
+   ],
+   "reference": 32
+  },
+  "dirty_top[8]": {
+   "value": 45,
+   "evidence": "the offset group (8 bits) as 5 flushes read it",
+   "functions": [
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0",
+    "sub_827317A0"
+   ],
+   "reference": 45
+  },
+  "dirty_word[9]": {
+   "value": 32,
+   "evidence": "the clip group (6 bits) as 5 flushes read it",
+   "functions": [
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0",
+    "sub_827317A0"
+   ],
+   "reference": 32
+  },
+  "dirty_top[9]": {
+   "value": 54,
+   "evidence": "the clip group (6 bits) as 5 flushes read it",
+   "functions": [
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0",
+    "sub_827317A0"
+   ],
+   "reference": 54
+  },
+  "dirty_word[10]": {
+   "value": 32,
+   "evidence": "the constant group (1 bits) as 5 flushes read it",
+   "functions": [
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0",
+    "sub_827317A0"
+   ],
+   "reference": 32
+  },
+  "dirty_top[10]": {
+   "value": 56,
+   "evidence": "the constant group (1 bits) as 5 flushes read it",
+   "functions": [
+    "sub_827308A8",
+    "sub_82730DC0",
+    "sub_827313B0",
+    "sub_827317A0"
+   ],
+   "reference": 56
+  },
+  "texture_record": {
+   "value": 80,
+   "evidence": "its frame is 160 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_8236C208"
+   ],
+   "reference": 80
+  },
+  "stream_record": {
+   "value": 64,
+   "evidence": "its frame is 144 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_82370E48"
+   ],
+   "reference": 64
+  },
+  "stream_offset": {
+   "value": 1,
+   "evidence": "whether it reads r6 (the offset in the buffer) before writing it",
+   "functions": [
+    "sub_82370E48"
+   ],
+   "reference": 1
   }
  },
  "unknown": [
