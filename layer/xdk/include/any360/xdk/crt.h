@@ -279,10 +279,20 @@ inline bool ArePlain(uint32_t dest, uint32_t source, uint32_t size) {
 
 }  // namespace detail
 
+// Sizes a copy leaves to the title's own code, from `low` to `high` (none while `low` is above `high`).
+struct SizeRange {
+  uint32_t low, high;
+  constexpr bool Holds(uint32_t size) const { return size >= low && size <= high; }
+};
+inline constexpr SizeRange kMemcpyOwnCodeSizes{1, 0};
+inline constexpr SizeRange kMemmoveBackwardOwnCodeSizes{1, 0};
+inline constexpr SizeRange kXMemCpyOwnCodeSizes{1, 0};
+
 // The calls each function takes, as one test: what the function declines is exactly what its test refuses, and a
 // host that runs both the function and the title's own code (to compare or to time them) asks the same test.
 inline bool CrtMemcpyAccepts(uint32_t dest, uint32_t source, uint32_t size) {
-  return IsPlainForwardCopy(dest, source, size) && detail::ArePlain(dest, source, size);
+  return !kMemcpyOwnCodeSizes.Holds(size) && IsPlainForwardCopy(dest, source, size) &&
+         detail::ArePlain(dest, source, size);
 }
 inline bool CrtMemsetAccepts(uint32_t dest, uint32_t size) { return IsPlainMemory(dest, size); }
 inline bool CrtMemmoveAccepts(uint32_t dest, uint32_t source, uint32_t size) {
@@ -290,7 +300,8 @@ inline bool CrtMemmoveAccepts(uint32_t dest, uint32_t source, uint32_t size) {
   if (int32_t(dest) < int32_t(source)) return CrtMemcpyAccepts(dest, source, size);
   // The backward copy is memmove's unless the destination is below an overlapping source, where the signed compare
   // can only send it across 0x80000000 (not plain memory anyway).
-  return detail::ArePlain(dest, source, size) && !(dest < source && source - dest < size);
+  return !kMemmoveBackwardOwnCodeSizes.Holds(size) && detail::ArePlain(dest, source, size) &&
+         !(dest < source && source - dest < size);
 }
 
 // memcpy as the XDK's CRT builds it for long copies: copies `size` bytes forward from `source` to the destination

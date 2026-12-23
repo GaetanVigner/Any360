@@ -20,7 +20,7 @@ namespace any360::xdk {
 // bytes in a loop that subtracts a global of the title from the count (1 in the titles read): `small_sizes` says
 // the caller has checked that global, without which those sizes are the function's own code's too.
 inline bool XMemCpyAccepts(uint32_t dest, uint32_t source, uint32_t size, bool small_sizes) {
-  if (size < 16 && !small_sizes) return false;
+  if ((size < 16 && !small_sizes) || kXMemCpyOwnCodeSizes.Holds(size)) return false;
   const bool apart = dest >= source ? dest - source >= size : source - dest >= size;
   return apart && detail::ArePlain(dest, source, size);
 }

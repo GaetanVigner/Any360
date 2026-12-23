@@ -48,6 +48,10 @@ REXCVAR_DEFINE_BOOL(any360_xdk_unchecked, false, "Kernel",
                     "Any360: the bound library functions whose in-game check is pending (the C runtime's floor, ceil, "
                     "unsigned 64-bit to double, memcpy_s, memmove_s and _strtoi64, XAPI's CreateFiber and ConvertThreadToFiber) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
                     "both sides whatever this says)");
+REXCVAR_DEFINE_BOOL(any360_xdk_copies, false, "Kernel",
+                    "Any360: the bound copies (memcpy, the forward copy, memmove, memcpy_s, memmove_s, XMemCpy) run as "
+                    "host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run both sides whatever "
+                    "this says)");
 REXCVAR_DEFINE_BOOL(any360_xdk_bench, false, "Kernel",
                     "Any360: every call of a bound library function is timed both ways, its own code and the host "
                     "routine; the log gets the calls and nanoseconds of each by size (slow)");
@@ -64,6 +68,7 @@ namespace any360::host::rexglue::xdk {
 Mode g_mode = Mode::kUnresolved;
 any360::xdk::Memory g_memory;
 bool g_unchecked = false;
+bool g_copies = false;
 
 namespace {
 
@@ -154,6 +159,7 @@ Mode Resolve(uint8_t* base) {
   g_memory.physical_offset = uint32_t(rex::memory::GuestPtr<uint8_t*>(base, 0xE0000000u) - (base + 0xE0000000u));
   Mode mode = Mode::kNative;
   g_unchecked = REXCVAR_GET(any360_xdk_unchecked);
+  g_copies = REXCVAR_GET(any360_xdk_copies);
   if (!REXCVAR_GET(any360_xdk_natives)) {
     mode = Mode::kOriginal;
   } else if (const std::string skip = REXCVAR_GET(any360_xdk_skip); !skip.empty()) {
@@ -177,6 +183,10 @@ Mode Resolve(uint8_t* base) {
     g_timer_overhead = least;
     g_ticks_start = Ticks();
     g_clock_start = std::chrono::steady_clock::now();
+  }
+  if (mode == Mode::kNative || mode == Mode::kSelect) {
+    REXLOG_INFO("Any360 xdk: the copies (memcpy, forward copy, memmove, memcpy_s, memmove_s, XMemCpy) run {}",
+                g_copies ? "as host routines (any360_xdk_copies)" : "their own code (any360_xdk_copies off)");
   }
   REXLOG_INFO("Any360 xdk: bound library functions run {}",
               mode == Mode::kNative     ? "as host routines"
@@ -476,6 +486,10 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
       return;
     }
     mode = Mode::kNative;
+  }
+  if (mode == Mode::kNative && IsCopy(function) && !g_copies) {
+    original(ctx, base);
+    return;
   }
   if (mode == Mode::kNative) {
     if (IsPure(function)) {
@@ -1323,7 +1337,7 @@ void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction
   Mode mode = SlowMode(f, base);
   const bool checked = function == Function::kWcsicmp || function == Function::kCtype ||
                        function == Function::kStrtol;
-  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked && !checked)) {
+  if (mode == Mode::kOriginal || (mode == Mode::kNative && ((!g_unchecked && !checked) || (IsCopy(function) && !g_copies)))) {
     original(ctx, base);
     return;
   }
