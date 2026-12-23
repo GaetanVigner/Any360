@@ -25,18 +25,6 @@ def check(condition, what):
         print('FAIL:', what)
 
 
-# Titles regenerated on the shared SDK with patch 0004 (fused vmaddfp) while layer/xdk/CMakeLists.txt still lists
-# them kSplit: their mismatches are printed and not counted, until the branch fn-xaudio-fused moves them to kFused.
-KNOWN_FAILURES = {'mirrorsedge', 'tdu'}
-
-
-def check_title(title, condition, what):
-    if not condition and title in KNOWN_FAILURES:
-        print('KNOWN FAILURE (regenerated fused, still listed kSplit):', what)
-        return
-    check(condition, what)
-
-
 MIX = """DEFINE_REX_FUNC(sub_82000000) {
 \t// bl 0x8294ea58
 \t__imp__KeRaiseIrqlToDpcLevel(ctx, base);
@@ -115,7 +103,7 @@ def titles():
             continue
         found = xb.ppc_model.functions(generated)
         mixes = xb.find_mix(found)
-        check_title(title, [(m['mix'], m['lock'], 'k' + m['madd'].capitalize(), m['ramp'], 'bound' if m['ramp_bound'] else 'own',
+        check([(m['mix'], m['lock'], 'k' + m['madd'].capitalize(), m['ramp'], 'bound' if m['ramp_bound'] else 'own',
                 m['proven']) for m in mixes] == [(address, lock, madd, ramp, ramp_form, True)],
               '%s: mix %s' % (title, json.dumps(mixes)))
         reverbs = xb.find_reverb(found)
@@ -123,7 +111,7 @@ def titles():
             if t != title:
                 continue
             got = [(r['reverb'], 'k' + (r['build'] or '?'), 'k' + r['madd'].capitalize()) for r in reverbs]
-            check_title(title, got == [(r_address, build, r_madd)], '%s: reverb %s' % (title, got))
+            check(got == [(r_address, build, r_madd)], '%s: reverb %s' % (title, got))
         print('  %s: checked' % title)
 
 
