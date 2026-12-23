@@ -131,6 +131,19 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2 svr
   if(NOT XDK_CRT_REF_NO_IMAGE AND EXISTS ${XDK_CRT_REF_IMAGE})
     add_test(NAME ${XDK_CRT_REF_TARGET}_check COMMAND ${XDK_CRT_REF_TARGET} ${XDK_CRT_REF_IMAGE} 1 check)
   endif()
+  # The six copies racing a writer of their source and a reader of their destination, the title's function beside
+  # ours (xdk_copy_race_tests_<title>): wherever the title's shows no torn or half-written piece, ours shows none.
+  if(XDK_CRT_REF_TITLE STREQUAL "crackdown" OR XDK_CRT_REF_TITLE STREQUAL "svr2009")
+    set(XDK_COPY_RACE xdk_copy_race_tests_${XDK_CRT_REF_TITLE})
+    add_executable(${XDK_COPY_RACE} tests/xdk_copy_race_tests.cpp ${XDK_CRT_REF_OUT}/crt_reference_models.h)
+    target_include_directories(${XDK_COPY_RACE} PRIVATE ${XDK_CRT_REF_OUT})
+    target_link_libraries(${XDK_COPY_RACE} PRIVATE any360_xdk)
+    target_compile_options(${XDK_COPY_RACE} PRIVATE -msse4.1 -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function)
+    if(NOT XDK_CRT_REF_NO_IMAGE AND EXISTS ${XDK_CRT_REF_IMAGE})
+      add_test(NAME ${XDK_COPY_RACE} COMMAND ${XDK_COPY_RACE} ${XDK_CRT_REF_IMAGE})
+    endif()
+  endif()
   # XAudio's mix as the title's code does it (sub_82A4B7C8 and its callees, tools/ppc_model.py): the end-to-end
   # test of the native and the original side of its benchmark.
   if(XDK_CRT_REF_TITLE STREQUAL "crackdown")

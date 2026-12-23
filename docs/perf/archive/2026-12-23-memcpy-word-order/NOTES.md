@@ -188,3 +188,20 @@ Copiers: the title's memcpy, MoveAscending, MoveDescending, XMemCpy (when it tak
 0 mod 8 from odd addresses, 4 mod 8 (13 to 262,160 bytes), odd and 2 mod 4. Fails if the title shows 0 mixed and a copy
 of crt.h does not. The title's memmove and XMemCpy are not modelled in that program: their stores are compared by
 reading above.
+
+## All six copies beside the title's functions (xdk_copy_race_tests_<title>, not compiled yet)
+
+memcpy, the forward copy, memmove (destination below and above), memcpy_s, memmove_s (both) and XMemCpy, each beside
+the title's recompiled function (tools/crt_reference_models.py, as xdk_crt_limit_bench), ours through the entry a bind
+reaches (CrtMemcpy, CrtCopyForward, CrtMemmove, CrtMemcpyS, CrtMemmoveS, XMemCpy: Accepts included). Source side
+(a writer of the source's doublewords) and destination side (a reader of the destination's doublewords, words when not
+0 mod 8 apart). Cases: 0 and 8 mod 16, 0 mod 8 from odd addresses, 4 mod 8 (13, 117, 14,864 bytes), odd, 2 mod 4,
+from 13 to 14,864 bytes. Fails where the title shows no torn or half-written piece and ours does.
+
+- Crackdown (xdk_copy_race_tests_crackdown): all six originals (memcpy 82ABDF90, forward copy 82ABE3B0, memmove
+  82AB5F10, memcpy_s 82AB61F0, memmove_s 82AB62C8, XMemCpy 827427F0).
+- SvR 2009 (xdk_copy_race_tests_svr2009): memmove 8257DDC0 (it jumps to its memcpy 8257B820 below the source) and
+  XMemCpy 8224BE28; its limit bench gains the two (memmove destination above, XMemCpy) against the natives.
+
+The natives that copy inside are covered by these cases: DrawVerticesUP copies through CrtMemcpy (the memcpy rows),
+the XAudio mix through XMemCpy (the XMemCpy rows, 0 mod 16).
