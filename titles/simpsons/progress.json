@@ -15,7 +15,8 @@
   "default": false,
   "where": "opt-in on `main` (built with `SIMPSONS_ANY360_DIR`): `--any360_gpu=true`; 60 FPS in gameplay and 30 on menus and loading screens (the game's own pacing), as with the runtime's GPU",
   "todo": [
-   "Anti-aliasing: host MSAA smooths the game's data buffers along with its colours (false outlines), so the title runs without it (`--any360_gpu_msaa=1`); it needs MSAA that tells data from colour, or supersampling."
+   "Anti-aliasing: host MSAA smooths the game's data buffers along with its colours (false outlines), so the title runs without it (`--any360_gpu_msaa=1`); it needs MSAA that tells data from colour, or supersampling.",
+   "src/ring_wait.cpp keeps its own GPU wait step (sub_82452018) for ReXGlue's GPU: it sleeps on the Xenos ring's progress when the graphics aren't on any360::gfx; deleted with --any360_gpu=false, after which Any360's D3dGpuWaitStep binds."
   ]
  },
  "next": [
