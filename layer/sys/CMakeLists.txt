@@ -230,6 +230,11 @@ endif()
 # any360::gfx, built with the system layer it sits on.
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../gfx ${CMAKE_CURRENT_BINARY_DIR}/gfx)
 
+# any360::assets, the asset packs' format and converter (Any360's own build only, as any360::cpu).
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../assets ${CMAKE_CURRENT_BINARY_DIR}/assets)
+endif()
+
 set(ANY360_REFERENCE_SDK "" CACHE PATH "ReXGlue SDK install used as the reference (include/, lib/, bin/)")
 if(ANY360_REFERENCE_SDK)
     add_library(any360_sys_ppc STATIC ppc/exports.cpp)

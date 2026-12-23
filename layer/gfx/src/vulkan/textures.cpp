@@ -519,17 +519,7 @@ void PackedMipOffset(uint32_t width, uint32_t height, uint32_t depth, bool volum
   x /= block_size, y /= block_rows;
 }
 
-// Where a level's texels are in guest memory (texture_util::GetGuestTextureLayout): the base level at the base
-// address with the fetch constant's pitch; levels 1 and up one after the other at the mip address, each sized from
-// the base rounded to powers of two; rows and columns aligned to 32 blocks, slices to 4 KB; the levels whose shorter
-// side is 16 texels or less packed into the tail level's tile at their own offsets. A 3D texture's levels each hold
-// the base's depth aligned to 4 in z slices (the level's own depth used, the rest unused), the whole aligned to 4 KB.
-struct Placement {
-  uint32_t address = 0, pitch_blocks = 0, row_pitch = 0, slice_stride = 0, x = 0, y = 0, z = 0;
-  uint32_t z_rows = 0;      // a 3D level's block rows a z slice (tile-aligned): the 3D tiling's height
-  uint32_t level_bytes = 0;  // the stored level, every slice: where the next one starts
-  uint32_t extent_bytes = 0;  // what the level's data spans from its address
-};
+using Placement = LevelPlacement;
 
 Placement Place(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level) {
   const uint32_t bs = info.block_size, bsh = info.block_rows(), bpb = info.block_bytes;
@@ -588,10 +578,16 @@ void TextureFetch::Levels(uint32_t& first, uint32_t& last) const {
   if (last && !base) first = std::max(first, 1u);
 }
 
-size_t TextureCache::LevelBlockBytes(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level) {
+size_t LevelBytes(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level) {
   const uint32_t bs = info.block_size, bsh = info.block_rows();
   const uint32_t bw = (std::max(t.width >> level, 1u) + bs - 1) / bs, bh = (std::max(t.height >> level, 1u) + bsh - 1) / bsh;
   return size_t(bw) * bh * info.block_bytes * t.level_slices(level);
+}
+
+LevelPlacement PlaceLevel(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level) { return Place(t, info, level); }
+
+size_t TextureCache::LevelBlockBytes(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level) {
+  return LevelBytes(t, info, level);
 }
 
 bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level,
@@ -603,8 +599,8 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
 
 // The level's blocks in host byte order into `out` (LevelBlockBytes of them), each written once and none read back:
 // `out` may be write-combined memory (a staging buffer).
-bool TextureCache::LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& info_ref, uint32_t level, uint8_t* out,
-                                std::string& error) const {
+bool LoadGuestLevel(const uint8_t* physical, uint32_t mirror_bytes, const TextureFetch& t, const TextureFormatInfo& info_ref,
+                    uint32_t level, uint8_t* out, std::string& error) {
   const TextureFormatInfo* info = &info_ref;
   const Placement p = Place(t, *info, level);
   const uint32_t bs = info->block_size, bsh = info->block_rows(), bpb = info->block_bytes;
@@ -617,8 +613,8 @@ bool TextureCache::LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& 
   // Block by block: the 32-bit words holding it, endian-swapped as the GPU reads memory.
   auto read = [&](uint32_t address, uint8_t* out) {
     if (bpb >= 4) {
-      if (uint64_t(address) + bpb > mirror_bytes_) return void(std::memset(out, 0, bpb));
-      std::memcpy(out, physical_ + address, bpb);
+      if (uint64_t(address) + bpb > mirror_bytes) return void(std::memset(out, 0, bpb));
+      std::memcpy(out, physical + address, bpb);
       for (uint32_t i = 0; i < bpb; i += 4) {
         uint32_t v;
         std::memcpy(&v, out + i, 4);
@@ -627,9 +623,9 @@ bool TextureCache::LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& 
       }
     } else {
       const uint32_t word_address = address & ~3u;
-      if (uint64_t(word_address) + 4 > mirror_bytes_) return void(std::memset(out, 0, bpb));
+      if (uint64_t(word_address) + 4 > mirror_bytes) return void(std::memset(out, 0, bpb));
       uint32_t v;
-      std::memcpy(&v, physical_ + word_address, 4);
+      std::memcpy(&v, physical + word_address, 4);
       v = Swap(v, t.endian);
       std::memcpy(out, reinterpret_cast<const uint8_t*>(&v) + (address & 3), bpb);
     }
@@ -648,14 +644,14 @@ bool TextureCache::LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& 
       for (uint32_t y = 0; y < bh; ++y) {
         uint8_t* row = &blocks[s * slice_bytes + size_t(y) * bw * bpb];
         const uint32_t slice_address = p.address + s * p.slice_stride;
-        for (uint32_t x = UntileRow(physical_, mirror_bytes_, slice_address, y + p.y, p.x, bw, p.pitch_blocks, bpb_log2,
+        for (uint32_t x = UntileRow(physical, mirror_bytes, slice_address, y + p.y, p.x, bw, p.pitch_blocks, bpb_log2,
                                     tile_pattern, mask, row);
              x < bw;) {
           const uint32_t tx = x + p.x;
           const uint32_t address = p.address + s * p.slice_stride +
                                    uint32_t(TiledOffset2D(int32_t(tx), int32_t(y + p.y), p.pitch_blocks, bpb_log2));
-          if (tx % group == 0 && x + group <= bw && uint64_t(address) + 16 <= mirror_bytes_) {
-            const __m128i v = ShuffleBytes(_mm_loadu_si128(reinterpret_cast<const __m128i*>(physical_ + address)), mask);
+          if (tx % group == 0 && x + group <= bw && uint64_t(address) + 16 <= mirror_bytes) {
+            const __m128i v = ShuffleBytes(_mm_loadu_si128(reinterpret_cast<const __m128i*>(physical + address)), mask);
             if (group_bytes == 16) {
               _mm_storeu_si128(reinterpret_cast<__m128i*>(row + size_t(x) * bpb), v);
             } else {
@@ -681,7 +677,7 @@ bool TextureCache::LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& 
       for (uint32_t y = 0; y < bh; ++y) {
         uint8_t* row = &blocks[s * slice_bytes + size_t(y) * row_bytes];
         const uint32_t start = p.address + (s + p.z) * p.slice_stride + (y + p.y) * p.row_pitch + p.x * bpb;
-        const uint32_t i0 = (start & 3) == 0 ? SwapRow(physical_, mirror_bytes_, start, row_bytes, mask, row) : 0;
+        const uint32_t i0 = (start & 3) == 0 ? SwapRow(physical, mirror_bytes, start, row_bytes, mask, row) : 0;
         uint32_t i = i0;
         for (; i < row_bytes; i += bpb) read(start + i, row + i);
       }
@@ -703,6 +699,114 @@ bool TextureCache::LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& 
     }
   }
   return true;
+}
+
+bool TextureCache::LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level, uint8_t* out,
+                                std::string& error) const {
+  return LoadGuestLevel(physical_, mirror_bytes_, t, info, level, out, error);
+}
+
+namespace {
+// Host bytes [0, bytes) at guest address `address`, those in [begin, end) only: host byte A of a 32-bit word lies at the
+// guest byte its shuffle names.
+void StoreBytes(const uint8_t* in, uint32_t bytes, uint32_t address, const uint8_t* shuffle, uint8_t* out, uint32_t begin,
+                uint32_t end) {
+  for (uint32_t i = 0; i < bytes; ++i) {
+    const uint32_t a = address + i, guest = (a & ~3u) + shuffle[a & 3];
+    if (guest >= begin && guest < end) out[guest - begin] = in[i];
+  }
+}
+
+// A group of blocks (16 bytes, or 8) from host into guest order.
+ANY360_SSSE3 inline void StoreGroup(const uint8_t* in, bool wide, uint8_t* guest, __m128i mask) {
+  if (wide) {
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(guest), _mm_shuffle_epi8(_mm_loadu_si128(reinterpret_cast<const __m128i*>(in)), mask));
+  } else {
+    _mm_storel_epi64(reinterpret_cast<__m128i*>(guest), _mm_shuffle_epi8(_mm_loadl_epi64(reinterpret_cast<const __m128i*>(in)), mask));
+  }
+}
+
+// A 32x32-block tile wholly in the level: its rows' groups, `tile` where the tile's address 0 lands.
+template <bool kWide, uint32_t kGroups>
+ANY360_SSSE3 void StoreTile(const uint8_t* in, size_t row_bytes, uint8_t* tile, const TilePattern& tp, __m128i mask) {
+  constexpr uint32_t kGroupBytes = kWide ? 16 : 8;
+  for (uint32_t y = 0; y < 32; ++y, in += row_bytes) {
+#pragma clang loop unroll(full)
+    for (uint32_t k = 0; k < kGroups; ++k) StoreGroup(in + k * kGroupBytes, kWide, tile + tp.offsets[y][k], mask);
+  }
+}
+
+ANY360_SSSE3 uint32_t StoreRow(const uint8_t* in, uint32_t row_bytes, uint8_t* out, __m128i mask) {
+  uint32_t i = 0;
+  for (; i + 16 <= row_bytes; i += 16) StoreGroup(in + i, true, out + i, mask);
+  return i;
+}
+}  // namespace
+
+ANY360_SSSE3 void StoreGuestLevel(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level, const uint8_t* blocks,
+                     uint8_t* out, uint32_t begin, uint32_t end) {
+  const Placement p = Place(t, info, level);
+  const uint32_t bs = info.block_size, bsh = info.block_rows(), bpb = info.block_bytes;
+  const uint32_t bpb_log2 = uint32_t(std::countr_zero(bpb));
+  const uint32_t bw = (std::max(t.width >> level, 1u) + bs - 1) / bs, bh = (std::max(t.height >> level, 1u) + bsh - 1) / bsh;
+  const uint32_t row_bytes = bw * bpb;
+  if (begin >= end || p.address >= end || uint64_t(p.address) + p.extent_bytes <= begin) return;
+  const uint8_t* const shuffle = kWordShuffles[t.endian & 3];
+  const __m128i mask = _mm_load_si128(reinterpret_cast<const __m128i*>(shuffle));
+  if (!t.tiled) {
+    for (uint32_t y = 0; y < bh; ++y) {
+      const uint32_t start = p.address + (y + p.y) * p.row_pitch + p.x * bpb;
+      if ((start & ~3u) >= end) break;
+      if (uint64_t(start) + row_bytes + 3 < begin) continue;
+      const uint8_t* row = blocks + size_t(y) * row_bytes;
+      const bool inside = start >= begin && start + row_bytes <= end && (start & 3) == 0;
+      const uint32_t done = inside ? StoreRow(row, row_bytes, out + (start - begin), mask) : 0;
+      StoreBytes(row + done, row_bytes - done, start + done, shuffle, out, begin, end);
+    }
+    return;
+  }
+  // Tile after tile. A tile of 4-byte blocks or more spans its own 4 KB pages; of smaller blocks, a part of one page.
+  static const TilePattern kPatterns[5] = {TilePattern(0), TilePattern(1), TilePattern(2), TilePattern(3), TilePattern(4)};
+  const TilePattern& tp = kPatterns[bpb_log2];
+  const uint32_t group = tp.group, group_bytes = group * bpb;
+  const uint32_t pitch_tiles = ((p.pitch_blocks + 31) & ~31u) >> 5, tile_bytes = 1024u << bpb_log2;
+  for (uint32_t my = p.y >> 5; my <= (p.y + bh - 1) >> 5; ++my) {
+    for (uint32_t mx = p.x >> 5; mx <= (p.x + bw - 1) >> 5; ++mx) {
+      const uint32_t low = p.address + (((my * pitch_tiles + mx) * tile_bytes) & ~4095u);
+      const uint32_t high = low + std::max(tile_bytes, 4096u);
+      if (low >= end || high <= begin) continue;
+      const bool inside = low >= begin && high <= end;
+      const uint32_t x0 = std::max(mx << 5, p.x), x1 = std::min((mx + 1) << 5, p.x + bw);
+      const uint32_t y0 = std::max(my << 5, p.y), y1 = std::min((my + 1) << 5, p.y + bh);
+      const uint32_t tile = p.address + uint32_t(TiledOffset2D(int32_t(mx << 5), int32_t(my << 5), p.pitch_blocks, bpb_log2));
+      if (inside && x1 - x0 == 32 && y1 - y0 == 32) {
+        const uint8_t* in = blocks + size_t(y0 - p.y) * row_bytes + size_t(x0 - p.x) * bpb;
+        uint8_t* to = out + (tile - begin);
+        switch (bpb_log2) {
+          case 0: StoreTile<false, 4>(in, row_bytes, to, tp, mask); break;
+          case 1: StoreTile<true, 4>(in, row_bytes, to, tp, mask); break;
+          case 2: StoreTile<true, 8>(in, row_bytes, to, tp, mask); break;
+          case 3: StoreTile<true, 16>(in, row_bytes, to, tp, mask); break;
+          default: StoreTile<true, 32>(in, row_bytes, to, tp, mask); break;
+        }
+        continue;
+      }
+      for (uint32_t y = y0; y < y1; ++y) {
+        const uint8_t* row = blocks + size_t(y - p.y) * row_bytes;
+        for (uint32_t x = x0; x < x1;) {
+          const uint8_t* in = row + size_t(x - p.x) * bpb;
+          if (inside && x % group == 0 && x + group <= x1) {
+            StoreGroup(in, group_bytes == 16, out + (tile + tp.offsets[y & 31][(x & 31) / group] - begin), mask);
+            x += group;
+            continue;
+          }
+          const uint32_t address = p.address + uint32_t(TiledOffset2D(int32_t(x), int32_t(y), p.pitch_blocks, bpb_log2));
+          StoreBytes(in, bpb, address, shuffle, out, begin, end);
+          ++x;
+        }
+      }
+    }
+  }
 }
 
 // The format's conversion of a loaded level's blocks (in cached memory: read and written in place, or resized).

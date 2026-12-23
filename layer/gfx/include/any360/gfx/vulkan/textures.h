@@ -99,6 +99,29 @@ struct TextureFetch {
   uint32_t level_slices(uint32_t level) const { return dimension == 2 ? std::max(depth >> level, 1u) : slices(); }
 };
 
+// Where a level's texels are in guest memory (texture_util::GetGuestTextureLayout): the base level at the base
+// address with the fetch constant's pitch; levels 1 and up one after the other at the mip address, each sized from
+// the base rounded to powers of two; rows and columns aligned to 32 blocks, slices to 4 KB; the levels whose shorter
+// side is 16 texels or less packed into the tail level's tile at their own offsets. A 3D texture's levels each hold
+// the base's depth aligned to 4 in z slices (the level's own depth used, the rest unused), the whole aligned to 4 KB.
+struct LevelPlacement {
+  uint32_t address = 0, pitch_blocks = 0, row_pitch = 0, slice_stride = 0, x = 0, y = 0, z = 0;
+  uint32_t z_rows = 0;      // a 3D level's block rows a z slice (tile-aligned): the 3D tiling's height
+  uint32_t level_bytes = 0;  // the stored level, every slice: where the next one starts
+  uint32_t extent_bytes = 0;  // what the level's data spans from its address
+};
+LevelPlacement PlaceLevel(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level);
+// The bytes of a level's blocks, row after row and slice after slice with nothing between them.
+size_t LevelBytes(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level);
+// A level's blocks from guest memory (`mirror_bytes` of it at `physical`) in host byte order into `out` (LevelBytes of
+// them), each written once and none read back, before any format conversion; zero past guest memory.
+bool LoadGuestLevel(const uint8_t* physical, uint32_t mirror_bytes, const TextureFetch& t, const TextureFormatInfo& info,
+                    uint32_t level, uint8_t* out, std::string& error);
+// The inverse, for a 2D texture (one slice): the guest bytes in [begin, end) that the level's `blocks` hold, written at
+// `out` (the byte of address `begin`), tiled and in the fetch constant's byte order. The bytes no block holds are left.
+void StoreGuestLevel(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level, const uint8_t* blocks,
+                     uint8_t* out, uint32_t begin, uint32_t end);
+
 class TextureCache {
  public:
   TextureCache(Device& device, const uint8_t* physical, uint32_t mirror_bytes);
