@@ -3849,8 +3849,22 @@ spv::Id SpirvShaderTranslator::LoadOperandStorage(const InstructionOperand& oper
       vec4_pointer = builder_->createAccessChain(spv::StorageClassFunction, var_main_registers_,
                                                  id_vector_temp_util_);
       break;
-    case InstructionStorageSource::kConstantFloat:
+    case InstructionStorageSource::kConstantFloat: {
       assert_true(uniform_float_constants_ != spv::NoResult);
+      // any360: a relative index (a0 or aL plus the instruction's) kept within the stage's constants, a constant
+      // outside them read as zero: as Xenia's interpreter does and Direct3D reads past a constant buffer (what Xenos
+      // hardware reads there is not verified). a0 is clamped to -256...255 (a NaN to
+      // -256), so c[a0 + n] with n < 256 can index before the block: on AMD the negative byte offset wraps to 4 GB
+      // past the ring the constants are in, and the device is lost (Mirror's Edge uncapped: "read invalid" at
+      // 4 GB + 0x3000...0x21000 above a batch's constant ring).
+      spv::Id in_range = spv::NoResult;
+      if (operand.storage_addressing_mode != InstructionStorageAddressingMode::kAbsolute) {
+        const uint32_t float_count = current_shader().constant_register_map().float_count;
+        in_range = builder_->createBinOp(spv::OpULessThan, type_bool_,
+                                         builder_->createUnaryOp(spv::OpBitcast, type_uint_, index),
+                                         builder_->makeUintConstant(float_count));
+        index = builder_->createTriOp(spv::OpSelect, type_int_, in_range, index, const_int_0_);
+      }
       id_vector_temp_util_.clear();
       // The first and the only structure member.
       id_vector_temp_util_.push_back(const_int_0_);
@@ -3858,7 +3872,15 @@ spv::Id SpirvShaderTranslator::LoadOperandStorage(const InstructionOperand& oper
       id_vector_temp_util_.push_back(index);
       vec4_pointer = builder_->createAccessChain(spv::StorageClassUniform, uniform_float_constants_,
                                                  id_vector_temp_util_);
+      if (in_range != spv::NoResult) {
+        spv::Id value = builder_->createLoad(vec4_pointer, spv::NoPrecision);
+        id_vector_temp_util_.assign(4, in_range);
+        return builder_->createTriOp(spv::OpSelect, type_float4_,
+                                     builder_->createCompositeConstruct(type_bool4_, id_vector_temp_util_), value,
+                                     const_float4_0_);
+      }
       break;
+    }
     default:
       assert_unhandled_case(operand.storage_source);
   }

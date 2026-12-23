@@ -134,6 +134,10 @@ class Device {
   // The events since serial `first`, oldest first.
   std::vector<AddressBinding> BindingsSince(uint64_t first) const;
   static std::string DescribeBinding(const AddressBinding& b);
+  // Diagnostics: every range still bound, by address, one line each (DescribeBinding) into `path`; false when the
+  // device reports no bindings or the file cannot be written. DescribeFault writes it too, to the file named by
+  // ANY360_GPU_BINDINGS_DUMP, so a lost device's fault address can be matched against the whole map.
+  bool DumpBindings(const char* path) const;
   // Diagnostics: with ANY360_PIPELINE_STATS=<file> (VK_KHR_pipeline_executable_properties), what the driver made of
   // each pipeline's shaders (registers, instructions, spills...) can be asked for (renderer: one line a pipeline).
   bool pipeline_stats() const { return get_executables_ != nullptr; }

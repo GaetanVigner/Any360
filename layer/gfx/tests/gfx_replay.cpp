@@ -593,6 +593,7 @@ int main(int argc, char** argv) {
   bool fences_after_gpu = false;  // --fences-after-gpu: fences once the GPU ran the batches before (not once captured)  // --profile-cp: with --async, the command processor's thread sampled (else the renderer's)
   vk::DeviceOptions options;
   std::string pipeline_cache;
+  std::string bindings;  // --bindings FILE: the device's still-bound address ranges at the end (ANY360_GPU_CHECKPOINTS=1)
   uint32_t msaa = 1;
   bool guest_one_sample = false;  // --guest-msaa-one-sample
   uint32_t present_width = 0, present_height = 0;
@@ -602,6 +603,7 @@ int main(int argc, char** argv) {
     else if (!std::strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
     else if (!std::strcmp(argv[i], "--swaps") && i + 1 < argc) swaps = argv[++i];
     else if (!std::strcmp(argv[i], "--digest")) digest = true;
+    else if (!std::strcmp(argv[i], "--bindings") && i + 1 < argc) bindings = argv[++i];
     else if (!std::strcmp(argv[i], "--present") && i + 1 < argc) std::sscanf(argv[++i], "%ux%u", &present_width, &present_height);
     else if (!std::strcmp(argv[i], "--fsr-sharpness") && i + 1 < argc) {
       fsr_sharpness.clear();
@@ -1100,6 +1102,10 @@ int main(int argc, char** argv) {
     const char* name = pm4::OpcodeName(op);
     if (name) std::printf("  %8llu  %s\n", (unsigned long long)count, name);
     else std::printf("  %8llu  unknown opcode 0x%02X\n", (unsigned long long)count, op);
+  }
+  if (!bindings.empty()) {
+    std::printf("gfx_replay: address bindings %s %s\n", device.DumpBindings(bindings.c_str()) ? "written to" : "not written to (no binding report: ANY360_GPU_CHECKPOINTS=1)",
+                bindings.c_str());
   }
   if (!ok) std::printf("gfx_replay: %s\n", error.c_str());
   return ok ? 0 : 1;

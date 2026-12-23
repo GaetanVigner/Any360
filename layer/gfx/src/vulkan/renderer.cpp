@@ -4657,10 +4657,12 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     if (device_.checkpoints()) {
       // ANY360_GPU_CHECKPOINTS: the draw marked for the GPU, described for the report of a lost device.
       std::vector<std::string>& marks = batch().checkpoints;
+      std::unique_lock marks_lock(checkpoints_mutex_);
       job.checkpoint = (uint64_t(current_ + 1) << 32) | uint64_t(marks.size() + 1);
+      marks_lock.unlock();
       char text[320];
       std::snprintf(text, sizeof text,
-                    "draw %zu: shaders %016llX/%016llX, primitive %u, %u indices (host %u, %s%s), %u primitives, "
+                    "checkpoint %zu, a draw: shaders %016llX/%016llX, primitive %u, %u indices (host %u, %s%s), %u primitives, "
                     "viewport %.0fx%.0f at %.0f,%.0f, scissor %ux%u, %s pass",
                     marks.size(), (unsigned long long)draw.vertex_shader->hash,
                     (unsigned long long)(draw.pixel_shader ? draw.pixel_shader->hash : 0), draw.primitive_type,
@@ -4714,6 +4716,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
           described += texture;
         }
       }
+      marks_lock.lock();
       marks.push_back(std::move(described));
     }
     if (query_open_) {
@@ -5415,7 +5418,10 @@ VkCommandBuffer VulkanRenderer::Record() {
     b.shader_pairs.clear();
     b.shader_pair_slots.fill(0);
     b.memexport_dispatches = 0;
-    b.checkpoints.clear();
+    {
+      std::lock_guard marks_lock(checkpoints_mutex_);
+      b.checkpoints.clear();
+    }
     if (gpu_marks_) {
       f.vkCmdResetQueryPool(b.cb, gpu_marks_, kGpuMarks * uint32_t(&b - batches_.data()), kGpuMarks);
       b.marks = 0;
@@ -6169,6 +6175,7 @@ void VulkanRenderer::ReportCheckpoints() const {
   }
   const auto passed = device_.QueueCheckpoints();
   if (passed.empty()) stall_log_("Any360: the queue reports no checkpoint passed");
+  std::lock_guard marks_lock(checkpoints_mutex_);
   for (const auto& [stage, marker] : passed) {
     const uint32_t batch = uint32_t(marker >> 32), ordinal = uint32_t(marker);
     std::string what = "marker " + std::to_string(marker);
@@ -6309,6 +6316,16 @@ void VulkanRenderer::TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dr
 }
 
 void VulkanRenderer::GpuMark(Batch& b, VkCommandBuffer cb, GpuKind kind) {
+  if (device_.checkpoints()) {
+    // ANY360_GPU_CHECKPOINTS: the batch's other work (resolves, copies, write-backs, memexports, the passes' ends)
+    // marked too, so a lost device that stopped after a batch's last draw says in which of it.
+    static constexpr const char* kKindNames[kGpuKinds] = {"other work", "draws", "a resolve", "a sample resolve",
+                                                          "a depth resolve", "texture copies", "a write-back",
+                                                          "2x layer copies", "a memexport"};
+    std::lock_guard marks_lock(checkpoints_mutex_);
+    b.checkpoints.push_back("checkpoint " + std::to_string(b.checkpoints.size()) + ", before " + kKindNames[kind]);
+    device_.SetCheckpoint(cb, (uint64_t(&b - batches_.data() + 1) << 32) | uint64_t(b.checkpoints.size()));
+  }
   if (!gpu_marks_) return;
   const uint32_t n = b.marks.fetch_add(1, std::memory_order_relaxed);
   if (n >= kGpuMarks) return;  // the rest of the batch counted with the last kind

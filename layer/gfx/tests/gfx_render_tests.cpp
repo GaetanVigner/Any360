@@ -22,6 +22,7 @@
 #include <condition_variable>
 #include <mutex>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 #include "any360/gfx/capture.h"
@@ -248,6 +249,21 @@ int main(int argc, char** argv) {
   TestUnsampleableFormats(device);
   vk::VulkanRenderer renderer(device, g_memory, kMemory);
   CHECK(renderer.Initialize());
+  // A lost device's fault (its address and the allocation it is in or near, ANY360_GPU_CHECKPOINTS=1 for the names)
+  // and the checkpoints passed, in the output.
+  renderer.SetStallLog([](const std::string& line) {
+    std::printf("gfx_render_tests: %s\n", line.c_str());
+    std::fflush(stdout);
+  });
+  // After a failed read-back: a GPU that no longer runs an empty submission (a lost device: vkQueueWaitIdle may still
+  // say VK_SUCCESS on AMD) ends the run at once, as the next draws would wait on it forever.
+  auto stop_if_lost = [&](const std::string& what) {
+    if (device.Submit([](VkCommandBuffer) {})) return;
+    std::printf("gfx_render_tests: %s: the GPU no longer runs submissions, the device lost (%s); stopped\n", what.c_str(),
+                renderer.last_error().c_str());
+    std::fflush(stdout);
+    std::_Exit(1);
+  };
   const vk::SurfaceKey color0{0, kSize, 0, 0}, depth{1024, kSize, 0, 1};
   auto read = [&](const vk::SurfaceKey& key) {
     Pixels p;
@@ -5912,6 +5928,24 @@ int main(int argc, char** argv) {
       k.c[0][0] = -100, k.c[0][1] = -100;  // c0 itself: below anything c2 holds (max(c[a0], c0) = c2)
       cases.push_back(k);
     }
+    // A relative constant outside the stage's 256 reads as zero (Xenia's interpreter, Direct3D past a constant buffer;
+    // Xenos hardware not verified): a0 = -256
+    // (maxas clamps there, a NaN too) reads before the block, which on AMD wrapped to 4 GB past the batch's constant
+    // ring and lost the device (Mirror's Edge uncapped); a0 = 255 plus 1 reads past it, where the ring holds the
+    // bool constants next (5.0's bits in the first word: what the unbounded read found). max(c[a0 + n], c0) = 0.
+    for (const auto& [a0, n, name] : {std::tuple{-256.0f, 0u, "before"}, std::tuple{255.0f, 1u, "past"}}) {
+      t::Alu set_a0, read;
+      set_a0.scalar = S::kMaxAs, set_a0.src3 = c3, set_a0.dest = 2, set_a0.scalar_dest = 2;
+      read.vector_mask = 0b0011, read.dest = kColor0, read.is_export = true, read.src1 = {n, false}, read.src2 = c0;
+      read.src1_constant_by_a0 = true;
+      Case k{std::string("render features:dynamic constant addressing ") + name + " the constants", {set_a0, read}, {}, 0, 0,
+             0.0f};
+      k.c[3][3] = a0, k.c[3][0] = a0;
+      k.c[2][0] = 5, k.c[2][1] = 6;  // what an index wrapped into the block would find
+      k.c[0][0] = -100, k.c[0][1] = -100;
+      k.bools = 0x40A00000u;  // bools 0-31, unused by the shader: 5.0f's bits
+      cases.push_back(k);
+    }
 
     const float clear[4] = {kKilled, kKilled, 0, 0};
     std::vector<std::string> passed;
@@ -5935,7 +5969,9 @@ int main(int argc, char** argv) {
       if (!k.vs.empty() || k.setup) s.Shader(0, t::BuildFetchPositionShader());
       s.Run();
       std::vector<uint8_t> bytes;
-      CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+      const bool read_back = renderer.ReadBack(target, kSize, kSize, bytes);
+      CHECK(read_back);
+      if (!read_back) stop_if_lost(k.unit);
       if (dynamic) {
         dynamic_bytes = bytes;
         continue;

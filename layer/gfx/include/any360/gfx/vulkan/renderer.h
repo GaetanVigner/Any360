@@ -966,7 +966,7 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<std::pair<uint64_t, uint64_t>> shader_pairs;  // the vertex / pixel shaders it draws with (stall report)
     std::array<uint16_t, 512> shader_pair_slots{};  // shader_pairs by hash (open addressing): index + 1, 0 empty
     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
-    std::vector<std::string> checkpoints;  // its draws marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
+    std::vector<std::string> checkpoints;  // its draws and other work (GpuMark) marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
     std::array<uint8_t, kGpuMarks> mark_kinds{};
     VkCommandBuffer upload_cb = VK_NULL_HANDLE;  // guest memory the batch's shaders read, copied into video memory first
     // With recording threads, the batch is several primary command buffers run in order: pieces this thread records
@@ -1076,6 +1076,7 @@ class VulkanRenderer : public gfx::Renderer {
   void WaitBatch(uint32_t index);
   void Complete();  // the completion thread
   std::mutex done_mutex_;
+  mutable std::mutex checkpoints_mutex_;  // the batches' checkpoint lists (draws on the renderer thread, marks on the submitter)
   // Dropped samples of finished batches (FinishBatch, the completion thread), taken by CreateSamples; freed after 2 s
   // unused (FreeSpareSamples at each frame's end) or all at the end.
   std::mutex sample_pool_mutex_;

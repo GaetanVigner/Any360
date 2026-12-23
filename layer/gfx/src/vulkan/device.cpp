@@ -540,6 +540,9 @@ std::string Device::DescribeFault() const {
       }
     }
   }
+  if (const char* dump = std::getenv("ANY360_GPU_BINDINGS_DUMP"); dump && *dump && DumpBindings(dump)) {
+    text += std::string("; bindings in ") + dump;
+  }
   for (const VkDeviceFaultVendorInfoEXT& v : vendor) {
     char line[320];
     std::snprintf(line, sizeof(line), "; %s (code 0x%llX, data 0x%llX)", v.description,
@@ -684,6 +687,23 @@ std::vector<Device::AddressBinding> Device::BindingsAt(uint64_t address, uint64_
     found.push_back(b);
   }
   return found;
+}
+
+bool Device::DumpBindings(const char* path) const {
+  if (!binding_log_ || !path) return false;
+  std::vector<AddressBinding> live;
+  {
+    std::lock_guard lock(binding_log_->mutex);
+    live.reserve(binding_log_->live.size());
+    for (const auto& entry : binding_log_->live) live.push_back(entry.second);
+  }
+  FILE* file = std::fopen(path, "w");
+  if (!file) return false;
+  for (const AddressBinding& b : live) {
+    std::fprintf(file, "0x%llX-0x%llX %s\n", (unsigned long long)b.base, (unsigned long long)(b.base + b.size),
+                 DescribeBinding(b).c_str());
+  }
+  return std::fclose(file) == 0;
 }
 
 std::string Device::DescribeBinding(const AddressBinding& b) {
