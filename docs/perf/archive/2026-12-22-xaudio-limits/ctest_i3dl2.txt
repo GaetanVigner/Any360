@@ -1,0 +1,54 @@
+﻿Test project F:/Any360/any360-xaudio4/out/sys
+      Start  40: xdk_xaudio_i3dl2_tests
+      Start  60: xdk_xaudio_i3dl2_builds_tests_fable2
+      Start  61: xdk_xaudio_i3dl2_builds_tests_svr2009
+      Start  62: xdk_xaudio_i3dl2_builds_tests_crackdown
+ 1/11 Test  #40: xdk_xaudio_i3dl2_tests ......................   Passed  158.58 sec
+      Start  63: xdk_xaudio_i3dl2_builds_tests_forza2
+ 2/11 Test  #62: xdk_xaudio_i3dl2_builds_tests_crackdown .....   Passed    0.75 sec
+      Start  64: xdk_xaudio_i3dl2_builds_tests_simpsons
+ 3/11 Test  #63: xdk_xaudio_i3dl2_builds_tests_forza2 ........   Passed    1.12 sec
+      Start  65: xdk_xaudio_i3dl2_builds_tests_tdu
+ 4/11 Test  #61: xdk_xaudio_i3dl2_builds_tests_svr2009 .......   Passed    1.41 sec
+      Start  66: xdk_xaudio_i3dl2_builds_tests_sonic06
+ 5/11 Test  #60: xdk_xaudio_i3dl2_builds_tests_fable2 ........   Passed    1.56 sec
+      Start  67: xdk_xaudio_i3dl2_builds_tests_mirrorsedge
+ 6/11 Test  #64: xdk_xaudio_i3dl2_builds_tests_simpsons ......   Passed    1.00 sec
+      Start  68: xdk_xaudio_i3dl2_builds_tests_gta4
+ 7/11 Test  #65: xdk_xaudio_i3dl2_builds_tests_tdu ...........   Passed    1.21 sec
+      Start 118: host_xdk_xaudio_i3dl2_tests
+Could not find executable F:/Any360/any360-xaudio4/out/sys/host/rexglue/host_xdk_xaudio_i3dl2_tests.exe
+Looked in the following places:
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/host_xdk_xaudio_i3dl2_tests.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/host_xdk_xaudio_i3dl2_tests.exe.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/Release/host_xdk_xaudio_i3dl2_tests.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/Release/host_xdk_xaudio_i3dl2_tests.exe.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/Debug/host_xdk_xaudio_i3dl2_tests.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/Debug/host_xdk_xaudio_i3dl2_tests.exe.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/MinSizeRel/host_xdk_xaudio_i3dl2_tests.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/MinSizeRel/host_xdk_xaudio_i3dl2_tests.exe.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/RelWithDebInfo/host_xdk_xaudio_i3dl2_tests.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/RelWithDebInfo/host_xdk_xaudio_i3dl2_tests.exe.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/Deployment/host_xdk_xaudio_i3dl2_tests.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/Deployment/host_xdk_xaudio_i3dl2_tests.exe.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/Development/host_xdk_xaudio_i3dl2_tests.exe
+F:/Any360/any360-xaudio4/out/sys/host/rexglue/Development/host_xdk_xaudio_i3dl2_tests.exe.exe
+ctest.exe : Unable to find executable: F:/Any360/any360-xaudio4/out/sys/host/rexglue/host_xdk_xaudio_i3dl2_tests.exe
+Au caractère F:\Crackdown\scratch\xaudio-limits\ctest.ps1:6 : 5
++     & $ct -R $Regex -j 4 --timeout 600 --output-on-failure *> $Log
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Unable to find ...i3dl2_tests.exe:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ 8/11 Test #118: host_xdk_xaudio_i3dl2_tests .................***Not Run   0.00 sec
+ 9/11 Test  #66: xdk_xaudio_i3dl2_builds_tests_sonic06 .......   Passed    1.14 sec
+10/11 Test  #67: xdk_xaudio_i3dl2_builds_tests_mirrorsedge ...   Passed    1.16 sec
+11/11 Test  #68: xdk_xaudio_i3dl2_builds_tests_gta4 ..........   Passed    1.05 sec
+
+91% tests passed, 1 tests failed out of 11
+
+Total Test time (real) = 161.59 sec
+
+The following tests FAILED:
+	118 - host_xdk_xaudio_i3dl2_tests (Not Run)
+Errors while running CTest
