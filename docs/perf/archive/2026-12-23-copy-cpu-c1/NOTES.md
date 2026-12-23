@@ -114,3 +114,10 @@ then the GPU suite (`layer\sys\test.ps1 -Gpus NVIDIA,Radeon`) and a Fable II A/B
 
 - k_1_5_5_5 on the GPU (A1R5G5B5 with the swap) would remove Fable II's remaining CPU-path waits.
 - TextureCache::MemoryChanged walks every texture per call (an index by address would make it a lookup).
+
+## Final bench (lane AB, after the full suite)
+
+`bench-c1b-laneAB.txt`: every case 1.10x or better against the reference, 0 allocations a call (the reference does
+13-14, with 3.2-3.7 MB on the averaged and 10-bit paths). Lowest margins: snorm16 1.10x, half to
+k_16_16_16_16_FLOAT 1.14x, half to k_8_8_8_8 1.28x (per-texel float conversions left). Full suite on the stack
+(G7, C1, C2, R1, C1b on 0.1.1126): 108/108, 0 validation messages on NVIDIA and Radeon.
