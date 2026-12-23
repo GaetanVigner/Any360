@@ -9,17 +9,18 @@ and CRACKDOWN_MORE; another title's is its entry in TITLE_FUNCTIONS (builds Crac
 own copies of the functions it is to bind). For a function
 whose native reads its build's table, the header also defines ANY360_CRT_REF_<KEY>_TABLE (tools/xdk_crt.py's
 table_base on the title's instructions); for another title's pow, ANY360_CRT_REF_POW_BUILD (the build tools/xdk_crt.py
-binds, the log it calls with it); for another title's strtol, ANY360_CRT_REF_LOCALE_POINTER (the word its core loads
+binds, the log it calls with it); for another title's sin and cos, ANY360_CRT_REF_TRIG_BUILD (trig_build on both); for another title's strtol, ANY360_CRT_REF_LOCALE_POINTER (the word its core loads
 the current locale's info from, tools/xdk_crt.py's locale_pointer on the core the entry branches to).
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# (header and namespace key, name in db/xdk.json)
+# (header and namespace key, name in db/xdk.json[, the address where the title's own is not in the database])
 FUNCTIONS = [
     ('memcpy', 'memcpy'), ('copy_forward', 'memcpy (plain forward copy)'), ('memmove', 'memmove'),
     ('memset', 'memset'), ('xmemcpy', 'XMemCpy'), ('xmemset', 'XMemSet'), ('strlen', 'strlen (loop of bytes)'),
@@ -45,19 +46,51 @@ TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos co
                               ('wcscpy', 'wcscpy'), ('wcslen', 'wcslen'), ('strtol', 'strtol'), ('atoi', 'atoi'),
                               ('get_last_error', 'GetLastError'), ('set_last_error', 'SetLastError')],
                    'forza2': [('pow', 'pow')],
-                   'svr2009': [('pow', 'pow'), ('memmove', 'memmove'), ('xmemcpy', 'XMemCpy')],
-                   'gta4': [('pow', 'pow')], 'farcry3': [('pow', 'pow')], 'splitsecond': [('pow', 'pow')],
+                   'svr2009': [('pow', 'pow'), ('memmove', 'memmove'), ('xmemcpy', 'XMemCpy'), ('xmemset', 'XMemSet'),
+                               ('tolower', 'tolower', '0x8257E9C0'), ('sin', 'sin'), ('cos', 'cos')],
+                   'gta4': [('pow', 'pow')],
+                   'farcry3': [('pow', 'pow'), ('strncpy', 'strncpy'), ('finite', '_finite'), ('tolower', 'tolower'),
+                               ('xmemcpy', 'XMemCpy'), ('xmemset', 'XMemSet'), ('sin', 'sin'), ('cos', 'cos')],
+                   'splitsecond': [('pow', 'pow')],
                    'burnoutparadise': [('pow', 'pow')], 'sonic06': [('pow', 'pow')], 'tdu': [('pow', 'pow')]}
 TABLES = {'asin_acos', 'exp'}
 # A title whose list proves its own copies of functions another title's bench already names: its lines are named with
 # this after the function's (ANY360_CRT_REF_NAME_SUFFIX), so docs/perf/FUNCTIONS.md keeps both.
-NAME_SUFFIX = {'fable2': ' (Fable II)'}
+NAME_SUFFIX = {'fable2': ' (Fable II)', 'svr2009': ' (SvR 2009)', 'farcry3': ' (Far Cry 3)'}
 
 # The error reports of the checked functions (titles/<title>/crt_names.json): their models trap, the inputs never
 # take them.
 STUBBED = {'_invalid_parameter', '_errno'}
 # The same two in the titles with no crt_names.json: _errno, then _invalid_parameter.
 TITLE_STUBS = {'mirrorsedge': ['829EA9A0', '829EAB68'], 'fable2': ['82CAB770', '82CAB630']}
+
+
+def trig_build(body, table_of):
+    """CrtTrigBuild's fields from the instructions of sin or cos: the table, the two doubles loaded through another
+    lis (the polynomial's 1, then the value past the range), then what is stored below r1: f30 and f31 saved or not, and
+    sin's |x| and quadrant (cos stores its quadrant alone, at r1 - 16: the two offsets None)."""
+    high, pool, saves, stores = {}, [], False, []
+    for ins, _ in body:
+        m = re.match(r'^lis (r\d+),(-?\d+)$', ins)
+        if m:
+            high[m.group(1)] = (int(m.group(2)) << 16) & 0xFFFFFFFF
+            continue
+        m = re.match(r'^addi (r\d+),', ins)
+        if m:
+            high.pop(m.group(1), None)
+        m = re.match(r'^lfd f\d+,(-?\d+)\((r\d+)\)$', ins)
+        if m and m.group(2) in high:
+            pool.append((high[m.group(2)] + int(m.group(1))) & 0xFFFFFFFF)
+        m = re.match(r'^stfd (f\d+),-(\d+)\(r1\)$', ins)
+        if m and m.group(1) in ('f30', 'f31'):
+            if m.groups() not in (('f30', '16'), ('f31', '8')):
+                raise SystemExit('crt_reference_models: sin / cos saves %s at r1 - %s: no known build' % m.groups())
+            saves = True
+        elif m:
+            stores.append(int(m.group(2)))
+    if len(pool) != 2 or not (len(stores) == 2 or stores == [16]):
+        raise SystemExit('crt_reference_models: sin / cos: no known build (constants %s, stores %s)' % (pool, stores))
+    return table_of(body), pool[0], pool[1], saves, stores if len(stores) == 2 else None
 
 
 def generated_of(pipeline, root):
@@ -94,8 +127,8 @@ def main():
         stubs += ['--stub', address]
     roots = []
     listed = FUNCTIONS + CRACKDOWN_MORE if title == 'crackdown' else TITLE_FUNCTIONS[title]
-    for key, name in listed:
-        address = entries[name]['titles'][title]
+    for key, name, *own in listed:
+        address = own[0] if own else entries[name]['titles'][title]
         root = address[2:].upper()
         subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), *stubs, generated_of(pipeline, root),
                         'crt_' + key, str(out / ('crt_ref_%s.h' % key)), root], check=True)
@@ -111,16 +144,25 @@ def main():
               for key, root in roots]
     tabled = {int(root, 16): key for key, root in roots if key in TABLES}
     powed = {int(root, 16) for key, root in roots if key == 'pow'} if title != 'crackdown' else set()
+    trig = {int(root, 16): key for key, root in roots if key in ('sin', 'cos')} if title != 'crackdown' else {}
     entry = int(dict(roots)['strtol'], 16) if title != 'crackdown' and 'strtol' in dict(roots) else None
-    if tabled or powed or entry is not None:
+    if tabled or powed or trig or entry is not None:
         sys.path.insert(0, str(ROOT / 'tools'))
         import xdk_crt
-        core = None
+        core, trigs = None, {}
         for address, body in xdk_crt.functions(generated_of(pipeline, roots[0][1])):
             if address in tabled:
                 lines.append('#define ANY360_CRT_REF_%s_TABLE 0x%08Xu' % (tabled[address].upper(), xdk_crt.table_base(body)))
+            if address in trig:
+                trigs[trig[address]] = trig_build(body, xdk_crt.table_base)
             if address == entry:
                 core = xdk_crt.wrapper_moves(body)[0]
+        if trigs:
+            if trigs['sin'][:4] != trigs['cos'][:4]:
+                raise SystemExit('crt_reference_models: sin and cos of two builds: %s' % trigs)
+            table, one, big, saves, (value, quadrant) = trigs['sin']
+            lines.append('#define ANY360_CRT_REF_TRIG_BUILD 0x%08Xu, 0x%08Xu, 0x%08Xu, %du, %du, %s'
+                         % (table, one, big, value, quadrant, 'true' if saves else 'false'))
         if entry is not None:
             body = next(b for a, b in xdk_crt.functions(generated_of(pipeline, roots[0][1])) if a == core)
             lines.append('#define ANY360_CRT_REF_LOCALE_POINTER 0x%08Xu' % xdk_crt.locale_pointer(body))

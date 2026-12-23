@@ -29,7 +29,7 @@ using any360::xdk::Memory;
 using namespace any360::xdk::detail;
 
 NOINLINE bool CrtSin(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, double x, double& result) {
-  if (std::isnan(x) || !TrigPlain(b, r1)) return false;
+  if (std::isnan(x) || !TrigPlain(b, r1, 16)) return false;
   const uint8_t* t = memory.Host(b.table);
   const double ax = Abs(x);
   const double sign = x >= 0.0 ? GuestSingle(t + 28) : GuestSingle(t + 32);
@@ -49,7 +49,7 @@ NOINLINE bool CrtSin(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, d
 }
 
 NOINLINE bool CrtCos(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, double x, double& result) {
-  if (std::isnan(x) || !TrigPlain(b, r1)) return false;
+  if (std::isnan(x) || !TrigPlain(b, r1, 16)) return false;
   const uint8_t* t = memory.Host(b.table);
   const double ax = Abs(x), shifted = GuestDouble(t + 0) + ax;
   const double n = double(Fctid(GuestDouble(t + 8) * shifted));
