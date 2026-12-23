@@ -1,0 +1,30 @@
+gfx_replay: swap 0 1280x720 digest 54b998a36ffe0a54
+gfx_replay: swap 1 1280x720 digest b0911b1accc9b097
+gfx_replay: swap 2 1280x720 digest 4900b91a20333684
+gfx_replay: swap 3 1280x720 digest 3a9fcc00d356e184
+gfx_replay: swap 4 1280x720 digest ec544842a670811e
+gfx_replay: swap 5 1280x720 digest 070a3f767f7d5280
+gfx_replay: swap 6 1280x720 digest 8a758b1a61616578
+gfx_replay: swap 7 1280x720 digest 0993f63b2bbb4845
+gfx_replay: swap 8 1280x720 digest 2cb5c00c7187566f
+gfx_replay: swap 9 1280x720 digest 43365c1bcbe8fffb
+gfx_replay: swap 10 1280x720 digest f977b9ec238fa366
+gfx_replay: swap 11 1280x720 digest 03577371fafeb483
+gfx_replay: swap 12 1280x720 digest c741044ca96275b1
+gfx_replay: swap 13 1280x720 digest 0c5b566a85beb934
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 26221 draws, 5511 skipped, 0 failed; 346 resolves, 130 shaders, 142 pipelines, 20 render targets, 428 texture uploads; 3464.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 350 EDRAM alias copies (81 depth into colour, 153 between colour formats, 350 colour clears into depth, 783 rectangles); 338 draw extents from their vertices (1.157 ms); 2x as views: layers loaded 44 times, copied back 14 (75.7 Mpixels; 0 copies a row), 29 resolves from the layers
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 2, 1120x720 x15, 0.303 ms
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 256x256 x9, 0.096 ms
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 280x184 x29, 0.486 ms
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 560x360 x14, 0.289 ms
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, samples averaged, 256x256 x9, 0.293 ms
+gfx_replay: resolve path GPU colour target format 14 (host 100) to format 36, 280x184 x14, 0.227 ms
+gfx_replay: resolve path GPU colour target format 2 (host 64) to format 6, red/blue swap, 1280x720 x14, 1.383 ms
+gfx_replay: resolve path GPU colour target format 2 (host 64) to format 7, red/blue swap, 280x184 x98, 1.269 ms
+gfx_replay: resolve path GPU colour target format 2 (host 64) to format 7, red/blue swap, 560x360 x28, 0.321 ms
+gfx_replay: resolve path GPU colour target format 3 (host 97) to format 32, 280x184 x42, 0.278 ms
+gfx_replay: resolve path GPU colour target format 3 (host 97) to format 32, samples averaged, 1120x144 x14, 0.960 ms
+gfx_replay: resolve path GPU colour target format 3 (host 97) to format 32, samples averaged, 1120x576 x15, 2.998 ms
+gfx_replay: resolve path GPU depth target format 1 (host 129) to format 6, 1024x1024 x30, 4.756 ms
+gfx_replay: resolve path GPU depth target format 1 (host 129) to format 6, one sample, 1120x720 x15, 0.754 ms
+gfx_replay: texture uploads by texture (382 textures, 97.6 ms loading): 12BE2000 fmt 23 1024x1024 x15; 1FAA0000 fmt 36 512x1 x14; 1C494000 fmt 2 18x18 x7; 1C411000 fmt 2 18x18 x6; 1A568000 fmt 6 16x16 x3; 17201000 fmt 18 1024x1024 x2; 16801000 fmt 49 512x512 x2; 16201000 fmt 49 512x512 x2; 15511000 fmt 18 512x512 x2; 150A1000 fmt 49 256x256 x2; 14EE1000 fmt 49 256x256 x2; 1FAC0000 fmt 6 1x1 x1;

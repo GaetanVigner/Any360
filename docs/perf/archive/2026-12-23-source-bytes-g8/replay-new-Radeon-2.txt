@@ -1,0 +1,15 @@
+gfx_replay: swap 0 1280x720 digest 1b82ffc45a3d6975
+gfx_replay: swap 1 1280x720 digest 7e2b87b9fb6afe8f
+gfx_replay: swap 2 1280x720 digest a9d752dc0afc8445
+gfx_replay: swap 3 1280x720 digest 65cffa1ab391fd89
+gfx_replay: swap 4 1280x720 digest 5f4c89fd7277c577
+gfx_replay: swap 5 1280x720 digest 9fe5e860b0cee08e
+gfx_replay: swap 6 1280x720 digest 800d5324fbf803c6
+gfx_replay: swap 7 1280x720 digest 17a6bd14b0c4c80b
+gfx_replay: swap 8 1280x720 digest d7dc96339b1649ca
+gfx_replay: swap 9 1280x720 digest 66029eb6350e6afd
+gfx_replay: swap 10 1280x720 digest a3e47e13c6dae9c5
+gfx_replay: swap 11 1280x720 digest 36f2ff585e8d0ef1
+gfx_replay: swap 12 1280x720 digest 58d35a59b5308147
+gfx_replay: swap 13 1280x720 digest 99e4f6f6436d6956
+gfx_replay: texture uploads by texture (381 textures, 3.9 ms loading): 1FAA0000 fmt 36 512x1 x14; 1C494000 fmt 2 18x18 x7; 1C411000 fmt 2 18x18 x6; 1A568000 fmt 6 16x16 x3; 17201000 fmt 18 1024x1024 x2; 16801000 fmt 49 512x512 x2; 16201000 fmt 49 512x512 x2; 15511000 fmt 18 512x512 x2; 150A1000 fmt 49 256x256 x2; 14EE1000 fmt 49 256x256 x2; 1FAC0000 fmt 6 1x1 x1; 1FAB5000 fmt 29 64x1 x1;
