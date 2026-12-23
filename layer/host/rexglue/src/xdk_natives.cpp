@@ -658,9 +658,10 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
     if (source_rewritten) {
       g_source_rewritten[f].fetch_add(1, std::memory_order_relaxed);
       if (g_source_rewritten_total.fetch_add(1, std::memory_order_relaxed) < 20) {
-        REXLOG_WARN("Any360 xdk: {} r3 {:016X} source {:08X} size {}: the sides differ and the source changed between "
-                    "the first side and the last (another thread rewrote it): not counted as different",
-                    kNames[f], dest_register, second, size);
+        REXLOG_WARN("Any360 xdk: {} r3 {:016X} source {:08X} size {} (called from {:08X}): the sides differ and the "
+                    "source changed between the first side and the last (another thread rewrote it): not counted as "
+                    "different",
+                    kNames[f], dest_register, second, size, uint32_t(ctx.lr));
       }
     } else if (g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
       // In place the replacement ran first (`first`) and the function's own code last (`target`); otherwise the other
@@ -680,8 +681,9 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
         detail += fmt::format(" (stack slot: own code {:016X}, replacement {:016X})",
                               any360::xdk::detail::ByteSwap64(own_value), any360::xdk::detail::ByteSwap64(native_value));
       }
-      REXLOG_ERROR("Any360 xdk: {} differs from the function's own code: r3 {:016X} source/fill {:08X} size {}: {}{}{}{}",
-                   kNames[f], dest_register, second, size, same_bytes ? "" : "bytes written ",
+      REXLOG_ERROR("Any360 xdk: {} differs from the function's own code: r3 {:016X} source/fill {:08X} size {} (called "
+                   "from {:08X}): {}{}{}{}",
+                   kNames[f], dest_register, second, size, uint32_t(ctx.lr), same_bytes ? "" : "bytes written ",
                    same_slot ? "" : "stack slot ", same_r3 ? "" : (ReturnsDouble(function) ? "f1 " : "r3 "), detail);
     }
     // The function's own result stands: it ran last in place; otherwise what it wrote is put there again.
