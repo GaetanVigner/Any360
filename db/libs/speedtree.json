@@ -1,0 +1,9 @@
+{
+ "_comment": "SpeedTree functions of the titles fable2, svr2009, forza2, farcry3, one entry a function shared by every title that has the same code (tools/library_inventory.py: identity, rank and status rules). titles: the addresses; where: matched (outside the title's ranges, the same code as a ranged one) or inlined (library code in a title function); sites: direct call sites in the title's code; measured: the title's profile (ms: own ms a second, calls: calls a second).",
+ "library": "SpeedTree",
+ "functions": [
+  {"id": "speedtree:0b04ddfbca983787", "name": "", "library": "SpeedTree", "status": "not ported", "instructions": 29, "titles": {"crackdown": ["0x82740758"], "forza2": ["0x825DCD20"], "simpsons": ["0x8271DA38", "0x827F24B8"], "sonic06": ["0x8265E0C8"]}, "where": {"forza2": "matched", "simpsons": "matched", "sonic06": "matched"}, "sites": {"crackdown": 1, "forza2": 20, "simpsons": 7, "sonic06": 23}},
+  {"id": "speedtree:8c7d89799dbb9020", "name": "", "library": "SpeedTree", "status": "not ported", "instructions": 36, "titles": {"crackdown": ["0x82740F98"], "forza2": ["0x821EECC0"], "simpsons": ["0x8271FDE0", "0x827F3ED8"], "sonic06": ["0x8251FA78"]}, "where": {"forza2": "matched", "simpsons": "matched", "sonic06": "matched"}, "sites": {"crackdown": 1, "forza2": 3, "simpsons": 1, "sonic06": 12}},
+  {"id": "speedtree:cfa5eedc6f7ff4e5", "name": "", "library": "SpeedTree", "status": "not ported", "instructions": 87, "titles": {"crackdown": ["0x8271C800"], "forza2": ["0x821DA010"]}, "where": {"forza2": "matched"}, "sites": {"crackdown": 1, "forza2": 7}}
+ ]
+}

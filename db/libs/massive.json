@@ -1,5 +1,5 @@
 {
- "_comment": "Massive functions of the titles fable2, svr2009, one entry a function shared by every title that has the same code (tools/library_inventory.py: identity, rank and status rules). titles: the addresses; where: matched (outside the title's ranges, the same code as a ranged one) or inlined (library code in a title function); sites: direct call sites in the title's code; measured: the title's profile (ms: own ms a second, calls: calls a second).",
+ "_comment": "Massive functions of the titles fable2, svr2009, forza2, farcry3, one entry a function shared by every title that has the same code (tools/library_inventory.py: identity, rank and status rules). titles: the addresses; where: matched (outside the title's ranges, the same code as a ranged one) or inlined (library code in a title function); sites: direct call sites in the title's code; measured: the title's profile (ms: own ms a second, calls: calls a second).",
  "library": "Massive",
  "functions": [
   {"id": "massive:01bf25a2025b38d1", "name": "", "library": "Massive", "status": "not ported", "instructions": 88, "titles": {"burnoutparadise": ["0x8275DD88"], "crackdown": ["0x82AA4AE8"], "svr2009": ["0x82606048"]}, "where": {"svr2009": "matched"}, "sites": {"burnoutparadise": 1, "crackdown": 1, "svr2009": 1}},
