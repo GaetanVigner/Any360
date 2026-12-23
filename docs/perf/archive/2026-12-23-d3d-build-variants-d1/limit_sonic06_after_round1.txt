@@ -1,0 +1,79 @@
+host_d3d_limit_bench: sonic06's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (sonic06), 23 rows, device at 40010000; core 4.90 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+host_d3d_limit_bench_sonic06.exe : blend enable (Sonic 06)
+Au caractère F:\Crackdown\scratch\fn-handler\d1\build_bench.ps1:13 : 5
++     & "$root\out\sys\host\rexglue\host_d3d_limit_bench$t.exe" $im[$t] ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (blend enable (Sonic 06):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+| blend enable (Sonic 06) | 7.907 | 3.092 | 0.00 B / 0.0000 | 2.053 | 7.959 / 7.878 | 3.095 / 3.075 | 2.033 / 1.846 | - | - | 2.56x | 1.51 | 256 | 0 | 0 | 0 | 1.722 | yes |
+  0.3 s
+separate alpha blend (Sonic 06)
+| separate alpha blend (Sonic 06) | 8.518 | 3.147 | 0.00 B / 0.0000 | 2.057 | 8.776 / 8.412 | 3.419 / 3.119 | 2.019 / 1.849 | - | - | 2.71x | 1.53 | 256 | 0 | 0 | 0 | 1.845 | yes |
+  0.3 s
+SetTexture (Sonic 06)
+| SetTexture (Sonic 06) | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+ViewportEnable (Sonic 06)
+| ViewportEnable (Sonic 06) | 5.308 | 4.043 | 0.00 B / 0.0000 | 2.052 | 5.626 / 5.269 | 4.195 / 3.903 | 1.989 / 1.849 | - | - | 1.31x | 1.97 | 256 | 0 | 0 | 0 | 1.840 | yes |
+  0.3 s
+DepthBias (Sonic 06)
+| DepthBias (Sonic 06) | 23.956 | 18.148 | 0.00 B / 0.0000 | 2.059 | 24.155 / 23.847 | 18.624 / 18.086 | 2.060 / 2.008 | - | - | 1.32x | 8.81 | 256 | 0 | 0 | 0 (+14 signaling NaN quieted by the model) | 1.669 | yes |
+  0.6 s
+SetRenderState_BlendFactor (Sonic 06)
+| SetRenderState_BlendFactor (Sonic 06) | 9.566 | 4.128 | 0.00 B / 0.0000 | 1.896 | 9.618 / 9.102 | 4.141 / 4.111 | 1.931 / 1.839 | - | - | 2.32x | 2.18 | 256 | 0 | 0 | 0 | 2.042 | yes |
+  0.4 s
+SetRenderState_SlopeScaleDepthBias (Sonic 06)
+| SetRenderState_SlopeScaleDepthBias (Sonic 06) | 23.837 | 21.137 | 0.00 B / 0.0000 | 2.034 | 24.073 / 23.739 | 21.513 / 20.760 | 1.961 / 1.829 | - | - | 1.13x | 10.39 | 256 | 0 | 0 | 0 | 1.660 | yes |
+  0.7 s
+SetIndices (Sonic 06)
+| SetIndices (Sonic 06) | 3.006 | 2.271 | 0.00 B / 0.0000 | 2.057 | 4.056 / 2.970 | 2.295 / 2.260 | 2.053 / 1.894 | - | - | 1.32x | 1.10 | 256 | 0 | 0 | 0 | 1.677 | yes |
+  0.3 s
+SetClipPlane (Sonic 06)
+| SetClipPlane (Sonic 06) | 5.552 | 2.744 | 0.00 B / 0.0000 | 2.064 | 6.421 / 5.537 | 2.911 / 2.702 | 2.072 / 2.054 | - | - | 2.02x | 1.33 | 256 | 18 | 0 | 0 | 1.838 | yes |
+  0.3 s
+GetRenderState_BlendFactor (Sonic 06)
+| GetRenderState_BlendFactor (Sonic 06) | 13.738 | 11.379 | 0.00 B / 0.0000 | 1.942 | 14.145 / 13.505 | 11.942 / 10.988 | 1.943 / 1.777 | - | - | 1.21x | 5.86 | 256 | 0 | 0 | 0 | 1.667 | yes |
+  0.5 s
+SetSamplerState anisotropy (Sonic 06)
+| SetSamplerState anisotropy (Sonic 06) | 5.535 | 3.298 | 0.00 B / 0.0000 | 2.056 | 5.558 / 5.498 | 3.295 / 3.251 | 2.040 / 1.741 | - | - | 1.68x | 1.60 | 256 | 0 | 0 | 0 | 1.854 | yes |
+  0.3 s
+SetSamplerState LOD flag 0 (Sonic 06)
+| SetSamplerState LOD flag 0 (Sonic 06) | 7.740 | 3.741 | 0.00 B / 0.0000 | 2.064 | 8.800 / 6.703 | 4.273 / 3.495 | 2.226 / 2.054 | - | - | 2.07x | 1.81 | 256 | 0 | 0 | 0 | 1.884 | yes |
+  0.4 s
+Viewport of a surface (Sonic 06)
+| Viewport of a surface (Sonic 06) | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+D3DResource GetType (Sonic 06)
+| D3DResource GetType (Sonic 06) | 3.821 | 3.125 | 0.00 B / 0.0000 | 2.081 | 4.006 / 3.743 | 3.096 / 2.787 | 2.029 / 1.781 | - | - | 1.22x | 1.50 | 256 | 0 | 0 | 0 | 1.829 | yes |
+  0.3 s
+Format block (Sonic 06)
+| Format block (Sonic 06) | 4.620 | 3.340 | 0.00 B / 0.0000 | 1.855 | 4.913 / 4.595 | 3.400 / 3.256 | 1.934 / 1.790 | - | - | 1.38x | 1.80 | 256 | 0 | 0 | 0 | 1.885 | yes |
+  0.3 s
+Texture dimensions (Sonic 06)
+| Texture dimensions (Sonic 06) | 5.504 | 4.324 | 0.00 B / 0.0000 | 2.055 | 5.572 / 5.476 | 4.429 / 4.217 | 2.049 / 1.886 | - | - | 1.27x | 2.10 | 256 | 0 | 0 | 0 | 1.669 | yes |
+  0.3 s
+Texture level bytes (Sonic 06)
+| Texture level bytes (Sonic 06) | 30.668 | 8.464 | 0.00 B / 0.0000 | 2.050 | 30.577 / 30.181 | 8.522 / 8.329 | 2.047 / 1.841 | - | - | 3.62x | 4.13 | 231 | 0 | 25 | 0 | 1.702 | yes |
+  0.6 s
+Field_SetRenderState_PrimitiveResetIndex (Sonic 06)
+| Field_SetRenderState_PrimitiveResetIndex (Sonic 06) | 3.273 | 2.454 | 0.00 B / 0.0000 | 2.224 | 3.668 / 2.835 | 2.998 / 2.285 | 2.345 / 1.865 | 2.557 | 3.007 / 2.344 | 1.33x | 1.10 | 256 | 0 | 0 | 0 | 1.837 | yes |
+  0.4 s
+Field_SetSamplerState_BorderColor (Sonic 06)
+| Field_SetSamplerState_BorderColor (Sonic 06) | 3.858 | 2.524 | 0.00 B / 0.0000 | 2.039 | 3.954 / 3.771 | 2.561 / 2.502 | 1.982 / 1.848 | 2.381 | 2.404 / 2.347 | 1.53x | 1.24 | 256 | 13 | 0 | 0 | 1.968 | yes |
+  0.3 s
+Field_GetSamplerState_AddressW (Sonic 06)
+  0.3 s
+Field_GetSamplerState_BorderColor (Sonic 06)
+| Field_GetSamplerState_AddressW (Sonic 06) | 2.284 | 2.544 | 0.00 B / 0.0000 | 2.071 | 2.452 / 2.199 | 2.577 / 2.461 | 2.114 / 1.795 | 2.226 | 2.427 / 2.050 | 0.90x | 1.23 | 256 | 11 | 0 | 0 | 1.896 | no (the title's code runs) |
+| Field_GetSamplerState_BorderColor (Sonic 06) | 2.495 | 2.465 | 0.00 B / 0.0000 | 2.074 | 2.646 / 2.332 | 2.653 / 2.369 | 2.173 / 2.070 | 2.284 | 2.338 / 2.061 | 1.01x | 1.19 | 256 | 17 | 0 | 0 | 1.768 | no (the title's code runs) |
+  0.3 s
+SetStreamSource (Sonic 06)
+| SetStreamSource (Sonic 06) | 18.478 | 10.832 | 0.00 B / 0.0000 | 2.058 | 19.204 / 18.070 | 10.825 / 10.649 | 2.061 / 2.043 | - | - | 1.71x | 5.26 | 256 | 0 | 0 | 0 | 1.668 | yes |
+  0.5 s
+SetVertexDeclaration (Sonic 06)
+| SetVertexDeclaration (Sonic 06) | 9.986 | 7.145 | 0.00 B / 0.0000 | 2.054 | 9.982 / 9.928 | 7.195 / 7.074 | 2.020 / 1.832 | - | - | 1.40x | 3.48 | 256 | 0 | 0 | 0 | 1.660 | yes |
+  0.4 s
+
+host_d3d_limit_bench: 19 rows proven (native calls taken, 0 different), 4 not, 0 failures

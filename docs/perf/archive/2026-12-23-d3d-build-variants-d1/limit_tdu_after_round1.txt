@@ -1,0 +1,194 @@
+host_d3d_limit_bench: tdu's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (tdu), 62 rows, device at 40010000; core 4.89 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+host_d3d_limit_bench_tdu.exe : separate alpha blend (TDU)
+Au caractère F:\Crackdown\scratch\fn-handler\d1\build_bench.ps1:13 : 5
++     & "$root\out\sys\host\rexglue\host_d3d_limit_bench$t.exe" $im[$t] ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (separate alpha blend (TDU):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  0.3 s
+| separate alpha blend (TDU) | 8.360 | 3.141 | 0.00 B / 0.0000 | 2.053 | 8.407 / 8.315 | 3.130 / 3.099 | 2.033 / 1.849 | - | - | 2.66x | 1.53 | 256 | 0 | 0 | 0 | 2.036 | yes |
+SetTexture (TDU)
+| SetTexture (TDU) | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+ViewportEnable (TDU)
+| ViewportEnable (TDU) | 5.301 | 3.917 | 0.00 B / 0.0000 | 2.057 | 5.315 / 5.283 | 3.930 / 3.912 | 2.047 / 1.940 | - | - | 1.35x | 1.90 | 256 | 0 | 0 | 0 | 2.032 | yes |
+  0.3 s
+DepthBias (TDU)
+| DepthBias (TDU) | 11.348 | 8.599 | 0.00 B / 0.0000 | 2.053 | 11.509 / 11.243 | 9.169 / 8.499 | 2.167 / 1.865 | - | - | 1.32x | 4.19 | 256 | 0 | 0 | 0 (+10 signaling NaN quieted by the model) | 1.685 | yes |
+  0.4 s
+SetRenderState_CullMode (TDU)
+| SetRenderState_CullMode (TDU) | 2.935 | 2.376 | 0.00 B / 0.0000 | 2.056 | 3.621 / 2.881 | 2.608 / 2.352 | 2.017 / 1.848 | - | - | 1.24x | 1.16 | 256 | 0 | 0 | 0 | 1.971 | yes |
+  0.3 s
+SetRenderState_AlphaFunc (TDU)
+| SetRenderState_AlphaFunc (TDU) | 2.982 | 2.371 | 0.00 B / 0.0000 | 1.851 | 3.336 / 2.939 | 2.709 / 2.354 | 1.913 / 1.848 | - | - | 1.26x | 1.28 | 256 | 0 | 0 | 0 | 1.730 | yes |
+  0.3 s
+SetRenderState_ZWriteEnable (TDU)
+| SetRenderState_ZWriteEnable (TDU) | 3.203 | 2.527 | 0.00 B / 0.0000 | 2.054 | 3.524 / 3.080 | 2.586 / 2.485 | 2.058 / 1.858 | - | - | 1.27x | 1.23 | 256 | 0 | 0 | 0 | 2.068 | yes |
+  0.3 s
+SetRenderState_SlopeScaleDepthBias (TDU)
+| SetRenderState_SlopeScaleDepthBias (TDU) | 14.001 | 11.621 | 0.00 B / 0.0000 | 2.045 | 14.145 / 13.865 | 11.597 / 11.248 | 2.003 / 1.829 | - | - | 1.20x | 5.68 | 256 | 0 | 0 | 0 | 1.658 | yes |
+  0.5 s
+SetIndices (TDU)
+| SetIndices (TDU) | 3.068 | 2.262 | 0.00 B / 0.0000 | 2.056 | 3.026 / 2.788 | 2.266 / 2.248 | 2.034 / 1.894 | - | - | 1.36x | 1.10 | 256 | 0 | 0 | 0 | 2.043 | yes |
+  0.3 s
+SetClipPlane (TDU)
+| SetClipPlane (TDU) | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+GetRenderState_CullMode (TDU)
+| GetRenderState_CullMode (TDU) | 2.090 | 2.266 | 0.00 B / 0.0000 | 2.051 | 2.150 / 2.069 | 2.306 / 2.235 | 2.006 / 1.851 | - | - | 0.92x | 1.10 | 256 | 0 | 0 | 0 | 2.023 | no (the title's code runs) |
+  0.3 s
+GetRenderState_AlphaTestEnable (TDU)
+| GetRenderState_AlphaTestEnable (TDU) | 2.099 | 2.268 | 0.00 B / 0.0000 | 1.864 | 2.369 / 1.986 | 2.828 / 2.254 | 1.898 / 1.848 | - | - | 0.93x | 1.22 | 256 | 0 | 0 | 0 | 1.849 | no (the title's code runs) |
+  0.3 s
+GetRenderState_AlphaFunc (TDU)
+| GetRenderState_AlphaFunc (TDU) | 2.127 | 2.267 | 0.00 B / 0.0000 | 1.907 | 2.172 / 2.058 | 2.351 / 2.247 | 1.980 / 1.842 | - | - | 0.94x | 1.19 | 256 | 0 | 0 | 0 | 1.861 | no (the title's code runs) |
+  0.3 s
+GetRenderState_ZWriteEnable (TDU)
+  0.3 s
+GetRenderState_BlendFactor (TDU)
+| GetRenderState_ZWriteEnable (TDU) | 2.148 | 2.274 | 0.00 B / 0.0000 | 1.861 | 2.207 / 2.136 | 2.276 / 2.250 | 1.905 / 1.848 | - | - | 0.94x | 1.22 | 256 | 0 | 0 | 0 | 2.079 | no (the title's code runs) |
+| GetRenderState_BlendFactor (TDU) | 14.432 | 11.589 | 0.00 B / 0.0000 | 2.042 | 14.466 / 14.202 | 11.607 / 11.349 | 2.059 / 1.831 | - | - | 1.25x | 5.68 | 256 | 0 | 0 | 0 | 1.686 | yes |
+  0.5 s
+D3DResource GetType (TDU)
+| D3DResource GetType (TDU) | 4.147 | 3.174 | 0.00 B / 0.0000 | 1.864 | 4.277 / 4.027 | 3.212 / 3.088 | 1.912 / 1.842 | - | - | 1.31x | 1.70 | 256 | 0 | 0 | 0 | 2.042 | yes |
+  0.3 s
+Format block (TDU)
+| Format block (TDU) | 4.989 | 3.370 | 0.00 B / 0.0000 | 1.747 | 5.004 / 4.983 | 3.382 / 3.251 | 1.782 / 1.729 | - | - | 1.48x | 1.93 | 256 | 0 | 0 | 0 | 2.011 | yes |
+  0.3 s
+Texture dimensions (TDU)
+| Texture dimensions (TDU) | 5.749 | 4.342 | 0.00 B / 0.0000 | 2.053 | 5.755 / 5.697 | 4.348 / 4.334 | 2.011 / 1.847 | - | - | 1.32x | 2.12 | 256 | 0 | 0 | 0 | 1.839 | yes |
+  0.3 s
+Field_SetRenderState_PrimitiveResetEnable (TDU)
+| Field_SetRenderState_PrimitiveResetEnable (TDU) | 3.247 | 2.390 | 0.00 B / 0.0000 | 2.085 | 3.555 / 2.987 | 2.652 / 2.351 | 2.081 / 1.855 | 2.342 | 2.581 / 2.219 | 1.36x | 1.15 | 256 | 0 | 0 | 0 | 1.847 | yes |
+  0.3 s
+Field_SetRenderState_FillMode (TDU)
+| Field_SetRenderState_FillMode (TDU) | 2.849 | 2.349 | 0.00 B / 0.0000 | 1.974 | 2.974 / 2.771 | 2.458 / 2.324 | 1.980 / 1.849 | 2.404 | 2.379 / 2.254 | 1.21x | 1.19 | 256 | 0 | 0 | 0 | 1.861 | yes |
+  0.3 s
+Field_SetRenderState_MultiSampleAntiAlias (TDU)
+| Field_SetRenderState_MultiSampleAntiAlias (TDU) | 3.001 | 2.370 | 0.00 B / 0.0000 | 2.024 | 3.068 / 2.950 | 2.373 / 2.349 | 1.975 / 1.762 | 2.273 | 2.272 / 2.227 | 1.27x | 1.17 | 256 | 0 | 0 | 0 | 1.842 | yes |
+  0.3 s
+Field_GetRenderState_PrimitiveResetEnable (TDU)
+| Field_GetRenderState_PrimitiveResetEnable (TDU) | 2.089 | 2.262 | 0.00 B / 0.0000 | 2.049 | 2.153 / 2.007 | 2.265 / 2.207 | 1.978 / 1.746 | 2.259 | 2.294 / 2.135 | 0.92x | 1.10 | 256 | 0 | 0 | 0 | 1.796 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_FillMode (TDU)
+| Field_GetRenderState_FillMode (TDU) | 2.148 | 2.275 | 0.00 B / 0.0000 | 1.875 | 2.336 / 2.055 | 2.432 / 2.142 | 1.950 / 1.810 | 2.260 | 2.262 / 2.050 | 0.94x | 1.21 | 256 | 0 | 0 | 0 | 1.970 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_MultiSampleAntiAlias (TDU)
+| Field_GetRenderState_MultiSampleAntiAlias (TDU) | 2.135 | 2.288 | 0.00 B / 0.0000 | 1.942 | 2.142 / 2.069 | 2.348 / 2.152 | 1.955 / 1.838 | 2.255 | 2.285 / 2.205 | 0.93x | 1.18 | 256 | 0 | 0 | 0 | 2.056 | no (the title's code runs) |
+  0.3 s
+Field_SetRenderState_PrimitiveResetIndex (TDU)
+| Field_SetRenderState_PrimitiveResetIndex (TDU) | 2.927 | 2.522 | 0.00 B / 0.0000 | 1.850 | 2.971 / 2.830 | 2.524 / 2.439 | 1.946 / 1.844 | 2.508 | 2.390 / 2.214 | 1.16x | 1.36 | 256 | 0 | 0 | 0 | 2.038 | yes |
+  0.3 s
+Field_GetRenderState_PrimitiveResetIndex (TDU)
+| Field_GetRenderState_PrimitiveResetIndex (TDU) | 2.079 | 2.260 | 0.00 B / 0.0000 | 2.056 | 2.107 / 2.049 | 2.276 / 2.246 | 1.993 / 1.845 | 2.204 | 2.220 / 2.043 | 0.92x | 1.10 | 256 | 0 | 0 | 0 | 2.046 | no (the title's code runs) |
+  0.3 s
+Field_SetRenderState_StencilFunc (TDU)
+| Field_SetRenderState_StencilFunc (TDU) | 3.024 | 2.375 | 0.00 B / 0.0000 | 1.859 | 3.107 / 2.975 | 2.419 / 2.350 | 1.947 / 1.822 | 2.272 | 2.298 / 2.212 | 1.27x | 1.28 | 256 | 0 | 0 | 0 | 1.700 | yes |
+  0.3 s
+Field_SetRenderState_StencilPass (TDU)
+| Field_SetRenderState_StencilPass (TDU) | 3.048 | 2.370 | 0.00 B / 0.0000 | 1.901 | 3.217 / 2.953 | 2.584 / 2.328 | 1.998 / 1.865 | 2.278 | 2.470 / 2.260 | 1.29x | 1.25 | 256 | 0 | 0 | 0 | 1.867 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilFunc (TDU)
+| Field_SetRenderState_CCW_StencilFunc (TDU) | 3.028 | 2.380 | 0.00 B / 0.0000 | 2.049 | 3.405 / 2.989 | 2.417 / 2.354 | 1.965 / 1.750 | 2.318 | 2.540 / 2.271 | 1.27x | 1.16 | 256 | 0 | 0 | 0 | 2.050 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilPass (TDU)
+| Field_SetRenderState_CCW_StencilPass (TDU) | 2.958 | 2.334 | 0.00 B / 0.0000 | 1.951 | 2.929 / 2.754 | 2.368 / 2.326 | 1.959 / 1.848 | 2.287 | 2.337 / 2.214 | 1.27x | 1.20 | 256 | 0 | 0 | 0 | 1.849 | yes |
+  0.3 s
+Field_GetRenderState_ZFunc (TDU)
+| Field_GetRenderState_ZFunc (TDU) | 2.152 | 2.263 | 0.00 B / 0.0000 | 2.054 | 2.302 / 1.983 | 2.579 / 2.220 | 1.999 / 1.858 | 2.262 | 2.395 / 2.209 | 0.95x | 1.10 | 256 | 0 | 0 | 0 | 1.950 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_TwoSidedStencilMode (TDU)
+| Field_GetRenderState_TwoSidedStencilMode (TDU) | 2.143 | 2.262 | 0.00 B / 0.0000 | 2.053 | 2.149 / 2.086 | 2.245 / 2.166 | 1.958 / 1.739 | 2.171 | 2.196 / 2.044 | 0.95x | 1.10 | 256 | 0 | 0 | 0 | 2.051 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilFunc (TDU)
+| Field_GetRenderState_StencilFunc (TDU) | 2.136 | 2.271 | 0.00 B / 0.0000 | 2.054 | 2.369 / 2.056 | 2.264 / 2.180 | 2.303 / 1.848 | 2.260 | 2.269 / 2.095 | 0.94x | 1.11 | 256 | 0 | 0 | 0 | 2.038 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilFail (TDU)
+| Field_GetRenderState_StencilFail (TDU) | 2.119 | 2.261 | 0.00 B / 0.0000 | 2.055 | 2.097 / 1.974 | 2.263 / 2.249 | 2.068 / 2.015 | 2.262 | 2.266 / 2.253 | 0.94x | 1.10 | 256 | 0 | 0 | 0 | 1.851 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilPass (TDU)
+| Field_GetRenderState_StencilPass (TDU) | 2.120 | 2.273 | 0.00 B / 0.0000 | 2.058 | 2.119 / 1.968 | 2.612 / 2.255 | 2.341 / 1.785 | 2.108 | 2.111 / 2.047 | 0.93x | 1.10 | 256 | 0 | 0 | 0 | 1.690 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilZFail (TDU)
+| Field_GetRenderState_StencilZFail (TDU) | 2.105 | 2.282 | 0.00 B / 0.0000 | 2.040 | 2.148 / 2.065 | 2.614 / 2.235 | 1.958 / 1.754 | 2.206 | 2.203 / 2.057 | 0.92x | 1.12 | 256 | 0 | 0 | 0 | 1.785 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilFunc (TDU)
+| Field_GetRenderState_CCW_StencilFunc (TDU) | 2.137 | 2.259 | 0.00 B / 0.0000 | 2.053 | 2.104 / 2.002 | 2.265 / 2.211 | 1.974 / 1.858 | 2.262 | 2.254 / 2.059 | 0.95x | 1.10 | 256 | 0 | 0 | 0 | 2.054 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilFail (TDU)
+| Field_GetRenderState_CCW_StencilFail (TDU) | 2.126 | 2.264 | 0.00 B / 0.0000 | 2.053 | 2.135 / 2.064 | 2.260 / 2.191 | 1.968 / 1.848 | 2.258 | 2.247 / 2.057 | 0.94x | 1.10 | 256 | 0 | 0 | 0 | 1.849 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilPass (TDU)
+| Field_GetRenderState_CCW_StencilPass (TDU) | 2.134 | 2.230 | 0.00 B / 0.0000 | 1.850 | 2.126 / 2.077 | 2.221 / 2.141 | 2.137 / 1.838 | 2.255 | 2.239 / 2.079 | 0.96x | 1.21 | 256 | 0 | 0 | 0 | 2.046 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilZFail (TDU)
+| Field_GetRenderState_CCW_StencilZFail (TDU) | 2.141 | 2.262 | 0.00 B / 0.0000 | 2.044 | 2.214 / 2.057 | 2.421 / 2.255 | 1.984 / 1.849 | 2.255 | 2.283 / 2.245 | 0.95x | 1.11 | 256 | 0 | 0 | 0 | 2.050 | no (the title's code runs) |
+  0.3 s
+Field_SetRenderState_AlphaToMaskEnable (TDU)
+| Field_SetRenderState_AlphaToMaskEnable (TDU) | 3.058 | 2.523 | 0.00 B / 0.0000 | 2.049 | 3.118 / 3.041 | 2.854 / 2.496 | 1.968 / 1.849 | 2.214 | 2.230 / 2.179 | 1.21x | 1.23 | 256 | 0 | 0 | 0 | 1.839 | yes |
+  0.3 s
+Field_SetRenderState_AlphaToMaskOffsets (TDU)
+| Field_SetRenderState_AlphaToMaskOffsets (TDU) | 3.013 | 2.331 | 0.00 B / 0.0000 | 2.043 | 3.076 / 2.909 | 2.486 / 2.317 | 1.983 / 1.741 | 2.271 | 2.317 / 2.230 | 1.29x | 1.14 | 256 | 0 | 0 | 0 | 2.029 | yes |
+  0.3 s
+Field_GetRenderState_AlphaToMaskEnable (TDU)
+| Field_GetRenderState_AlphaToMaskEnable (TDU) | 2.426 | 2.282 | 0.00 B / 0.0000 | 2.054 | 2.410 / 2.103 | 2.274 / 2.214 | 1.993 / 1.851 | 2.134 | 2.419 / 2.053 | 1.06x | 1.11 | 256 | 0 | 0 | 0 | 1.672 | no (the title's code runs) |
+  0.3 s
+Field_D3D_SetHiZControlBit3 (TDU)
+| Field_D3D_SetHiZControlBit3 (TDU) | 3.035 | 2.516 | 0.00 B / 0.0000 | 2.053 | 3.031 / 2.917 | 2.554 / 2.479 | 1.990 / 1.850 | 2.271 | 2.274 / 2.166 | 1.21x | 1.23 | 256 | 0 | 0 | 0 | 1.853 | yes |
+  0.3 s
+Field_D3D_SetHiZControlBit2 (TDU)
+| Field_D3D_SetHiZControlBit2 (TDU) | 3.047 | 2.355 | 0.00 B / 0.0000 | 1.854 | 3.474 / 2.925 | 2.389 / 2.350 | 1.961 / 1.846 | 2.262 | 2.368 / 2.186 | 1.29x | 1.27 | 256 | 0 | 0 | 0 | 1.863 | yes |
+  0.3 s
+Field_D3D_SetHiZControlBit5 (TDU)
+| Field_D3D_SetHiZControlBit5 (TDU) | 3.100 | 2.442 | 0.00 B / 0.0000 | 2.053 | 3.184 / 3.069 | 2.473 / 2.427 | 2.044 / 1.927 | 2.228 | 2.392 / 2.205 | 1.27x | 1.19 | 256 | 0 | 0 | 0 | 2.039 | yes |
+  0.3 s
+Field_D3D_SetHiZControlByte1 (TDU)
+| Field_D3D_SetHiZControlByte1 (TDU) | 2.673 | 2.270 | 0.00 B / 0.0000 | 2.056 | 2.711 / 2.625 | 2.549 / 2.256 | 2.054 / 2.041 | 2.259 | 2.261 / 2.247 | 1.18x | 1.10 | 256 | 0 | 0 | 0 | 2.045 | yes |
+  0.3 s
+Field_D3D_GetHiZControlBit3 (TDU)
+| Field_D3D_GetHiZControlBit3 (TDU) | 2.017 | 2.263 | 0.00 B / 0.0000 | 2.052 | 2.038 / 1.970 | 2.263 / 2.185 | 1.963 / 1.841 | 2.243 | 2.166 / 2.050 | 0.89x | 1.10 | 256 | 0 | 0 | 0 | 1.667 | no (the title's code runs) |
+  0.3 s
+Field_D3D_GetHiZControlBit2 (TDU)
+| Field_D3D_GetHiZControlBit2 (TDU) | 2.092 | 2.258 | 0.00 B / 0.0000 | 2.053 | 2.122 / 2.054 | 2.278 / 2.197 | 1.944 / 1.747 | 2.053 | 2.082 / 2.047 | 0.93x | 1.10 | 256 | 0 | 0 | 0 | 1.850 | no (the title's code runs) |
+  0.3 s
+Field_D3D_GetHiZControlBit5 (TDU)
+| Field_D3D_GetHiZControlBit5 (TDU) | 2.138 | 2.277 | 0.00 B / 0.0000 | 2.058 | 2.174 / 2.104 | 2.390 / 2.176 | 2.061 / 1.831 | 2.349 | 2.353 / 2.057 | 0.94x | 1.11 | 256 | 0 | 0 | 0 | 1.860 | no (the title's code runs) |
+  0.3 s
+Field_GetSamplerState_AddressU (TDU)
+| Field_GetSamplerState_AddressU (TDU) | 2.124 | 2.464 | 0.00 B / 0.0000 | 1.848 | 2.420 / 2.074 | 2.459 / 2.413 | 1.861 / 1.735 | 2.256 | 2.174 / 2.048 | 0.86x | 1.33 | 256 | 20 | 0 | 0 | 1.848 | no (the title's code runs) |
+  0.3 s
+Field_GetSamplerState_AddressV (TDU)
+| Field_GetSamplerState_AddressV (TDU) | 2.118 | 2.472 | 0.00 B / 0.0000 | 1.851 | 2.119 / 2.084 | 2.602 / 2.430 | 1.982 / 1.737 | 2.257 | 2.252 / 2.049 | 0.86x | 1.34 | 256 | 17 | 0 | 0 | 1.848 | no (the title's code runs) |
+  0.3 s
+Field_GetSamplerState_AddressW (TDU)
+  0.3 s
+| Field_GetSamplerState_AddressW (TDU) | 2.230 | 2.493 | 0.00 B / 0.0000 | 2.057 | 2.225 / 2.103 | 2.482 / 2.424 | 2.051 / 1.846 | 2.247 | 2.483 / 2.043 | 0.89x | 1.21 | 256 | 21 | 0 | 0 | 2.042 | no (the title's code runs) |
+Field_GetSamplerState_MipFilter (TDU)
+| Field_GetSamplerState_MipFilter (TDU) | 2.096 | 2.466 | 0.00 B / 0.0000 | 2.062 | 2.234 / 2.063 | 2.627 / 2.408 | 2.198 / 1.839 | 2.183 | 2.279 / 2.057 | 0.85x | 1.20 | 256 | 12 | 0 | 0 | 2.048 | no (the title's code runs) |
+  0.3 s
+Field_GetSamplerState_BorderColor (TDU)
+| Field_GetSamplerState_BorderColor (TDU) | 2.319 | 2.465 | 0.00 B / 0.0000 | 1.857 | 2.605 / 2.193 | 2.455 / 2.360 | 1.919 / 1.850 | 2.253 | 2.202 / 2.059 | 0.94x | 1.33 | 256 | 19 | 0 | 0 | 1.997 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap1 (TDU)
+| Field_GetRenderState_Wrap1 (TDU) | 2.133 | 2.261 | 0.00 B / 0.0000 | 1.851 | 2.114 / 2.054 | 2.338 / 2.210 | 1.845 / 1.745 | 2.258 | 2.211 / 2.046 | 0.94x | 1.22 | 256 | 0 | 0 | 0 | 2.043 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap2 (TDU)
+| Field_GetRenderState_Wrap2 (TDU) | 2.137 | 2.266 | 0.00 B / 0.0000 | 1.863 | 2.127 / 2.065 | 2.266 / 2.249 | 1.945 / 1.839 | 2.256 | 2.221 / 2.057 | 0.94x | 1.22 | 256 | 0 | 0 | 0 | 2.054 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap3 (TDU)
+| Field_GetRenderState_Wrap3 (TDU) | 2.129 | 2.253 | 0.00 B / 0.0000 | 2.053 | 2.086 / 1.956 | 2.229 / 2.153 | 1.945 / 1.744 | 2.260 | 2.181 / 2.048 | 0.94x | 1.10 | 256 | 0 | 0 | 0 | 2.047 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap5 (TDU)
+| Field_GetRenderState_Wrap5 (TDU) | 2.118 | 2.259 | 0.00 B / 0.0000 | 2.054 | 2.098 / 2.044 | 2.286 / 2.154 | 1.981 / 1.736 | 2.215 | 2.175 / 2.043 | 0.94x | 1.10 | 256 | 0 | 0 | 0 | 1.841 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap7 (TDU)
+| Field_GetRenderState_Wrap7 (TDU) | 2.083 | 2.260 | 0.00 B / 0.0000 | 1.849 | 2.089 / 2.068 | 2.257 / 2.190 | 1.917 / 1.839 | 2.255 | 2.258 / 2.051 | 0.92x | 1.22 | 256 | 0 | 0 | 0 | 1.845 | no (the title's code runs) |
+  0.3 s
+SetStreamSource (TDU)
+| SetStreamSource (TDU) | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+SetVertexDeclaration (TDU)
+| SetVertexDeclaration (TDU) | - | - | - | - | - | - | - | - | - | - | - | 256 | 0 (timed calls declined on the memory the calls before left: not timed) | 0 | 0 |
+
+host_d3d_limit_bench: 27 rows proven (native calls taken, 0 different), 35 not, 0 failures

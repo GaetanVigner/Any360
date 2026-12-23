@@ -73,14 +73,20 @@ From the Any360 checkout, for each port that has the header:
     python tools/d3d_layout_header.py sonic06 --out F:/Sonic/SonicTheHedgehogRewrite/src/d3d_layout.h
     python tools/d3d_layout_header.py tdu --out F:/TDU/TDURewrite/src/d3d_layout.h
     python tools/d3d_layout_header.py burnoutparadise --out F:/BurnoutParadise/BurnoutParadiseRewrite/src/d3d_layout.h
+    python tools/d3d_layout_header.py forza2 --out F:/Forza2/Forza2Rewrite/src/d3d_layout.h
+    python tools/d3d_layout_header.py splitsecond --out F:/Split-Second/SplitSecondRewrite/src/d3d_layout.h
 
-Far Cry 3 and Forza 2 have no `titles/<title>/d3d_layout.json` in Any360: it is made first (their generated code must
-be on the machine; under 20 s each), then the header:
+The layouts of Forza 2 and Split/Second came to main without the groups; both were read again here. Every group is where
+Crackdown has it, no value changed, and Split/Second's `float_constant_base` is read now (+120 and +376, Crackdown +112
+and +368).
+
+Far Cry 3 and SvR 2009 have the header but no `titles/<title>/d3d_layout.json` in Any360: it is made first (their
+generated code must be on the machine; under 20 s each), then the header. Both were tried: every group is read.
 
     python -I tools/d3d_layout_map.py farcry3 --out titles/farcry3/d3d_layout.json
     python tools/d3d_layout_header.py farcry3 --out F:/FarCry3/FarCry3Rewrite/src/d3d_layout.h
-    python -I tools/d3d_layout_map.py forza2 --out titles/forza2/d3d_layout.json
-    python tools/d3d_layout_header.py forza2 --out F:/Forza2/Forza2Rewrite/src/d3d_layout.h
+    python -I tools/d3d_layout_map.py svr2009 --out titles/svr2009/d3d_layout.json
+    python tools/d3d_layout_header.py svr2009 --out "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/src/d3d_layout.h"
 
 Sonic '06's `state_busy` was Crackdown's 40 in its old header, which its code does not prove: it is unread now.
 
@@ -114,36 +120,91 @@ filter group), and BeginVertices in Crackdown and Forza 2 (also the first stage'
 
 ## The cost on the title's path
 
-`OnDevice` (`d3d_state.h`) runs a setter. `variant` follows `device_bytes` in the layout and the range check on the
-device reads both as one 64-bit value: the reference's layout (variant 0) costs the check the setters had before, any
-other layout falls past the range to the path that checks its fields and groups. The natives are force-inlined in the
-bound call: with two bodies each the compiler had stopped doing it, which cost 1 ns a call.
+What depends on the build is worked out once, before the title runs. For each kind of setter a plan (`SetterPlan`,
+`d3d_state.h`) holds the device bytes its range check covers, and the dirty word and mask it marks. `SetD3dLayout` makes
+every plan; the plans are constant after that. A call checks its device against the plan and marks what the plan says,
+so a setter of one group runs the same instructions on every build.
+
+- A plan not made yet, or one for a layout that has not read a field or group the setter needs, covers no device: the
+  call goes to the title's own code before any write.
+- The plans are first made at the image's static initialization, for Crackdown's layout, because a title that uses it
+  never calls `SetD3dLayout`. Limit: from then until its own `SetD3dLayout`, a title of another build is on Crackdown's
+  layout, and one that forgets the call stays on it. The ports call it from a static initializer, before the title runs.
+- The natives are force-inlined in the bound call: with two bodies each the compiler had stopped doing it, which cost
+  1 ns a call.
+
+A first version checked the fields and groups in each call. It left nine bound setters of Fable II, Sonic '06 and Test
+Drive Unlimited 0.05 to 0.33 ns slower than the title's code; the plans replace it.
 
 ## Bench
 
-`host_d3d_limit_bench[_<title>] <image> all 9`, before (bc5b1bed, main, with this branch's build of the bench for Sonic '06 and Test Drive Unlimited) and after, one
-after the other in the same run on lot R, 2026-12-23, no game running, other builds on the machine; the lower of two
-runs. A third run stopped at the bench's 60 s wall-clock limit on a row (the machine was short of memory) and is not
-used. ns a call; every row 0 B and 0 allocations before and after. The logs are beside this file.
+`host_d3d_limit_bench[_<title>] <image> all 9`, before (bc5b1bed, main, with this branch's build of the bench for
+Sonic '06 and Test Drive Unlimited) and after, one after the other in each round. 2026-12-23, lot C, core mask 0x00F0,
+other builds on the machine, no game running. Three rounds; the fourth and fifth were suspended by the memory guard and
+are not used. Medians of the three, ns a call; every row 0 B and 0 allocations before and after. The logs are beside
+this file. The "after" build is the branch before its rebase onto a053aed5.
 
-| Title | Rows in both | After / before, median | Largest | Bound rows slower than the title's code |
-| --- | --- | --- | --- | --- |
-| Crackdown | 136 | 0.998 | 1.12 | 0 (before: 1) |
-| Fable II | 43 | 1.018 | 1.22 | 2 (before: 0) |
-| Sonic '06 | 2 (21 after) | 1.10 | 1.11 | 1 |
-| Test Drive Unlimited | 1 (58 after) | 1.09 | 1.09 | 6 |
+Bound setters against the title's own code ("equal": the ranges of the three rounds overlap):
 
-- Crackdown, slower than before by more than 0.1 ns: ClipPlaneEnable 2.59 -> 2.89 (title 4.77), blend alpha destination
-  2.73 -> 3.00 (3.06), ZEnable 2.77 -> 2.91 (5.09), HiZControlBit5's getter 2.09 -> 2.27, BlendOpAlpha's getter 2.11 ->
-  2.28, Wrap3's getter 2.15 -> 2.27, pixel int constants 9.92 -> 10.63 (17.52), pixel bool constants 46.86 -> 48.86
-  (159).
-- Fable II's one-field setters pay the check of their field: 2.3-2.5 -> 2.7-2.9. Slower than the title's code:
-  SetIndices 2.71 against 2.61, CCW_StencilPass 2.92 against 2.86.
-- Sonic '06: PrimitiveResetIndex 2.85 against 2.62. The other bound setters whose bits moved are faster than the title's:
-  SetIndices 2.86 against 2.98, BlendFactor 5.39 against 9.32, BorderColor 3.54 against 3.61, anisotropy 4.28 against
-  5.05.
-- Test Drive Unlimited: PrimitiveResetIndex 3.03 against 2.70, HiZControlByte1 2.98 against 2.70, FillMode 3.13 against
-  2.93, CCW_StencilPass 2.91 against 2.81, StencilPass 3.12 against 3.06, AlphaToMaskOffsets 3.11 against 3.06.
+| Title | Bound | Faster | Equal | Slower | Title's time / ours, median |
+| --- | --- | --- | --- | --- | --- |
+| Crackdown | 86 | 75 | 11 | 0 | 1.30 |
+| Fable II | 22 | 17 | 5 | 0 | 1.36 |
+| Sonic '06 | 19 | 16 | 3 | 0 | 1.51 |
+| Test Drive Unlimited | 26 | 15 | 11 | 0 | 1.29 |
 
-Open: these nine are under 1x. A port can leave them unbound. What is left is the check of the field and of its group,
-which a plan made once in `SetD3dLayout` (as EndVertices has) would take out of the call.
+After / before, on the rows both builds have: Crackdown 1.000 (136 rows, largest 1.23), Fable II 1.003 (43, largest
+1.14), Sonic '06 0.81 (2), Test Drive Unlimited 0.85 (1).
+
+The nine setters the first version left slower than the title's code:
+
+| Setter | Title's code | Now |
+| --- | --- | --- |
+| SetIndices (Fable II) | 2.58 | 2.27 |
+| CCW_StencilPass (Fable II) | 2.88 | 2.35 |
+| PrimitiveResetIndex (Sonic '06) | 2.66 | 2.45 |
+| PrimitiveResetIndex (TDU) | 2.93 | 2.52 |
+| HiZControlByte1 (TDU) | 2.67 | 2.28 |
+| FillMode (TDU) | 3.29 | 2.94 |
+| CCW_StencilPass (TDU) | 3.08 | 2.47 |
+| StencilPass (TDU) | 3.09 | 2.40 |
+| AlphaToMaskOffsets (TDU) | 3.58 | 2.45 |
+
+HiZControlByte1, FillMode and AlphaToMaskOffsets of Test Drive Unlimited overlap the title's range.
+
+Crackdown rows whose median is over 0.1 ns above the time before, all bound ones faster than the title's code, and the
+rows the first version had slowed:
+
+| Row | Before | After | Title's code |
+| --- | --- | --- | --- |
+| pixel int constants | 9.97 | 10.56 | 17.42 |
+| StencilPass | 2.51 | 3.08 | 3.71 |
+| pixel bool constants | 47.37 | 47.93 | 155.54 |
+| vertex bool constants | 48.83 | 49.37 | 171.37 |
+| BlendFactor's getter | 11.06 | 11.34 | 14.15 |
+| sampler min filter | 7.97 | 8.19 | 8.95 |
+| TwoSidedStencilMode | 2.35 | 2.55 | 3.58 |
+| StencilZFail | 2.47 | 2.66 | 3.59 |
+| sampler mag filter | 8.03 | 8.19 | 9.25 |
+| pixel float constants | 11.63 | 11.78 | 52.05 |
+| Wrap3 | 2.46 | 2.59 | 3.24 |
+| StencilPass's getter (not bound) | 2.14 | 2.29 | 2.13 |
+| ClipPlaneEnable | 2.82 | 2.66 | 4.74 |
+| ZEnable | 3.00 | 2.81 | 5.04 |
+| blend alpha destination | 2.78 | 2.33 | 3.30 |
+| HiZControlBit5's getter (not bound) | 2.25 | 2.26 | 2.14 |
+| BlendOpAlpha's getter (not bound) | 2.26 | 2.26 | 2.12 |
+| Wrap3's getter (not bound) | 2.25 | 2.26 | 2.15 |
+
+The one-field getters stay with the title's code, which is faster.
+
+## Tests
+
+- `xdk_d3d_state_tests`: each setter on every title's layout, and on the layout as the title's header sets it.
+- `host_d3d_layout_tests`: an old header, the plans before they are made, with a field unread, with a group's word or bit
+  unread, and with a group moved; the verify's written ranges.
+- `host_d3d_limit_bench[_<title>] check`: each setter against the title's own recompiled code, every byte written.
+- `tools/test_d3d_layout_map.py` (Split/Second is skipped there: its generated code is in three folders),
+  `tools/test_d3d_layout_header.py`, `tools/test_native_recognise.py`: pass.
+
+The C++ tests passed on the first version. They have not run yet on the plans, nor on the branch since its rebase.

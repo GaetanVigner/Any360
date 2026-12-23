@@ -1,4 +1,0 @@
-host_d3d_limit_bench: tdu's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (tdu), 62 rows, device at 40010000; core 4.84 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
-| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
-|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| separate alpha blend (TDU) | 8.463 | 3.963 | 0.00 B / 0.0000 | 2.078 | 8.715 / 8.411 | 3.964 / 3.935 | 2.078 / 2.072 | - | - | 2.14x | 1.91 | 256 | 0 | 0 | 0 | 1.835 | yes |

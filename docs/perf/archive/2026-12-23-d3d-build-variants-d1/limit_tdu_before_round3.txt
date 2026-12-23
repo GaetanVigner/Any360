@@ -1,0 +1,15 @@
+host_d3d_limit_bench: tdu's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (tdu), 62 rows, device at 40010000; core 4.84 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+host_d3d_limit_bench_tdu.exe : separate alpha blend (TDU)
+Au caractère F:\Crackdown\scratch\fn-handler\d1\build_bench.ps1:13 : 5
++     & "$root\out\sys\host\rexglue\host_d3d_limit_bench$t.exe" $im[$t] ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (separate alpha blend (TDU):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+| separate alpha blend (TDU) | 9.181 | 3.926 | 0.00 B / 0.0000 | 2.089 | 9.695 / 8.498 | 4.260 / 3.911 | 2.125 / 1.875 | - | - | 2.34x | 1.88 | 256 | 0 | 0 | 0 | 2.090 | yes |
+  0.4 s
+SetTexture (TDU)
+DIFFERENT: SetTexture (TDU) call 0 at 40010010 (r3 1926098/40010000; r4 16 r5 40106302)

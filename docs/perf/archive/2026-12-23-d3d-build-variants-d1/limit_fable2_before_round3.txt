@@ -1,0 +1,141 @@
+host_d3d_limit_bench: fable2's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (fable2), 43 rows, device at 40010000; core 4.91 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+host_d3d_limit_bench_fable2.exe : blend enable (Fable II)
+Au caractère F:\Crackdown\scratch\fn-handler\d1\build_bench.ps1:13 : 5
++     & "$root\out\sys\host\rexglue\host_d3d_limit_bench$t.exe" $im[$t] ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (blend enable (Fable II):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+| blend enable (Fable II) | 12.222 | 5.728 | 0.00 B / 0.0000 | 2.297 | 12.653 / 9.964 | 5.915 / 4.243 | 2.264 / 2.007 | - | - | 2.13x | 2.49 | 256 | 0 | 0 | 0 | 2.153 | yes |
+  0.5 s
+separate alpha blend (Fable II)
+| separate alpha blend (Fable II) | 11.208 | 4.635 | 0.00 B / 0.0000 | 1.998 | 11.766 / 10.143 | 4.554 / 3.951 | 2.098 / 1.853 | - | - | 2.42x | 2.32 | 256 | 0 | 0 | 0 | 1.676 | yes |
+  0.4 s
+ViewportEnable (Fable II)
+| ViewportEnable (Fable II) | 6.006 | 4.238 | 0.00 B / 0.0000 | 2.331 | 6.269 / 5.307 | 4.577 / 3.799 | 2.195 / 1.836 | - | - | 1.42x | 1.82 | 256 | 0 | 0 | 0 | 1.928 | yes |
+  0.4 s
+SetRenderState_ZWriteEnable (Fable II)
+| SetRenderState_ZWriteEnable (Fable II) | 3.518 | 2.358 | 0.00 B / 0.0000 | 2.073 | 3.370 / 2.936 | 2.383 / 2.299 | 2.103 / 1.859 | - | - | 1.49x | 1.14 | 256 | 0 | 0 | 0 | 1.673 | yes |
+  0.3 s
+SetIndices (Fable II)
+| SetIndices (Fable II) | 2.936 | 2.484 | 0.00 B / 0.0000 | 2.053 | 3.049 / 2.561 | 2.860 / 2.227 | 2.297 / 1.844 | - | - | 1.18x | 1.21 | 256 | 0 | 0 | 0 | 1.768 | yes |
+  0.3 s
+GetRenderState_SrcBlend (Fable II)
+| GetRenderState_SrcBlend (Fable II) | 2.584 | 2.834 | 0.00 B / 0.0000 | 2.169 | 2.414 / 2.067 | 2.801 / 2.391 | 2.188 / 1.868 | - | - | 0.91x | 1.31 | 256 | 0 | 0 | 0 | 2.118 | no (the title's code runs) |
+  0.3 s
+GetRenderState_DestBlend (Fable II)
+| GetRenderState_DestBlend (Fable II) | 2.130 | 2.278 | 0.00 B / 0.0000 | 2.060 | 2.260 / 2.051 | 3.127 / 2.264 | 2.021 / 1.850 | - | - | 0.93x | 1.11 | 256 | 0 | 0 | 0 | 1.676 | no (the title's code runs) |
+  0.3 s
+GetRenderState_ZWriteEnable (Fable II)
+| GetRenderState_ZWriteEnable (Fable II) | 2.178 | 2.584 | 0.00 B / 0.0000 | 1.961 | 2.279 / 2.006 | 2.512 / 2.252 | 2.019 / 1.840 | - | - | 0.84x | 1.32 | 256 | 0 | 0 | 0 | 1.837 | no (the title's code runs) |
+  0.3 s
+D3DResource GetType (Fable II)
+| D3DResource GetType (Fable II) | 3.927 | 3.980 | 0.00 B / 0.0000 | 2.314 | 5.464 / 3.779 | 4.386 / 3.148 | 2.246 / 1.839 | - | - | 0.99x | 1.72 | 256 | 0 | 0 | 0 | 1.848 | yes |
+  0.4 s
+Format block (Fable II)
+| Format block (Fable II) | 5.071 | 3.331 | 0.00 B / 0.0000 | 1.857 | 5.169 / 4.994 | 3.436 / 3.287 | 1.926 / 1.842 | - | - | 1.52x | 1.79 | 256 | 0 | 0 | 0 | 1.676 | yes |
+  0.3 s
+Texture dimensions (Fable II)
+| Texture dimensions (Fable II) | 5.454 | 4.778 | 0.00 B / 0.0000 | 1.975 | 5.814 / 5.406 | 5.188 / 4.651 | 1.997 / 1.834 | - | - | 1.14x | 2.42 | 256 | 0 | 0 | 0 | 1.659 | yes |
+  0.3 s
+Field_SetRenderState_PrimitiveResetIndex (Fable II)
+| Field_SetRenderState_PrimitiveResetIndex (Fable II) | 3.366 | 2.371 | 0.00 B / 0.0000 | 2.023 | 3.472 / 2.978 | 2.454 / 2.275 | 1.984 / 1.739 | 2.331 | 2.394 / 2.078 | 1.42x | 1.17 | 256 | 0 | 0 | 0 | 1.850 | yes |
+  0.3 s
+Field_SetRenderState_ZFunc (Fable II)
+| Field_SetRenderState_ZFunc (Fable II) | 3.612 | 2.402 | 0.00 B / 0.0000 | 1.858 | 3.641 / 3.572 | 2.486 / 2.336 | 1.866 / 1.739 | 2.233 | 2.260 / 2.097 | 1.50x | 1.29 | 256 | 0 | 0 | 0 | 1.688 | yes |
+  0.3 s
+Field_SetRenderState_TwoSidedStencilMode (Fable II)
+| Field_SetRenderState_TwoSidedStencilMode (Fable II) | 3.636 | 2.400 | 0.00 B / 0.0000 | 2.065 | 4.069 / 3.541 | 2.582 / 2.313 | 2.093 / 1.862 | 2.324 | 2.529 / 2.251 | 1.51x | 1.16 | 256 | 0 | 0 | 0 | 2.008 | yes |
+  0.3 s
+Field_SetRenderState_StencilFunc (Fable II)
+| Field_SetRenderState_StencilFunc (Fable II) | 3.338 | 2.492 | 0.00 B / 0.0000 | 1.869 | 3.671 / 3.089 | 2.856 / 2.326 | 1.976 / 1.750 | 2.392 | 2.632 / 2.191 | 1.34x | 1.33 | 256 | 0 | 0 | 0 | 1.733 | yes |
+  0.4 s
+Field_SetRenderState_StencilFail (Fable II)
+| Field_SetRenderState_StencilFail (Fable II) | 3.637 | 2.562 | 0.00 B / 0.0000 | 1.886 | 3.750 / 3.535 | 3.066 / 2.323 | 2.042 / 1.856 | 2.286 | 2.470 / 2.160 | 1.42x | 1.36 | 256 | 0 | 0 | 0 | 1.880 | yes |
+  0.3 s
+Field_SetRenderState_StencilPass (Fable II)
+| Field_SetRenderState_StencilPass (Fable II) | 3.292 | 2.721 | 0.00 B / 0.0000 | 2.073 | 3.846 / 2.972 | 3.190 / 2.361 | 2.155 / 1.858 | 2.987 | 2.944 / 2.229 | 1.21x | 1.31 | 256 | 0 | 0 | 0 | 2.292 | yes |
+  0.3 s
+Field_SetRenderState_StencilZFail (Fable II)
+| Field_SetRenderState_StencilZFail (Fable II) | 3.592 | 2.406 | 0.00 B / 0.0000 | 1.947 | 4.047 / 3.554 | 2.815 / 2.314 | 2.044 / 1.861 | 2.281 | 2.433 / 2.143 | 1.49x | 1.24 | 256 | 0 | 0 | 0 | 1.919 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilFunc (Fable II)
+| Field_SetRenderState_CCW_StencilFunc (Fable II) | 3.009 | 2.410 | 0.00 B / 0.0000 | 1.868 | 3.176 / 2.983 | 2.406 / 2.311 | 1.894 / 1.859 | 2.281 | 2.277 / 2.160 | 1.25x | 1.29 | 256 | 0 | 0 | 0 | 1.849 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilFail (Fable II)
+| Field_SetRenderState_CCW_StencilFail (Fable II) | 3.607 | 2.399 | 0.00 B / 0.0000 | 1.858 | 3.638 / 3.539 | 2.419 / 2.345 | 1.882 / 1.848 | 2.270 | 2.256 / 2.180 | 1.50x | 1.29 | 256 | 0 | 0 | 0 | 1.762 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilPass (Fable II)
+| Field_SetRenderState_CCW_StencilPass (Fable II) | 2.922 | 2.344 | 0.00 B / 0.0000 | 2.059 | 3.303 / 2.791 | 2.653 / 2.288 | 2.026 / 1.780 | 2.284 | 2.419 / 2.255 | 1.25x | 1.14 | 256 | 0 | 0 | 0 | 1.867 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilZFail (Fable II)
+| Field_SetRenderState_CCW_StencilZFail (Fable II) | 3.583 | 2.394 | 0.00 B / 0.0000 | 2.055 | 3.890 / 3.511 | 2.463 / 2.318 | 2.005 / 1.868 | 2.291 | 2.374 / 2.129 | 1.50x | 1.17 | 256 | 0 | 0 | 0 | 1.868 | yes |
+  0.3 s
+Field_GetRenderState_ZFunc (Fable II)
+| Field_GetRenderState_ZFunc (Fable II) | 2.121 | 2.282 | 0.00 B / 0.0000 | 1.881 | 2.128 / 1.970 | 2.296 / 2.097 | 1.919 / 1.749 | 2.282 | 2.319 / 2.264 | 0.93x | 1.21 | 256 | 0 | 0 | 0 | 1.702 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_TwoSidedStencilMode (Fable II)
+| Field_GetRenderState_TwoSidedStencilMode (Fable II) | 2.067 | 2.276 | 0.00 B / 0.0000 | 1.849 | 2.087 / 2.034 | 2.266 / 2.178 | 1.839 / 1.752 | 2.260 | 2.264 / 2.245 | 0.91x | 1.23 | 256 | 0 | 0 | 0 | 1.693 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilFunc (Fable II)
+| Field_GetRenderState_StencilFunc (Fable II) | 2.089 | 2.271 | 0.00 B / 0.0000 | 1.853 | 2.133 / 2.036 | 2.306 / 2.259 | 1.924 / 1.783 | 2.283 | 2.310 / 2.092 | 0.92x | 1.23 | 256 | 0 | 0 | 0 | 1.768 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilFail (Fable II)
+| Field_GetRenderState_StencilFail (Fable II) | 2.149 | 2.271 | 0.00 B / 0.0000 | 2.064 | 2.146 / 2.067 | 2.369 / 2.080 | 1.998 / 1.844 | 2.243 | 2.201 / 2.064 | 0.95x | 1.10 | 256 | 0 | 0 | 0 | 1.728 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilPass (Fable II)
+| Field_GetRenderState_StencilPass (Fable II) | 2.169 | 2.357 | 0.00 B / 0.0000 | 2.026 | 2.452 / 2.119 | 2.567 / 2.267 | 2.313 / 1.849 | 2.607 | 2.564 / 2.269 | 0.92x | 1.16 | 256 | 0 | 0 | 0 | 2.156 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilZFail (Fable II)
+| Field_GetRenderState_StencilZFail (Fable II) | 2.134 | 2.285 | 0.00 B / 0.0000 | 1.974 | 2.184 / 1.985 | 2.286 / 2.088 | 1.982 / 1.864 | 2.286 | 2.340 / 2.067 | 0.93x | 1.16 | 256 | 0 | 0 | 0 | 1.857 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilFunc (Fable II)
+| Field_GetRenderState_CCW_StencilFunc (Fable II) | 2.181 | 2.316 | 0.00 B / 0.0000 | 2.089 | 2.771 / 2.011 | 2.563 / 2.089 | 2.160 / 1.854 | 2.587 | 2.547 / 2.258 | 0.94x | 1.11 | 256 | 0 | 0 | 0 | 1.814 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilFail (Fable II)
+| Field_GetRenderState_CCW_StencilFail (Fable II) | 2.155 | 2.274 | 0.00 B / 0.0000 | 1.862 | 2.151 / 2.057 | 2.289 / 2.086 | 1.918 / 1.733 | 2.269 | 2.287 / 2.078 | 0.95x | 1.22 | 256 | 0 | 0 | 0 | 1.839 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilPass (Fable II)
+| Field_GetRenderState_CCW_StencilPass (Fable II) | 2.184 | 2.363 | 0.00 B / 0.0000 | 1.895 | 2.310 / 2.096 | 2.412 / 2.270 | 2.597 / 1.846 | 2.434 | 2.656 / 2.245 | 0.92x | 1.25 | 256 | 0 | 0 | 0 | 1.917 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilZFail (Fable II)
+| Field_GetRenderState_CCW_StencilZFail (Fable II) | 2.352 | 2.316 | 0.00 B / 0.0000 | 2.072 | 2.576 / 2.127 | 2.753 / 2.276 | 2.110 / 1.769 | 2.321 | 2.439 / 2.271 | 1.02x | 1.12 | 256 | 0 | 0 | 0 | 1.722 | no (the title's code runs) |
+  0.3 s
+Field_D3D_SetHiZControlByte1 (Fable II)
+| Field_D3D_SetHiZControlByte1 (Fable II) | 2.699 | 2.276 | 0.00 B / 0.0000 | 1.873 | 3.035 / 2.596 | 2.281 / 2.236 | 1.955 / 1.848 | 2.270 | 2.288 / 2.242 | 1.19x | 1.22 | 256 | 0 | 0 | 0 | 2.063 | yes |
+  0.3 s
+Field_GetRenderState_BlendOp (Fable II)
+| Field_GetRenderState_BlendOp (Fable II) | 2.160 | 2.293 | 0.00 B / 0.0000 | 1.872 | 2.302 / 2.034 | 2.380 / 2.261 | 2.011 / 1.849 | 2.235 | 2.340 / 2.087 | 0.94x | 1.23 | 256 | 0 | 0 | 0 | 1.858 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_BlendOpAlpha (Fable II)
+| Field_GetRenderState_BlendOpAlpha (Fable II) | 2.149 | 2.283 | 0.00 B / 0.0000 | 2.069 | 2.493 / 1.991 | 2.418 / 2.098 | 2.044 / 1.783 | 2.268 | 2.527 / 2.065 | 0.94x | 1.10 | 256 | 0 | 0 | 0 | 1.863 | no (the title's code runs) |
+  0.3 s
+Field_GetSamplerState_BorderColor (Fable II)
+| Field_GetSamplerState_BorderColor (Fable II) | 2.304 | 2.492 | 0.00 B / 0.0000 | 2.014 | 2.328 / 2.234 | 2.564 / 2.421 | 1.963 / 1.757 | 2.265 | 2.209 / 2.064 | 0.92x | 1.24 | 256 | 16 | 0 | 0 | 1.690 | no (the title's code runs) |
+  0.3 s
+Field_SetRenderState_Wrap0 (Fable II)
+| Field_SetRenderState_Wrap0 (Fable II) | 2.930 | 2.381 | 0.00 B / 0.0000 | 1.855 | 3.427 / 2.855 | 2.639 / 2.302 | 1.854 / 1.763 | 2.420 | 2.646 / 2.362 | 1.23x | 1.28 | 256 | 0 | 0 | 0 | 1.697 | yes |
+  0.3 s
+Field_SetRenderState_Wrap7 (Fable II)
+| Field_SetRenderState_Wrap7 (Fable II) | 3.050 | 2.487 | 0.00 B / 0.0000 | 1.898 | 3.104 / 2.979 | 2.469 / 2.322 | 1.963 / 1.841 | 2.383 | 2.392 / 2.108 | 1.23x | 1.31 | 256 | 0 | 0 | 0 | 1.934 | yes |
+  0.3 s
+Field_GetRenderState_Wrap1 (Fable II)
+| Field_GetRenderState_Wrap1 (Fable II) | 2.150 | 2.272 | 0.00 B / 0.0000 | 1.871 | 2.311 / 2.077 | 2.425 / 2.219 | 1.907 / 1.848 | 2.281 | 2.275 / 2.070 | 0.95x | 1.21 | 256 | 0 | 0 | 0 | 2.061 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap2 (Fable II)
+| Field_GetRenderState_Wrap2 (Fable II) | 2.089 | 2.257 | 0.00 B / 0.0000 | 2.064 | 2.083 / 2.007 | 2.239 / 2.093 | 1.947 / 1.729 | 2.267 | 2.248 / 2.064 | 0.93x | 1.09 | 256 | 0 | 0 | 0 | 1.700 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap3 (Fable II)
+| Field_GetRenderState_Wrap3 (Fable II) | 2.130 | 2.270 | 0.00 B / 0.0000 | 1.856 | 2.206 / 2.019 | 2.382 / 2.146 | 1.860 / 1.739 | 2.278 | 2.294 / 2.262 | 0.94x | 1.22 | 256 | 0 | 0 | 0 | 1.839 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap5 (Fable II)
+| Field_GetRenderState_Wrap5 (Fable II) | 2.185 | 2.406 | 0.00 B / 0.0000 | 1.871 | 2.525 / 1.978 | 2.708 / 2.257 | 2.171 / 1.848 | 2.300 | 2.640 / 2.261 | 0.91x | 1.29 | 256 | 0 | 0 | 0 | 1.766 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap7 (Fable II)
+| Field_GetRenderState_Wrap7 (Fable II) | 2.470 | 2.603 | 0.00 B / 0.0000 | 2.209 | 2.580 / 1.988 | 2.679 / 2.274 | 2.204 / 1.848 | 2.432 | 2.529 / 2.261 | 0.95x | 1.18 | 256 | 0 | 0 | 0 | 2.100 | no (the title's code runs) |
+  0.3 s
+
+host_d3d_limit_bench: 22 rows proven (native calls taken, 0 different), 21 not, 0 failures

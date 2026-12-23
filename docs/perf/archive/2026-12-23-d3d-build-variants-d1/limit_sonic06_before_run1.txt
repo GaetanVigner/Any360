@@ -1,5 +1,0 @@
-host_d3d_limit_bench: sonic06's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (sonic06), 23 rows, device at 40010000; core 4.86 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
-| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
-|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| blend enable (Sonic 06) | 7.880 | 3.736 | 0.00 B / 0.0000 | 2.066 | 8.251 / 7.780 | 3.989 / 3.729 | 2.016 / 1.859 | - | - | 2.11x | 1.81 | 256 | 0 | 0 | 0 | 1.878 | yes |
-| separate alpha blend (Sonic 06) | 8.297 | 3.961 | 0.00 B / 0.0000 | 1.861 | 9.077 / 8.258 | 4.076 / 3.910 | 1.875 / 1.801 | - | - | 2.09x | 2.13 | 256 | 0 | 0 | 0 | 1.814 | yes |
