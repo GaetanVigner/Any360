@@ -1685,6 +1685,22 @@ void ZeroDelayPacingTests() {
     CHECK((pacer.Delay(t) == nanoseconds::zero()) == real_wait);
     pacer.Returned(t + yield_cost);
   }
+  // Slices only when idle: none while the yields run other threads, one after each yield that ran none.
+  {
+    Pacer pacer;
+    pacer.set_zero_delay_pacing(true);
+    pacer.set_slice_only_idle(true);
+    auto t = start;
+    const auto step = [&](bool others_ran) {
+      const nanoseconds d = pacer.Delay(t);
+      t += d > nanoseconds::zero() ? d + windows_sleep(d) : yield_cost;
+      pacer.Returned(t, others_ran);
+      return d > nanoseconds::zero();
+    };
+    while (t < start + milliseconds(150)) CHECK(!step(true));
+    CHECK(!step(false) && step(false) && !step(false) && step(false));
+    CHECK(!step(true) && !step(true) && !step(false) && step(false));
+  }
   // Off: the same sequence as a pacer that never had it (the idle back-off's decisions).
   {
     Pacer a(true), b(true);
@@ -1723,9 +1739,12 @@ void ZeroDelayPacingThreadTests() {
   constexpr uint32_t kNoYieldPerformed = 0x40000024;
   struct Result {
     nanoseconds longest{0};
-    uint32_t slow = 0, after_real_wait_slow = 0, bad_status = 0;
+    uint64_t slices = 0, after_real_wait_slices = 0;
+    nanoseconds after_real_wait{0};
+    uint32_t bad_status = 0;
   };
-  auto spin_for = [&](uint32_t pcr, nanoseconds length, Result& r, uint32_t* slow) {
+  auto spin_for = [&](uint32_t pcr, nanoseconds length, Result& r) {
+    const uint64_t before_slices = Scheduler::ThreadIdleSlices();
     const auto end = steady_clock::now() + length;
     for (uint32_t i = 0; steady_clock::now() < end; ++i) {
       const auto before = steady_clock::now();
@@ -1733,31 +1752,32 @@ void ZeroDelayPacingThreadTests() {
       const nanoseconds took = steady_clock::now() - before;
       if (i % 2 ? status != 0 && status != kNoYieldPerformed : status != 0) ++r.bad_status;
       r.longest = std::max(r.longest, took);
-      if (took >= microseconds(400)) ++*slow;
     }
+    return Scheduler::ThreadIdleSlices() - before_slices;
   };
   // Warmed: 12 short streaks at alternating 3 / 9 ms gaps (no cadence), then 20 ms of zero delays and yields, a
   // 0.1 ms delay, and 0.6 ms more.
   g_code[0x1C00] = [&](uint32_t pcr, uint64_t context, uint64_t) {
     Result& r = *reinterpret_cast<Result*>(context);
     Result scratch;
-    uint32_t ignored = 0;
     for (int i = 0; i < 12; ++i) {
-      spin_for(pcr, microseconds(200), scratch, &ignored);
+      spin_for(pcr, microseconds(200), scratch);
       const auto gap = steady_clock::now() + milliseconds(i % 2 ? 9 : 3);
       while (steady_clock::now() < gap) {
       }
     }
-    spin_for(pcr, milliseconds(20), r, &r.slow);
+    r.slices = spin_for(pcr, milliseconds(20), r);
     Threads().Delay(gm, pcr, -1000);
-    spin_for(pcr, microseconds(600), scratch, &r.after_real_wait_slow);
+    const auto again = steady_clock::now();
+    r.after_real_wait_slices = spin_for(pcr, microseconds(600), scratch);
+    r.after_real_wait = steady_clock::now() - again;
     r.bad_status += scratch.bad_status;
     return 0;
   };
   // Fresh: 20 ms of zero delays and yields at once.
   g_code[0x1C10] = [&](uint32_t pcr, uint64_t context, uint64_t) {
     Result& r = *reinterpret_cast<Result*>(context);
-    spin_for(pcr, milliseconds(20), r, &r.slow);
+    r.slices = spin_for(pcr, milliseconds(20), r);
     return 0;
   };
   auto run = [&](bool pacing, Result& warmed, Result& fresh) {
@@ -1775,22 +1795,23 @@ void ZeroDelayPacingThreadTests() {
     Threads().SetYieldPacing(false);
     Threads().SetIdleBackoff(false);
     Threads().SetSpinPacing(false);
-    std::printf("sys_object_tests: zero-delay pacing %s on threads: warmed 20 ms run longest call %.0f us (%u >= 0.4 ms), "
-                "%u after a real wait; fresh thread longest %.0f us (%u >= 0.4 ms)\n",
-                pacing ? "on" : "off", warmed.longest.count() / 1e3, warmed.slow, warmed.after_real_wait_slow,
-                fresh.longest.count() / 1e3, fresh.slow);
+    std::printf("sys_object_tests: zero-delay pacing %s on threads: warmed 20 ms run longest call %.0f us, %llu slices, "
+                "%llu after a real wait; fresh thread longest %.0f us, %llu slices\n",
+                pacing ? "on" : "off", warmed.longest.count() / 1e3, (unsigned long long)warmed.slices,
+                (unsigned long long)warmed.after_real_wait_slices, fresh.longest.count() / 1e3,
+                (unsigned long long)fresh.slices);
   };
   {
     Result warmed, fresh;
     run(true, warmed, fresh);
     CHECK(warmed.bad_status == 0 && fresh.bad_status == 0);
-    CHECK(warmed.longest >= microseconds(100) && warmed.slow >= 5);
-    CHECK(fresh.slow <= 3 && warmed.after_real_wait_slow <= 1);
+    CHECK(warmed.slices >= 5 && fresh.slices == 0);
+    CHECK(warmed.after_real_wait_slices == 0 || warmed.after_real_wait >= SpinPacer::kSpinAfter);
   }
   {
     Result warmed, fresh;
     run(false, warmed, fresh);
-    CHECK(warmed.bad_status == 0 && fresh.bad_status == 0 && warmed.slow <= 3 && fresh.slow <= 3);
+    CHECK(warmed.bad_status == 0 && fresh.bad_status == 0 && warmed.slices == 0 && fresh.slices == 0);
   }
   // Two threads on one processor hand a word back and forth, each waiting with Sleep(0) for its turn; one works 2 ms
   // before each hand-off (so the other's waits are paced). Both finish 300 rounds.

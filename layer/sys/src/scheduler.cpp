@@ -614,22 +614,26 @@ bool HostYield() {
 #endif
 }
 
+struct ZeroDelayState {
+  SpinPacer pacer;
+  SpinPacer::Stats added{};  // what this thread has added to the totals so far
+  int64_t next_flush_ms = 0;
+  bool no_timer = false;
+  uint64_t real_waits = 0;
+  // Diagnostics, a second at a time: time inside zero delays, calls, the longest run of them.
+  uint64_t inside_ns = 0, calls = 0;
+  SpinPacer::Clock::time_point streak_start{}, last_back{};
+  SpinPacer::Duration longest{0};
+};
+thread_local ZeroDelayState t_zero_delay;
+
 }  // namespace
+
+uint64_t Scheduler::ThreadIdleSlices() { return t_zero_delay.pacer.stats().idle_sleeps; }
 
 bool Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
   if (!spin_pacing_.load(std::memory_order_relaxed)) return HostYield();
-  struct Local {
-    SpinPacer pacer;
-    SpinPacer::Stats added{};  // what this thread has added to the totals so far
-    int64_t next_flush_ms = 0;
-    bool no_timer = false;
-    uint64_t real_waits = 0;
-    // Diagnostics, a second at a time: time inside zero delays, calls, the longest run of them.
-    uint64_t inside_ns = 0, calls = 0;
-    SpinPacer::Clock::time_point streak_start{}, last_back{};
-    SpinPacer::Duration longest{0};
-  };
-  static thread_local Local local;
+  ZeroDelayState& local = t_zero_delay;
   const auto start = SpinPacer::Clock::now();
   if (start - local.last_back > SpinPacer::kStreakGap) local.streak_start = start;
   bool ran = true;
@@ -639,6 +643,7 @@ bool Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
     local.pacer.set_idle_backoff(idle_backoff_.load(std::memory_order_relaxed));
     const bool zero_delay_pacing = zero_delay_pacing_.load(std::memory_order_relaxed);
     local.pacer.set_zero_delay_pacing(zero_delay_pacing);
+    local.pacer.set_slice_only_idle(slice_only_idle_.load(std::memory_order_relaxed));
     if (zero_delay_pacing && local.real_waits != t_real_waits) local.pacer.RealWait();
     local.real_waits = t_real_waits;
     const std::chrono::nanoseconds sleep = local.pacer.Delay(start);
@@ -649,7 +654,7 @@ bool Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
     }
   }
   const auto back = SpinPacer::Clock::now();
-  if (!local.no_timer) local.pacer.Returned(back);
+  if (!local.no_timer) local.pacer.Returned(back, ran);
   local.inside_ns += uint64_t((back - start).count());
   ++local.calls;
   local.longest = std::max(local.longest, SpinPacer::Duration(back - local.streak_start));

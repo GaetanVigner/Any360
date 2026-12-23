@@ -134,7 +134,7 @@ REXCVAR_DEFINE_BOOL(any360_sys_yield_pacing, true, "Kernel",
                     "Any360 threads group, with any360_sys_spin_pacing: NtYieldExecution (XAPI SwitchToThread, a "
                     "lock's spin) goes through the same pacer as Sleep(0), so a thread that keeps yielding with nothing "
                     "else ready sleeps in slices like the idle back-off; off: it yields");
-REXCVAR_DEFINE_BOOL(any360_sys_zero_delay_pacing, true, "Kernel",
+REXCVAR_DEFINE_BOOL(any360_sys_zero_delay_pacing, false, "Kernel",
                     "Any360 threads group, with any360_sys_spin_pacing: a run of Sleep(0) / NtYieldExecution calls with "
                     "nothing else between sleeps in slices once it has gone on for 1 ms and 64 calls, whatever the "
                     "thread's waits look like (a wait at a rough cadence yields again near its expected end); replaces "

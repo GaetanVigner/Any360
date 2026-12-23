@@ -196,7 +196,7 @@ What the game found that the tests could not:
   (`--any360_sys_yield_pacing`, on by default since 2026-12-22); without it, a host yield. Fable II's Bowerstone walk:
   the dev PC 239% -> 163% of a core with the same frame rate and lows; 2 cores and the Radeon, FPS and lows +5-8% and
   180% -> 136% (`docs/perf/archive/2026-12-22-yield-pacing/`).
-  Zero-delay pacing (`--any360_sys_zero_delay_pacing`, on by default since 2026-12-22, in place of the idle
+  Zero-delay pacing (`--any360_sys_zero_delay_pacing`, off by default; on, it replaces the idle
   back-off): any run of zero delays and paced yields with nothing else between sleeps in slices once it has gone on
   for 1 ms and 64 calls, a wait at a rough cadence yielding again near its expected end, a blocking wait ending the
   run; in-game A/B pending (`docs/perf/archive/2026-12-22-zero-delay-pacing/`).

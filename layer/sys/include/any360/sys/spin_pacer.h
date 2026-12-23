@@ -87,6 +87,9 @@ class SpinPacer {
   explicit SpinPacer(bool idle_backoff = false) : idle_backoff_(idle_backoff) {}
   void set_idle_backoff(bool on) { idle_backoff_ = on; }
   void set_zero_delay_pacing(bool on) { zero_delay_pacing_ = on; }
+  // Zero-delay pacing's slices only after a yield that found no other thread ready (Returned's `others_ran` false):
+  // each slice is preceded by such a yield, and a thread whose yields run others keeps yielding.
+  void set_slice_only_idle(bool on) { slice_only_idle_ = on; }
 
   // A zero delay starts at `now`: how long to sleep (zero: yield).
   Duration Delay(Clock::time_point now) {
@@ -115,7 +118,9 @@ class SpinPacer {
   }
 
   // The zero delay that started with Delay returns at `now` (after the sleep or the yield).
-  void Returned(Clock::time_point now) {
+  // `others_ran`: the yield ran another thread (ignored after a sleep).
+  void Returned(Clock::time_point now, bool others_ran = false) {
+    host_idle_ = idle_asked_ == Duration::zero() && sleep_asked_ == Duration::zero() && !others_ran;
     if (idle_asked_ > Duration::zero()) {
       // A back-off slice: counted apart (its end is not a predicted one: no margin or safety from it).
       ++stats_.idle_sleeps;
@@ -156,6 +161,7 @@ class SpinPacer {
  private:
   Duration SpinSlice(Clock::time_point now, Duration waited) const {
     if (streak_calls_ < kSpinCalls || waited < kSpinAfter) return Duration::zero();
+    if (slice_only_idle_ && !host_idle_) return Duration::zero();
     const Duration slice = std::clamp(waited / kIdleShare, kMinIdleSleep, kMaxIdleSleep);
     if (count_ < kPeriods) return waited >= kMaxPeriod ? slice : Duration::zero();
     if (loose_) {
@@ -229,6 +235,7 @@ class SpinPacer {
   Clock::time_point last_return_{}, last_end_{}, next_end_{}, sleep_started_{}, idle_start_{};
   Duration sleep_asked_{0}, idle_asked_{0}, period_{0}, margin_{kMinMargin}, margin_floor_{kMinMargin};
   bool idle_backoff_ = false, zero_delay_pacing_ = false, loose_ = false;
+  bool slice_only_idle_ = false, host_idle_ = false;
   Duration loose_median_{0}, loose_spread_{0};
   uint32_t streak_calls_ = 0;
   std::array<Duration, kPeriods> periods_{};

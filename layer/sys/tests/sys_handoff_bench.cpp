@@ -62,15 +62,16 @@ struct Scenario {
   const char* name;
   bool yield;               // NtYieldExecution, else KeDelayExecutionThread(0)
   int work_min_us[2], work_max_us[2];  // each side's work before it hands the word over
+  int period_us = 0, jitter_us = 0;    // side 0 hands over at this cadence, give or take the jitter, not after its work
 };
 
 struct Variant {
   const char* name;
-  bool zero_delay_pacing;
+  bool zero_delay_pacing, only_idle;
 };
 
 struct Result {
-  double median_us = 0, p99_us = 0, cores = 0, wait_cores = 0, handoffs_per_s = 0;
+  double median_us = 0, p99_us = 0, max_us = 0, late = 0, cores = 0, wait_cores = 0, handoffs_per_s = 0;
 };
 
 void BusyFor(std::chrono::nanoseconds d) {
@@ -100,6 +101,8 @@ Result Run(const Scenario& s, int pairs, double seconds) {
         Pair& pair = shared[p];
         std::mt19937 random(uint32_t(index * 7919 + 1));
         std::uniform_int_distribution<int> work(s.work_min_us[side], s.work_max_us[side]);
+        std::uniform_int_distribution<int> jitter(-s.jitter_us, s.jitter_us);
+        auto frame = Clock::now();
         PPCContext ctx{};
         ctx.fpscr.InitHost();
         auto& seen = latencies[index];
@@ -116,7 +119,14 @@ Result Run(const Scenario& s, int pairs, double seconds) {
           const int64_t stored = pair.stored_ns.load(std::memory_order_relaxed);
           if (stored && seen.size() < seen.capacity()) seen.push_back(float((now - stored) / 1e3));
           const int us = work(random);
-          if (us > 0) {
+          if (s.period_us && side == 0) {
+            // A frame that is already late starts the cadence again.
+            frame = std::max(frame + std::chrono::microseconds(s.period_us), Clock::now());
+            const auto until = frame + std::chrono::microseconds(jitter(random)), from = Clock::now();
+            while (Clock::now() < until) {
+            }
+            work_ns[index] += double((Clock::now() - from).count());
+          } else if (us > 0) {
             BusyFor(std::chrono::microseconds(us));
             work_ns[index] += us * 1e3;
           }
@@ -145,6 +155,8 @@ Result Run(const Scenario& s, int pairs, double seconds) {
     std::sort(all.begin(), all.end());
     r.median_us = all[all.size() / 2];
     r.p99_us = all[std::min(all.size() - 1, all.size() * 99 / 100)];
+    r.max_us = all.back();
+    r.late = 100.0 * double(all.end() - std::upper_bound(all.begin(), all.end(), 400.0f)) / double(all.size());
   }
   r.cores = cpu / wall;
   r.wait_cores = std::max(0.0, cpu - work) / wall;
@@ -186,22 +198,25 @@ int main(int argc, char** argv) {
       {"both sides 0.5-4 ms of work (Sleep(0))", false, {500, 500}, {4000, 4000}},
       {"both sides 0.5-4 ms of work (NtYieldExecution)", true, {500, 500}, {4000, 4000}},
       {"producer 4-12 ms, consumer 0.2 ms (Sleep(0))", false, {4000, 200}, {12000, 200}},
+      {"frames 16.13 +- 1 ms, render 4-5 ms (Sleep(0))", false, {0, 4000}, {0, 5000}, 16129, 1000},
   };
-  const Variant variants[] = {{"before (idle back-off)", false}, {"after (zero-delay pacing)", true}};
+  const Variant variants[] = {{"before (idle back-off)", false, false},
+                              {"zero-delay pacing", true, false},
+                              {"pacing, only when idle", true, true}};
   std::printf("sys_handoff_bench: process mask 0x%llX (%d processors), %.1f s a run, %d alternating repeats; latency "
               "= store to the waiter seeing it; CPU in cores (wait = CPU less the threads' work)\n",
               (unsigned long long)mask, processors, seconds, repeats);
-  std::printf("  %-48s %5s %-26s %10s %10s %8s %8s %10s\n", "scenario", "pairs", "variant", "median us", "p99 us",
-              "CPU", "wait CPU", "handoffs/s");
+  std::printf("  %-48s %5s %-26s %10s %10s %10s %7s %8s %8s %10s\n", "scenario", "pairs", "variant", "median us", "p99 us",
+              "max us", ">0.4ms", "CPU", "wait CPU", "handoffs/s");
   for (const Scenario& s : scenarios) {
     for (const int pairs : {1, 2, 4}) {
       for (int r = 0; r < repeats; ++r) {
-        for (int k = 0; k < 2; ++k) {
-          const Variant& v = variants[r % 2 ? 1 - k : k];
-          any360::sys::Threads().SetZeroDelayPacing(v.zero_delay_pacing);
+        for (int k = 0; k < 3; ++k) {
+          const Variant& v = variants[(k + r) % 3];
+          any360::sys::Threads().SetZeroDelayPacing(v.zero_delay_pacing, v.only_idle);
           const Result res = Run(s, pairs, seconds);
-          std::printf("  %-48s %5d %-26s %10.1f %10.1f %8.2f %8.2f %10.0f\n", s.name, pairs, v.name, res.median_us,
-                      res.p99_us, res.cores, res.wait_cores, res.handoffs_per_s);
+          std::printf("  %-48s %5d %-26s %10.1f %10.1f %10.1f %6.2f%% %8.2f %8.2f %10.0f\n", s.name, pairs, v.name, res.median_us,
+                      res.p99_us, res.max_us, res.late, res.cores, res.wait_cores, res.handoffs_per_s);
           std::fflush(stdout);
         }
       }
