@@ -1726,6 +1726,7 @@ int main(int argc, char** argv) {
       };
       uint32_t wrong = 0, values = 0, scenarios = 0, refused = 0, expect_values = 0;
       const uint32_t converted_before = renderer.stats().resolves_unorm_converted;
+      const uint32_t on_gpu_before = renderer.stats().resolves_on_gpu;
       struct Case {
         uint32_t target_format, dest_format, endian;
       };
@@ -1860,10 +1861,12 @@ int main(int argc, char** argv) {
       s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
       const uint32_t converted = renderer.stats().resolves_unorm_converted - converted_before;
+      const uint32_t on_gpu = renderer.stats().resolves_on_gpu - on_gpu_before;
       std::printf("gfx_render_tests: resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16 (%u, %u refused): %u of "
-                  "%u values differ from the reference's, %u converted\n", scenarios, refused, wrong, values, converted);
+                  "%u values differ from the reference's, %u converted on the CPU, %u on the GPU\n", scenarios, refused,
+                  wrong, values, converted, on_gpu);
       const uint32_t per_case = 3 * 2 * 2 * 2;
-      CHECK(refused == 0 && wrong == 0 && scenarios == uint32_t(std::size(cases)) * per_case && converted == scenarios &&
+      CHECK(refused == 0 && wrong == 0 && scenarios == uint32_t(std::size(cases)) * per_case && converted + on_gpu == scenarios &&
             values == expect_values && expect_values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 9 * 4));
     }
     // A k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, on the GPU
@@ -4144,8 +4147,8 @@ int main(int argc, char** argv) {
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17), the two textures over a GPU source they cannot use (19).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 && stats.resolves == 405);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the k_8 resolves on the GPU and on the CPU (417).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 && stats.resolves == 417);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
