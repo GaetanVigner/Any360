@@ -18,7 +18,9 @@
 #include <vector>
 
 #include "any360/host/d3d_draw.h"
+#include "any360/host/xdk_natives.h"
 #include "any360/sys/graphics.h"
+#include "any360/xdk/d3d_reference.h"
 #include "rex/cvar.h"
 
 REXCVAR_DECLARE(bool, any360_d3d_check_tile_lists);
@@ -865,6 +867,217 @@ void TestLocks(uint64_t seed) {
   hx::g_d3d_layout = saved_layout;
 }
 
+// GetData's kicks (Crackdown's runtime, line by line from sub_826C0D38, sub_826BB408 and sub_826BB1A0): how many
+// segments and fences a title's polling of a query makes, by how often it polls. The title's GetData against the
+// native, commands written as PM4 or as records (their longer room), over the states a segment's close has: open,
+// tiled (its close adds a tile op, no fence), recorded and no segment open.
+namespace crackdown {
+constexpr uint32_t kQuery = kScratch + 0x8000, kData = kScratch + 0x9000, kOps = kScratch + 0x10000,
+                   kRecorded = kScratch + 0x40000, kRecorder = kScratch + 0x70000, kRooms = kScratch + 0x78000,
+                   kRoomBytes = 0x4000, kWaitSwitch = kScratch + 0x7F000;
+struct Counts {
+  uint64_t kicks = 0, submits = 0, blocks = 0;
+};
+Counts g_counts;
+uint32_t Phys(uint32_t a) { return ((((a >> 20) & 0xFFF) + 512) & 0x1000) + (a & 0x1FFFFFFF); }
+void SubmitStandIn(PPCContext& c, uint8_t*) { ++g_counts.submits, c.r3.u64 = c.r4.u32; }
+void BlockStandIn(PPCContext&, uint8_t*) { ++g_counts.blocks; }
+void OpenRoom(uint32_t device, uint32_t at) {
+  Put(device + 14552, at), Put(device + 48, at - 4), Put(device + 52, at + kRoomBytes), Put(device + 56, at + kRoomBytes - 160);
+}
+void RoomStandIn(PPCContext& c, uint8_t*) {
+  const uint32_t n = Get(kRooms);
+  Put(kRooms, n + 1);
+  OpenRoom(c.r3.u32, kBuffer + n * kRoomBytes);
+}
+// sub_826BB1A0: r3 device.
+void SegmentClose(PPCContext& c, uint8_t* base) {
+  const uint32_t r31 = c.r3.u32, r30 = Get(r31 + 14552), entry = c.r1.u32;
+  uint32_t r28 = Get(r31 + 48) + 4;
+  if (!(Host(r31 + 10813)[0] & 0x40)) {
+    const uint32_t dwords = uint32_t(int32_t(r28 - r30) >> 2);
+    if (Host(r31 + 10812)[0] & 0x80) {
+      const uint32_t recorder = Get(r31 + 13140);
+      if (recorder && !Get(recorder + 152) && dwords) {
+        const uint32_t at = Get(r31 + 13160);  // its list never full here (sub_826C3518)
+        Put(at + 4, dwords), Put(at, Phys(r30)), Put(r31 + 13160, at + 8);
+      }
+    } else if (Get(r31 + 12944)) {
+      if (dwords) {
+        const uint32_t at = Get(r31 + 13008);  // its list never full here (sub_826BA4C0)
+        Put(at + 4, Phys(r30)), Put(at, dwords | 0x82000000u), Put(r31 + 13008, at + 8);
+      }
+    } else {
+      PPCContext end = c;
+      end.r4.u64 = r28;
+      CHECK(d6::SegmentEnd(end, hx::g_memory));
+      const uint32_t r4 = end.r3.u32;
+      c.r1.u64 = entry - 128, c.r7.u64 = 0, c.r8.u64 = r31 + 13000;
+      r28 = uint32_t(draw::detail::Call(c, base, draw::g_runtime.segment_submit, r31, r4, Phys(r30),
+                                        uint32_t(int32_t(r4 - r30) >> 2)));
+      c.r1.u64 = entry;
+    }
+  }
+  const uint32_t next = (r28 + 31) & ~31u;
+  if (next > Get(r31 + 56)) {
+    Put(r31 + 48, r28 - 4);
+    draw::detail::Call(c, base, draw::g_runtime.segment_room, r31, 0);
+    return;
+  }
+  Put(r31 + 14552, next), Put(r31 + 48, next - 4);
+  if (Get(r31 + 21156))
+    if (const uint32_t mark = Get(r31 + 14540)) Put(r31 + 14540, (mark + 4095) & ~4095u);
+}
+bool g_native = false;
+// sub_826BB408, no range pending (sub_826BAEF8 gives 0 dwords): r3 device -> r3 the cursor. The segment's close as
+// the title runs it, or as Any360 binds it.
+void Kick(PPCContext& c, uint8_t* base) {
+  const uint32_t r31 = c.r3.u32, entry = c.r1.u32;
+  ++g_counts.kicks;
+  c.r1.u64 = entry - 112;
+  if (!g_native || !draw::SegmentClose(c, base, hx::g_memory, hx::g_d3d_layout, hx::g_d3d_ring_extent)) {
+    c.r3.u64 = r31;
+    SegmentClose(c, base);
+  }
+  if (!(Host(r31 + 10812)[0] & 0x80) && Get(kWaitSwitch) && !(Host(r31 + 10813)[0] & 4)) {
+    if (const uint32_t fence = Get(r31 + 10780) - 2) draw::detail::Call(c, base, draw::g_runtime.block_on_fence, r31, fence, 0);
+    Host(r31 + 10813)[0] |= 4;
+  }
+  c.r1.u64 = entry;
+  c.r3.u64 = Get(r31 + 48);
+}
+
+enum State { kOpen, kTiled, kRecording, kNoSegment, kStates };
+void Setup(State state, bool wait_switch) {
+  std::memset(Host(kRegion), 0, kRegionBytes);
+  OpenRoom(kDevice, kBuffer), Put(kRooms, 1);
+  Put(kDevice + 10768, kScratch), Put(kDevice + 10780, 100), Put(kScratch, 98);
+  Put(kDevice + 12944, state == kTiled), Put(kDevice + 13008, kOps), Put(kDevice + 13012, kRecorded);
+  Put(kDevice + 13140, kRecorder), Put(kDevice + 13160, kRecorded), Put(kDevice + 13164, kRecorder);
+  if (state == kRecording) Host(kDevice + 10812)[0] = 0x80;
+  if (state == kNoSegment) Host(kDevice + 10813)[0] = 0x40;
+  Put(kWaitSwitch, wait_switch);
+}
+void Issue(uint32_t query, uint32_t type) {
+  Put(query, kDevice), Put(query + 4, type), Put(query + 20, Get(kDevice + 10780));
+}
+uint32_t Poll(uint32_t query, bool native) {
+  g_native = native;
+  PPCContext c{};
+  c.r1.u64 = kStack, c.r3.u64 = query, c.r4.u64 = kData, c.r5.u64 = 16;
+  if (native) {
+    CHECK(hx::d3d_state::QueryGetData::Native(hx::g_memory, c));
+    return c.r3.u32;
+  }
+  return any360::xdk::reference::state::QueryGetData(hx::g_memory, query, kData, 16, [&] {
+    PPCContext k{};
+    k.r1.u64 = kStack - 208, k.r3.u64 = kDevice;
+    Kick(k, g_arena.data());
+  });
+}
+// A draw's 28 bytes, as PM4 or as a record, after the room its writer makes.
+void Write(bool records, bool native) {
+  g_native = native;
+  PPCContext c{};
+  c.r1.u64 = kStack;
+  uint32_t cursor = draw::detail::MakeRoom(c, g_arena.data(), Host(kDevice), kDevice, records, &Kick, Get(kDevice + 48));
+  namespace record = any360::xdk::record;
+  Put(cursor + 4, 8450), Put(cursor + 8, 0);
+  Put(cursor + 12, records ? record::Header(record::DrawWords(true), true) : 0xC0032201u);
+  for (uint32_t i = 16; i <= 28; i += 4) Put(cursor + i, i);
+  Put(kDevice + 48, cursor + 28);
+}
+struct Totals {
+  Counts counts;
+  uint32_t fences, ops;
+  std::vector<uint8_t> memory;
+};
+Totals Result() {
+  std::memset(Host(kStack - 0x4000), 0, 0x4000);
+  return {g_counts, (Get(kDevice + 10780) - 100) / 2,
+          (Get(kDevice + 13008) - kOps + Get(kDevice + 13160) - kRecorded) / 8, Snapshot()};
+}
+}  // namespace crackdown
+
+void TestQueryKicks(uint64_t seed) {
+  using namespace crackdown;
+  const draw::Runtime saved = draw::g_runtime;
+  const auto saved_room = hx::d3d_state::g_make_room;
+  draw::g_runtime.segment_submit = &SubmitStandIn, draw::g_runtime.segment_room = &RoomStandIn;
+  draw::g_runtime.block_on_fence = &BlockStandIn;
+  hx::d3d_state::g_make_room = &Kick;
+  hx::SetD3dLayout(D3dLayout{});
+  static const char* const kStateNames[kStates] = {"open", "tiled", "recorded", "no segment"};
+  // One issue of a query after `draws` draws, then `polls` polls with nothing written between them and the GPU behind.
+  std::printf("  one issue, N polls   GetData   records       kicks for 1 / 10 / 1000 polls   segments   fences   tile ops\n");
+  for (int state = 0; state < kStates; ++state) {
+    for (const bool records : {false, true}) {
+      for (const bool native : {false, true}) {
+        Totals t[3];
+        const uint32_t polls[3] = {1, 10, 1000};
+        for (int k = 0; k < 3; ++k) {
+          for (const uint32_t type : {8u, 9u, 10u}) {
+            Setup(State(state), false);
+            g_counts = {};
+            for (int i = 0; i < 5; ++i) Write(records, native);
+            Issue(kQuery, type);
+            for (uint32_t p = 0; p < polls[k]; ++p) CHECK(Poll(kQuery, native) == 1);
+            t[k] = Result();
+            // A kick that ended a segment moved the fence on: the query is no longer this frame's.
+            CHECK(t[k].counts.kicks == (state == kOpen ? 1u : polls[k]));
+            CHECK(t[k].counts.submits == (state == kOpen ? 1u : 0u) && t[k].fences == t[k].counts.submits);
+            CHECK(t[k].ops == (state == kTiled || state == kRecording ? 1u : 0u));
+          }
+          CHECK(t[k].memory == t[0].memory);
+        }
+        std::printf("  %-20s %-9s %-7s %10llu / %llu / %llu %24llu %8u %8u\n", kStateNames[state],
+                    native ? "native" : "title's", records ? "on" : "off", (unsigned long long)t[0].counts.kicks,
+                    (unsigned long long)t[1].counts.kicks, (unsigned long long)t[2].counts.kicks,
+                    (unsigned long long)t[2].counts.submits, t[2].fences, t[2].ops);
+      }
+    }
+  }
+  // Random programs of issues, draws, polls and GPU progress over eight queries: each poll made once, 7 or 200 times
+  // in a row, by the title's GetData or the native, leaves the same segments, fences, tile ops and memory.
+  std::mt19937_64 rng(seed);
+  uint64_t submits[2] = {}, polled = 0, kicked[2] = {};
+  for (int program = 0; program < 240; ++program) {
+    const State state = State(program % 6 < 3 ? kOpen : program % 6 - 2);
+    const bool wait_switch = rng() % 4 == 0;
+    std::vector<std::array<uint32_t, 3>> ops;
+    for (int i = 0; i < 120; ++i) ops.push_back({uint32_t(rng() % 8), uint32_t(rng() % 8), uint32_t(rng())});
+    for (const bool records : {false, true}) {
+      Totals first;
+      for (int variant = 0; variant < 6; ++variant) {
+        const bool native = variant & 1;
+        const int repeats = variant < 2 ? 1 : variant < 4 ? 7 : 200;
+        Setup(state, wait_switch);
+        g_counts = {};
+        for (uint32_t q = 0; q < 8; ++q) Issue(kQuery + 256 * q, 8);
+        for (const auto& [what, q, value] : ops) {
+          const uint32_t query = kQuery + 256 * q;
+          if (what == 0) Issue(query, value & 1 ? 8 : 9);
+          else if (what < 4) for (uint32_t n = value % 24; n; --n) Write(records, native);
+          else if (what < 7) for (int n = 0; n < repeats; ++n) polled += 1, Poll(query, native);
+          else Put(kScratch, Get(kDevice + 10780) - 2);  // the GPU done with every segment ended
+        }
+        Totals t = Result();
+        kicked[variant >= 4] += variant >= 4 || variant < 2 ? t.counts.kicks : 0;
+        if (!variant) first = t, submits[records] += t.counts.submits;
+        CHECK(t.counts.submits == first.counts.submits && t.fences == first.fences && t.ops == first.ops);
+        CHECK(t.counts.blocks == first.counts.blocks);
+        CHECK(t.memory == first.memory);
+      }
+    }
+  }
+  CHECK(submits[0] > 500 && submits[1] > 500 && kicked[1] > kicked[0]);
+  std::printf("  random programs: %llu polls; %llu segments with records off, %llu with records on, the same whoever "
+              "polls and however often\n",
+              (unsigned long long)polled, (unsigned long long)submits[0], (unsigned long long)submits[1]);
+  draw::g_runtime = saved;
+  hx::d3d_state::g_make_room = saved_room;
+}
+
 }  // namespace
 
 int main() {
@@ -893,6 +1106,7 @@ int main() {
   TestRoomAtCommandBufferEnd();
   TestWaits(3);
   TestLocks(4);
+  TestQueryKicks(5);
   any360::sys::Graphics().SetBackend(nullptr);
   std::printf("host_d3d_ring_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
