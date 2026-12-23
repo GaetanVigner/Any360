@@ -27,7 +27,9 @@ struct D3dLayout {
   uint32_t device_bytes = 16384;
   // Which runtime the layout is: 0 the reference's (every value the default), else a title's own (kD3dVariantFields),
   // with kD3dVariantDirty when a group of its dirty bits is not where the reference has it, or a group or one of the
-  // three dirty words below is unread. Written by tools/d3d_layout_header.py.
+  // three dirty words below is unread, kD3dVariantBits when the layout gives the flag bytes' bits (else they are taken as
+  // unread) and kD3dVariantBitsMoved when one of them is unread or not the reference's. Written by
+  // tools/d3d_layout_header.py.
   uint32_t variant = 0;
   // Where the runtime keeps each group of dirty bits (kD3dDirtyGroups): the device's 64-bit word and the group's top
   // bit in it. Unread: 0xFFFFFFFF.
@@ -85,6 +87,16 @@ struct D3dLayout {
   uint32_t bin_mask_set = 12436, tiling_flags = 10812, depth_flags = 10814, tiling_options = 10815;
   uint32_t tiling_pending[2] = {11841, 11907};
   uint32_t tiling_hiz_pitch = 12892;
+  // The bits of the flag bytes (values, read by tools/d3d_flag_bits.py). tiling_flags: tiled; tiled when the surfaces
+  // match the recorded ones; the command buffer recorded; the draws' predicated-query variant, the bits that keep it
+  // off, tiling_options' bit that stands for the pending bytes at 0 (0: none) and how many of those bytes it needs at 0
+  // (2, 1: the second, or 0). tiling_options' and tiling_flags' bits that together ask a tiled scissor for its whole
+  // rect, and tiling_options' bit binding a target sets for some formats (0: none). depth_flags' bit for the depth
+  // surface's word 32 bit 0. shader_flags' bit a vertex shader clears.
+  uint32_t tiled_mask = 0x10, tiled_match_mask = 0x20, recording_mask = 0x80;
+  uint32_t query_mask = 0x02, no_query_mask = 0x08, query_options_mask = 0x40, query_pending = 2;
+  uint32_t tiling_options_mask = 0x40, tiling_whole_mask = 0x40, target_format_mask = 0;
+  uint32_t depth_word_mask = 0x40, shader_flag_mask = 0x01;
   // The command buffer's cursor and the point past which a writer first makes room (the runtime's own check).
   uint32_t command_cursor = 48, command_end = 56;
   // The point past which a reservation of the command buffer (the runtime's RingAlloc) makes room first.
@@ -169,7 +181,13 @@ struct D3dLayout {
 };
 inline constexpr D3dLayout kD3dReferenceLayout{};
 inline constexpr uint32_t kD3dUnread = 0xFFFFFFFFu;
-inline constexpr uint32_t kD3dVariantFields = 1, kD3dVariantDirty = 2;
+inline constexpr uint32_t kD3dVariantFields = 1, kD3dVariantDirty = 2, kD3dVariantBits = 4, kD3dVariantBitsMoved = 8;
+// The layout's fields for the flag bytes' bits.
+inline constexpr uint32_t D3dLayout::* kD3dFlagBits[] = {
+    &D3dLayout::tiled_mask, &D3dLayout::tiled_match_mask, &D3dLayout::recording_mask, &D3dLayout::query_mask,
+    &D3dLayout::no_query_mask, &D3dLayout::query_options_mask, &D3dLayout::query_pending, &D3dLayout::tiling_options_mask,
+    &D3dLayout::tiling_whole_mask, &D3dLayout::target_format_mask, &D3dLayout::depth_word_mask, &D3dLayout::shader_flag_mask,
+    &D3dLayout::direct_scratch_mask, &D3dLayout::no_segment_mask};
 
 // The dirty bits by group, a group the registers or constants one upload of the runtime's flush sends (the register
 // numbers) or one of its other calls takes: the reference's word (0 state_dirty, 1 fetch_dirty, 2 constant_dirty), its
@@ -207,6 +225,8 @@ constexpr D3dDirty D3dStageDirty(uint32_t stage) { return {.fetch = uint64_t(1) 
 
 // The dirty groups at their reference places.
 inline bool D3dReferenceDirty(const D3dLayout& l) { return !(l.variant & kD3dVariantDirty); }
+// The dirty groups and the flag bytes' bits at their reference places.
+inline bool D3dReferenceBits(const D3dLayout& l) { return !(l.variant & (kD3dVariantDirty | kD3dVariantBitsMoved)); }
 
 // What each setter marks.
 inline constexpr D3dDirty kD3dBlendDirty{.state = 0x407};
@@ -564,7 +584,8 @@ inline uint32_t D3dRingExtent(const D3dLayout& l) {
                                   l.segment_counter, l.segment_start, l.segment_word, l.segment_saved, l.tiled_recording,
                                   l.pending_segments, l.segment_chain, l.ring_write, l.capture_interface,
                                   l.ring_callback, l.segment_top});
-  const uint32_t values = std::max({l.direct_scratch_mask, l.no_segment_mask, l.top_round_mask, l.segment_tag_mask});
+  const uint32_t values = std::max({l.direct_scratch_mask, l.no_segment_mask, l.top_round_mask, l.segment_tag_mask,
+                                    l.recording_mask});
   if (last == 0xFFFFFFFFu || values == 0xFFFFFFFFu) return 0;
   return std::max(last, l.segment_saved + 4) + 4;
 }
@@ -847,29 +868,34 @@ template <class Plans = detail::PlanFromLayout>
 }
 
 namespace detail {
-// The tiling's surfaces as the runtime checks them: flags bit 4, or bit 5 with each bound surface the recorded one
+// The tiling's surfaces as the runtime checks them: flags' tiled_mask, or tiled_match_mask with each bound surface the recorded one
 // (or none bound there).
 inline bool SurfacesTiled(const uint8_t* d, const D3dLayout& l) {
   const uint8_t flags = d[l.tiling_flags];
-  if (flags & 0x10) return true;
-  if (!(flags & 0x20)) return false;
+  if (flags & l.tiled_mask) return true;
+  if (!(flags & l.tiled_match_mask)) return false;
   for (uint32_t k = 0; k < 5; ++k) {
     const uint32_t bound = At32(d + l.surfaces + 4 * k);
     if (At32(d + l.tiled_surfaces + 4 * k) != bound && bound != 0) return false;
   }
   return true;
 }
-// The draws' predicated-query variant (tiling flags bit 1): no bin mask set, the surfaces tiled, flags bit 3 off,
-// and options bit 6 or both pending bytes 0.
+// The draws' predicated-query variant (tiling flags' query_mask): no bin mask set, the surfaces tiled, no_query_mask's
+// flags off, and query_options_mask's option on or the pending bytes it needs 0 (query_pending of them).
+inline bool QueryPendingClear(const uint8_t* d, const D3dLayout& l) {
+  return l.query_pending == 0 || (d[l.tiling_pending[1]] == 0 && (l.query_pending == 1 || d[l.tiling_pending[0]] == 0));
+}
 inline void SetTilingQuery(uint8_t* d, const D3dLayout& l) {
-  const bool query = At32(d + l.bin_mask_set) == 0 && SurfacesTiled(d, l) && !(d[l.tiling_flags] & 0x08) &&
-                     ((d[l.tiling_options] & 0x40) || (d[l.tiling_pending[0]] == 0 && d[l.tiling_pending[1]] == 0));
-  d[l.tiling_flags] = uint8_t((d[l.tiling_flags] & ~0x02) | (query ? 0x02 : 0));
+  const bool query = At32(d + l.bin_mask_set) == 0 && SurfacesTiled(d, l) && !(d[l.tiling_flags] & l.no_query_mask) &&
+                     ((d[l.tiling_options] & l.query_options_mask) || QueryPendingClear(d, l));
+  d[l.tiling_flags] = uint8_t((d[l.tiling_flags] & ~l.query_mask) | (query ? l.query_mask : 0));
 }
 // The device's fields the surface setters touch, and the surface's words they read (24-39, the helper's too).
 inline bool SurfaceSetterAccepts(const D3dLayout& l, const D3dDirty& dirty, uint32_t device, uint32_t surface) {
   return LayoutHas(l, dirty, l.surfaces, l.color_info, l.tiling_flags, l.tiled_surfaces, l.bin_mask_set, l.tiling_options,
-                   l.tiling_pending[0], l.tiling_pending[1]) &&
+                   l.tiled_mask, l.tiled_match_mask, l.query_mask, l.no_query_mask, l.query_options_mask, l.query_pending) &&
+         (l.query_pending == 0 || l.tiling_pending[1] != kD3dUnread) &&
+         (l.query_pending < 2 || l.tiling_pending[0] != kD3dUnread) &&
          IsPlainMemory(device, l.device_bytes) &&
          (surface == 0 || (IsPlainMemory(surface, 40) && !Overlap(surface, 40, device, l.device_bytes)));
 }
@@ -881,12 +907,12 @@ inline bool SurfaceSetterAccepts(const D3dLayout& l, const D3dDirty& dirty, uint
 // mirror. Target 0 then has the viewport and scissor set to its surface, or to the depth surface without one:
 // `viewport_of(surface)`, the runtime's function (it writes the device), and the predicated-query flag set again.
 // Last the target's color write mask (0 with no surface bound) and dirty bit 37. Declined: index past 3, memory not
-// plain, the surface over the device.
+// plain, the surface over the device, a runtime that also keeps a bit for the target's format (target_format_mask).
 template <class ViewportOf>
 inline bool D3dSetRenderTarget(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t index, uint32_t surface,
                                ViewportOf&& viewport_of) {
   if (index > 3 || !detail::SurfaceSetterAccepts(l, kD3dRenderTargetDirty, device, surface) ||
-      !detail::LayoutHas<D3dDirty{}>(l, l.target_as_wide, l.color_mask, l.color_mask_set))
+      !detail::LayoutHas<D3dDirty{}>(l, l.target_as_wide, l.color_mask, l.color_mask_set) || l.target_format_mask != 0)
     return false;
   uint8_t* d = m.Host(device);
   detail::Set32(d + l.surfaces + 4 * index, surface);
@@ -921,9 +947,9 @@ inline bool D3dSetRenderTarget(const Memory& m, const D3dLayout& l, uint32_t dev
 
 // SetDepthStencilSurface (Crackdown sub_826B2218): the depth surface bound (0: none). A surface: with no render
 // target 0, the viewport and scissor set to it first (`viewport_of(surface)`, the runtime's function); its word 28
-// to DEPTH_INFO, word 32 to 0x2203's word and its bit 0 to the depth flags' bit 6; when tiled (options bit 6 and the
+// to DEPTH_INFO, word 32 to 0x2203's word and its bit 0 to the depth flags' depth_word_mask; when tiled (tiling_options_mask and the
 // surfaces tiled) SURFACE_INFO's hi-z pitch (bits 18-31) from the tiling's; dirty bits 55, 8 and 17. None: 0x2203's
-// low 4 bits and the depth flags' bit 6 cleared, dirty bit 8. Then the predicated-query flag, DEPTHCONTROL's z and
+// low 4 bits and the depth flags' bit cleared, dirty bit 8. Then the predicated-query flag, DEPTHCONTROL's z and
 // stencil enables as the title set them (0 with no surface bound), dirty bits 11 and 17. Declined: memory not plain,
 // the surface over the device.
 template <class ViewportOf>
@@ -931,18 +957,18 @@ inline bool D3dSetDepthStencilSurface(const Memory& m, const D3dLayout& l, uint3
                                       ViewportOf&& viewport_of) {
   if (!detail::SurfaceSetterAccepts(l, kD3dDepthSurfaceDirty, device, surface) ||
       !detail::LayoutHas<D3dDirty{}>(l, l.depth_word, l.depth_flags, l.surface_info, l.tiling_hiz_pitch, l.depth_control,
-                         l.depth_enable_set, l.stencil_enable_set))
+                         l.depth_enable_set, l.stencil_enable_set, l.tiling_options_mask, l.depth_word_mask))
     return false;
   uint8_t* d = m.Host(device);
   detail::Set32(d + l.surfaces + 16, surface);
   if (surface) {
     if (detail::At32(d + l.surfaces) == 0) viewport_of(surface);
     const uint8_t* s = m.Host(surface);
-    const bool tiled = (d[l.tiling_options] & 0x40) != 0;
+    const bool tiled = (d[l.tiling_options] & l.tiling_options_mask) != 0;
     detail::Set32(d + l.color_info + 4, detail::At32(s + 28));
     const uint32_t word = detail::At32(s + 32);
     detail::Set32(d + l.depth_word, word);
-    d[l.depth_flags] = uint8_t((d[l.depth_flags] & ~0x40) | (word & 1) << 6);
+    d[l.depth_flags] = uint8_t((d[l.depth_flags] & ~l.depth_word_mask) | (word & 1 ? l.depth_word_mask : 0));
     if (tiled && detail::SurfacesTiled(d, l)) {
       detail::Set32(d + l.surface_info,
                     (detail::At32(d + l.surface_info) & 0x3FFFFu) | detail::At32(d + l.tiling_hiz_pitch) << 18);
@@ -950,7 +976,7 @@ inline bool D3dSetDepthStencilSurface(const Memory& m, const D3dLayout& l, uint3
     detail::MarkDirty<D3dDirty{.state = (uint64_t(1) << 55) | 0x100 | 0x20000}>(d, l);
   } else {
     detail::Set32(d + l.depth_word, detail::At32(d + l.depth_word) & ~0xFu);
-    d[l.depth_flags] &= 0xBF;
+    d[l.depth_flags] &= uint8_t(~l.depth_word_mask);
     detail::MarkDirty<D3dDirty{.state = 0x100}>(d, l);
   }
   detail::SetTilingQuery(d, l);
@@ -1381,7 +1407,7 @@ inline bool D3dShaderProgramOf(const Memory& m, const D3dLayout& l, uint32_t dev
 
 // SetPixelShader (`vertex` false) / SetVertexShader: r4 the shader or 0. The old one released (record word at
 // r1 - 48), the shader kept, the render state's dirty bits (pixel: 0x120000; vertex: 0x80000 when a shader is set,
-// and bit 0 of the flags byte cleared), then the shader's constant program (its header at the shader's +40 / +872
+// and shader_flag_mask of the flags byte cleared), then the shader's constant program (its header at the shader's +40 / +872
 // plus the offset there at +20, when nonzero): the float constants' dirty bits it sets itself cleared, the bool and
 // integer constants' dirty bit set when it has any, its fetch constant writes done.
 inline bool D3dSetShader(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t shader, bool vertex,
@@ -1398,6 +1424,7 @@ inline bool D3dSetShader(const Memory& m, const D3dLayout& l, uint32_t device, u
   (void)block;
   detail::ShaderProgram program;
   bool has_program = false;
+  if (vertex && l.shader_flag_mask == kD3dUnread) return false;
   if (!D3dShaderProgramOf(m, l, device, shader, vertex, program, has_program)) return false;  // (the runtime's
   // addic. test of the block's address declined there)
   if (has_program && detail::Load64(m.Host(program.header) + 8) && !detail::DirtyRead(l, kD3dConstantsDirty)) return false;
@@ -1417,7 +1444,7 @@ inline bool D3dSetShader(const Memory& m, const D3dLayout& l, uint32_t device, u
   if (vertex && shader) detail::MarkDirty<kD3dVertexShaderDirty>(d, l);
   detail::DoRelease(m, l, d, release, stack_word);
   detail::Set32(d + slot, shader);
-  if (vertex) d[l.shader_flags] &= 0xFEu;
+  if (vertex) d[l.shader_flags] &= uint8_t(~l.shader_flag_mask);
   else detail::MarkDirty<kD3dPixelShaderDirty>(d, l);
   if (!has_program) return true;
   const uint8_t* h = m.Host(program.header);
@@ -1512,7 +1539,7 @@ inline uint32_t WindowCorner(uint32_t x, uint32_t y) { return ((y << 16) & 0x3FF
 // The window scissor's packets' size in words, PM4 or records (the device plain).
 inline uint32_t D3dWindowScissorWords(const Memory& m, const D3dLayout& l, uint32_t device, bool records) {
   const uint8_t* d = m.Host(device);
-  const bool whole = (d[l.tiling_options] & 0x40) && (d[l.tiling_flags] & 0x40);
+  const bool whole = (d[l.tiling_options] & l.tiling_options_mask) && (d[l.tiling_flags] & l.tiling_whole_mask);
   return detail::WindowScissorWords(detail::SurfacesTiled(d, l), detail::At32(d + l.tile_count), whole, records);
 }
 // Whether the window scissor's packets fit before the command buffer's end (the point past which the runtime makes
@@ -1520,7 +1547,8 @@ inline uint32_t D3dWindowScissorWords(const Memory& m, const D3dLayout& l, uint3
 // size.
 inline bool D3dWindowScissorFits(const Memory& m, const D3dLayout& l, uint32_t device, bool records, uint32_t& words) {
   if (!detail::LayoutHas<D3dDirty{}>(l, l.command_cursor, l.command_end, l.surfaces, l.tiled_surfaces, l.tiling_flags,
-                         l.tiling_options, l.tile_count, l.tile_rects, l.tile_offsets, l.tile_bins))
+                         l.tiling_options, l.tile_count, l.tile_rects, l.tile_offsets, l.tile_bins, l.tiled_mask, l.tiled_match_mask,
+                         l.tiling_options_mask, l.tiling_whole_mask))
     return false;
   if (!IsPlainMemory(device, l.device_bytes)) return false;
   const uint8_t* d = m.Host(device);
@@ -1536,7 +1564,7 @@ inline bool D3dWindowScissorFits(const Memory& m, const D3dLayout& l, uint32_t d
 // The window scissor's packets (Crackdown sub_826AF370): the rect's corners into the window scissor registers
 // (0x2080-0x2082: the window offset 0, then the corners). Tiled, a tile at a time: its bin mask (3 << 2 * tile), then
 // the window offset (minus the tile's offset) and the rect within the tile's (0 where they do not meet), the bin masks
-// off before and put back after (+12428, +12432); with options and flags bit 6, the whole rect into 0x2081-0x2082 for
+// off before and put back after (+12428, +12432); with tiling_options_mask and tiling_whole_mask, the whole rect into 0x2081-0x2082 for
 // bin mask 1. The cursor moved past them. Declined where D3dWindowScissorFits is.
 inline bool D3dWindowScissorPackets(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t left, uint32_t top,
                                     uint32_t right, uint32_t bottom, bool records) {
@@ -1563,7 +1591,7 @@ inline bool D3dWindowScissorPackets(const Memory& m, const D3dLayout& l, uint32_
       out.Bins(0, 3u << (2 * k));
       out.ContextConstants(0x80, {window, WindowCorner(uint32_t(x0), uint32_t(y0)), WindowCorner(uint32_t(x1), uint32_t(y1))});
     }
-    if ((d[l.tiling_options] & 0x40) && (d[l.tiling_flags] & 0x40)) {
+    if ((d[l.tiling_options] & l.tiling_options_mask) && (d[l.tiling_flags] & l.tiling_whole_mask)) {
       out.Bins(0, 1);
       out.ContextConstants(0x81, {WindowCorner(left, top), WindowCorner(right, bottom)});
     }
@@ -1600,7 +1628,8 @@ inline void ApplyScissor(const D3dLayout& l, uint8_t* d, const uint8_t* rect, Pa
 // (target 0's, else the depth's) when it is not tiled.
 inline bool ViewportAccepts(const Memory& m, const D3dLayout& l, uint32_t device) {
   if (!LayoutHas<kD3dViewportDirty>(l, l.surfaces, l.tiled_surfaces, l.tiling_flags, l.tiled_size, l.viewport_set,
-                 l.scissor_set, l.scissor_enable, l.window_scissor, l.viewport_scale, l.blend_rounding))
+                 l.scissor_set, l.scissor_enable, l.window_scissor, l.viewport_scale, l.blend_rounding,
+                 l.tiled_mask, l.tiled_match_mask))
     return false;
   if (!IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(l.blend_rounding, 4)) return false;
   const uint8_t* d = m.Host(device);
@@ -1735,7 +1764,8 @@ inline bool D3dQueryGetDataPlan(const Memory& m, const D3dLayout& l, uint32_t qu
                                 uint32_t& written, bool& kicks) {
   written = 0, kicks = false;
   if (!detail::LayoutHas<D3dDirty{}>(l, l.query_device, l.query_type, l.query_state, l.query_frame, l.query_blocks,
-                         l.query_block_count, l.query_bytes, l.gpu_done_frame, l.query_flags, l.resource_fence, l.depth_info))
+                         l.query_block_count, l.query_bytes, l.gpu_done_frame, l.query_flags, l.resource_fence, l.depth_info,
+                         l.direct_scratch_mask))
     return false;
   using namespace detail;
   if (!IsPlainMemory(query, l.query_bytes)) return false;
@@ -1747,7 +1777,7 @@ inline bool D3dQueryGetDataPlan(const Memory& m, const D3dLayout& l, uint32_t qu
       Overlap(data, written, device, l.device_bytes) || Overlap(data, written, query, l.query_bytes))
     return false;
   const uint8_t* d = m.Host(device);
-  if (type != 8 && (d[l.query_flags] & 4)) return true;
+  if (type != 8 && (d[l.query_flags] & l.direct_scratch_mask)) return true;
   const uint32_t stamp = At32(q + l.query_frame), now = At32(d + l.resource_fence);
   bool flight = false;
   if (type != 9 || stamp != 0) {
@@ -1787,7 +1817,8 @@ inline bool D3dQueryGetData(const Memory& m, const D3dLayout& l, uint32_t query,
                             uint32_t& result, MakeRoom&& make_room) {
   using namespace detail;
   if (!LayoutHas<D3dDirty{}>(l, l.query_device, l.query_type, l.query_state, l.query_frame, l.query_blocks, l.query_block_count,
-                 l.query_bytes, l.gpu_done_frame, l.query_flags, l.resource_fence, l.depth_info))
+                 l.query_bytes, l.gpu_done_frame, l.query_flags, l.resource_fence, l.depth_info,
+                         l.direct_scratch_mask))
     return false;
   if (!IsPlainMemory(query, l.query_bytes)) return false;
   const uint8_t* q = m.Host(query);
@@ -1802,7 +1833,7 @@ inline bool D3dQueryGetData(const Memory& m, const D3dLayout& l, uint32_t query,
     return false;
   const uint8_t* d = m.Host(device);
   uint8_t* out = m.Host(data);
-  if (type != 8 && (d[l.query_flags] & 4)) {
+  if (type != 8 && (d[l.query_flags] & l.direct_scratch_mask)) {
     if (type == 9) Set32(out, 1);
     else std::memset(out, 0, 24);
     result = 0;

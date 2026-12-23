@@ -550,6 +550,9 @@ Unread CheckUnread(const Row& row) {
       const bool dirty_word = one.state_dirty == any360::xdk::kD3dUnread || one.fetch_dirty == any360::xdk::kD3dUnread ||
                               one.constant_dirty == any360::xdk::kD3dUnread;
       if (w - kGroups < 2 * any360::xdk::kD3dDirtyGroupCount || dirty_word) one.variant |= any360::xdk::kD3dVariantDirty;
+      for (const auto bits : any360::xdk::kD3dFlagBits)
+        if (one.*bits == any360::xdk::kD3dUnread)
+          one.variant |= any360::xdk::kD3dVariantBits | any360::xdk::kD3dVariantBitsMoved;
       hx::UseD3dLayout(one);
       const Left left = RunLeft(row, call, start);
       hx::UseD3dLayout(known);

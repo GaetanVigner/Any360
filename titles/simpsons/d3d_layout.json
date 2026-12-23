@@ -1370,6 +1370,14 @@
    ],
    "reference": 10813
   },
+  "shader_flag_mask": {
+   "value": 128,
+   "evidence": "the bit SetVertexShader clears",
+   "functions": [
+    "sub_82445578"
+   ],
+   "reference": 1
+  },
   "texture_record": {
    "value": 80,
    "evidence": "its frame is 160 bytes, its release record at 80(r1)",
@@ -1546,6 +1554,111 @@
     "sub_824450C8"
    ],
    "reference": 10080
+  },
+  "tiled_mask": {
+   "value": 16,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 18 functions",
+   "functions": [
+    "sub_824397D0",
+    "sub_82439878",
+    "sub_82439C20",
+    "sub_8243D230"
+   ],
+   "reference": 16
+  },
+  "tiled_match_mask": {
+   "value": 32,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 18 functions",
+   "functions": [
+    "sub_824397D0",
+    "sub_82439878",
+    "sub_82439C20",
+    "sub_8243D230"
+   ],
+   "reference": 32
+  },
+  "tiling_options_mask": {
+   "value": 32,
+   "evidence": "the options tested before the whole rect of a tiling, in 2 functions",
+   "functions": [
+    "sub_82439C20",
+    "sub_8245E530"
+   ],
+   "reference": 64
+  },
+  "recording_mask": {
+   "value": 128,
+   "evidence": "the flags tested once no tiled recording is on, in 1 function",
+   "functions": [
+    "sub_82457CC8"
+   ],
+   "reference": 128
+  },
+  "depth_word_mask": {
+   "value": 32,
+   "evidence": "the depth surface's bit put in the depth byte, in 2 functions",
+   "functions": [
+    "sub_8243D598",
+    "sub_8243D870"
+   ],
+   "reference": 64
+  },
+  "tiling_whole_mask": {
+   "value": 64,
+   "evidence": "the flags tested after the options for the whole rect, in 1 function",
+   "functions": [
+    "sub_82439C20"
+   ],
+   "reference": 64
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_8243D230",
+    "sub_8243D598",
+    "sub_8243D870"
+   ],
+   "reference": 2
+  },
+  "no_query_mask": {
+   "value": 12,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_8243D230",
+    "sub_8243D598",
+    "sub_8243D870"
+   ],
+   "reference": 8
+  },
+  "query_options_mask": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_8243D230",
+    "sub_8243D598",
+    "sub_8243D870"
+   ],
+   "reference": 64
+  },
+  "query_pending": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_8243D230",
+    "sub_8243D598",
+    "sub_8243D870"
+   ],
+   "reference": 2
+  },
+  "target_format_mask": {
+   "value": 4,
+   "evidence": "the options' bit set for a target's format, in 2 functions",
+   "functions": [
+    "sub_8243D230",
+    "sub_8243D870"
+   ],
+   "reference": 0
   }
  },
  "unknown": [

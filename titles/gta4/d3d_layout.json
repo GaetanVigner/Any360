@@ -1240,6 +1240,14 @@
    ],
    "reference": 10813
   },
+  "shader_flag_mask": {
+   "value": 128,
+   "evidence": "the bit SetVertexShader clears",
+   "functions": [
+    "sub_829D1310"
+   ],
+   "reference": 1
+  },
   "stream_record": {
    "value": 64,
    "evidence": "its frame is 144 bytes, its release record at 80(r1)",
@@ -1388,6 +1396,113 @@
     "sub_829C8888"
    ],
    "reference": 10292
+  },
+  "tiled_mask": {
+   "value": 16,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 10 functions",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CAB00",
+    "sub_829CAE68",
+    "sub_829CB818"
+   ],
+   "reference": 16
+  },
+  "tiled_match_mask": {
+   "value": 32,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 10 functions",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CAB00",
+    "sub_829CAE68",
+    "sub_829CB818"
+   ],
+   "reference": 32
+  },
+  "tiling_options_mask": {
+   "value": 32,
+   "evidence": "the options tested before the whole rect of a tiling, in 2 functions",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829D98A0"
+   ],
+   "reference": 64
+  },
+  "recording_mask": {
+   "value": 128,
+   "evidence": "the flags tested once no tiled recording is on, in 1 function",
+   "functions": [
+    "sub_829D8568"
+   ],
+   "reference": 128
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_829D8568"
+   ],
+   "reference": 4
+  },
+  "depth_word_mask": {
+   "value": 32,
+   "evidence": "the depth surface's bit put in the depth byte, in 1 function",
+   "functions": [
+    "sub_829CAE68"
+   ],
+   "reference": 64
+  },
+  "tiling_whole_mask": {
+   "value": 64,
+   "evidence": "the flags tested after the options for the whole rect, in 1 function",
+   "functions": [
+    "sub_829C7AD8"
+   ],
+   "reference": 64
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_829CAB00",
+    "sub_829CAE68"
+   ],
+   "reference": 2
+  },
+  "no_query_mask": {
+   "value": 12,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_829CAB00",
+    "sub_829CAE68"
+   ],
+   "reference": 8
+  },
+  "query_options_mask": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_829CAB00",
+    "sub_829CAE68"
+   ],
+   "reference": 64
+  },
+  "query_pending": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_829CAB00",
+    "sub_829CAE68"
+   ],
+   "reference": 2
+  },
+  "target_format_mask": {
+   "value": 4,
+   "evidence": "the options' bit set for a target's format, in 1 function",
+   "functions": [
+    "sub_829CAB00"
+   ],
+   "reference": 0
   }
  },
  "unknown": [
@@ -1406,7 +1521,6 @@
   "segment_chain",
   "ring_write",
   "ring_callback",
-  "direct_scratch_mask",
   "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
@@ -1438,7 +1552,6 @@
   "segment_chain": 13000,
   "ring_write": 10824,
   "ring_callback": 21296,
-  "direct_scratch_mask": 4,
   "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,

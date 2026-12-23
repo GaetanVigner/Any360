@@ -157,7 +157,7 @@ void LogOldD3dLayout() {
   uint64_t none = 0;
   if (!g_old_layouts_logged.compare_exchange_strong(none, 1)) return;
   REXLOG_ERROR(
-      "Any360 D3D: this title was built with an old src/d3d_layout.h, without its runtime's dirty bits: the D3D natives "
+      "Any360 D3D: this title was built with an old src/d3d_layout.h, without its runtime's dirty bits or flag bits: the D3D natives "
       "that need them are off and the title's own code runs (correct, slower). In the Any360 checkout run "
       "\"python tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h\", then build the title "
       "again");

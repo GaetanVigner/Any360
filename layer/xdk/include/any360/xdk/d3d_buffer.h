@@ -33,7 +33,7 @@ inline bool D3dReserve(const Memory& m, const D3dLayout& l, uint32_t device, uin
 }
 
 // EndVertices: the cursor set to begin_end. The runtime then calls the title's end-of-vertices function when
-// tiling_flags' bit 7 is clear.
+// tiling_flags' bit 7 is clear (a runtime with recording_mask elsewhere is declined).
 // The layout's checks are made once, into a plan (EndVerticesPlan; span 0: the layout's fields are not all inside
 // its device, every call declined); a call then checks the device's span is plain memory and does the runtime's
 // two loads and store. Result: kDeclined (nothing written: the title's own code runs), kDone, kDoneTail (done, and
@@ -41,9 +41,12 @@ inline bool D3dReserve(const Memory& m, const D3dLayout& l, uint32_t device, uin
 struct D3dEndVerticesPlan {
   uint32_t begin_end = 0, command_cursor = 0, tiling_flags = 0, span = 0;
 };
+inline constexpr uint32_t kEndVerticesRecording = 0x80;
 constexpr D3dEndVerticesPlan EndVerticesPlan(const D3dLayout& l) {
   const uint32_t last = std::max({l.begin_end, l.command_cursor, l.tiling_flags});
-  if (l.device_bytes == 0xFFFFFFFFu || l.device_bytes < 4 || last > l.device_bytes - 4) return {};
+  if (l.device_bytes == 0xFFFFFFFFu || l.device_bytes < 4 || last > l.device_bytes - 4 ||
+      l.recording_mask != kEndVerticesRecording)
+    return {};
   return {l.begin_end, l.command_cursor, l.tiling_flags, l.device_bytes};
 }
 enum D3dEndVerticesResult : int { kEndVerticesDeclined = 0, kEndVerticesDone = 1, kEndVerticesDoneTail = 2 };
@@ -61,7 +64,7 @@ inline int D3dEndVertices(const Memory& m, const D3dEndVerticesPlan& p, uint32_t
   if (!d) [[unlikely]] return kEndVerticesDeclined;
   const uint8_t flags = d[p.tiling_flags];
   detail::Store32(d + p.command_cursor, detail::Load32(d + p.begin_end));
-  return flags & 0x80 ? kEndVerticesDone : kEndVerticesDoneTail;
+  return flags & kEndVerticesRecording ? kEndVerticesDone : kEndVerticesDoneTail;
 }
 // The same on a layout (its plan made on each call).
 inline bool D3dEndVertices(const Memory& m, const D3dLayout& l, uint32_t device, bool& callback) {

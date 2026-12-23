@@ -40,12 +40,15 @@ def load(title):
 
 
 def variant(data):
-    """D3dLayout::variant of a title: its own fields (1), and 2 when a group of dirty bits is moved or not read, or a dirty
-    word itself: the natives then use the groups' own places only."""
+    """D3dLayout::variant of a title: its own fields (1); 2 when a group of dirty bits is moved or not read, or a dirty
+    word itself: the natives then use the groups' own places only; the flag bytes' bits given (4); 8 when one of them is
+    moved or not read."""
     groups = {f: e for f, e in data['fields'].items() if f.startswith(('dirty_word[', 'dirty_top['))}
     moved = any(e['value'] != e['reference'] for e in groups.values())
     words = all(f in data['fields'] for f in ('state_dirty', 'fetch_dirty', 'constant_dirty'))
-    return 1 | (2 if moved or not words or len(groups) < 2 * len(d3d_dirty.GROUPS) else 0)
+    bits = [data['fields'].get(f) for f in d3d_layout_map.BITS]
+    return (5 | (2 if moved or not words or len(groups) < 2 * len(d3d_dirty.GROUPS) else 0)
+            | (8 if any(e is None or e['value'] != e['reference'] for e in bits) else 0))
 
 
 def assignments(data, unknown_value, indent):
@@ -88,7 +91,7 @@ def test_values(data):
     taken = {value for _, value in read}
     out = {}
     for field, v in data.get('unknown_reference', {}).items():
-        if field.endswith('_mask') or field.startswith(dirty) or field in FRAMES:
+        if field.endswith('_mask') or field.startswith(dirty) or field in FRAMES or field in d3d_layout_map.VALUES:
             continue
         below = [r for r in read if r[0] <= v]
         if v < 0x80000000 and below:

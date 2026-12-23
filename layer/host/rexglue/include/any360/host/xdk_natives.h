@@ -1259,9 +1259,17 @@ inline void UseD3dLayout(const any360::xdk::D3dLayout& layout) {
 // A layout made before D3dLayout held the dirty groups (a title's old d3d_layout.h) says nothing of them, nor of the
 // fields added since: SetD3dLayout leaves unread its device size and every value it has as the reference (one the header
 // gives or one it lacks: the same here), so that the natives on the device run the title's own code, and calls this,
-// which logs it once for the process with the command that makes the header again (Counters::old_layouts).
+// which logs it once for the process with the command that makes the header again (Counters::old_layouts). One made
+// before it held the flag bytes' bits (no kD3dVariantBits) keeps its fields, and those bits are unread.
 void OldD3dLayout();
 inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
+  if (layout.variant != 0 && !(layout.variant & any360::xdk::kD3dVariantBits)) {
+    any360::xdk::D3dLayout unread = layout;
+    for (const auto bits : any360::xdk::kD3dFlagBits) unread.*bits = any360::xdk::kD3dUnread;
+    unread.variant |= any360::xdk::kD3dVariantBits | any360::xdk::kD3dVariantBitsMoved;
+    UseD3dLayout(unread);
+    return OldD3dLayout();
+  }
   if (layout.variant != 0 || std::memcmp(&layout, &any360::xdk::kD3dReferenceLayout, sizeof layout) == 0) {
     return UseD3dLayout(layout);
   }
@@ -1272,7 +1280,8 @@ inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
     if (words[i] == kReference[i]) words[i] = any360::xdk::kD3dUnread;
   }
   any360::xdk::D3dLayout old = std::bit_cast<any360::xdk::D3dLayout>(words);
-  old.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty;
+  old.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty | any360::xdk::kD3dVariantBits |
+                any360::xdk::kD3dVariantBitsMoved;
   old.device_bytes = any360::xdk::kD3dUnread;
   UseD3dLayout(old);
   OldD3dLayout();

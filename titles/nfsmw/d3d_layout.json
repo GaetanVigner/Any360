@@ -438,6 +438,22 @@
     "sub_825A89B0"
    ],
    "reference": 368
+  },
+  "recording_mask": {
+   "value": 128,
+   "evidence": "the flags tested once no tiled recording is on, in 1 function",
+   "functions": [
+    "sub_82597070"
+   ],
+   "reference": 128
+  },
+  "direct_scratch_mask": {
+   "value": 4,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_82597070"
+   ],
+   "reference": 4
   }
  },
  "unknown": [
@@ -485,6 +501,17 @@
   "tiling_pending[0]",
   "tiling_pending[1]",
   "tiling_hiz_pitch",
+  "tiled_mask",
+  "tiled_match_mask",
+  "query_mask",
+  "no_query_mask",
+  "query_options_mask",
+  "query_pending",
+  "tiling_options_mask",
+  "tiling_whole_mask",
+  "target_format_mask",
+  "depth_word_mask",
+  "shader_flag_mask",
   "command_cursor",
   "command_end",
   "command_limit",
@@ -526,7 +553,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "direct_scratch_mask",
   "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
@@ -617,6 +643,17 @@
   "tiling_pending[0]": 11841,
   "tiling_pending[1]": 11907,
   "tiling_hiz_pitch": 12892,
+  "tiled_mask": 16,
+  "tiled_match_mask": 32,
+  "query_mask": 2,
+  "no_query_mask": 8,
+  "query_options_mask": 64,
+  "query_pending": 2,
+  "tiling_options_mask": 64,
+  "tiling_whole_mask": 64,
+  "target_format_mask": 0,
+  "depth_word_mask": 64,
+  "shader_flag_mask": 1,
   "command_cursor": 48,
   "command_end": 56,
   "command_limit": 52,
@@ -658,7 +695,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "direct_scratch_mask": 4,
   "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,

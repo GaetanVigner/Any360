@@ -1172,6 +1172,112 @@
    ],
    "reference": 10328
   },
+  "tiled_mask": {
+   "value": 16,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 12 functions",
+   "functions": [
+    "sub_82665090",
+    "sub_82665138",
+    "sub_82665460",
+    "sub_82668798"
+   ],
+   "reference": 16
+  },
+  "tiled_match_mask": {
+   "value": 32,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 12 functions",
+   "functions": [
+    "sub_82665090",
+    "sub_82665138",
+    "sub_82665460",
+    "sub_82668798"
+   ],
+   "reference": 32
+  },
+  "tiling_options_mask": {
+   "value": 64,
+   "evidence": "the options tested before the whole rect of a tiling, in 2 functions",
+   "functions": [
+    "sub_82665460",
+    "sub_8268D928"
+   ],
+   "reference": 64
+  },
+  "recording_mask": {
+   "value": 128,
+   "evidence": "the flags tested once no tiled recording is on, in 1 function",
+   "functions": [
+    "sub_82680758"
+   ],
+   "reference": 128
+  },
+  "depth_word_mask": {
+   "value": 64,
+   "evidence": "the depth surface's bit put in the depth byte, in 2 functions",
+   "functions": [
+    "sub_82668AA0",
+    "sub_82668D58"
+   ],
+   "reference": 64
+  },
+  "tiling_whole_mask": {
+   "value": 64,
+   "evidence": "the flags tested after the options for the whole rect, in 1 function",
+   "functions": [
+    "sub_82665460"
+   ],
+   "reference": 64
+  },
+  "query_mask": {
+   "value": 2,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_82668798",
+    "sub_82668AA0",
+    "sub_82668D58"
+   ],
+   "reference": 2
+  },
+  "no_query_mask": {
+   "value": 8,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_82668798",
+    "sub_82668AA0",
+    "sub_82668D58"
+   ],
+   "reference": 8
+  },
+  "query_options_mask": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_82668798",
+    "sub_82668AA0",
+    "sub_82668D58"
+   ],
+   "reference": 64
+  },
+  "query_pending": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_82668798",
+    "sub_82668AA0",
+    "sub_82668D58"
+   ],
+   "reference": 2
+  },
+  "target_format_mask": {
+   "value": 0,
+   "evidence": "no bit of the options set where a surface is bound, in 3 functions",
+   "functions": [
+    "sub_82668798",
+    "sub_82668AA0",
+    "sub_82668D58"
+   ],
+   "reference": 0
+  },
   "blend_extent": {
    "value": 11592,
    "reference": 11576,
@@ -1188,6 +1294,7 @@
   "stencil_enable_set",
   "tiling_pending[0]",
   "tiling_hiz_pitch",
+  "shader_flag_mask",
   "command_limit",
   "clip_plane_flag",
   "viewport_set",
@@ -1245,6 +1352,7 @@
   "stencil_enable_set": 11600,
   "tiling_pending[0]": 11841,
   "tiling_hiz_pitch": 12892,
+  "shader_flag_mask": 1,
   "command_limit": 52,
   "clip_plane_flag": 10292,
   "viewport_set": 12368,

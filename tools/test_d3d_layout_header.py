@@ -38,18 +38,32 @@ class Headers(unittest.TestCase):
             v = values(title)
             places = [(v[f'dirty_word[{i}]'], v[f'dirty_top[{i}]']) for i in range(len(d3d_dirty.GROUPS))]
             moved = places != [(g[1], g[2]) for g in d3d_dirty.GROUPS]
-            self.assertEqual(v['variant'], 3 if moved else 1, title)
             read = lh.load(title)['fields']
+            bits = any(f not in read or read[f]['value'] != read[f]['reference'] for f in lm.BITS)
+            self.assertEqual(v['variant'], 5 + (2 if moved else 0) + (8 if bits else 0), title)
             for i, place in enumerate(places):
                 if f'dirty_word[{i}]' not in read:
                     self.assertEqual(place, (lh.UNKNOWN, lh.UNKNOWN), title)
 
     def test_an_unread_dirty_word(self):
         data = lh.load('crackdown' if 'crackdown' in TITLES else 'fable2')
-        self.assertEqual(lh.variant(data), 1)
+        own = lh.variant(data)
+        self.assertEqual(own & 5, 5)
         for word in ('state_dirty', 'fetch_dirty', 'constant_dirty'):
             fields = {f: e for f, e in data['fields'].items() if f != word}
-            self.assertEqual(lh.variant(dict(data, fields=fields)), 3, word)
+            self.assertEqual(lh.variant(dict(data, fields=fields)), own | 2, word)
+
+    def test_flag_bits(self):
+        reference = {f: {'value': v, 'reference': v} for f, v in lm.layout_defaults().items() if isinstance(v, int)}
+        self.assertEqual(lh.variant({'fields': reference}) & 12, 4)
+        for f in lm.BITS:
+            unread = {k: e for k, e in reference.items() if k != f}
+            moved = dict(reference, **{f: dict(reference[f], value=reference[f]['value'] ^ 1)})
+            self.assertEqual(lh.variant({'fields': unread}) & 12, 12, f)
+            self.assertEqual(lh.variant({'fields': moved}) & 12, 12, f)
+        source = (lh.ROOT / 'layer/xdk/include/any360/xdk/d3d_state.h').read_text(encoding='utf-8')
+        table = source[source.index('kD3dFlagBits[] = {'):]
+        self.assertEqual(set(re.findall(r'D3dLayout::(\w+)', table[:table.index('};')])), set(lm.BITS))
 
     def test_groups_table(self):
         source = (lh.ROOT / 'layer/xdk/include/any360/xdk/d3d_state.h').read_text(encoding='utf-8')

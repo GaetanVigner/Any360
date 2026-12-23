@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <random>
 #include <algorithm>
 #include <string>
@@ -517,6 +518,7 @@ void TestSurfaceSetters(const xdk::D3dLayout& l, uint32_t seed) {
       }
       if (rng() % 3 == 0) Put32Both(p, kDevice + l.bin_mask_set, rng() % 2 ? 0 : uint32_t(rng()));
       for (uint32_t at : {l.tiling_flags, l.tiling_options, l.tiling_pending[0], l.tiling_pending[1]}) {
+        if (at == xdk::kD3dUnread) continue;
         if (rng() % 3 == 0) *p.a.Host(kDevice + at) = *p.b.Host(kDevice + at) = rng() % 3 ? uint8_t(rng()) : 0;
       }
       for (uint32_t k = 0; k < 8; ++k) {
@@ -532,7 +534,7 @@ void TestSurfaceSetters(const xdk::D3dLayout& l, uint32_t seed) {
       if (rng() % 2) {
         const uint64_t r4 = rng() % 8 ? rng() % 4 : rng() % 16;
         const bool taken = xdk::D3dSetRenderTarget(p.a, l, kDevice, uint32_t(r4), surface, stand_in(p.a, calls_a));
-        CHECK(taken == (r4 <= 3 && !over_device));
+        CHECK(taken == (r4 <= 3 && !over_device && l.target_format_mask == 0));
         if (taken) ref::SetRenderTarget(p.b, l, kDevice, r4, surface, stand_in(p.b, calls_b));
       } else {
         const bool taken = xdk::D3dSetDepthStencilSurface(p.a, l, kDevice, surface, stand_in(p.a, calls_a));
@@ -789,7 +791,8 @@ void TestViewportChain(xdk::D3dLayout l, uint32_t seed) {
           // The PM4 form's size, as the function writes it: what it takes when there is room for it.
           const bool tiled = ref::TiledTest(p.b, l, kDevice);
           const uint32_t tiles = ref::lwz(p.b, kDevice + l.tile_count);
-          const bool whole = (ref::lbz(p.b, kDevice + l.tiling_options) & 0x40) && (ref::lbz(p.b, kDevice + l.tiling_flags) & 0x40);
+          const bool whole = (ref::lbz(p.b, kDevice + l.tiling_options) & l.tiling_options_mask) &&
+                             (ref::lbz(p.b, kDevice + l.tiling_flags) & l.tiling_whole_mask);
           const bool records = which == 1;
           const uint32_t bins = records ? 3 : 2;
           const uint64_t words = !tiled ? (records ? 5 : 4) : bins + uint64_t(tiles) * (bins + 5) + (whole ? bins + 4 : 0) + 2 * bins;
@@ -878,9 +881,10 @@ void TestViewportChain(xdk::D3dLayout l, uint32_t seed) {
 // and the data. Random types (the three and others), the flags' bit 2, issued frames (0, this frame, in flight, done),
 // block counts (0-4, past 30 now and then), blocks unwritten (all four first words, or only the first), sizes, float
 // depth on or off, and data over the query, the device or a block (declined: memory as it was).
-void TestQueryGetData(uint32_t seed) {
+void TestQueryGetData(uint32_t seed, uint32_t at_once = 4) {
   constexpr uint32_t kView = 0xC0000000u;
-  const xdk::D3dLayout l;
+  xdk::D3dLayout l;
+  l.direct_scratch_mask = at_once;
   std::mt19937_64 rng(seed);
   std::vector<uint8_t> mem_a(kArena), mem_b(kArena);
   xdk::Memory a, b;
@@ -913,7 +917,7 @@ void TestQueryGetData(uint32_t seed) {
         default: stamp = uint32_t(rng()); break;
       }
       put(query + l.query_frame, stamp);
-      const uint8_t flags = uint8_t(rng() % 4 ? rng() & ~4u : rng());
+      const uint8_t flags = uint8_t(rng() % 4 ? rng() & ~l.direct_scratch_mask : rng());
       *a.Host(device + l.query_flags) = *b.Host(device + l.query_flags) = flags;
       const uint8_t depth_hi = uint8_t(rng());
       *a.Host(device + l.depth_info + 1) = *b.Host(device + l.depth_info + 1) = depth_hi;
@@ -972,7 +976,7 @@ void TestQueryGetData(uint32_t seed) {
       }
       ++taken;
       ++by_type[type == 8 ? 0 : type == 9 ? 1 : type == 10 ? 2 : 3];
-      const uint32_t expect = ref::QueryGetData(b, query, data, size, [&] { ++kicks_b; });
+      const uint32_t expect = ref::QueryGetData(b, query, data, size, [&] { ++kicks_b; }, at_once);
       CHECK(result == expect);
       CHECK(kicks_a == kicks_b);
       kicked += kicks_a;
@@ -1563,6 +1567,84 @@ void TestDeviceHost() {
   CHECK(low > 1000 && high > 1000 && physical > 1000 && declined > 1000);
 }
 
+// The flag bytes' bits. Each native on them with the bits of the three forms the runtimes have, against its model; then
+// with each bit it reads unread: declined, nothing written; and with one it does not read unread: taken.
+void TestFlagBits(uint32_t seed) {
+  xdk::D3dLayout older;  // Sonic the Hedgehog's: the options' and the depth's bits one lower
+  older.query_options_mask = older.tiling_options_mask = older.depth_word_mask = 0x20, older.direct_scratch_mask = 2;
+  older.shader_flag_mask = 0x80;
+  xdk::D3dLayout plain;  // Test Drive Unlimited's: no option and no pending byte for the query
+  plain.query_options_mask = plain.query_pending = 0, plain.direct_scratch_mask = 2;
+  xdk::D3dLayout newer;  // the later builds': two bits against the query, one pending byte
+  newer.query_mask = 1, newer.no_query_mask = 0x0C, newer.query_options_mask = 0, newer.query_pending = 1;
+  newer.tiling_options_mask = newer.depth_word_mask = 0x20, newer.shader_flag_mask = 0x80, newer.direct_scratch_mask = 2;
+  newer.no_segment_mask = 0x20, newer.target_format_mask = 4, newer.shader_flags = newer.depth_flags;
+  newer.tiling_pending[0] = xdk::kD3dUnread;
+  for (xdk::D3dLayout l : {older, plain, newer}) {
+    l.variant = xdk::kD3dVariantFields | xdk::kD3dVariantBits | xdk::kD3dVariantBitsMoved;
+    TestViewportChain(l, seed++);
+    TestSurfaceSetters(l, seed++);
+    TestSetShader(l, seed++);
+  }
+  constexpr uint32_t kSurface = 0x60000;
+  const auto none = [](uint32_t) {};
+  struct Native {
+    const char* name;
+    std::vector<uint32_t xdk::D3dLayout::*> bits;
+    std::function<bool(const xdk::Memory&, const xdk::D3dLayout&)> call;
+  };
+  using L = xdk::D3dLayout;
+  const std::vector<Native> natives = {
+      {"SetRenderTarget",
+       {&L::tiled_mask, &L::tiled_match_mask, &L::query_mask, &L::no_query_mask, &L::query_options_mask, &L::query_pending,
+        &L::target_format_mask},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dSetRenderTarget(m, l, kDevice, 0, kSurface, none); }},
+      {"SetDepthStencilSurface",
+       {&L::tiled_mask, &L::tiled_match_mask, &L::query_mask, &L::no_query_mask, &L::query_options_mask, &L::query_pending,
+        &L::tiling_options_mask, &L::depth_word_mask},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dSetDepthStencilSurface(m, l, kDevice, kSurface, none); }},
+      {"WindowScissorPackets",
+       {&L::tiled_mask, &L::tiled_match_mask, &L::tiling_options_mask, &L::tiling_whole_mask},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dWindowScissorPackets(m, l, kDevice, 0, 0, 64, 64, false); }},
+      {"SetVertexShader", {&L::shader_flag_mask},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dSetShader(m, l, kDevice, 0, true, kStackPointer); }},
+      {"SetPixelShader", {},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dSetShader(m, l, kDevice, 0, false, kStackPointer); }},
+      {"EndVertices", {&L::recording_mask},
+       [&](const xdk::Memory& m, const L& l) {
+         bool callback;
+         return xdk::D3dEndVertices(m, l, kDevice, callback);
+       }}};
+  for (const Native& n : natives) {
+    for (size_t k = 0; k < std::size(xdk::kD3dFlagBits); ++k) {
+      uint32_t L::* const bits = xdk::kD3dFlagBits[k];
+      Pair p(seed), q(seed);
+      for (const Pair* pair : {&p, &q}) {
+        xdk::detail::Put32(pair->a, kDevice + L{}.command_cursor, 0x50000);
+        xdk::detail::Put32(pair->a, kDevice + L{}.command_end, 0x58000);
+        xdk::detail::Put32(pair->a, kDevice + L{}.tile_count, 2);
+        xdk::detail::Put32(pair->a, kDevice + L{}.vertex_shader, 0);
+        xdk::detail::Put32(pair->a, kDevice + L{}.pixel_shader, 0);
+      }
+      L l;
+      l.variant = xdk::kD3dVariantFields | xdk::kD3dVariantBits | xdk::kD3dVariantBitsMoved;
+      l.*bits = xdk::kD3dUnread;
+      const bool reads = std::find(n.bits.begin(), n.bits.end(), bits) != n.bits.end();
+      const bool taken = n.call(p.a, l);
+      if (taken == reads) std::printf("%s, flag bits %zu\n", n.name, k);
+      CHECK(taken == !reads);
+      if (reads) CHECK(p.native == q.native);
+    }
+    ++seed;
+  }
+  L l;
+  CHECK(xdk::D3dRingExtent(l) != 0);
+  for (uint32_t L::* const bits : {&L::recording_mask, &L::direct_scratch_mask, &L::no_segment_mask}) {
+    l = {}, l.*bits = xdk::kD3dUnread;
+    CHECK(xdk::D3dRingExtent(l) == 0);
+  }
+}
+
 // A field the layout leaves unknown (0xFFFFFFFF, as a title's binding sets every field its runtime was not read
 // for): the setters and getters on it decline and write nothing; on a known layout the same calls are taken.
 void TestUnknownFieldsDecline(uint32_t seed) {
@@ -1594,6 +1676,7 @@ void TestUnknownFieldsDecline(uint32_t seed) {
 int main() {
   const xdk::D3dLayout standard, shifted = Shifted();
   TestUnknownFieldsDecline(7100);
+  TestFlagBits(7200);
   TestDeviceHost();
   TestTitleLayouts();
   TestDirtyGroups(6500);
@@ -1605,6 +1688,7 @@ int main() {
   TestViewportChain(standard, 2500);
   TestViewportChain(shifted, 2600);
   TestQueryGetData(2700);
+  TestQueryGetData(2750, 2);
   TestRenderStateFields(standard, 2300);
   TestRenderStateFields(shifted, 2400);
   TestSurfaceSetters(standard, 2100);

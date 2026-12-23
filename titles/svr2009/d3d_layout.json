@@ -808,6 +808,14 @@
    ],
    "reference": 10813
   },
+  "shader_flag_mask": {
+   "value": 128,
+   "evidence": "the bit SetVertexShader clears",
+   "functions": [
+    "sub_82260B88"
+   ],
+   "reference": 1
+  },
   "index_buffer": {
    "value": 11820,
    "evidence": "read in the title's code: SetIndices stores the buffer (stw r4,11820(r3)) and sets the state's dirty bit 0x80000 (oris r11,r11,8 on ld/std 16(r3)), as Crackdown's sub_826B3A98 does at 11540 (the +280 segment of the device's fields from 11552 to 12900)",
@@ -823,6 +831,61 @@
     "sub_82258290"
    ],
    "reference": 10428
+  },
+  "tiled_mask": {
+   "value": 16,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 7 functions",
+   "functions": [
+    "sub_82257F40",
+    "sub_8225AEF0",
+    "sub_8225B238",
+    "sub_8225C730"
+   ],
+   "reference": 16
+  },
+  "tiled_match_mask": {
+   "value": 32,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 7 functions",
+   "functions": [
+    "sub_82257F40",
+    "sub_8225AEF0",
+    "sub_8225B238",
+    "sub_8225C730"
+   ],
+   "reference": 32
+  },
+  "tiling_options_mask": {
+   "value": 32,
+   "evidence": "the options tested before the whole rect of a tiling, in 2 functions",
+   "functions": [
+    "sub_82257F40",
+    "sub_8225C730"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_82256938"
+   ],
+   "reference": 4
+  },
+  "depth_word_mask": {
+   "value": 32,
+   "evidence": "the depth surface's bit put in the depth byte, in 1 function",
+   "functions": [
+    "sub_8225B238"
+   ],
+   "reference": 64
+  },
+  "tiling_whole_mask": {
+   "value": 64,
+   "evidence": "the flags tested after the options for the whole rect, in 1 function",
+   "functions": [
+    "sub_82257F40"
+   ],
+   "reference": 64
   },
   "blend_extent": {
    "value": 11856,
@@ -850,6 +913,12 @@
   "tiling_options",
   "tiling_pending[0]",
   "tiling_pending[1]",
+  "recording_mask",
+  "query_mask",
+  "no_query_mask",
+  "query_options_mask",
+  "query_pending",
+  "target_format_mask",
   "command_end",
   "begin_end",
   "segment",
@@ -886,7 +955,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "direct_scratch_mask",
   "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
@@ -941,6 +1009,12 @@
   "tiling_options": 10815,
   "tiling_pending[0]": 11841,
   "tiling_pending[1]": 11907,
+  "recording_mask": 128,
+  "query_mask": 2,
+  "no_query_mask": 8,
+  "query_options_mask": 64,
+  "query_pending": 2,
+  "target_format_mask": 0,
   "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
@@ -977,7 +1051,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "direct_scratch_mask": 4,
   "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,

@@ -56,7 +56,7 @@ extern "C" void __imp__sub_82000400(PPCContext& __restrict ctx, uint8_t* base) {
   any360::xdk::D3dLayout own;
   if (g_own_marks != OwnMarks::kOtherWord) any360::xdk::D3dSetBlendEnable(m, own, ctx.r3.u32, ctx.r4.u32);
   if (g_own_marks == OwnMarks::kSame) return;
-  own.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty;
+  own.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty | any360::xdk::kD3dVariantBits;
   own.dirty_word[0] = 40, own.dirty_top[0] = 37;
   any360::xdk::D3dSetBlendEnable(m, own, ctx.r3.u32, ctx.r4.u32);
 }

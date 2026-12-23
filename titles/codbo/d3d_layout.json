@@ -824,25 +824,76 @@
    ],
    "reference": 10813
   },
-  "stencil_ref_mask": {
-   "value": 10496,
-   "evidence": "read in the title's code: StencilRef, StencilMask and StencilWriteMask store r4's low byte at 10499, 10498 and 10497 (stb r4,10499(r3)) and mark 0x10000000 of +16: bytes 3, 2 and 1 of the word at 10496, as Crackdown's do",
+  "shader_flag_mask": {
+   "value": 128,
+   "evidence": "the bit SetVertexShader clears",
    "functions": [
-    "sub_824A8600",
-    "sub_824A8620",
-    "sub_824A8640"
+    "sub_824A2E00"
    ],
-   "reference": 10368
+   "reference": 1
   },
-  "stencil_ref_mask_back": {
-   "value": 10492,
-   "evidence": "read in the title's code: the CCW ones store at 10495, 10494 and 10493 and mark 0x20000000 of +16: bytes 3, 2 and 1 of the word at 10492",
+  "tiled_mask": {
+   "value": 16,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 8 functions",
    "functions": [
-    "sub_824A8660",
-    "sub_824A8680",
-    "sub_824A86A0"
+    "sub_824A7928",
+    "sub_824AA900",
+    "sub_824AAC50",
+    "sub_824AEF58"
    ],
-   "reference": 10364
+   "reference": 16
+  },
+  "tiled_match_mask": {
+   "value": 32,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 8 functions",
+   "functions": [
+    "sub_824A7928",
+    "sub_824AA900",
+    "sub_824AAC50",
+    "sub_824AEF58"
+   ],
+   "reference": 32
+  },
+  "tiling_options_mask": {
+   "value": 32,
+   "evidence": "the options tested before the whole rect of a tiling, in 2 functions",
+   "functions": [
+    "sub_824A7928",
+    "sub_824B1D58"
+   ],
+   "reference": 64
+  },
+  "recording_mask": {
+   "value": 128,
+   "evidence": "the flags tested once no tiled recording is on, in 1 function",
+   "functions": [
+    "sub_824A71E0"
+   ],
+   "reference": 128
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_824A71E0"
+   ],
+   "reference": 4
+  },
+  "depth_word_mask": {
+   "value": 32,
+   "evidence": "the depth surface's bit put in the depth byte, in 1 function",
+   "functions": [
+    "sub_824AAC50"
+   ],
+   "reference": 64
+  },
+  "tiling_whole_mask": {
+   "value": 64,
+   "evidence": "the flags tested after the options for the whole rect, in 1 function",
+   "functions": [
+    "sub_824A7928"
+   ],
+   "reference": 64
   },
   "blend_extent": {
    "value": 12032,
@@ -871,6 +922,11 @@
   "tiling_options",
   "tiling_pending[0]",
   "tiling_pending[1]",
+  "query_mask",
+  "no_query_mask",
+  "query_options_mask",
+  "query_pending",
+  "target_format_mask",
   "command_end",
   "begin_end",
   "segment",
@@ -890,6 +946,8 @@
   "tile_offsets",
   "tile_bins",
   "sample_control",
+  "stencil_ref_mask",
+  "stencil_ref_mask_back",
   "surface_viewport",
   "surface_scissor",
   "query_block_count",
@@ -906,7 +964,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "direct_scratch_mask",
   "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
@@ -963,6 +1020,11 @@
   "tiling_options": 10815,
   "tiling_pending[0]": 11841,
   "tiling_pending[1]": 11907,
+  "query_mask": 2,
+  "no_query_mask": 8,
+  "query_options_mask": 64,
+  "query_pending": 2,
+  "target_format_mask": 0,
   "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
@@ -982,6 +1044,8 @@
   "tile_offsets": 12712,
   "tile_bins": 12428,
   "sample_control": 10556,
+  "stencil_ref_mask": 10368,
+  "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
   "query_block_count": 144,
@@ -998,7 +1062,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "direct_scratch_mask": 4,
   "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
@@ -1114,6 +1177,14 @@
   "sample_control": {
    "value": 10684,
    "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
+  },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
   },
   "query_flags": {
    "value": 10941,

@@ -3,7 +3,7 @@
 // and their models read the same offsets).
     {"burnoutparadise", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 13u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11848u;
@@ -125,8 +125,21 @@
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
+       l.shader_flag_mask = 128u;
        l.stream_record = 64u;
        l.stream_offset = 1u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 32u;
+       l.recording_mask = 128u;
+       l.direct_scratch_mask = 2u;
+       l.depth_word_mask = 32u;
+       l.tiling_whole_mask = 64u;
+       l.query_mask = 1u;
+       l.no_query_mask = 12u;
+       l.query_options_mask = 0u;
+       l.query_pending = 1u;
+       l.target_format_mask = 8u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
        l.int_constants[0] = 10144u;
@@ -142,8 +155,8 @@
        l.clip_plane_flag = 10420u;
        l.tile_rects = 12752u;
        l.stencil_ref_mask_back = 10492u;
-       l.query_block_count = 152u;
-       l.query_bytes = 156u;
+       l.query_block_count = 144u;
+       l.query_bytes = 148u;
        l.query_flags = 10941u;
        l.segment_word = 14920u;
        l.segment_saved = 13240u;
@@ -173,7 +186,7 @@
      }()},
     {"codbo", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 13u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 12024u;
@@ -258,8 +271,14 @@
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
-       l.stencil_ref_mask = 10496u;
-       l.stencil_ref_mask_back = 10492u;
+       l.shader_flag_mask = 128u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 32u;
+       l.recording_mask = 128u;
+       l.direct_scratch_mask = 2u;
+       l.depth_word_mask = 32u;
+       l.tiling_whole_mask = 64u;
        l.blend_extent = 12032u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
@@ -293,7 +312,8 @@
        l.tile_offsets = 13168u;
        l.tile_bins = 12884u;
        l.sample_control = 10684u;
-       l.query_block_count = 152u;
+       l.stencil_ref_mask_back = 10492u;
+       l.query_block_count = 144u;
        l.query_flags = 10941u;
        l.depth_info = 10376u;
        l.segment_word = 15132u;
@@ -335,7 +355,7 @@
      }()},
     {"fable2", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 13u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11848u;
@@ -496,7 +516,7 @@
      }()},
     {"forza2", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 5u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11568u;
@@ -651,9 +671,23 @@
        l.dirty_word[10] = 32u;
        l.dirty_top[10] = 56u;
        l.shader_flags = 10813u;
+       l.shader_flag_mask = 1u;
        l.texture_record = 80u;
        l.stream_record = 64u;
        l.stream_offset = 1u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 64u;
+       l.recording_mask = 128u;
+       l.direct_scratch_mask = 4u;
+       l.no_segment_mask = 64u;
+       l.depth_word_mask = 64u;
+       l.tiling_whole_mask = 64u;
+       l.query_mask = 2u;
+       l.no_query_mask = 8u;
+       l.query_options_mask = 64u;
+       l.query_pending = 2u;
+       l.target_format_mask = 0u;
        l.tile_rects = 12472u;
        l.tiling_begin_flags = 12908u;
        l.clear_color = 12912u;
@@ -668,7 +702,7 @@
      }()},
     {"gta4", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 13u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11840u;
@@ -798,6 +832,7 @@
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
+       l.shader_flag_mask = 128u;
        l.stream_record = 64u;
        l.stream_offset = 1u;
        l.release_cursor = 13508u;
@@ -816,11 +851,23 @@
        l.stencil_ref_mask = 10496u;
        l.stencil_ref_mask_back = 10492u;
        l.clip_plane_flag = 10420u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 32u;
+       l.recording_mask = 128u;
+       l.direct_scratch_mask = 2u;
+       l.depth_word_mask = 32u;
+       l.tiling_whole_mask = 64u;
+       l.query_mask = 1u;
+       l.no_query_mask = 12u;
+       l.query_options_mask = 0u;
+       l.query_pending = 1u;
+       l.target_format_mask = 4u;
        l.tiling_pending[0] = 12113u;
        l.begin_end = 13348u;
        l.tile_rects = 12744u;
-       l.query_block_count = 152u;
-       l.query_bytes = 156u;
+       l.query_block_count = 144u;
+       l.query_bytes = 148u;
        l.segment_word = 14904u;
        l.segment_saved = 13224u;
        l.pending_segments = 11000u;
@@ -842,7 +889,7 @@
      }()},
     {"mirrorsedge", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 13u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11848u;
@@ -946,19 +993,31 @@
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
+       l.shader_flag_mask = 128u;
        l.texture_record = 112u;
        l.stream_record = 64u;
        l.stream_offset = 0u;
        l.vertex_fetch_last = 1912u;
        l.sampler_filter_table = 2182927064u;
-       l.texture_bound = 12544u;
-       l.texture_mip_ceiling = 11976u;
-       l.stage_lod_limit = 12002u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 32u;
+       l.direct_scratch_mask = 2u;
+       l.depth_word_mask = 32u;
+       l.tiling_whole_mask = 64u;
+       l.query_mask = 1u;
+       l.no_query_mask = 12u;
+       l.query_options_mask = 0u;
+       l.query_pending = 1u;
+       l.target_format_mask = 8u;
        l.blend_extent = 11856u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
        l.int_constants[0] = 10144u;
        l.int_constants[1] = 10208u;
+       l.texture_bound = 12544u;
+       l.texture_mip_ceiling = 11976u;
+       l.stage_lod_limit = 12002u;
        l.color_info = 10372u;
        l.color_mask_set = 11860u;
        l.target_as_wide = 12028u;
@@ -1009,7 +1068,7 @@
      }()},
     {"nfsmw", [] {
        xdk::D3dLayout l;
-       l.variant = 3u;
+       l.variant = 15u;
        l.blend_flags = 11704u;
        l.float_dirty[0] = 16u;
        l.float_dirty[1] = 24u;
@@ -1057,6 +1116,8 @@
        l.dirty_top[8] = 25u;
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
+       l.recording_mask = 128u;
+       l.direct_scratch_mask = 4u;
        l.constant_dirty = 32u;
        l.blend_control = 11188u;
        l.target_blend[0] = 11640u;
@@ -1123,7 +1184,7 @@
        l.wrapping = 11628u;
        l.stencil_ref_mask_back = 11580u;
        l.query_blocks = 24u;
-       l.query_block_count = 152u;
+       l.query_block_count = 144u;
        l.depth_info = 11464u;
        l.segment_start = 14012u;
        l.segment_saved = 13528u;
@@ -1167,7 +1228,7 @@
      }()},
     {"simpsons", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 13u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11840u;
@@ -1308,6 +1369,7 @@
        l.dirty_word[10] = 32u;
        l.dirty_top[10] = 56u;
        l.shader_flags = 10942u;
+       l.shader_flag_mask = 128u;
        l.texture_record = 80u;
        l.stream_record = 64u;
        l.stream_offset = 1u;
@@ -1329,6 +1391,17 @@
        l.bool_constants[1] = 10128u;
        l.int_constants[0] = 10144u;
        l.int_constants[1] = 10208u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 32u;
+       l.recording_mask = 128u;
+       l.depth_word_mask = 32u;
+       l.tiling_whole_mask = 64u;
+       l.query_mask = 1u;
+       l.no_query_mask = 12u;
+       l.query_options_mask = 0u;
+       l.query_pending = 1u;
+       l.target_format_mask = 4u;
        l.vertex_fetch_last = 1912u;
        l.tiling_pending[0] = 12113u;
        l.tile_rects = 12744u;
@@ -1346,7 +1419,7 @@
      }()},
     {"sonic06", [] {
        xdk::D3dLayout l;
-       l.variant = 3u;
+       l.variant = 15u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11576u;
@@ -1473,11 +1546,25 @@
        l.dirty_word[9] = 32u;
        l.dirty_top[9] = 54u;
        l.shader_flags = 10810u;
+       l.shader_flag_mask = 128u;
        l.texture_record = 80u;
        l.stream_record = 64u;
        l.stream_offset = 1u;
        l.begin_end = 13076u;
        l.reset_index = 10328u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 32u;
+       l.recording_mask = 128u;
+       l.direct_scratch_mask = 2u;
+       l.no_segment_mask = 64u;
+       l.depth_word_mask = 32u;
+       l.tiling_whole_mask = 64u;
+       l.query_mask = 2u;
+       l.no_query_mask = 8u;
+       l.query_options_mask = 32u;
+       l.query_pending = 2u;
+       l.target_format_mask = 0u;
        l.blend_extent = 11584u;
        l.bool_constants[0] = 9984u;
        l.int_constants[0] = 10016u;
@@ -1516,7 +1603,7 @@
      }()},
     {"splitsecond", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 13u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 12024u;
@@ -1605,10 +1692,23 @@
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
+       l.shader_flag_mask = 128u;
        l.index_buffer = 11992u;
        l.stage_filter_index = 12100u;
        l.stage_lod_limit = 12178u;
        l.sampler_filter_table = 2282825600u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 32u;
+       l.recording_mask = 128u;
+       l.direct_scratch_mask = 2u;
+       l.depth_word_mask = 32u;
+       l.tiling_whole_mask = 64u;
+       l.query_mask = 1u;
+       l.no_query_mask = 12u;
+       l.query_options_mask = 0u;
+       l.query_pending = 1u;
+       l.target_format_mask = 8u;
        l.blend_extent = 12032u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
@@ -1640,7 +1740,7 @@
        l.sample_control = 10684u;
        l.stencil_ref_mask_back = 10492u;
        l.query_frame = 20u;
-       l.query_block_count = 152u;
+       l.query_block_count = 144u;
        l.query_flags = 10941u;
        l.depth_info = 10376u;
        l.segment_word = 15128u;
@@ -1678,7 +1778,7 @@
      }()},
     {"svr2009", [] {
        xdk::D3dLayout l;
-       l.variant = 1u;
+       l.variant = 13u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11848u;
@@ -1764,8 +1864,15 @@
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
+       l.shader_flag_mask = 128u;
        l.index_buffer = 11820u;
        l.color_control = 10556u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 32u;
+       l.direct_scratch_mask = 2u;
+       l.depth_word_mask = 32u;
+       l.tiling_whole_mask = 64u;
        l.blend_extent = 11856u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
@@ -1840,7 +1947,7 @@
      }()},
     {"tdu", [] {
        xdk::D3dLayout l;
-       l.variant = 3u;
+       l.variant = 15u;
        l.state_dirty = 16u;
        l.constant_dirty = 32u;
        l.blend_control = 11584u;
@@ -1962,6 +2069,17 @@
        l.top_round_mask = 4095u;
        l.command_cursor = 40u;
        l.reset_index = 10328u;
+       l.tiled_mask = 16u;
+       l.tiled_match_mask = 32u;
+       l.tiling_options_mask = 64u;
+       l.recording_mask = 128u;
+       l.depth_word_mask = 64u;
+       l.tiling_whole_mask = 64u;
+       l.query_mask = 2u;
+       l.no_query_mask = 8u;
+       l.query_options_mask = 0u;
+       l.query_pending = 0u;
+       l.target_format_mask = 0u;
        l.blend_extent = 11592u;
        l.bool_constants[0] = 9984u;
        l.int_constants[0] = 10016u;

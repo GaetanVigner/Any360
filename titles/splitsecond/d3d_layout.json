@@ -850,6 +850,14 @@
    ],
    "reference": 10813
   },
+  "shader_flag_mask": {
+   "value": 128,
+   "evidence": "the bit SetVertexShader clears",
+   "functions": [
+    "sub_98058278"
+   ],
+   "reference": 1
+  },
   "index_buffer": {
    "value": 11992,
    "evidence": "read in the title's code: SetIndices stores the buffer (stw r4,11992(r3)) and sets the state's dirty bit 0x80000 (oris r11,r11,8 on ld/std 16(r3)), as Crackdown's sub_826B3A98 does at 11540",
@@ -882,6 +890,128 @@
     "sub_888D5A20"
    ],
    "reference": 2181996080
+  },
+  "tiled_mask": {
+   "value": 16,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 15 functions",
+   "functions": [
+    "sub_888D3CE8",
+    "sub_888D6D60",
+    "sub_888D70B0",
+    "sub_888D7510"
+   ],
+   "reference": 16
+  },
+  "tiled_match_mask": {
+   "value": 32,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 15 functions",
+   "functions": [
+    "sub_888D3CE8",
+    "sub_888D6D60",
+    "sub_888D70B0",
+    "sub_888D7510"
+   ],
+   "reference": 32
+  },
+  "tiling_options_mask": {
+   "value": 32,
+   "evidence": "the options tested before the whole rect of a tiling, in 4 functions",
+   "functions": [
+    "sub_888D3CE8",
+    "sub_888EEDF8",
+    "sub_98050F18",
+    "sub_980627B8"
+   ],
+   "reference": 64
+  },
+  "recording_mask": {
+   "value": 128,
+   "evidence": "the flags tested once no tiled recording is on, in 2 functions",
+   "functions": [
+    "sub_888E69E0",
+    "sub_980559E8"
+   ],
+   "reference": 128
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 2 functions",
+   "functions": [
+    "sub_888E69E0",
+    "sub_980559E8"
+   ],
+   "reference": 4
+  },
+  "depth_word_mask": {
+   "value": 32,
+   "evidence": "the depth surface's bit put in the depth byte, in 2 functions",
+   "functions": [
+    "sub_888D70B0",
+    "sub_98054220"
+   ],
+   "reference": 64
+  },
+  "tiling_whole_mask": {
+   "value": 64,
+   "evidence": "the flags tested after the options for the whole rect, in 2 functions",
+   "functions": [
+    "sub_888D3CE8",
+    "sub_98050F18"
+   ],
+   "reference": 64
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 4 functions",
+   "functions": [
+    "sub_888D6D60",
+    "sub_888D70B0",
+    "sub_98053ED0",
+    "sub_98054220"
+   ],
+   "reference": 2
+  },
+  "no_query_mask": {
+   "value": 12,
+   "evidence": "the tests before the predicated-query bit, in 4 functions",
+   "functions": [
+    "sub_888D6D60",
+    "sub_888D70B0",
+    "sub_98053ED0",
+    "sub_98054220"
+   ],
+   "reference": 8
+  },
+  "query_options_mask": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 4 functions",
+   "functions": [
+    "sub_888D6D60",
+    "sub_888D70B0",
+    "sub_98053ED0",
+    "sub_98054220"
+   ],
+   "reference": 64
+  },
+  "query_pending": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 4 functions",
+   "functions": [
+    "sub_888D6D60",
+    "sub_888D70B0",
+    "sub_98053ED0",
+    "sub_98054220"
+   ],
+   "reference": 2
+  },
+  "target_format_mask": {
+   "value": 8,
+   "evidence": "the options' bit set for a target's format, in 2 functions",
+   "functions": [
+    "sub_888D6D60",
+    "sub_98053ED0"
+   ],
+   "reference": 0
   },
   "blend_extent": {
    "value": 12032,
@@ -943,7 +1073,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "direct_scratch_mask",
   "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
@@ -1029,7 +1158,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "direct_scratch_mask": 4,
   "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,

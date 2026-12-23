@@ -44,6 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_dirty  # noqa: E402  (the dirty groups)
+import d3d_flag_bits  # noqa: E402
 import inventory  # noqa: E402  (a title's generated folders)
 import shared_functions as sf  # noqa: E402
 
@@ -169,8 +170,10 @@ def layout_defaults():
     return fields
 
 
-# The layout's values (bits, roundings), not offsets: never paired, only read by hand.
-VALUES = {'direct_scratch_mask', 'no_segment_mask', 'top_round_mask', 'segment_tag_mask'}
+# The layout's values (bits, roundings), not offsets: never paired; the flag bytes' bits read by d3d_flag_bits, the
+# others by hand.
+BITS = d3d_flag_bits.FIELDS + ('shader_flag_mask',)
+VALUES = {'top_round_mask', 'segment_tag_mask', *BITS}
 # The binders' frames (values): read from the title's own SetTexture and SetStreamSource (read_binders), never paired.
 FRAMES = {'texture_record', 'stream_record', 'stream_offset'}
 # Which runtime the layout is: written by d3d_layout_header.py.
@@ -370,6 +373,7 @@ def read_shader_flag(fields, title, bodies, pairs, out, unknown):
     the device and stores back with one bit cleared. The reference keeps it beside the query's flags; a runtime that
     moved the bit into the next byte does not."""
     names = [f for f, n in names_of(title).items() if n == 'D3DDevice_SetVertexShader']
+    bits = set()
     function = next((f for f in names + [dict(pairs).get('sub_826B3848')] if f in bodies), None)
     asm, at = bodies.get(function, []), set()
     operands = device_operands(asm)
@@ -379,12 +383,18 @@ def read_shader_flag(fields, title, bodies, pairs, out, unknown):
             continue
         r = load.group(1)
         for j in range(i + 1, min(i + 10, len(asm))):
-            if re.match(rf'(rlwinm {r},{r},0,0,30|clrlwi {r},{r},25)$', asm[j]) and any(
+            cleared = re.match(rf'(rlwinm {r},{r},0,0,30|clrlwi {r},{r},25)$', asm[j])
+            if cleared and any(
                     re.match(rf'stb {r},', asm[k]) and operands[k] == operands[i] for k in range(j, min(j + 6, len(asm)))):
                 at.add(operands[i])
+                bits.add(1 if cleared.group(1).startswith('rlwinm') else 0x80)
     if len(at) == 1:
         out['shader_flags'] = {'value': at.pop(), 'evidence': 'the byte SetVertexShader clears one bit of',
                                'functions': [function], 'reference': fields['shader_flags']}
+        if len(bits) == 1:
+            out['shader_flag_mask'] = {'value': bits.pop(), 'evidence': 'the bit SetVertexShader clears',
+                                       'functions': [function], 'reference': fields['shader_flag_mask']}
+            unknown.remove('shader_flag_mask')
     else:
         unknown.append('shader_flags')
 
@@ -596,6 +606,12 @@ def main():
                       'functions': d['functions'], 'reference': fields[f]}
             if f in unknown:
                 unknown.remove(f)
+    for f, (value, evidence, functions) in d3d_flag_bits.read(tit, {f: d['value'] for f, d in out.items()}).items():
+        if f in out and out[f]['value'] != value:
+            sys.exit(f"{args.title}: {f} is {out[f]['value']} ({out[f]['evidence']}) but {value} in {', '.join(functions)}")
+        if f not in out:
+            out[f] = {'value': value, 'evidence': evidence, 'functions': functions, 'reference': fields[f]}
+            unknown.remove(f)
     blend = ['blend_control', 'blend_flags'] + [f'target_blend[{i}]' for i in range(4)]
     if 'blend_extent' in unknown and all(f in out for f in blend):
         last = max(blend, key=lambda f: out[f]['value'])
