@@ -926,7 +926,12 @@ std::vector<Case> Cases() {
                    [](const Call& c) { return Moved{0, 0, c.size}; }, nullptr});
 #endif
 #if defined(ANY360_CRT_REF_XMEMCPY)
-  cases.push_back({"XMemCpy", {16, 32, 64, 128, 256, 1024, 1440, 4096, 16384, 65536, 262144, 1048576}, "bytes", bytes_calls,
+  cases.push_back({"XMemCpy", {16, 32, 64, 128, 256, 1024, 1440, 4096, 16384, 65536, 262144, 1048576}, "bytes",
+                   [](uint32_t size) {  // a whole number of words apart: the calls the native takes
+                     std::vector<Call> calls = SpreadCalls(size, size * 7 + 1);
+                     for (Call& c : calls) c.dest = (c.dest & ~3u) | (c.source & 3u);
+                     return calls;
+                   },
                    nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();

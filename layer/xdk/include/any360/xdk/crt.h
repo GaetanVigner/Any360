@@ -76,7 +76,9 @@ inline void Store256(uint8_t* p, const Bytes32& v) { std::memcpy(p, &v, 32); }
 // direction, each piece loaded once and stored once: bytes, halfwords, words and a doubleword up to the source's
 // 16-byte alignment, aligned 16-byte vectors (single accesses on hosts with AVX), then a doubleword, a word, a halfword
 // and a byte. A destination aligned as the source gets aligned stores of the same size (two doublewords for a vector
-// when the two differ by 8 mod 16).
+// when the two differ by 8 mod 16). The destination side follows the titles' code too: every aligned destination word
+// (doubleword when the two agree mod 8) the copy covers is written by one store that covers it whole; source and
+// destination 4 mod 8 apart and 1 to 3 mod 4 apart have their own copies below for it.
 template <typename T>
 [[gnu::always_inline]] inline T LoadPiece(const uint8_t* p) {
   return *reinterpret_cast<const volatile T*>(p);
@@ -145,8 +147,138 @@ inline void VectorsDown(uint8_t*& d, const uint8_t*& s, uint32_t& n) {
 }
 #endif
 
+// Source and destination 4 mod 8 apart, as the CRT's copies write them there: bytes up to the destination's word
+// alignment, a word up to its doubleword alignment, then each destination doubleword in one aligned store of the two
+// source words it holds (each word one aligned load), a last word and the last bytes. Every aligned word of the
+// destination is written by one store that covers it whole, and read by one load that covers it whole.
+template <typename T>
+[[gnu::always_inline]] inline void StoreWhole(uint8_t* p, T v) {
+  *reinterpret_cast<volatile T*>(p) = v;
+}
+inline void MoveApart4Ascending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  while (n && (Address(d) & 3)) *d++ = *s++, --n;
+  if (n >= 4 && (Address(d) & 4)) {
+    StoreWhole<uint32_t>(d, LoadPiece<uint32_t>(s));
+    d += 4, s += 4, n -= 4;
+  }
+  while (n >= 8) {
+    const uint64_t low = LoadPiece<uint32_t>(s), high = LoadPiece<uint32_t>(s + 4);
+    StoreWhole<uint64_t>(d, low | high << 32);
+    d += 8, s += 8, n -= 8;
+  }
+  if (n >= 4) {
+    StoreWhole<uint32_t>(d, LoadPiece<uint32_t>(s));
+    d += 4, s += 4, n -= 4;
+  }
+  while (n) *d++ = *s++, --n;
+}
+inline void MoveApart4Descending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  d += n, s += n;
+  while (n && (Address(d) & 3)) *--d = *--s, --n;
+  if (n >= 4 && (Address(d) & 4)) {
+    d -= 4, s -= 4, n -= 4;
+    StoreWhole<uint32_t>(d, LoadPiece<uint32_t>(s));
+  }
+  while (n >= 8) {
+    d -= 8, s -= 8, n -= 8;
+    const uint64_t high = LoadPiece<uint32_t>(s + 4), low = LoadPiece<uint32_t>(s);
+    StoreWhole<uint64_t>(d, low | high << 32);
+  }
+  if (n >= 4) {
+    d -= 4, s -= 4, n -= 4;
+    StoreWhole<uint32_t>(d, LoadPiece<uint32_t>(s));
+  }
+  while (n) *--d = *--s, --n;
+}
+
+// Source and destination 1, 2 or 3 mod 4 apart: the pieces are aligned on the destination (bytes, a halfword, a
+// word and a doubleword up to its 16-byte alignment, aligned 16-byte vectors, then a doubleword, a word, a halfword
+// and a byte), each read from the source in one unaligned load. The XDK's memcpy writes whole destination words there
+// too (its first word when the destination is 4 mod 8, its 128-byte loop builds each word from four bytes and stores
+// it with one stw, a last word of exactly 4 bytes), XMemCpy whole 16-byte vectors; each is covered here by one store.
+// The source is read in pieces that are not aligned on it: memcpy reads it in bytes there.
+template <typename T>
+[[gnu::always_inline]] inline void UpOnDest(uint8_t*& d, const uint8_t*& s, uint32_t& n) {
+  T v;
+  std::memcpy(&v, s, sizeof(T));
+  StoreWhole<T>(d, v);
+  d += sizeof(T), s += sizeof(T), n -= uint32_t(sizeof(T));
+}
+inline void MoveOnDestAscending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  if ((Address(d) & 1) && n >= 1) UpOnDest<uint8_t>(d, s, n);
+  if ((Address(d) & 2) && n >= 2) UpOnDest<uint16_t>(d, s, n);
+  if ((Address(d) & 4) && n >= 4) UpOnDest<uint32_t>(d, s, n);
+  if ((Address(d) & 8) && n >= 8) UpOnDest<uint64_t>(d, s, n);
+#if ANY360_XDK_CRT_SSE2
+  while (n >= 64) {
+    const __m128i a = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s)),
+                  b = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s + 16)),
+                  c = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s + 32)),
+                  e = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s + 48));
+    StoreVector<0>(d, a);
+    StoreVector<0>(d + 16, b);
+    StoreVector<0>(d + 32, c);
+    StoreVector<0>(d + 48, e);
+    d += 64, s += 64, n -= 64;
+  }
+  while (n >= 16) {
+    StoreVector<0>(d, _mm_loadu_si128(reinterpret_cast<const __m128i*>(s)));
+    d += 16, s += 16, n -= 16;
+  }
+#else
+  while (n >= 8) UpOnDest<uint64_t>(d, s, n);
+#endif
+  if (n & 8) UpOnDest<uint64_t>(d, s, n);
+  if (n & 4) UpOnDest<uint32_t>(d, s, n);
+  if (n & 2) UpOnDest<uint16_t>(d, s, n);
+  if (n & 1) UpOnDest<uint8_t>(d, s, n);
+}
+
+template <typename T>
+[[gnu::always_inline]] inline void DownOnDest(uint8_t*& d, const uint8_t*& s, uint32_t& n) {
+  d -= sizeof(T), s -= sizeof(T), n -= uint32_t(sizeof(T));
+  T v;
+  std::memcpy(&v, s, sizeof(T));
+  StoreWhole<T>(d, v);
+}
+// memmove's backward copy writes whole destination words at every alignment too: bytes down to the destination's
+// word alignment, then words (lwz/stw from a source aligned for them, else each built from four bytes and stored with
+// one stw), then the last bytes.
+inline void MoveOnDestDescending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  d += n, s += n;
+  if ((Address(d) & 1) && n >= 1) DownOnDest<uint8_t>(d, s, n);
+  if ((Address(d) & 2) && n >= 2) DownOnDest<uint16_t>(d, s, n);
+  if ((Address(d) & 4) && n >= 4) DownOnDest<uint32_t>(d, s, n);
+  if ((Address(d) & 8) && n >= 8) DownOnDest<uint64_t>(d, s, n);
+#if ANY360_XDK_CRT_SSE2
+  while (n >= 64) {
+    d -= 64, s -= 64, n -= 64;
+    const __m128i a = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s + 48)),
+                  b = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s + 32)),
+                  c = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s + 16)),
+                  e = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s));
+    StoreVector<0>(d + 48, a);
+    StoreVector<0>(d + 32, b);
+    StoreVector<0>(d + 16, c);
+    StoreVector<0>(d, e);
+  }
+  while (n >= 16) {
+    d -= 16, s -= 16, n -= 16;
+    StoreVector<0>(d, _mm_loadu_si128(reinterpret_cast<const __m128i*>(s)));
+  }
+#else
+  while (n >= 8) DownOnDest<uint64_t>(d, s, n);
+#endif
+  if (n & 8) DownOnDest<uint64_t>(d, s, n);
+  if (n & 4) DownOnDest<uint32_t>(d, s, n);
+  if (n & 2) DownOnDest<uint16_t>(d, s, n);
+  if (n & 1) DownOnDest<uint8_t>(d, s, n);
+}
+
 // Forward: what memcpy gives for ranges apart and for a destination below its source.
 inline void MoveAscending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  if (((Address(d) - Address(s)) & 7) == 4) return MoveApart4Ascending(d, s, n);
+  if ((Address(d) - Address(s)) & 3) return MoveOnDestAscending(d, s, n);
   if ((Address(s) & 1) && n >= 1) UpPiece<uint8_t>(d, s, n);
   if ((Address(s) & 2) && n >= 2) UpPiece<uint16_t>(d, s, n);
   if ((Address(s) & 4) && n >= 4) UpPiece<uint32_t>(d, s, n);
@@ -172,6 +304,8 @@ inline void MoveAscending(uint8_t* d, const uint8_t* s, uint32_t n) {
 
 // Backward, from the last byte: what memmove gives for a destination above its source.
 inline void MoveDescending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  if (((Address(d) - Address(s)) & 7) == 4) return MoveApart4Descending(d, s, n);
+  if ((Address(d) - Address(s)) & 3) return MoveOnDestDescending(d, s, n);
   d += n, s += n;
   if ((Address(s) & 1) && n >= 1) DownPiece<uint8_t>(d, s, n);
   if ((Address(s) & 2) && n >= 2) DownPiece<uint16_t>(d, s, n);
