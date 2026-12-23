@@ -39,7 +39,7 @@ CRACKDOWN_MORE = [('strlen_words', 'strlen (words)'), ('wcschr', 'wcschr'), ('wc
                   ('asin_acos', 'asin / acos core')]
 TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos core'), ('floor_fsel', 'floor'),
                                    ('ceil_fsel', 'ceil'), ('wcsicmp_unchecked', '_wcsicmp'), ('pow', 'pow'),
-                                   ('tolower', 'tolower', '0x829E7BA8')],
+                                   ('tolower', 'tolower', '0x829E7BA8'), ('memcpy', 'memcpy', '0x829E37C0')],
                    'simpsons': [('ultod_short', 'unsigned 64-bit to double'), ('pow', 'pow'),
                                 ('memmove_s', 'memmove_s', '0x82A44248')],
                    'codbo': [('asin_acos', 'asin / acos core'), ('pow', 'pow'),
@@ -67,7 +67,8 @@ TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos co
                    'burnoutparadise': [('pow', 'pow'), ('strstr', 'strstr', '0x8278EC08'),
                                        ('strncmp', 'strncmp', '0x8278ED90'), ('memmove', 'memmove', '0x8278EDE0')],
                    'sonic06': [('pow', 'pow'), ('copy_forward', 'memcpy (plain forward copy)', '0x826DFAA0'),
-                               ('memmove', 'memmove', '0x826DE940'), ('memset', 'memset', '0x826DFD40')],
+                               ('memmove', 'memmove', '0x826DE940'), ('memset', 'memset', '0x826DFD40'),
+                               ('memcpy', 'memcpy', '0x826DF680')],
                    'nfsmw': [('copy_forward', 'memcpy (plain forward copy)', '0x826BDFC0'), ('memset', 'memset', '0x826BE420')],
                    'tdu': [('pow', 'pow')]}
 TABLES = {'asin_acos', 'exp'}
