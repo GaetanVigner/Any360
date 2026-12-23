@@ -75,18 +75,17 @@ From the Any360 checkout, for each port that has the header:
     python tools/d3d_layout_header.py burnoutparadise --out F:/BurnoutParadise/BurnoutParadiseRewrite/src/d3d_layout.h
     python tools/d3d_layout_header.py forza2 --out F:/Forza2/Forza2Rewrite/src/d3d_layout.h
     python tools/d3d_layout_header.py splitsecond --out F:/Split-Second/SplitSecondRewrite/src/d3d_layout.h
+    python tools/d3d_layout_header.py svr2009 --out "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/src/d3d_layout.h"
 
-The layouts of Forza 2 and Split/Second came to main without the groups; both were read again here. Every group is where
-Crackdown has it, no value changed, and Split/Second's `float_constant_base` is read now (+120 and +376, Crackdown +112
-and +368).
+The layouts of Forza 2, Split/Second and SvR 2009 came to main without the groups; the three were read again here. Every
+group is where Crackdown has it, no value read before changed, and `float_constant_base` is read now in Split/Second and
+SvR 2009 (+120 and +376, Crackdown +112 and +368).
 
-Far Cry 3 and SvR 2009 have the header but no `titles/<title>/d3d_layout.json` in Any360: it is made first (their
-generated code must be on the machine; under 20 s each), then the header. Both were tried: every group is read.
+Far Cry 3 has the header but no `titles/farcry3/d3d_layout.json` in Any360: it is made first (its generated code must be
+on the machine; under 20 s), then the header. It was tried: every group is read.
 
     python -I tools/d3d_layout_map.py farcry3 --out titles/farcry3/d3d_layout.json
     python tools/d3d_layout_header.py farcry3 --out F:/FarCry3/FarCry3Rewrite/src/d3d_layout.h
-    python -I tools/d3d_layout_map.py svr2009 --out titles/svr2009/d3d_layout.json
-    python tools/d3d_layout_header.py svr2009 --out "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/src/d3d_layout.h"
 
 Sonic '06's `state_busy` was Crackdown's 40 in its old header, which its code does not prove: it is unread now.
 
