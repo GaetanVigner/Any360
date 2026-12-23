@@ -1,0 +1,16 @@
+{
+  "0x82640058": ["sscanf", "a read-only string FILE (flags 73) over strlen bytes (helper 0x8263FF90), the scan engine 0x82649A08; callers pass formats such as %d/%d/%d and read the results back"],
+  "0x82640110": ["sscanf_s", "sscanf with the engine that checks buffer sizes (0x8264ADC8, ENOMEM twice)"],
+  "0x82642A48": ["qsort", "the same instructions as Crackdown 0x82AB6A20 with registers renamed, as Sonic 06 0x826E2C68; callers pass (base, count, width, compare)"],
+  "0x82644530": ["swscanf", "the wide sscanf (helper 0x82644470, engine 0x82656550)"],
+  "0x826445E8": ["swscanf_s", "the wide sscanf_s (engine 0x826576F0)"],
+  "0x82648038": ["_flsbuf", "the same instructions as Crackdown and the same callees: a full output buffer written, one character put"],
+  "0x82648F88": ["_invalid_parameter", "the same instructions as Crackdown and the same callee: the handler, else _invoke_watson"],
+  "0x82649028": ["_invoke_watson", "the same instructions as Crackdown: the crash report with status 0xC000000D"],
+  "0x82649140": ["_errno", "the same instructions as Crackdown 0x82ABF2D8: the thread data + 8, or the static 12 (ENOMEM) without thread data"],
+  "0x82649178": ["__doserrno", "the twin of _errno: the thread data + 12, or the static 8 (ERROR_NOT_ENOUGH_MEMORY)"],
+  "0x8264C838": ["_fileno", "the same instructions as Crackdown: the FILE's descriptor, EINVAL for NULL"],
+  "0x82659228": ["_lock", "the same instructions as Crackdown and the same callees: the CRT lock table at 0x82BA71B8"],
+  "0x8265E878": ["_wcstol_l core", "the same instructions as Crackdown 0x82ABC5E8 and the same callees"],
+  "_comment": "Names of Test Drive Unlimited's C runtime functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
+}

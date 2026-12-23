@@ -445,7 +445,7 @@
    "gta4": "0x8299C248",
    "sonic06": "0x826F9F60"
   },
-  "note": "the same instructions in the three titles: the C locale's, a byte is a character. Any360: xdk::CrtMbtowc, bound in Crackdown; not in Test Drive Unlimited (39 calls checked, 0.8x); The Simpsons Game: no run has called it"
+  "note": "the same instructions in the three titles: the C locale's, a byte is a character. Any360: xdk::CrtMbtowc, bound in Crackdown; not in Test Drive Unlimited (39 calls checked, 0.8x); The Simpsons Game: no run has called it. Test Drive Unlimited: 0x8265D078 is called with a locale (_mbtowc_l), 0x8265D0C0 is the entry without one, the same body (also at: tdu 0x8265D0C0)"
  },
  {
   "name": "memcpy",
@@ -2650,9 +2650,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B18B0",
-   "forza2": "0x82370A48"
+   "forza2": "0x82370A48",
+   "tdu": "0x826678C0"
   },
-  "note": "sets CLAMP_X (the stage's fetch constant) and its dirty bits"
+  "note": "sets CLAMP_X (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686808)"
  },
  {
   "name": "D3DDevice_SetSamplerState_AddressV",
@@ -2660,9 +2661,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1900",
-   "forza2": "0x82370A98"
+   "forza2": "0x82370A98",
+   "tdu": "0x82667910"
   },
-  "note": "sets CLAMP_Y (the stage's fetch constant) and its dirty bits"
+  "note": "sets CLAMP_Y (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686840)"
  },
  {
   "name": "D3DDevice_SetSamplerState_AddressW",
@@ -2670,9 +2672,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1950",
-   "forza2": "0x82370AE8"
+   "forza2": "0x82370AE8",
+   "tdu": "0x82667960"
   },
-  "note": "sets CLAMP_Z (the stage's fetch constant) and its dirty bits"
+  "note": "sets CLAMP_Z (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686878)"
  },
  {
   "name": "D3DDevice_SetSamplerState_BorderColor",
@@ -2692,9 +2695,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B19F8",
-   "forza2": "0x82370B90"
+   "forza2": "0x82370B90",
+   "tdu": "0x82667A08"
   },
-  "note": "sets grad_exp_adjust_h (the stage's fetch constant) and its dirty bits"
+  "note": "sets grad_exp_adjust_h (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686968)"
  },
  {
   "name": "D3DDevice_SetSamplerState_LodByteBit0",
@@ -2703,9 +2707,10 @@
   "titles": {
    "crackdown": "0x826B13F8",
    "forza2": "0x82370590",
-   "sonic06": "0x82542EC0"
+   "sonic06": "0x82542EC0",
+   "tdu": "0x82667408"
   },
-  "note": "the stage LOD byte bit 0 (+11722), fetch constant word 4 low bits"
+  "note": "the stage LOD byte bit 0 (+11722), fetch constant word 4 low bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name"
  },
  {
   "name": "D3DDevice_SetSamplerState_LodByteBit1",
@@ -2713,9 +2718,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1270",
-   "forza2": "0x82370408"
+   "forza2": "0x82370408",
+   "tdu": "0x82667280"
   },
-  "note": "the stage LOD byte bit 1 (+11722), fetch constant word 4 low bits"
+  "note": "the stage LOD byte bit 1 (+11722), fetch constant word 4 low bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name"
  },
  {
   "name": "D3DDevice_SetSamplerState_MagFilter",
@@ -2724,9 +2730,10 @@
   "titles": {
    "crackdown": "0x826B1308",
    "mirrorsedge": "0x82801D98",
-   "forza2": "0x823704A0"
+   "forza2": "0x823704A0",
+   "tdu": "0x82667318"
   },
-  "note": "fetch constant words 3-4: mag filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants)"
+  "note": "fetch constant words 3-4: mag filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants). Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name"
  },
  {
   "name": "D3DDevice_SetSamplerState_MaxAnisotropy",
@@ -2735,9 +2742,10 @@
   "titles": {
    "crackdown": "0x826B1580",
    "forza2": "0x82370718",
-   "sonic06": "0x82543048"
+   "sonic06": "0x82543048",
+   "tdu": "0x82667590"
   },
-  "note": "the stage byte at +11644; with a filter flag, fetch constant word 3 bits 25-27 from the table"
+  "note": "the stage byte at +11644; with a filter flag, fetch constant word 3 bits 25-27 from the table. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name"
  },
  {
   "name": "D3DDevice_SetSamplerState_MinFilter",
@@ -2746,9 +2754,10 @@
   "titles": {
    "crackdown": "0x826B1180",
    "mirrorsedge": "0x82801BF0",
-   "forza2": "0x82370318"
+   "forza2": "0x82370318",
+   "tdu": "0x82667190"
   },
-  "note": "fetch constant words 3-4: min filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants)"
+  "note": "fetch constant words 3-4: min filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants). Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name"
  },
  {
   "name": "D3DDevice_SetSamplerState_MipFilter",
@@ -2756,9 +2765,20 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1490",
-   "forza2": "0x82370628"
+   "forza2": "0x82370628",
+   "tdu": "0x826674A0"
   },
-  "note": "sets mip_filter (the stage's fetch constant) and its dirty bits"
+  "note": "sets mip_filter (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x826868B0)"
+ },
+ {
+  "name": "D3DDevice_SetSamplerState_SeparateZFilterEnable",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "crackdown": "0x826B14E8",
+   "tdu": "0x826674F8"
+  },
+  "note": "the stage LOD byte bit 2 (Crackdown +11722, Test Drive Unlimited +11738), then the mag and min filters of z in the fetch constant; D3DSAMP_SEPARATEZFILTERENABLE by its place in Test Drive Unlimited's sampler state table (0x82BA8060). Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name"
  },
  {
   "name": "D3DDevice_SetSamplerState_TrilinearThreshold",
@@ -2766,9 +2786,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B19A0",
-   "forza2": "0x82370B38"
+   "forza2": "0x82370B38",
+   "tdu": "0x826679B0"
   },
-  "note": "sets tri_clamp (the stage's fetch constant) and its dirty bits"
+  "note": "sets tri_clamp (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686930)"
  },
  {
   "name": "D3DDevice_SetSamplerState_VGradientExpAdjust",
@@ -2776,9 +2797,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1A50",
-   "forza2": "0x82370BE8"
+   "forza2": "0x82370BE8",
+   "tdu": "0x82667A60"
   },
-  "note": "sets grad_exp_adjust_v (the stage's fetch constant) and its dirty bits"
+  "note": "sets grad_exp_adjust_v (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x826869A0)"
  },
  {
   "name": "D3DDevice_SetStreamSource",
@@ -2956,9 +2978,10 @@
    "burnoutparadise": "0x8868E030",
    "forza2": "0x82369A50",
    "gta4": "0x829D8F78",
-   "sonic06": "0x8253B080"
+   "sonic06": "0x8253B080",
+   "tdu": "0x82678CF8"
   },
-  "note": "CPU lock of a resource: its fence waited, the locked pages' cache flushed (or the range added to the device's pending one from another thread), the locked lines widened, the lock count raised; Simpsons: Any360's ResourceLock (any360/host/d3d_draw.h) runs inside D3DVertexBuffer_Lock, direct calls stay on the title's code (0.95x in game: 420 against 400 ns, a GPU fence wait; docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks)"
+  "note": "CPU lock of a resource: its fence waited, the locked pages' cache flushed (or the range added to the device's pending one from another thread), the locked lines widened, the lock count raised; Simpsons: Any360's ResourceLock (any360/host/d3d_draw.h) runs inside D3DVertexBuffer_Lock, direct calls stay on the title's code (0.95x in game: 420 against 400 ns, a GPU fence wait; docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks). Test Drive Unlimited: the same instructions but the pending range at +11552"
  },
  {
   "name": "D3DResource_Release",
@@ -3083,9 +3106,10 @@
    "forza2": "0x823732E8",
    "gta4": "0x829D87E8",
    "sonic06": "0x8253E2C8",
-   "svr2009": "0x82256BE0"
+   "svr2009": "0x82256BE0",
+   "tdu": "0x82680AF8"
   },
-  "note": "d3d_draw::BlockUntilIdle (any360/host/d3d_draw.h) on the title's D3dLayout: a fence written (two words at the cursor), BlockOnFence on it, then pending_segments spun down to 0; a GPU-bound wait (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
+  "note": "d3d_draw::BlockUntilIdle (any360/host/d3d_draw.h) on the title's D3dLayout: a fence written (two words at the cursor), BlockOnFence on it, then pending_segments spun down to 0; a GPU-bound wait (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof). Test Drive Unlimited: the same instructions as The Simpsons Game but the device fields (pending_segments 10860)"
  },
  {
   "name": "D3D_ChainSegment",
@@ -3471,9 +3495,10 @@
    "gta4": "0x829D8568",
    "sonic06": "0x8253E060",
    "splitsecond": "0x888E69E0",
-   "svr2009": "0x82256938"
+   "svr2009": "0x82256938",
+   "tdu": "0x82680758"
   },
-  "note": "d3d_draw::Kick (any360/host/d3d_draw.h) on the title's D3dLayout: the pending segment's flush packets, KickOff, SegmentClose, the frame's fence wait through the runtime's GPU wait; the port's hand patch guard kept (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
+  "note": "d3d_draw::Kick (any360/host/d3d_draw.h) on the title's D3dLayout: the pending segment's flush packets, KickOff, SegmentClose, the frame's fence wait through the runtime's GPU wait; the port's hand patch guard kept (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof). Test Drive Unlimited: the same instructions as Sonic 06 0x8253E060 but the device fields (tiled_recording 12960, segment_chain 13016, tiling_flags 10800); SegmentClose and the chaining it calls are of another build"
  },
  {
   "name": "D3D_RingSubmit",
@@ -3591,9 +3616,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1AA8",
-   "forza2": "0x82370C40"
+   "forza2": "0x82370C40",
+   "tdu": "0x82667AB8"
   },
-  "note": "sets force_bc_w_to_max (the stage's fetch constant) and its dirty bits"
+  "note": "sets force_bc_w_to_max (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x826869D8)"
  },
  {
   "name": "D3D_SetViewportFloats",
@@ -3618,9 +3644,10 @@
    "forza2": "0x82371660",
    "gta4": "0x829CAA68",
    "sonic06": "0x82543E38",
-   "simpsons": "0x8243D198"
+   "simpsons": "0x8243D198",
+   "tdu": "0x826686F0"
   },
-  "note": "a surface into SURFACE_INFO and the multisample word, the runtime's scissor and viewport; dirty bits 57 and 36"
+  "note": "a surface into SURFACE_INFO and the multisample word, the runtime's scissor and viewport; dirty bits 57 and 36. Test Drive Unlimited: the runtime of Sonic 06 0x82543E38 (scissor_set 12408); its dirty bits are not Crackdown's, do not bind from the name"
  },
  {
   "name": "D3D_SwapPacket",
@@ -3719,9 +3746,10 @@
    "burnoutparadise": "0x88686058",
    "forza2": "0x8236E780",
    "gta4": "0x829C7AD8",
-   "sonic06": "0x82541120"
+   "sonic06": "0x82541120",
+   "tdu": "0x82665460"
   },
-  "note": "the window scissor registers 0x2080-0x2082 (a tile at a time when tiled: bin mask, window offset, rect)"
+  "note": "the window scissor registers 0x2080-0x2082 (a tile at a time when tiled: bin mask, window offset, rect). Test Drive Unlimited: the same packets, other device fields (tile_rects 12488, tile_offsets 12728)"
  },
  {
   "name": "strcmp (loop of bytes)",
@@ -3971,6 +3999,24 @@
    "forza2": "0x823F3E70"
   },
   "note": "XAudio's fill of a block's 1024 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it)"
+ },
+ {
+  "name": "XAudio fill 128",
+  "library": "XAudio",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x826B9EA0"
+  },
+  "note": "XAudio's fill of a block's 128 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 16 rounds of 8 floats. Named after what it does. xdk::XAudioFill takes the count; not bound yet"
+ },
+ {
+  "name": "XAudio fill 16384",
+  "library": "XAudio",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x826B9DD0"
+  },
+  "note": "XAudio's fill of a block's 16384 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 2048 rounds of 8 floats. Named after what it does. xdk::XAudioFill takes the count; not bound yet"
  },
  {
   "name": "XAudio fill 2048",
