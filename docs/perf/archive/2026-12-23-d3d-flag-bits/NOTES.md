@@ -63,7 +63,14 @@ For the seven draw handlers `any360_xdk_verify` could cover later (offsets from 
   cursor's word.
 - ConstantList: the same.
 
-LinkShaders, SegmentEnd and ResourceUnlock are not listed yet.
+- LinkShaders: the program word (4 bytes at its address) and, for each instruction an output's export list names, 12 bytes
+  at the copy + 12 * the word's low 12 bits. At most 0xC000 bytes from the copy's start.
+- SegmentEnd: 40 bytes at r4; in the device `segment_saved` (8 bytes) and `segment_counter` (4); 8 bytes at the scratch
+  (the address in `gpu_done_frame`) when the device writes it itself. r3 back: r4 + 40. The GPU can read the scratch and
+  its owner write it meanwhile: a second run is not on the same memory.
+- ResourceUnlock: the resource's first word, and on the last unlock +20, and +24 with a mip tail. Other threads change the
+  first word at the same time (it is lowered atomically), so a difference in it alone does not show a wrong native. The
+  title's code also calls its flush; recompiled, that writes nothing.
 
 ## A title's old d3d_layout.h warns at build
 
