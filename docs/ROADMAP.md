@@ -10,12 +10,12 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 |---|---:|---:|---:|
 | System calls | 876 | 2,914 | 30.1% |
 | CPU instructions | 0 | 1,842 | 0.0% |
-| XDK library functions | 296 | 325 | 91.1% |
+| XDK library functions | 297 | 339 | 87.6% |
 | GPU (Xenos) | 285 | 286 | 99.7% |
 
 | order | batch | squares left / total | state | ranking source | owner | done when | rule |
 |---:|---|---:|---|---|---|---|---|
-| 1 | XDK library functions | 29 / 325 | native 296, todo 29 | measured calls (profiles) | fn-handler (in-game proof: Ports handler) | unit tests of every output against the title's recompiled code, a bench, 100x or an archived limit proof | docs/NATIVE_FUNCTIONS.md |
+| 1 | XDK library functions | 42 / 339 | native 297, todo 42 | measured calls (profiles) | fn-handler (in-game proof: Ports handler) | unit tests of every output against the title's recompiled code, a bench, 100x or an archived limit proof | docs/NATIVE_FUNCTIONS.md |
 | 2 | CPU instructions used by a known title | 399 / 399 | reference 399 | static (occurrences) | fn-handler (in-game proof: Ports handler) | our translation runs in a title, 0 different | docs/CPU.md |
 | 3 | GPU units | 1 / 286 | native 285, missing 1 | measured uses (captures) | fn-handler (in-game proof: Ports handler) | a native any360::gfx path with a unit test against the reference, 0 different, drawn in a title | docs/GFX.md |
 | 4 | System calls imported by a known title | 9 / 365 | native 356, stub 9 | static (imports) | fn-handler (in-game proof: Ports handler) | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
@@ -82,7 +82,7 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 | area | not native | of which reference | used by a title | total use | owner |
 |---|---:|---:|---:|---:|---|
 | CPU instructions | 1842 | 497 | 399 | 39,556,745 | this toolkit: an Any360 translator from the XEX's PowerPC words (layer/cpu) |
-| XDK library functions | 29 | 0 | 25 | 5,614 | the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository |
+| XDK library functions | 42 | 0 | 39 | 7,430 | the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository |
 | GPU units | 1 | 0 | 1 | 1,502 | the GPU sessions (any360::gfx) |
 | System calls | 2038 | 0 | 33 | 37 | any360::sys |
 
@@ -562,37 +562,51 @@ The full list is in db/roadmap.json.
 
 ## XDK library functions
 
-29 not native, 25 used by a known title. Owner: the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository.
+42 not native, 39 used by a known title. Owner: the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository.
 
 | rank | unit | family | state | use | share | cumulative | source | by title |
 |---:|---|---|---|---:|---:|---:|---|---|
-| 1 | WaitForSingleObject | XAPI | missing | 998 | 17.78% | 17.8% | static call sites | burnoutparadise 28, codbo 57, crackdown 61, fable2 42, farcry3 57, forza2 103, gta4 46, mirrorsedge 36, nfsmw 349, simpsons 50, sonic06 18, splitsecond 115, svr2009 36 |
-| 2 | WaitForSingleObjectEx | XAPI | missing | 694 | 12.35% | 30.1% | calls a second (profile) | burnoutparadise 1, codbo 3, crackdown 1, fable2 2, farcry3 3, forza2 2, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, sonic06 1, splitsecond 2, svr2009 2 |
-| 3 | SetEvent | XAPI | missing | 692 | 12.33% | 42.5% | calls a second (profile) | burnoutparadise 13, codbo 41, crackdown 63, fable2 29, farcry3 36, forza2 47, gta4 3, mirrorsedge 4, nfsmw 2, simpsons 2, sonic06 3, splitsecond 10, svr2009 18 |
-| 4 | ReleaseMutex | XAPI | missing | 505 | 9.00% | 51.5% | static call sites | burnoutparadise 4, codbo 14, crackdown 28, fable2 22, farcry3 1, forza2 11, gta4 11, mirrorsedge 20, nfsmw 331, simpsons 23, splitsecond 29, svr2009 11 |
-| 5 | vector constructor iterator (candidate) | CRT | missing | 502 | 8.94% | 60.4% | calls a second (profile) | crackdown 14, gta4 304, nfsmw 6, sonic06 1 |
-| 6 | GetCurrentThreadId | XAPI | missing | 481 | 8.57% | 69.0% | static call sites | burnoutparadise 16, codbo 31, crackdown 27, fable2 47, farcry3 114, forza2 46, gta4 9, mirrorsedge 48, nfsmw 37, simpsons 25, sonic06 10, splitsecond 25, svr2009 46 |
-| 7 | SetLastError from an NTSTATUS | XAPI | missing | 397 | 7.07% | 76.0% | static call sites | burnoutparadise 34, codbo 36, crackdown 37, fable2 19, farcry3 21, forza2 37, gta4 9, mirrorsedge 38, nfsmw 28, simpsons 41, sonic06 28, splitsecond 35, svr2009 34 |
-| 8 | CloseHandle | XAPI | missing | 386 | 6.88% | 82.9% | static call sites | crackdown 180, forza2 99, nfsmw 74, sonic06 33 |
-| 9 | CreateEventA | XAPI | missing | 228 | 4.06% | 87.0% | static call sites | burnoutparadise 10, codbo 31, crackdown 27, fable2 28, farcry3 25, forza2 34, gta4 21, mirrorsedge 7, nfsmw 4, simpsons 8, sonic06 5, splitsecond 11, svr2009 17 |
-| 10 | GetProcessHeap | XAPI | missing | 145 | 2.58% | 89.6% | static call sites | forza2 145 |
-| 11 | ResetEvent | XAPI | missing | 143 | 2.55% | 92.1% | static call sites | burnoutparadise 2, codbo 20, crackdown 28, fable2 7, farcry3 26, forza2 32, gta4 2, mirrorsedge 5, nfsmw 2, simpsons 2, splitsecond 9, svr2009 8 |
-| 12 | HeapFree | XAPI | missing | 121 | 2.16% | 94.3% | static call sites | crackdown 5, forza2 102, simpsons 14 |
-| 13 | ReleaseSemaphore | XAPI | missing | 95 | 1.69% | 96.0% | static call sites | burnoutparadise 4, codbo 3, crackdown 1, fable2 5, farcry3 7, forza2 45, gta4 1, nfsmw 2, simpsons 3, sonic06 2, splitsecond 21, svr2009 1 |
-| 14 | HeapAlloc | XAPI | missing | 63 | 1.12% | 97.1% | static call sites | crackdown 6, forza2 40, simpsons 17 |
-| 15 | SwitchToThread | XAPI | missing | 61 | 1.09% | 98.2% | static call sites | burnoutparadise 7, codbo 6, fable2 11, farcry3 7, forza2 15, nfsmw 4, simpsons 10, splitsecond 1 |
-| 16 | D3DDevice_CreateShaderA | D3D | missing | 22 | 0.39% | 98.6% | static call sites | forza2 18, simpsons 4 |
-| 17 | vector destructor iterator (candidate) | CRT | missing | 22 | 0.39% | 98.9% | static call sites | crackdown 12, gta4 8, sonic06 2 |
-| 18 | D3DDevice_CreateShaderB | D3D | missing | 15 | 0.27% | 99.2% | static call sites | forza2 11, simpsons 4 |
-| 19 | zlib 1.2.3 inflate_fast | zlib | missing | 9 | 0.16% | 99.4% | static call sites | crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, sonic06 1, splitsecond 1, svr2009 1 |
-| 20 | D3DDevice_EndVertices | D3D | missing | 8 | 0.14% | 99.5% | static call sites | forza2 8 |
-| 21 | XAudio fill 128 | XAudio | missing | 8 | 0.14% | 99.7% | static call sites | nfsmw 4, simpsons 4 |
-| 22 | XAudio fill 16384 | XAudio | missing | 8 | 0.14% | 99.8% | static call sites | nfsmw 4, simpsons 4 |
-| 23 | D3DDevice_Swap | D3D | missing | 4 | 0.07% | 99.9% | static call sites | simpsons 4 |
-| 24 | D3DQuery_GetData (later runtime) | D3D | missing | 4 | 0.07% | 99.9% | static call sites | fable2 4 |
-| 25 | D3D tiling GPU wait | D3D | missing | 3 | 0.05% | 100.0% | static call sites | codbo 1, crackdown 1, splitsecond 1 |
+| 1 | WaitForSingleObject | XAPI | missing | 998 | 13.43% | 13.4% | static call sites | burnoutparadise 28, codbo 57, crackdown 61, fable2 42, farcry3 57, forza2 103, gta4 46, mirrorsedge 36, nfsmw 349, simpsons 50, sonic06 18, splitsecond 115, svr2009 36 |
+| 2 | CloseHandle | XAPI | missing | 939 | 12.64% | 26.1% | static call sites | codbo 39, crackdown 180, fable2 93, farcry3 96, forza2 99, gta4 67, mirrorsedge 69, nfsmw 74, simpsons 105, sonic06 33, svr2009 84 |
+| 3 | WaitForSingleObjectEx | XAPI | missing | 694 | 9.33% | 35.4% | calls a second (profile) | burnoutparadise 1, codbo 3, crackdown 1, fable2 2, farcry3 3, forza2 2, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, sonic06 1, splitsecond 2, svr2009 2 |
+| 4 | SetEvent | XAPI | missing | 692 | 9.32% | 44.7% | calls a second (profile) | burnoutparadise 13, codbo 41, crackdown 63, fable2 29, farcry3 36, forza2 47, gta4 3, mirrorsedge 4, nfsmw 2, simpsons 2, sonic06 3, splitsecond 10, svr2009 18 |
+| 5 | ReleaseMutex | XAPI | missing | 505 | 6.80% | 51.5% | static call sites | burnoutparadise 4, codbo 14, crackdown 28, fable2 22, farcry3 1, forza2 11, gta4 11, mirrorsedge 20, nfsmw 331, simpsons 23, splitsecond 29, svr2009 11 |
+| 6 | vector constructor iterator (candidate) | CRT | missing | 502 | 6.76% | 58.3% | calls a second (profile) | crackdown 14, gta4 304, nfsmw 6, sonic06 1 |
+| 7 | GetCurrentThreadId | XAPI | missing | 481 | 6.47% | 64.8% | static call sites | burnoutparadise 16, codbo 31, crackdown 27, fable2 47, farcry3 114, forza2 46, gta4 9, mirrorsedge 48, nfsmw 37, simpsons 25, sonic06 10, splitsecond 25, svr2009 46 |
+| 8 | SetLastError from an NTSTATUS | XAPI | missing | 397 | 5.34% | 70.1% | static call sites | burnoutparadise 34, codbo 36, crackdown 37, fable2 19, farcry3 21, forza2 37, gta4 9, mirrorsedge 38, nfsmw 28, simpsons 41, sonic06 28, splitsecond 35, svr2009 34 |
+| 9 | QueryPerformanceCounter | XAPI | missing | 379 | 5.10% | 75.2% | static call sites | codbo 18, fable2 135, farcry3 18, mirrorsedge 166, splitsecond 16, svr2009 26 |
+| 10 | CreateEventA | XAPI | missing | 228 | 3.07% | 78.3% | static call sites | burnoutparadise 10, codbo 31, crackdown 27, fable2 28, farcry3 25, forza2 34, gta4 21, mirrorsedge 7, nfsmw 4, simpsons 8, sonic06 5, splitsecond 11, svr2009 17 |
+| 11 | Sleep | XAPI | missing | 226 | 3.04% | 81.3% | static call sites | codbo 24, fable2 47, farcry3 60, mirrorsedge 62, splitsecond 18, svr2009 15 |
+| 12 | XGetOverlappedExtendedError | XAPI | missing | 205 | 2.76% | 84.1% | static call sites | burnoutparadise 7, codbo 25, crackdown 15, fable2 16, farcry3 6, forza2 6, gta4 18, mirrorsedge 15, nfsmw 18, simpsons 21, sonic06 1, splitsecond 20, svr2009 37 |
+| 13 | GetProcessHeap | XAPI | missing | 181 | 2.44% | 86.5% | static call sites | farcry3 22, forza2 145, svr2009 14 |
+| 14 | ResetEvent | XAPI | missing | 143 | 1.92% | 88.4% | static call sites | burnoutparadise 2, codbo 20, crackdown 28, fable2 7, farcry3 26, forza2 32, gta4 2, mirrorsedge 5, nfsmw 2, simpsons 2, splitsecond 9, svr2009 8 |
+| 15 | HeapFree | XAPI | missing | 121 | 1.63% | 90.1% | static call sites | crackdown 5, forza2 102, simpsons 14 |
+| 16 | XUserGetXUID | XAPI | missing | 121 | 1.63% | 91.7% | static call sites | burnoutparadise 4, codbo 3, crackdown 24, fable2 3, farcry3 6, forza2 17, gta4 1, mirrorsedge 24, nfsmw 10, simpsons 13, splitsecond 1, svr2009 15 |
+| 17 | XUserCheckPrivilege | XAPI | missing | 105 | 1.41% | 93.1% | static call sites | burnoutparadise 13, codbo 12, crackdown 1, fable2 9, farcry3 8, forza2 6, gta4 3, mirrorsedge 14, simpsons 11, splitsecond 4, svr2009 24 |
+| 18 | ReleaseSemaphore | XAPI | missing | 95 | 1.28% | 94.4% | static call sites | burnoutparadise 4, codbo 3, crackdown 1, fable2 5, farcry3 7, forza2 45, gta4 1, nfsmw 2, simpsons 3, sonic06 2, splitsecond 21, svr2009 1 |
+| 19 | XCancelOverlapped | XAPI | missing | 73 | 0.98% | 95.4% | static call sites | burnoutparadise 8, codbo 2, crackdown 1, fable2 9, gta4 1, mirrorsedge 6, simpsons 4, splitsecond 2, svr2009 40 |
+| 20 | HeapAlloc | XAPI | missing | 63 | 0.85% | 96.2% | static call sites | crackdown 6, forza2 40, simpsons 17 |
+| 21 | SwitchToThread | XAPI | missing | 61 | 0.82% | 97.0% | static call sites | burnoutparadise 7, codbo 6, fable2 11, farcry3 7, forza2 15, nfsmw 4, simpsons 10, splitsecond 1 |
+| 22 | XPhysicalFree | XAPI | missing | 58 | 0.78% | 97.8% | static call sites | burnoutparadise 7, codbo 3, crackdown 1, fable2 3, farcry3 10, forza2 4, gta4 3, mirrorsedge 2, nfsmw 3, simpsons 3, sonic06 2, splitsecond 3, svr2009 14 |
+| 23 | MultiByteToWideChar | XAPI | missing | 36 | 0.48% | 98.3% | static call sites | fable2 4, mirrorsedge 3, svr2009 29 |
+| 24 | D3DDevice_CreateShaderA | D3D | missing | 22 | 0.30% | 98.6% | static call sites | forza2 18, simpsons 4 |
+| 25 | vector destructor iterator (candidate) | CRT | missing | 22 | 0.30% | 98.9% | static call sites | crackdown 12, gta4 8, sonic06 2 |
+| 26 | D3DDevice_CreateShaderB | D3D | missing | 15 | 0.20% | 99.1% | static call sites | forza2 11, simpsons 4 |
+| 27 | PulseEvent | XAPI | missing | 10 | 0.13% | 99.2% | static call sites | codbo 7, farcry3 2, mirrorsedge 1 |
+| 28 | SleepEx | XAPI | missing | 10 | 0.13% | 99.4% | static call sites | codbo 2, fable2 2, farcry3 1, mirrorsedge 1, splitsecond 2, svr2009 2 |
+| 29 | zlib 1.2.3 inflate_fast | zlib | missing | 9 | 0.12% | 99.5% | static call sites | crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, sonic06 1, splitsecond 1, svr2009 1 |
+| 30 | D3DDevice_EndVertices | D3D | missing | 8 | 0.11% | 99.6% | static call sites | forza2 8 |
+| 31 | XAudio fill 128 | XAudio | missing | 8 | 0.11% | 99.7% | static call sites | nfsmw 4, simpsons 4 |
+| 32 | XAudio fill 16384 | XAudio | missing | 8 | 0.11% | 99.8% | static call sites | nfsmw 4, simpsons 4 |
+| 33 | D3DDevice_Swap | D3D | missing | 4 | 0.05% | 99.9% | static call sites | simpsons 4 |
+| 34 | D3DQuery_GetData (later runtime) | D3D | missing | 4 | 0.05% | 99.9% | static call sites | fable2 4 |
+| 35 | D3D tiling GPU wait | D3D | missing | 3 | 0.04% | 99.9% | static call sites | codbo 1, crackdown 1, splitsecond 1 |
+| 36 | XMemCreateDecompressionContext | XAPI | missing | 1 | 0.01% | 100.0% | static call sites | gta4 1 |
+| 37 | XMemDecompress | XAPI | missing | 1 | 0.01% | 100.0% | static call sites | fable2 1 |
+| 38 | XMemDestroyDecompressionContext | XAPI | missing | 1 | 0.01% | 100.0% | static call sites | gta4 1 |
+| 39 | XMemResetDecompressionContext | XAPI | missing | 1 | 0.01% | 100.0% | static call sites | gta4 1 |
 
-Not used by any known title (4), by family and state: D3D (missing) 2, XAPI (missing) 2.
+Not used by any known title (3), by family and state: D3D (missing) 2, XAPI (missing) 1.
 The full list is in db/roadmap.json.
 
 ## GPU units

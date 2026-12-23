@@ -188,7 +188,11 @@
   "library": "CRT",
   "any360": "native",
   "titles": {
-   "crackdown": "0x82AB66E8"
+   "crackdown": "0x82AB66E8",
+   "tdu": "0x82641378",
+   "simpsons": "0x82A42810",
+   "forza2": "0x82417300",
+   "sonic06": "0x826E02A8"
   },
   "note": "The C runtime's asin: a rational polynomial in x*x, past 0.5 in (1 - |x|) / 2 through a square root; the build's table (Crackdown: 0x82BA3C20). Any360: xdk::CrtAsin (the same bits), bound in Crackdown"
  },
@@ -220,7 +224,11 @@
    "fable2": "0x8219EC50",
    "farcry3": "0x83610588",
    "mirrorsedge": "0x829E6200",
-   "splitsecond": "0x888BDDB0"
+   "splitsecond": "0x888BDDB0",
+   "tdu": "0x82641D30",
+   "simpsons": "0x82A3E528",
+   "forza2": "0x82413D68",
+   "sonic06": "0x826E0460"
   },
   "note": "The C runtime's atan2(y, x): the ratio of the smaller to the larger magnitude, past tan(pi/12) reduced by pi/6, a rational polynomial, the octant's offset; the build's table (Crackdown: 0x82BA3B68); leaves y and x in the caller's parameter words. Any360: xdk::CrtAtan2 (the same bits; NaN arguments declined), bound in Crackdown"
  },
@@ -256,7 +264,8 @@
    "svr2009": "0x8257E258",
    "simpsons": "0x82A3FE50",
    "fable2": "0x822955C0",
-   "farcry3": "0x8360FC98"
+   "farcry3": "0x8360FC98",
+   "forza2": "0x82413E98"
   },
   "note": "as floor, 1 added where the truncation moved a positive x down (a ceil in (-1, 0) is +0). Any360: xdk::CrtCeil; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; Fable II's build (as floor): 0 different off-game on every bit pattern, 2.5x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
@@ -497,7 +506,12 @@
    "burnoutparadise": "0x88860CA8",
    "fable2": "0x82CA30E8",
    "farcry3": "0x8360D938",
-   "gta4": "0x82990CB8"
+   "gta4": "0x82990CB8",
+   "forza2": "0x82413A40",
+   "svr2009": "0x8257BCA8",
+   "sonic06": "0x826DFAA0",
+   "nfsmw": "0x826BDFC0",
+   "codbo": "0x825F8EC8"
   },
   "note": "bytes to alignment, then words; the same instructions in the three titles. Any360: xdk::CrtCopyForward, bound in the three. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, then reproduced by the race test xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read by memcpy's native copy (overlapping pieces, or the host's memmove), so with another thread writing the source a copy could return one of its aligned words torn between two values, which the function's own code never does; every title binding it; fixed in: 0.1.1203 (crt.h MoveAscending / MoveDescending: the source read and the destination written in the original's whole aligned pieces; xdk_copy_race_tests beside the title's functions)"
  },
@@ -529,7 +543,10 @@
    "farcry3": "0x8360D9E0",
    "forza2": "0x82417AF0",
    "gta4": "0x82991F30",
-   "nfsmw": "0x826B99B0"
+   "nfsmw": "0x826B99B0",
+   "sonic06": "0x826DE940",
+   "codbo": "0x825F8550",
+   "burnoutparadise": "0x8278EDE0"
   },
   "note": "the same instructions in the three titles: memcpy below the source (signed compare), a backward copy above it. Any360: xdk::CrtMemmove, bound in the three. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, then reproduced by the race test xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read by memcpy's native copy on memcpy's side and, from the end, by overlapping pieces or the host's memmove, so with another thread writing the source a copy could return one of its aligned doublewords or words torn between two values, which the function's own code never does; every title binding it; fixed in: 0.1.1203 (crt.h MoveAscending / MoveDescending: the source read and the destination written in the original's whole aligned pieces; xdk_copy_race_tests beside the title's functions)"
  },
@@ -541,9 +558,10 @@
    "crackdown": "0x82AB62C8",
    "nfsmw": "0x826B7358",
    "forza2": "0x82413040",
-   "burnoutparadise": "0x8885EFE0"
+   "burnoutparadise": "0x8885EFE0",
+   "simpsons": "0x82A44248"
   },
-  "note": "as memcpy_s with memmove from a 96-byte frame. Any360: xdk::CrtMemmoveS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, then reproduced by the race test xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) its copy is memmove's native copy, so with another thread writing the source a copy could return one of its aligned doublewords or words torn between two values, which the function's own code never does; every title binding it; fixed in: 0.1.1203 (crt.h MoveAscending / MoveDescending: the source read and the destination written in the original's whole aligned pieces; xdk_copy_race_tests beside the title's functions)"
+  "note": "as memcpy_s with memmove from a 96-byte frame. Any360: xdk::CrtMemmoveS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed but The Simpsons Game (not bound yet), run with any360_xdk_unchecked until checked in game. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, then reproduced by the race test xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) its copy is memmove's native copy, so with another thread writing the source a copy could return one of its aligned doublewords or words torn between two values, which the function's own code never does; every title binding it; fixed in: 0.1.1203 (crt.h MoveAscending / MoveDescending: the source read and the destination written in the original's whole aligned pieces; xdk_copy_race_tests beside the title's functions)"
  },
  {
   "name": "memset",
@@ -674,7 +692,9 @@
    "farcry3": "0x83610210",
    "forza2": "0x82416150",
    "nfsmw": "0x826B9A70",
-   "sonic06": "0x826E3030"
+   "sonic06": "0x826E3030",
+   "gta4": "0x82990020",
+   "codbo": "0x825F9A20"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncmp, bound in the three"
  },
@@ -693,7 +713,8 @@
    "nfsmw": "0x826B9470",
    "fable2": "0x822CD828",
    "farcry3": "0x836101A8",
-   "codbo": "0x825F9288"
+   "codbo": "0x825F9288",
+   "sonic06": "0x826DFCE0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncpy, bound in the three; Fable II's build: 0 different against its recompiled code off-game (counts past the end and edge counts), 1.8-53x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
@@ -713,7 +734,8 @@
    "fable2": "0x82CA70C0",
    "farcry3": "0x83611AA0",
    "forza2": "0x82416970",
-   "gta4": "0x829915A0"
+   "gta4": "0x829915A0",
+   "sonic06": "0x826DFBF0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrrchr, bound in the three"
  },
@@ -729,7 +751,9 @@
    "svr2009": "0x8257E940",
    "forza2": "0x82416B60",
    "nfsmw": "0x826B9330",
-   "sonic06": "0x826E2278"
+   "sonic06": "0x826E2278",
+   "gta4": "0x8298EE20",
+   "burnoutparadise": "0x8278EC08"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrstr (the host's search once both strings end in plain memory), bound in the three"
  },
@@ -805,9 +829,14 @@
    "simpsons": "0x826BE740",
    "tdu": "0x82640938",
    "forza2": "0x8241DE18",
-   "farcry3": "0x83611FA0"
+   "farcry3": "0x83611FA0",
+   "codbo": "0x825F87D0",
+   "fable2": "0x821EE9E8",
+   "mirrorsedge": "0x829E7BA8",
+   "splitsecond": "0x888C0580",
+   "svr2009": "0x8257E9C0"
   },
-  "note": "the same instructions in the three titles (the C locale's). Any360: xdk::CrtTolower, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it)"
+  "note": "the same instructions in the first four titles (the C locale's). Far Cry 3, Call of Duty: Black Ops, Fable II, Mirror's Edge, Split/Second and WWE SmackDown vs. Raw 2009 have another build, the same six instructions in all of them: two signed compares with 65 and 90, each followed by a conditional return, then + 32. Any360: xdk::CrtTolower, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it); not yet run against the six-instruction build"
  },
  {
   "name": "toupper",
@@ -841,7 +870,7 @@
    "fable2": "0x82FFFB40",
    "splitsecond": "0x888BC6E0"
   },
-  "note": "the compiler's helper in the CRT's range: the leading bit made the implicit one, the next 52 bits kept, the rest dropped (no rounding); the bits also at r1 - 8. Any360: xdk::CrtUint64ToDouble; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the compiler's helper in the CRT's range: the leading bit made the implicit one, the next 52 bits kept, the rest dropped (no rounding); the bits also at r1 - 8. Any360: xdk::CrtUint64ToDouble; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; checked in Crackdown (0x82AC2BB0, the port's branch bind-ready-natives-2) on Any360 0.1.1164, 2026-12-23: 468,510 calls, 0 different"
  },
  {
   "name": "vector constructor iterator (candidate)",
@@ -4536,7 +4565,7 @@
    "mirrorsedge": "0x82826620",
    "gta4": "0x8216EC60"
   },
-  "note": "XAudio's I3DL2 reverb: one frame of 256 samples, two channels in, four out, state in line (0x4B9D0 bytes), ten stages called only from it. 6.2% of Fable II's CPU. Five builds of it, differing in which multiplies and adds their compiler fused (i3dl2::Form, XAudioI3dl2Build): A Fable II, SvR 2009, Burnout Paradise; B Crackdown and Forza 2 (vectors fused; Forza 2's split before its regeneration of 2026-12-23); C The Simpsons Game; D Test Drive Unlimited, Sonic the Hedgehog; E Mirror's Edge, GTA IV. Any360: xdk::XAudioI3dl2Reverb(build, vmaddfp) (any360/xdk/xaudio_i3dl2.h), the stages written as C++ with each instruction's operand order and fused or not as the build has it: the same bits as each title's recompiled code, flush mode included (xdk_xaudio_i3dl2_builds_tests_<title>, 504 frames each, 0 different; 2026-12-22-xaudio-builds). Bound in Fable II (in-game verify on 0.1.1023: the bytes the same, the flush mode different in every call, fixed in 0.1.1035); the other titles' lines come from tools/xaudio_bindings.py. Crackdown keeps XAudio reverb (bound)."
+  "note": "XAudio's I3DL2 reverb: one frame of 256 samples, two channels in, four out, state in line (0x4B9D0 bytes), ten stages called only from it. 6.2% of Fable II's CPU. Five builds of it, differing in which multiplies and adds their compiler fused (i3dl2::Form, XAudioI3dl2Build): A Fable II, SvR 2009, Burnout Paradise; B Crackdown and Forza 2 (vectors fused; Forza 2's split before its regeneration of 2026-12-23; so were SvR 2009's and GTA IV's before theirs, 2026-12-23 and 24); C The Simpsons Game; D Test Drive Unlimited, Sonic the Hedgehog; E Mirror's Edge, GTA IV. Any360: xdk::XAudioI3dl2Reverb(build, vmaddfp) (any360/xdk/xaudio_i3dl2.h), the stages written as C++ with each instruction's operand order and fused or not as the build has it: the same bits as each title's recompiled code, flush mode included (xdk_xaudio_i3dl2_builds_tests_<title>, 504 frames each, 0 different; 2026-12-22-xaudio-builds). Bound in Fable II (in-game verify on 0.1.1023: the bytes the same, the flush mode different in every call, fixed in 0.1.1035); the other titles' lines come from tools/xaudio_bindings.py. Crackdown keeps XAudio reverb (bound)."
  },
  {
   "name": "XAudio XMA submit",
@@ -4660,7 +4689,7 @@
    "mirrorsedge": "0x82824990",
    "gta4": "0x8216D7E0"
   },
-  "note": "XAudio's mix of one voice's output into another's buffer: the destination's format step in mode 1, XAudio's lock (a build's global), then a matrix of entries (source channel, destination channel, gain now, gain wanted) ramping each channel's 256 samples (mode 0 adds through the mix ramp, any other mode overwrites) or, without a matrix, channel to channel. Named after what it does. Six statement forms in nine titles (crackdown = forza2, sonic06 = tdu, simpsons, fable2 = svr2009, mirrorsedge, gta4; tools/xaudio_bindings.py MIX_FORMS), locks: crackdown 0x82D2AF58, forza2 0x829F102C, sonic06 0x82D3B048, tdu 0x82C20700, simpsons 0x82E2D980, fable2 0x83337070, svr2009 0x82CDB0D0, mirrorsedge 0x8310CAC0, gta4 0x8314749C. Any360: xdk::XAudioMix(VectorMultiplyAdd) (reuses the mix ramp's loop, XMemCpy, XMemSet), the vmaddfp split by the recompiled code of The Simpsons Game, SvR 2009 and GTA IV (a multiply then an add), the native with VectorMultiplyAdd::kSplit for them, fused in Crackdown's, Forza 2's, Fable II's, Test Drive Unlimited's, Mirror's Edge's and Sonic's (kFused); the same bits as each title's recompiled code but for which NaN an operation on two NaNs gives (the compiler commutes the operands; xdk_xaudio_mix_builds_tests_<title>, 2900 calls each), flush mode off on return as the recompiled code leaves it. Bound in Crackdown; the others' lines from tools/xaudio_bindings.py (2026-12-22-xaudio-builds)."
+  "note": "XAudio's mix of one voice's output into another's buffer: the destination's format step in mode 1, XAudio's lock (a build's global), then a matrix of entries (source channel, destination channel, gain now, gain wanted) ramping each channel's 256 samples (mode 0 adds through the mix ramp, any other mode overwrites) or, without a matrix, channel to channel. Named after what it does. Six statement forms in nine titles (crackdown = forza2, sonic06 = tdu, simpsons, fable2 = svr2009, mirrorsedge, gta4; tools/xaudio_bindings.py MIX_FORMS), locks: crackdown 0x82D2AF58, forza2 0x829F102C, sonic06 0x82D3B048, tdu 0x82C20700, simpsons 0x82E2D980, fable2 0x83337070, svr2009 0x82CDB0D0, mirrorsedge 0x8310CAC0, gta4 0x8314749C. Any360: xdk::XAudioMix(VectorMultiplyAdd) (reuses the mix ramp's loop, XMemCpy, XMemSet), the vmaddfp split by the recompiled code of The Simpsons Game (a multiply then an add), the native with VectorMultiplyAdd::kSplit for it, fused in the other eight titles' (kFused; SvR 2009's and GTA IV's split before their regeneration, 2026-12-23 and 24); the same bits as each title's recompiled code but for which NaN an operation on two NaNs gives (the compiler commutes the operands; xdk_xaudio_mix_builds_tests_<title>, 2900 calls each), flush mode off on return as the recompiled code leaves it. Bound in Crackdown (0x82A4B7C8, the port's branch bind-ready-natives-2; checked in game on Any360 0.1.1164, 2026-12-23: 1,074,661 calls, 0 different); the others' lines from tools/xaudio_bindings.py (2026-12-22-xaudio-builds)."
  },
  {
   "name": "XAudio mix ramp",
@@ -4674,7 +4703,7 @@
    "fable2": "0x82CD8E38",
    "svr2009": "0x82760860"
   },
-  "note": "XAudio's mix of a source into a destination with a volume ramp: four vectors of four samples at a time, vmaddfp with the gains kept in four running sums of four steps; named after what it does. Any360: xdk::XAudioMixRamp(VectorMultiplyAdd, XAudioMixRampForm), bound in Crackdown (fused) and Test Drive Unlimited; the same bits as Forza 2's, Sonic's and TDU's recompiled code with kFused and form kA, and as Fable II's (kFused) and SvR 2009's (kSplit) with form kB (the same arithmetic, other registers left: 2000 ramps each, registers included; 7.6-7.8x, 2026-12-22-xaudio-frame). The other builds' ramps (simpsons 0x82C3DA80, mirrorsedge 0x82824D10, gta4 0x8216DBB0) have other statements and stay their own code: the mix native does their work."
+  "note": "XAudio's mix of a source into a destination with a volume ramp: four vectors of four samples at a time, vmaddfp with the gains kept in four running sums of four steps; named after what it does. Any360: xdk::XAudioMixRamp(VectorMultiplyAdd, XAudioMixRampForm), bound in Crackdown (fused) and Test Drive Unlimited; the same bits as Forza 2's, Sonic's and TDU's recompiled code with kFused and form kA, and as Fable II's (kFused) and SvR 2009's (kSplit then; fused since its regeneration) with form kB (the same arithmetic, other registers left: 2000 ramps each, registers included; 7.6-7.8x, 2026-12-22-xaudio-frame). The other builds' ramps (simpsons 0x82C3DA80, mirrorsedge 0x82824D10, gta4 0x8216DBB0) have other statements and stay their own code: the mix native does their work."
  },
  {
   "name": "XAudio reverb",
