@@ -83,3 +83,21 @@ be on the machine; under 20 s each), then the header:
     python tools/d3d_layout_header.py forza2 --out F:/Forza2/Forza2Rewrite/src/d3d_layout.h
 
 Sonic '06's `state_busy` was Crackdown's 40 in its old header, which its code does not prove: it is unread now.
+
+## Recognition with the dirty groups compared
+
+`tools/native_recognise.py` compares what a setter marks, by group, with its reference. Rerun over the 14 titles against
+the tool before it, with the names now on main: no title function gets another name, and none loses its match. Five
+functions go from "differs" to "layout" (the same code with moved fields), their fields being in the layouts now:
+
+- D3D_AddCallsToPrimaryBuffer: GTA IV 829D7828 and The Simpsons Game 82456E68, each other's reference;
+- D3D_GpuTimestamp: The Simpsons Game 824618F8 and Crackdown 826C8488, each other's reference;
+- D3D_BlockUntilIdle: Test Drive Unlimited 82680AF8.
+
+Sonic '06's reset index setter (825429F0) had been called an exact SetIndices because Test Drive Unlimited's 82666F70
+was misnamed SetIndices; both names were corrected on main before this rerun. With the old names the tool now reports
+the conflict: `D3DDevice_SetIndices: tdu 0x82666F70 marks vgt:0x20000; the others shader:0x4`.
+
+Same function, other marks in some titles (printed as `variant`, no name changed): SetRenderTarget in The Simpsons Game
+(8243D230, also 0x100000 of +16 for some formats), the occlusion query's begin and end there (82464268, not 0x2000 of the
+filter group), and BeginVertices in Crackdown and Forza 2 (also the first stage's bit).
