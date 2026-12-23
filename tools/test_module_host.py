@@ -10,6 +10,7 @@ HOST = pathlib.Path(__file__).resolve().parent.parent / 'layer' / 'host' / 'rexg
 # Declared in the headers and not in the list, on purpose.
 OTHERWISE = {
     'd3d::FirstDevice',      # ModuleHost::first_device: the count of calls left comes back with it
+    'xdk::DescribeBytes',    # the verify lines' byte summary, called inside xdk_natives.cpp and by its tests
 }
 # rexglue.h is the title's side of the binding (start, stop, settings): its functions the natives call.
 REXGLUE = {'GraphicsBound', 'GpuProgress', 'WaitGpuProgress', 'SubmitIndirect', 'SubmitBins'}
