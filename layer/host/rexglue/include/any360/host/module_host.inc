@@ -19,6 +19,7 @@ ANY360_HOST_RUN(void, rexglue::xdk, RunD3dStateSlow, (xdk::Function function, PP
 ANY360_HOST_RUN(void, rexglue::xdk, RunXAudioMixSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, uint32_t fill_step, const xdk::XAudioMixImports& imports, any360::xdk::VectorMultiplyAdd madd), (ctx, base, original, lock, fill_step, imports, madd))
 ANY360_HOST_RUN(void, rexglue::xdk, RunXmaSubmitSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::XAudioXmaSubmitStack stack), (ctx, base, original, stack))
 ANY360_HOST_RUN(void, rexglue::xdk, RunI3dl2ProcessSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb), (ctx, base, original, lock, reverb))
+ANY360_HOST_RUN(void, rexglue::xdk, RunI3dl2ProcessWithImportsSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb, const xdk::XAudioMixImports& imports), (ctx, base, original, lock, reverb, imports))
 ANY360_HOST_RUN(void, rexglue::xdk, RunCrtSlow, (xdk::Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build), (function, ctx, base, original, build))
 ANY360_HOST_RUN(void, rexglue::xdk, RunFiberSlow, (xdk::Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const xdk::XapiFiberBuild& b), (function, ctx, base, original, b))
 ANY360_HOST_RUN(void, rexglue::xdk, RunTextureSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original, const xdk::D3dTextureBuild& b), (ctx, base, original, b))

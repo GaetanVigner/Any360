@@ -680,6 +680,11 @@ inline bool XAudioI3dl2ProcessNative(PPCContext& ctx, uint8_t* base, uint32_t lo
   return true;
 }
 void RunI3dl2ProcessSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb);
+// The same with the lock's kernel imports given (RunI3dl2ProcessSlow's: kXAudioImports). Verify: the lock held around
+// both sides; the native's side up to the reverb's frame, the title's side whole, its call of the frame seen by the
+// frame's binding: what each hands to the frame compared, the frame run once.
+void RunI3dl2ProcessWithImportsSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock,
+                                    GuestFunction reverb, const XAudioMixImports& imports);
 inline void XAudioI3dl2Process(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock,
                                GuestFunction reverb) {
   if (g_mode == Mode::kNative) [[likely]] {

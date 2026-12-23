@@ -1,4 +1,4 @@
-// XAudio's I3DL2 process through its verify path (src/xdk_sides.h, RunI3dl2ProcessSlow) on a guest arena, the
+// XAudio's I3DL2 process through its verify path (any360/host/xdk_natives.h, RunI3dl2ProcessWithImportsSlow) on a guest arena, the
 // lock's kernel calls made through stand-ins for the title's imports (the IRQL at the processor region's +0x18, the
 // spinlock word holding its owner's region). The reverb's frame is the real binding (XAudioI3dl2Reverb), here on
 // inputs it declines, so that its own code runs: a stand-in that moves the reverb's state on (a counter word) and
@@ -167,7 +167,7 @@ void Verify() {
       g_original_calls = 0, g_reverb_runs = 0;
       PPCContext ctx = Entry();
       const Counters before = GetCounters();
-      RunI3dl2ProcessSlow(ctx, nullptr, &Original, kLock, &ReverbBound, kImports);
+      RunI3dl2ProcessWithImportsSlow(ctx, nullptr, &Original, kLock, &ReverbBound, kImports);
       const Counters after = GetCounters();
       const bool compared = !pending && wrong != Wrong::kUnbound;
       const uint64_t different = compared && wrong != Wrong::kNone ? 1 : 0;

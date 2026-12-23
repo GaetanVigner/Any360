@@ -143,6 +143,35 @@ void Layouts(const ModuleNativesTest& m) {
   CHECK(Get32(kExeDevice + 11572) == 0x80000000u && Get32(kExeDevice + 11852) == 0);
 }
 
+// An I3DL2 process and its reverb's frame, both bound in the module, verified in the executable: compared and
+// counted (not left to the module's code), the frame run once; a wrong hand-off one difference.
+void Process(const ModuleNativesTest& m) {
+  for (int wrong = 0; wrong < 2; ++wrong) {
+    std::memset(At(kTestEffect), 0x5A, 0x1000);
+    Put32(kTestEffect, kTestEffectTable);
+    Put32(kTestEffectTable + 4, kTestStateOffset);
+    *At(kTestEffect + 188) = 0, *At(kTestEffect + 189) = 0, *At(kTestEffect + 190) = 0;
+    // The frame's inputs not 16-byte aligned: its binding leaves them to its own code.
+    Put32(kTestFramePointers, kTestArena + 0x1A004), Put32(kTestFramePointers + 4, kTestArena + 0x1B004);
+    for (uint32_t i = 0; i < 5; ++i) Put32(kTestFramePointers + 0x40 + 4 * i, kTestArena + 0x1C000 + 0x400 * i);
+    for (uint32_t i = 0; i < 16; i += 4) Put32(kTestLock + i, 0);
+    *At(kTestPcr + 0x18) = 0;
+    const uint32_t state = kTestState + (wrong ? 16 : 0), counter = Get32(state + 0x20);
+    *m.process_wrong = wrong != 0;
+    const uint64_t runs = *m.reverb_runs;
+    const hx::Counters start = hx::GetCounters();
+    const PPCContext ctx = Run(m.i3dl2_process, kTestEffect, kTestFramePointers, kTestFramePointers + 0x40);
+    const hx::Counters end = hx::GetCounters();
+    CHECK(end.verified == start.verified + 1);
+    CHECK(end.different == start.different + uint64_t(wrong));
+    CHECK(*m.reverb_runs == runs + 1);
+    CHECK(Get32(state + 0x20) == counter + 1);
+    CHECK(ctx.r3.u64 == kTestReverbResult && ctx.r1.u64 == kStack);
+    CHECK(Get32(kTestLock) == 0 && Get32(kTestLock + 4) == 0 && Get32(kTestLock + 8) == 0 && *At(kTestPcr + 0x18) == 0);
+  }
+  *m.process_wrong = false;
+}
+
 #if !defined(ANY360_TEST_NO_TABLE)
 void Table() {
   const ModuleHost* host = any360_module_host();
@@ -243,6 +272,7 @@ int main(int argc, char** argv) {
     const hx::Counters end = hx::GetCounters();
     CHECK(end.verified == start.verified + 2 && end.different == start.different + 1);
     CHECK(*m->original_calls >= 2 && *At(kBuffer + 0x100) == 0x55);
+    Process(*m);
   } else {
     Run(m->memset, kBuffer + 0x800, 1, 4);
     CHECK(*At(kBuffer + 0x803) == 1 && *m->original_calls == 0);

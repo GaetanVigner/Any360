@@ -1717,11 +1717,11 @@ I3dl2Handoff* I3dl2HandoffEnter(const PPCContext& ctx) {
 void I3dl2HandoffLeave(I3dl2Handoff* handoff, const PPCContext& ctx) { handoff->r3_after = ctx.r3.u64; }
 
 void RunI3dl2ProcessSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb) {
-  RunI3dl2ProcessSlow(ctx, base, original, lock, reverb, kXAudioImports);
+  RunI3dl2ProcessWithImportsSlow(ctx, base, original, lock, reverb, kXAudioImports);
 }
 
-void RunI3dl2ProcessSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb,
-                         const XAudioMixImports& imports) {
+void RunI3dl2ProcessWithImportsSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock,
+                                    GuestFunction reverb, const XAudioMixImports& imports) {
   const uint32_t f = uint32_t(Function::kXAudioI3dl2Process);
   const Mode mode = SlowMode(f, base);
   if (mode == Mode::kNative) {
