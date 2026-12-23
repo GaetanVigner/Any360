@@ -125,18 +125,19 @@ on these figures.
 
 ## Check mode on a GPU
 
-RTX 5070 Ti, `ANY360_TEXTURE_INDEX=check`, every lookup made by the index and by the walk and compared:
+`ANY360_TEXTURE_INDEX=check`, every lookup made by the index and by the walk and compared, on the RTX 5070 Ti and on
+the Radeon (the Radeon run in the landing slot, with the full suite on both GPUs after it):
 
-| run | caches | lookups | mismatches |
-|---|---:|---:|---:|
-| `gfx_render_tests` | 46 | 1,958 | 0 |
-| `gfx_texture_watch_tests` | 4 | 586 | 0 |
-| `gfx_resource_tests` | 1 | 8,974 | 0 |
-| replay, Fable II (Bowerstone, 14 swaps) | 1 | 1,943 | 0 |
-| replay, Crackdown (city, 21 swaps) | 1 | 40,181 | 0 |
-| replay, Mirror's Edge (me_ref, 2 swaps) | 1 | 171 | 0 |
+| run | caches | lookups (RTX) | mismatches (RTX) | lookups (Radeon) | mismatches (Radeon) |
+|---|---:|---:|---:|---:|---:|
+| `gfx_render_tests` | 46 | 1,958 | 0 | 1,958 | 0 |
+| `gfx_texture_watch_tests` | 4 | 586 | 0 | 586 | 0 |
+| `gfx_resource_tests` | 1 | 8,974 | 0 | 8,983 | 0 |
+| replay, Fable II (Bowerstone, 14 swaps) | 1 | 1,943 | 0 | 1,943 | 0 |
+| replay, Crackdown (city, 21 swaps) | 1 | 40,181 | 0 | 40,153 | 0 |
+| replay, Mirror's Edge (me_ref, 2 swaps) | 1 | 171 | 0 | 171 | 0 |
 
-The three replays give the same images in `check`, `linear` and `index`. Their whole run takes the same time in
+On the RTX, the three replays give the same images in `check`, `linear` and `index`. Their whole run takes the same time in
 `linear` and `index` (1.3-1.6 s, two runs each): a replay is too short to show the lookup.
 
 ## Not verified here
