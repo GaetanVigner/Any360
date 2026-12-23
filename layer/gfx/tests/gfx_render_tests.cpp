@@ -25,6 +25,7 @@
 #include <tuple>
 #include <vector>
 
+#include "any360/gfx/async_renderer.h"
 #include "any360/gfx/capture.h"
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/vulkan/renderer.h"
@@ -3051,6 +3052,112 @@ int main(int argc, char** argv) {
     for (uint32_t us : latencies) CHECK(us <= uint64_t(bound));
     renderer.TakeQueryLatencies(latencies, dropped);
     CHECK(latencies.empty() && dropped == 0);
+  }
+  // An occlusion query polled as a title polls it (GetData: its batch's fence word, then its end block): the
+  // command processor on its own thread, the renderer on another (AsyncRenderer), the kick a write of CP_RB_WPTR.
+  // Shapes: "fence at once" (the end, then the fence) and "fence after 200 draws" (Fable II's: each run of query ends
+  // is followed by some 130-240 draws before the next fence). Each reports the polls and the time from the kick to the
+  // fence seen and to the counts seen, and the renderer's stages. Then the same with each batch's completion held
+  // 40 ms (a GPU that far behind): a thread sleeping on the command processor's progress (WaitProgress) wakes when
+  // the counts land, not at its timeout, though the fence landed at the batch's submission.
+  if (renderer.CountsSamples()) {
+    const uint32_t begin = 0x1F0200, end = 0x1F0240, fence = 0x1F0300;
+    renderer.WaitIdle();
+    std::vector<vk::VulkanRenderer::QueryTiming> timings;
+    uint64_t dropped = 0;
+    renderer.TakeQueryTimings(timings, dropped);
+    s.Defaults();
+    s.Run();
+    renderer.WaitIdle();
+    cp.Start();
+    {
+      AsyncRenderer async(cp, renderer);
+      cp.SetRenderer(&async);
+      const auto load = [&](uint32_t address) {
+        uint32_t v;
+        std::memcpy(&v, g_memory + address, 4);
+        return v;
+      };
+      // One query (its begin, a full-target quad, its end), `after` draws, a fence of `value`; the kick, then polls
+      // until the fence word and the end block both changed. Returns {polls, us to the fence, us to the counts}.
+      const auto issue = [&](uint32_t after, uint32_t value, bool sleep) {
+        std::memset(g_memory + begin, 0, 0x80);
+        for (uint32_t word = 8; word < 24; word += 4) SetBig(end + word, 0xFFFFFEED);
+        std::memset(g_memory + fence, 0, 4);
+        const uint32_t unwritten = load(end + 16);
+        s.Reg(0x2325, begin);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        s.Vertices(0);
+        s.Color(90, 40, 200, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2325, end);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        for (uint32_t i = 0; i < after; ++i) s.DrawAuto(kTriangleStrip, 4);
+        s.Put({Type3(pm4::EVENT_WRITE_SHD, 3), 0x14, fence, value});
+        uint64_t polls = 0;
+        double fence_us = -1;
+        const auto kicked = std::chrono::steady_clock::now();
+        cp.WriteRegister(reg::CP_RB_WPTR, s.write);
+        for (;;) {
+          const uint64_t seen = cp.Progress();
+          ++polls;
+          const bool fenced = load(fence) != 0;
+          if (fenced && fence_us < 0) {
+            fence_us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - kicked).count();
+          }
+          if (fenced && load(end + 16) != unwritten) break;
+          if (sleep) cp.WaitProgress(seen, std::chrono::milliseconds(400));
+        }
+        const double counts_us =
+            std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - kicked).count();
+        return std::array<double, 3>{double(polls), fence_us, counts_us};
+      };
+      const auto median = [](std::vector<double> v) {
+        std::sort(v.begin(), v.end());
+        return v.empty() ? 0.0 : v[v.size() / 2];
+      };
+      const auto stage = [&](uint32_t vk::VulkanRenderer::QueryTiming::*field) {
+        std::vector<double> v;
+        for (const auto& t : timings) v.push_back(t.*field);
+        return median(v);
+      };
+      uint32_t value = 1;
+      for (const uint32_t after : {0u, 200u}) {
+        std::vector<double> polls, fence_us, counts_us;
+        renderer.TakeQueryTimings(timings, dropped);
+        for (uint32_t rep = 0; rep < 21; ++rep) {
+          const auto r = issue(after, value++, false);
+          polls.push_back(r[0]), fence_us.push_back(r[1]), counts_us.push_back(r[2]);
+        }
+        async.Drain();
+        renderer.WaitIdle();
+        renderer.TakeQueryTimings(timings, dropped);
+        std::printf("gfx_render_tests: query polled, fence after %u draws: median %.0f polls, kick to fence %.0f us, "
+                    "to counts %.0f us (renderer: end to submit %.0f us, on the GPU %.0f us, to write %.0f us)\n",
+                    after, median(polls), median(fence_us), median(counts_us), stage(&vk::VulkanRenderer::QueryTiming::to_submit),
+                    stage(&vk::VulkanRenderer::QueryTiming::on_gpu), stage(&vk::VulkanRenderer::QueryTiming::to_write));
+        CHECK(timings.size() == 21 && dropped == 0);
+      }
+      // A GPU 40 ms behind: the fence lands at the submission (the batch released early), the counts 40 ms later.
+      renderer.SetCompletionDelay(std::chrono::milliseconds(40));
+      const uint32_t released_before = renderer.stats().batches_released;
+      std::vector<double> waits, fence_us;
+      for (uint32_t rep = 0; rep < 5; ++rep) {
+        const auto r = issue(0, value++, true);
+        waits.push_back(r[2]), fence_us.push_back(r[1]);
+      }
+      async.Drain();
+      renderer.WaitIdle();
+      renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+      const uint32_t released = renderer.stats().batches_released - released_before;
+      std::printf("gfx_render_tests: query waited on progress with the GPU 40 ms behind: kick to fence %.1f ms, to counts "
+                  "%.1f ms (median of 5; %u batches released at submission)\n",
+                  median(fence_us) / 1e3, median(waits) / 1e3, released);
+      CHECK(median(waits) >= 40e3 && median(waits) < 200e3);
+      renderer.TakeQueryTimings(timings, dropped);
+      cp.SetRenderer(&renderer);
+    }
+    cp.Stop();
   }
   // Occlusion queries over a 2x MSAA surface: two full-target quads, each in its own query; every guest sample (64x32
   // pixels, 2 samples each) passes in both.

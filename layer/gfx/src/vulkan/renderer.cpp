@@ -6236,6 +6236,7 @@ void VulkanRenderer::Complete() {
         ReportCheckpoints();
       }
     }
+    b.signalled = std::chrono::steady_clock::now();
     complete_phase_ = 4;
     FinishBatch(b);
     complete_phase_ = 5;
@@ -6274,11 +6275,16 @@ void VulkanRenderer::OcclusionQuery(bool end, uint32_t address) {
     batch().queries.push_back(std::move(query));  // with the batch that holds its last draws
   } else {
     // Its draws, if any, are in batches submitted already: after the last of them.
-    WhenDone([this, query = std::move(query)] { WriteQuery(query); });
+    WhenDone([this, query = std::move(query)] {
+      const auto now = std::chrono::steady_clock::now();
+      WriteQuery(query, now, now);
+      if (progress_listener_) progress_listener_();
+    });
   }
 }
 
-void VulkanRenderer::WriteQuery(const Batch::Query& query) {
+void VulkanRenderer::WriteQuery(const Batch::Query& query, std::chrono::steady_clock::time_point submitted,
+                                std::chrono::steady_clock::time_point signalled) {
   uint64_t samples = 0;
   for (uint32_t part : query.parts) {
     uint64_t count = 0;
@@ -6298,21 +6304,33 @@ void VulkanRenderer::WriteQuery(const Batch::Query& query) {
     std::memcpy(physical_ + query.address, counts, sizeof(counts));
     GuestMemoryWritten(query.address, query.address + uint32_t(sizeof(counts)));
   }
-  const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - query.ended);
+  const auto written = std::chrono::steady_clock::now();
+  const auto us = [](std::chrono::steady_clock::duration d) {
+    return uint32_t(std::clamp<int64_t>(std::chrono::duration_cast<std::chrono::microseconds>(d).count(), 0, UINT32_MAX));
+  };
+  const QueryTiming timing{us(written - query.ended), us(submitted - query.ended), us(signalled - submitted),
+                           us(written - signalled)};
   std::lock_guard lock(query_latency_mutex_);
   if (query_latency_us_.size() < kQueryLatencies) {
-    query_latency_us_.push_back(uint32_t(std::clamp<int64_t>(us.count(), 0, UINT32_MAX)));
+    query_latency_us_.push_back(timing);
   } else {
     ++query_latency_dropped_;
   }
 }
 
-void VulkanRenderer::TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dropped) {
+void VulkanRenderer::TakeQueryTimings(std::vector<QueryTiming>& out, uint64_t& dropped) {
   out.clear();
   std::lock_guard lock(query_latency_mutex_);
   out.swap(query_latency_us_);
   dropped = query_latency_dropped_;
   query_latency_dropped_ = 0;
+}
+
+void VulkanRenderer::TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dropped) {
+  std::vector<QueryTiming> timings;
+  TakeQueryTimings(timings, dropped);
+  out.resize(timings.size());
+  for (size_t i = 0; i < timings.size(); ++i) out[i] = timings[i].total;
 }
 
 void VulkanRenderer::GpuMark(Batch& b, VkCommandBuffer cb, GpuKind kind) {
@@ -6335,9 +6353,11 @@ void VulkanRenderer::GpuMark(Batch& b, VkCommandBuffer cb, GpuKind kind) {
 }
 
 void VulkanRenderer::FinishBatch(Batch& b) {
-  for (const Batch::Query& query : b.queries) WriteQuery(query);
-  b.queries.clear();
   const uint32_t index = uint32_t(&b - batches_.data());
+  for (const Batch::Query& query : b.queries) WriteQuery(query, submitted_at_[index], b.signalled);
+  // A batch released at its submission has already run its fences' actions: what waits on the counts wakes here.
+  if (!b.queries.empty() && progress_listener_) progress_listener_();
+  b.queries.clear();
   stats_.ns_gpu_latency += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                         std::chrono::steady_clock::now() - submitted_at_[index]).count());
   if (timestamps_) {
