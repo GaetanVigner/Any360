@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
@@ -23,9 +24,12 @@ namespace any360::xdk {
 // Where a D3D runtime keeps the state its setters write, as byte offsets in its device. The defaults are those of
 // the runtime Crackdown links; another runtime gives its own.
 struct D3dLayout {
+  // The device's size as the resource binders check it (no field of theirs past it).
+  uint32_t device_bytes = 16384;
   // Which runtime the layout is: 0 the reference's (every value the default), else a title's own (kD3dVariantFields),
   // with kD3dVariantDirty when a group of its dirty bits is not where the reference has it, or a group or one of the
-  // three dirty words below is unread. Written by tools/d3d_layout_header.py.
+  // three dirty words below is unread. Written by tools/d3d_layout_header.py. Right after
+  // device_bytes: OnDevice reads the two as one 64-bit value.
   uint32_t variant = 0;
   // Where the runtime keeps each group of dirty bits (kD3dDirtyGroups): the device's 64-bit word and the group's top
   // bit in it. Unread: 0xFFFFFFFF.
@@ -45,8 +49,6 @@ struct D3dLayout {
   uint32_t float_dirty[2] = {0, 8};
   // The device bytes the blend setters touch, from the device's start (plain-memory check).
   uint32_t blend_extent = 11576;
-  // The device's size as the resource binders check it (no field of theirs past it).
-  uint32_t device_bytes = 16384;
   // Fetch constants (24 bytes a texture stage from fetch_constants; the vertex fetch constants, two words a stream,
   // down from vertex_fetch_last for stream 0) and their 64 dirty bits.
   uint32_t fetch_constants = 1024, vertex_fetch_last = 1784, fetch_dirty = 24;
@@ -167,6 +169,7 @@ struct D3dLayout {
   uint32_t tile_lists[2] = {12960, 12980};
   uint32_t saved_chain = 13020, saved_command = 13040;
 };
+static_assert(offsetof(D3dLayout, variant) == offsetof(D3dLayout, device_bytes) + 4);
 inline constexpr D3dLayout kD3dReferenceLayout{};
 inline constexpr uint32_t kD3dUnread = 0xFFFFFFFFu;
 inline constexpr uint32_t kD3dVariantFields = 1, kD3dVariantDirty = 2;
@@ -193,7 +196,8 @@ inline constexpr D3dDirtyGroup kD3dDirtyGroups[kD3dDirtyGroupCount] = {
     {2, 54, 6},   // the user clip planes
     {2, 56, 1},   // the bool and integer constants
 };
-inline constexpr uint32_t kD3dStageGroup = 5, kD3dRasterGroup = 6, kD3dConstantGroup = 10;
+inline constexpr uint32_t kD3dSurfaceGroup = 4, kD3dStageGroup = 5, kD3dRasterGroup = 6, kD3dClipPlaneGroup = 9,
+                          kD3dConstantGroup = 10;
 // Dirty bits as the reference's runtime marks them, a mask a word.
 struct D3dDirty {
   uint64_t state = 0, fetch = 0, constant = 0;
@@ -246,6 +250,26 @@ template <class... Fields>
   return ((fields != kD3dUnread) && ...) && DirtyRead(l, bits);
 }
 
+// The same for a setter whose dirty bits are fixed: the groups they are in chosen by the compiler. (An unread word or top
+// has bit 31 set, a read one does not.)
+template <uint32_t G, D3dDirty kBits>
+[[gnu::always_inline]] inline bool GroupRead(const D3dLayout& l) {
+  if constexpr (kBits.In(G) != 0) return int32_t(l.dirty_word[G] | l.dirty_top[G]) >= 0;
+  else return true;
+}
+template <D3dDirty kBits>
+[[gnu::always_inline]] inline bool GroupsRead(const D3dLayout& l) {
+  return GroupRead<0, kBits>(l) && GroupRead<1, kBits>(l) && GroupRead<2, kBits>(l) && GroupRead<3, kBits>(l) &&
+         GroupRead<4, kBits>(l) && GroupRead<5, kBits>(l) && GroupRead<6, kBits>(l) && GroupRead<7, kBits>(l) &&
+         GroupRead<8, kBits>(l) && GroupRead<9, kBits>(l) && GroupRead<10, kBits>(l);
+}
+template <D3dDirty kBits, class... Fields>
+[[gnu::always_inline]] inline bool LayoutHas(const D3dLayout& l, Fields... fields) {
+  if (l.variant == 0) [[likely]] return true;
+  if (!((fields != kD3dUnread) && ...)) return false;
+  return D3dReferenceDirty(l) || GroupsRead<kBits>(l);
+}
+
 inline uint32_t Get32(const Memory& m, uint32_t address) { return std::byteswap(Load32(m.Host(address))); }
 inline void Put32(const Memory& m, uint32_t address, uint32_t v) { Store32(m.Host(address), std::byteswap(v)); }
 inline void Or64(uint8_t* p, uint64_t bits) { Store64(p, ByteSwap64(ByteSwap64(Load64(p)) | bits)); }
@@ -255,30 +279,102 @@ inline uint32_t DirtyWordOf(const D3dLayout& l, uint32_t group) {
   const uint32_t word = kD3dDirtyGroups[group].word;
   return word == 0 ? l.state_dirty : word == 1 ? l.fetch_dirty : l.constant_dirty;
 }
-// A group's bits as the runtime has them in that word.
-[[gnu::always_inline]] inline uint64_t DirtyBitsOf(const D3dLayout& l, uint32_t group, const D3dDirty& bits) {
-  return std::rotl(bits.In(group), int(l.dirty_top[group] - kD3dDirtyGroups[group].top));
-}
-// `bits` ORed into (MarkDirty) or taken out of (ClearDirty) the device's dirty words, each group where the runtime
-// keeps it (LayoutHas says it is read).
 template <bool kSet>
-[[gnu::always_inline]] inline void PutDirty(uint8_t* d, const D3dLayout& l, const D3dDirty& bits) {
-  const auto put = [d](uint32_t at, uint64_t mask) {
-    const uint64_t word = ByteSwap64(Load64(d + at));
-    Store64(d + at, ByteSwap64(kSet ? word | mask : word & ~mask));
-  };
-  if (D3dReferenceDirty(l)) [[likely]] {
-    if (bits.state) put(l.state_dirty, bits.state);
-    if (bits.fetch) put(l.fetch_dirty, bits.fetch);
-    if (bits.constant) put(l.constant_dirty, bits.constant);
-    return;
-  }
-  [&]<size_t... G>(std::index_sequence<G...>) {
-    ((bits.In(G) ? put(l.dirty_word[G], DirtyBitsOf(l, G, bits)) : void()), ...);
-  }(std::make_index_sequence<kD3dDirtyGroupCount>{});
+[[gnu::always_inline]] inline void PutWord(uint8_t* p, uint64_t mask) {
+  const uint64_t word = ByteSwap64(Load64(p));
+  Store64(p, ByteSwap64(kSet ? word | mask : word & ~mask));
 }
-[[gnu::always_inline]] inline void MarkDirty(uint8_t* d, const D3dLayout& l, const D3dDirty& bits) { PutDirty<true>(d, l, bits); }
-[[gnu::always_inline]] inline void ClearDirty(uint8_t* d, const D3dLayout& l, const D3dDirty& bits) { PutDirty<false>(d, l, bits); }
+// Group G's `bits` (as the reference has them) ORed into the word the runtime has them in, at its bits.
+template <uint32_t G>
+[[gnu::always_inline]] inline void PutGroup(uint8_t* d, const D3dLayout& l, uint64_t bits) {
+  PutWord<true>(d + l.dirty_word[G], std::rotl(bits, int(l.dirty_top[G] - kD3dDirtyGroups[G].top)));
+}
+template <D3dDirty kBits, uint32_t G>
+[[gnu::always_inline]] inline void PutGroupOf(uint8_t* d, const D3dLayout& l) {
+  if constexpr (kBits.In(G) != 0) PutGroup<G>(d, l, kBits.In(G));
+}
+// The same at the reference's bits of the layout's three dirty words.
+template <D3dDirty kBits>
+[[gnu::always_inline]] inline void PutReference(uint8_t* d, const D3dLayout& l) {
+  if constexpr (kBits.state != 0) PutWord<true>(d + l.state_dirty, kBits.state);
+  if constexpr (kBits.fetch != 0) PutWord<true>(d + l.fetch_dirty, kBits.fetch);
+  if constexpr (kBits.constant != 0) PutWord<true>(d + l.constant_dirty, kBits.constant);
+}
+template <uint32_t G>
+[[gnu::always_inline]] inline void PutReferenceIn(uint8_t* d, const D3dLayout& l, uint64_t bits) {
+  constexpr uint32_t kWord = kD3dDirtyGroups[G].word;
+  PutWord<true>(d + (kWord == 0 ? l.state_dirty : kWord == 1 ? l.fetch_dirty : l.constant_dirty), bits);
+}
+template <D3dDirty kBits>
+[[gnu::always_inline]] inline void PutGroups(uint8_t* d, const D3dLayout& l) {
+  PutGroupOf<kBits, 0>(d, l), PutGroupOf<kBits, 1>(d, l), PutGroupOf<kBits, 2>(d, l);
+  PutGroupOf<kBits, 3>(d, l), PutGroupOf<kBits, 4>(d, l), PutGroupOf<kBits, 5>(d, l);
+  PutGroupOf<kBits, 6>(d, l), PutGroupOf<kBits, 7>(d, l), PutGroupOf<kBits, 8>(d, l);
+  PutGroupOf<kBits, 9>(d, l), PutGroupOf<kBits, 10>(d, l);
+}
+// `kBits` ORed into the device's dirty words, each group where the runtime keeps it (LayoutHas says it is read).
+template <D3dDirty kBits>
+[[gnu::always_inline]] inline void MarkDirty(uint8_t* d, const D3dLayout& l) {
+  if (D3dReferenceDirty(l)) [[likely]] return PutReference<kBits>(d, l);
+  PutGroups<kBits>(d, l);
+}
+// Bits known at the call only, all in group G.
+template <uint32_t G>
+[[gnu::always_inline]] inline void MarkDirtyIn(uint8_t* d, const D3dLayout& l, uint64_t bits) {
+  if (!D3dReferenceDirty(l)) [[unlikely]] return PutGroup<G>(d, l, bits);
+  PutReferenceIn<G>(d, l, bits);
+}
+[[gnu::always_inline]] inline void MarkStageDirty(uint8_t* d, const D3dLayout& l, uint32_t stage) {
+  MarkDirtyIn<kD3dStageGroup>(d, l, uint64_t(1) << (31 - stage));
+}
+
+inline bool DeviceAccepts(const D3dLayout& l, uint32_t device) { return IsPlainMemory(device, l.device_bytes); }
+// The device's host pointer when DeviceAccepts, else null: base + device for a device below the GPU's register window
+// or between it and the physical view at 0xE0000000, the full check otherwise.
+inline uint8_t* DeviceHost(const Memory& m, const D3dLayout& l, uint32_t device) {
+  const uint64_t end = uint64_t(device) + l.device_bytes;
+  if (end <= 0x7F000000ull || (device >= 0x80000000u && end <= 0xE0000000ull)) [[likely]] return m.base + device;
+  return DeviceAccepts(l, device) ? m.Host(device) : nullptr;
+}
+// A setter's body, a lambda OnDevice runs: compiled into each of its paths.
+#define ANY360_XDK_BODY __attribute__((always_inline))
+// How a setter's body marks its bits: the reference's words and bits (kReference), or the layout's groups.
+template <bool kReference>
+struct DirtyPlaces {
+  template <D3dDirty kBits>
+  [[gnu::always_inline]] static void Mark(uint8_t* d, const D3dLayout& l) {
+    if constexpr (kReference) PutReference<kBits>(d, l);
+    else PutGroups<kBits>(d, l);
+  }
+  template <uint32_t G>
+  [[gnu::always_inline]] static void MarkIn(uint8_t* d, const D3dLayout& l, uint64_t bits) {
+    if constexpr (kReference) PutReferenceIn<G>(d, l, bits);
+    else PutGroup<G>(d, l, bits);
+  }
+  [[gnu::always_inline]] static void MarkStage(uint8_t* d, const D3dLayout& l, uint32_t stage) {
+    MarkIn<kD3dStageGroup>(d, l, uint64_t(1) << (31 - stage));
+  }
+};
+// A setter's `body(host device, DirtyPlaces)` run on the device. `fields`: the layout's values it needs. The reference's
+// layout and a device below the GPU's register window or between it and the physical view at 0xE0000000: one range check
+// (the variant in the end's high half puts any other layout past both ranges). Else the layout's fields and groups
+// checked, and `extent` bytes of the device plain memory (IsPlainMemory's ranges). Declined: false.
+template <D3dDirty kBits, class Body, class... Fields>
+[[gnu::always_inline]] inline bool OnDevice(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t extent, Body&& body,
+                                           Fields... fields) {
+  const uint64_t end = device + Load64(reinterpret_cast<const uint8_t*>(&l) + offsetof(D3dLayout, device_bytes));
+  if (end <= 0x7F000000ull || (device >= 0x80000000u && end <= 0xE0000000ull)) [[likely]]
+    return body(m.base + device, DirtyPlaces<true>{});
+  if (!((fields != kD3dUnread) && ...)) return false;
+  const uint64_t own_end = uint64_t(device) + extent;
+  uint8_t* d = m.base + device;
+  if (!(own_end <= 0x7F000000ull || (device >= 0x80000000u && own_end <= 0xE0000000ull))) [[unlikely]] {
+    if (device < 0xE0000000u || own_end > 0x100000000ull) return false;
+    d += m.physical_offset;
+  }
+  if (D3dReferenceDirty(l)) return body(d, DirtyPlaces<true>{});
+  return GroupsRead<kBits>(l) && body(d, DirtyPlaces<false>{});
+}
 
 // With separate alpha off, the alpha half of the blend word follows the color half: the color fields copied up
 // (source to alpha source, operation to alpha operation, destination to alpha destination) and two bits cleared.
@@ -291,11 +387,13 @@ inline uint32_t BlendAlphaFromColor(uint32_t control) {
 inline uint32_t At32(const uint8_t* p) { return std::byteswap(Load32(p)); }
 inline void Set32(uint8_t* p, uint32_t v) { Store32(p, std::byteswap(v)); }
 // The blend word sent: into each render target's, and the four dirty bits of the flush that sends them.
-inline void StoreTargetBlend(uint8_t* d, const D3dLayout& l, uint32_t word) {
+template <class Dirty>
+[[gnu::always_inline]] inline void StoreTargetBlend(uint8_t* d, const D3dLayout& l, uint32_t word, Dirty) {
   const uint32_t be = std::byteswap(word);
   for (uint32_t target : l.target_blend) Store32(d + target, be);
-  MarkDirty(d, l, kD3dBlendDirty);
+  Dirty::template Mark<kD3dBlendDirty>(d, l);
 }
+inline void InsertBits(uint8_t* word, uint32_t mask, uint32_t bits) { Set32(word, (At32(word) & ~mask) | (bits & mask)); }
 inline bool Overlap(uint32_t a, uint32_t a_size, uint32_t b, uint32_t b_size) { return !Disjoint(a, a_size, b, b_size); }
 
 }  // namespace detail
@@ -313,39 +411,45 @@ inline constexpr D3dBlendFieldBits kD3dBlendFields[6] = {{0, 0x1Fu, false},     
                                                           {21, 0xE00000u, true},   {24, 0x1F000000u, true}};
 
 inline bool D3dBlendAccepts(const D3dLayout& l, uint32_t device) {
-  return detail::LayoutHas(l, kD3dBlendDirty, l.blend_extent, l.blend_control, l.blend_flags, l.target_blend[0],
+  return detail::LayoutHas<kD3dBlendDirty>(l, l.blend_extent, l.blend_control, l.blend_flags, l.target_blend[0],
                            l.target_blend[1], l.target_blend[2], l.target_blend[3]) &&
          IsPlainMemory(device, l.blend_extent);
 }
 
-inline bool D3dSetBlendField(const Memory& m, const D3dLayout& l, uint32_t device, D3dBlendField field, uint32_t value) {
-  if (!D3dBlendAccepts(l, device)) return false;
-  uint8_t* d = m.Host(device);
-  const D3dBlendFieldBits bits = kD3dBlendFields[uint32_t(field)];
-  const uint32_t flags = detail::At32(d + l.blend_flags);
-  const uint32_t control = (detail::At32(d + l.blend_control) & ~bits.mask) | ((value << bits.shift) & bits.mask);
-  detail::Set32(d + l.blend_control, control);
-  if (!(flags & 0x80000000u)) return true;
-  const bool separate = (flags & 0x40000000u) != 0;
-  if (bits.alpha) {
-    if (separate) detail::StoreTargetBlend(d, l, control);
-  } else {
-    detail::StoreTargetBlend(d, l, separate ? control : detail::BlendAlphaFromColor(control));
-  }
-  return true;
+template <class Body>
+[[gnu::always_inline]] inline bool OnBlend(const Memory& m, const D3dLayout& l, uint32_t device, Body&& body) {
+  return detail::OnDevice<kD3dBlendDirty>(m, l, device, l.blend_extent, body, l.blend_extent, l.blend_control, l.blend_flags,
+                                          l.target_blend[0], l.target_blend[1], l.target_blend[2], l.target_blend[3]);
+}
+
+[[gnu::always_inline]] inline bool D3dSetBlendField(const Memory& m, const D3dLayout& l, uint32_t device, D3dBlendField field, uint32_t value) {
+  return OnBlend(m, l, device, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    const D3dBlendFieldBits bits = kD3dBlendFields[uint32_t(field)];
+    const uint32_t flags = detail::At32(d + l.blend_flags);
+    const uint32_t control = (detail::At32(d + l.blend_control) & ~bits.mask) | ((value << bits.shift) & bits.mask);
+    detail::Set32(d + l.blend_control, control);
+    if (!(flags & 0x80000000u)) return true;
+    const bool separate = (flags & 0x40000000u) != 0;
+    if (bits.alpha) {
+      if (separate) detail::StoreTargetBlend(d, l, control, dirty);
+    } else {
+      detail::StoreTargetBlend(d, l, separate ? control : detail::BlendAlphaFromColor(control), dirty);
+    }
+    return true;
+  });
 }
 
 // SetRenderState_ViewportEnable (Crackdown sub_826B0AA0): PA_CL_VTE_CNTL 0x43F (the viewport's scale and offset
 // applied) or, with `value` 0, 0x400 and PA_CL_CLIP_CNTL's clip_disable (bit 16) set; the state's dirty bits 0x20 and
 // 0x80. Declined: the device's fields not plain memory.
 inline bool D3dSetViewportEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::LayoutHas(l, kD3dViewportEnableDirty, l.vte_control, l.clip_control) ||
+  if (!detail::LayoutHas<kD3dViewportEnableDirty>(l, l.vte_control, l.clip_control) ||
       !IsPlainMemory(device, l.device_bytes))
     return false;
   uint8_t* d = m.Host(device);
   detail::Set32(d + l.vte_control, value ? 0x43Fu : 0x400u);
   detail::Set32(d + l.clip_control, (detail::At32(d + l.clip_control) & ~0x10000u) | (value ? 0u : 0x10000u));
-  detail::MarkDirty(d, l, kD3dViewportEnableDirty);
+  detail::MarkDirty<kD3dViewportEnableDirty>(d, l);
   return true;
 }
 
@@ -357,7 +461,7 @@ inline bool D3dSetViewportEnable(const Memory& m, const D3dLayout& l, uint32_t d
 // denormals kept (the runtime's code turns their flush off first). Declined: memory not plain, or the parameter area
 // over the device's fields or the 0.0f.
 inline bool D3dSetDepthBias(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value, uint32_t stack_word) {
-  if (!detail::LayoutHas(l, kD3dDepthBiasDirty, l.poly_offset, l.mode_control, l.zero_float) ||
+  if (!detail::LayoutHas<kD3dDepthBiasDirty>(l, l.poly_offset, l.mode_control, l.zero_float) ||
       !IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(stack_word, 4) || !IsPlainMemory(l.zero_float, 4) ||
       detail::Overlap(stack_word, 4, device, l.device_bytes) || detail::Overlap(stack_word, 4, l.zero_float, 4)) {
     return false;
@@ -375,7 +479,7 @@ inline bool D3dSetDepthBias(const Memory& m, const D3dLayout& l, uint32_t device
   const bool back = !(back_scale == zero) || !(bias == zero);
   detail::Set32(d + l.mode_control,
                 (detail::At32(d + l.mode_control) & ~0x1800u) | (front ? 0x800u : 0u) | (back ? 0x1000u : 0u));
-  detail::MarkDirty(d, l, kD3dDepthBiasDirty);
+  detail::MarkDirty<kD3dDepthBiasDirty>(d, l);
   return true;
 }
 
@@ -384,15 +488,6 @@ inline bool D3dSetDepthBias(const Memory& m, const D3dLayout& l, uint32_t device
 // bits; each getter reads them back. Declined: the device's fields not plain memory, a field the layout leaves
 // unknown (0xFFFFFFFF) (and what each one says).
 namespace detail {
-inline bool DeviceAccepts(const D3dLayout& l, uint32_t device) { return IsPlainMemory(device, l.device_bytes); }
-// The device's host pointer when DeviceAccepts, else null: base + device for a device below the GPU's register window
-// or between it and the physical view at 0xE0000000, the full check otherwise.
-inline uint8_t* DeviceHost(const Memory& m, const D3dLayout& l, uint32_t device) {
-  const uint64_t end = uint64_t(device) + l.device_bytes;
-  if (end <= 0x7F000000ull || (device >= 0x80000000u && end <= 0xE0000000ull)) [[likely]] return m.base + device;
-  return DeviceAccepts(l, device) ? m.Host(device) : nullptr;
-}
-inline void InsertBits(uint8_t* word, uint32_t mask, uint32_t bits) { Set32(word, (At32(word) & ~mask) | (bits & mask)); }
 // fctidz as the recompiled code runs it: NaN to the most negative integer, past the largest to it, and the host's
 // truncating conversion otherwise (the most negative integer for what it cannot hold).
 inline int64_t ConvertToInt64Truncated(double v) {
@@ -455,79 +550,73 @@ inline uint32_t D3dTilingExtent(const D3dLayout& l) {
 }
 
 // SetRenderState_CullMode (sub_826AF8B8): PA_SU_SC_MODE_CNTL bits 0-2 from `value`; dirty 0x40.
-inline bool D3dSetCullMode(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::LayoutHas(l, kD3dCullModeDirty, l.mode_control)) [[unlikely]] return false;
-  uint8_t* d = detail::DeviceHost(m, l, device);
-  if (!d) return false;
-  detail::InsertBits(d + l.mode_control, 7u, value);
-  detail::MarkDirty(d, l, kD3dCullModeDirty);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetCullMode(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
+  return detail::OnDevice<kD3dCullModeDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    detail::InsertBits(d + l.mode_control, 7u, value);
+    dirty.template Mark<kD3dCullModeDirty>(d, l);
+    return true;
+  }, l.mode_control);
 }
 // SetRenderState_AlphaTestEnable (sub_826AF918): RB_COLORCONTROL bit 3 from `value` bit 0; dirty 0x200 and 0x40000.
-inline bool D3dSetAlphaTestEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::LayoutHas(l, kD3dAlphaTestDirty, l.color_control)) [[unlikely]] return false;
-  uint8_t* d = detail::DeviceHost(m, l, device);
-  if (!d) return false;
-  detail::InsertBits(d + l.color_control, 8u, value << 3);
-  detail::MarkDirty(d, l, kD3dAlphaTestDirty);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetAlphaTestEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
+  return detail::OnDevice<kD3dAlphaTestDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    detail::InsertBits(d + l.color_control, 8u, value << 3);
+    dirty.template Mark<kD3dAlphaTestDirty>(d, l);
+    return true;
+  }, l.color_control);
 }
 // SetRenderState_AlphaFunc (sub_826AFDE0): RB_COLORCONTROL bits 0-2 from `value`; dirty 0x200.
-inline bool D3dSetAlphaFunc(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::LayoutHas(l, kD3dAlphaFuncDirty, l.color_control)) [[unlikely]] return false;
-  uint8_t* d = detail::DeviceHost(m, l, device);
-  if (!d) return false;
-  detail::InsertBits(d + l.color_control, 7u, value);
-  detail::MarkDirty(d, l, kD3dAlphaFuncDirty);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetAlphaFunc(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
+  return detail::OnDevice<kD3dAlphaFuncDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    detail::InsertBits(d + l.color_control, 7u, value);
+    dirty.template Mark<kD3dAlphaFuncDirty>(d, l);
+    return true;
+  }, l.color_control);
 }
 // SetRenderState_BlendFactor (sub_826AFE10): a D3DCOLOR (A8R8G8B8) into RB_BLEND_RED-ALPHA, each byte times the
 // runtime's scale as a float (through a double, as its fcfid/frsp/fmuls); dirty bits 33-36. The caller runs it with
 // the host's denormals kept (the runtime's code turns their flush off).
-inline bool D3dSetBlendFactor(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t color) {
-  if (!detail::LayoutHas(l, kD3dBlendFactorDirty, l.blend_byte_scale, l.blend_color)) [[unlikely]] return false;
-  if (!detail::DeviceAccepts(l, device) || !IsPlainMemory(l.blend_byte_scale, 4)) return false;
-  const double scale = double(std::bit_cast<float>(detail::Get32(m, l.blend_byte_scale)));
-  uint8_t* d = m.Host(device);
-  const uint32_t shifts[4] = {16, 8, 0, 24};  // red, green, blue, alpha
-  for (uint32_t k = 0; k < 4; ++k) {
-    const double channel = double(float(double((color >> shifts[k]) & 0xFFu)));
-    detail::Set32(d + l.blend_color + 4 * k, std::bit_cast<uint32_t>(float(channel * scale)));
-  }
-  detail::MarkDirty(d, l, kD3dBlendFactorDirty);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetBlendFactor(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t color) {
+  if (!IsPlainMemory(l.blend_byte_scale, 4)) return false;
+  return detail::OnDevice<kD3dBlendFactorDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    const double scale = double(std::bit_cast<float>(detail::Get32(m, l.blend_byte_scale)));
+    const uint32_t shifts[4] = {16, 8, 0, 24};  // red, green, blue, alpha
+    for (uint32_t k = 0; k < 4; ++k) {
+      const double channel = double(float(double((color >> shifts[k]) & 0xFFu)));
+      detail::Set32(d + l.blend_color + 4 * k, std::bit_cast<uint32_t>(float(channel * scale)));
+    }
+    dirty.template Mark<kD3dBlendFactorDirty>(d, l);
+    return true;
+  }, l.blend_byte_scale, l.blend_color);
 }
 // SetRenderState_ZEnable (sub_826AFFD8): `value` kept as the title set it; RB_DEPTHCONTROL bit 1 from its bit 0 with a
 // depth surface bound, else 0; dirty 0x800 and 0x20000.
-inline bool D3dSetZEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::LayoutHas(l, kD3dZEnableDirty, l.depth_enable_set, l.surfaces, l.depth_control)) [[unlikely]] return false;
-  uint8_t* d = detail::DeviceHost(m, l, device);
-  if (!d) return false;
-  detail::Set32(d + l.depth_enable_set, value);
-  const uint32_t z = detail::At32(d + l.surfaces + 16) ? value : 0u;
-  detail::InsertBits(d + l.depth_control, 2u, z << 1);
-  detail::MarkDirty(d, l, kD3dZEnableDirty);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetZEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
+  return detail::OnDevice<kD3dZEnableDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    detail::Set32(d + l.depth_enable_set, value);
+    const uint32_t z = detail::At32(d + l.surfaces + 16) ? value : 0u;
+    detail::InsertBits(d + l.depth_control, 2u, z << 1);
+    dirty.template Mark<kD3dZEnableDirty>(d, l);
+    return true;
+  }, l.depth_enable_set, l.surfaces, l.depth_control);
 }
 // SetRenderState_ZWriteEnable (sub_826B0018): RB_DEPTHCONTROL bit 2 from `value` bit 0; dirty 0x800.
-inline bool D3dSetZWriteEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::LayoutHas(l, kD3dZWriteDirty, l.depth_control)) [[unlikely]] return false;
-  uint8_t* d = detail::DeviceHost(m, l, device);
-  if (!d) return false;
-  detail::InsertBits(d + l.depth_control, 4u, value << 2);
-  detail::MarkDirty(d, l, kD3dZWriteDirty);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetZWriteEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
+  return detail::OnDevice<kD3dZWriteDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    detail::InsertBits(d + l.depth_control, 4u, value << 2);
+    dirty.template Mark<kD3dZWriteDirty>(d, l);
+    return true;
+  }, l.depth_control);
 }
 // SetRenderState_ClipPlaneEnable (sub_826B0358): the clip plane word 0x1000 with any plane on (`value` not 0), and
 // PA_CL_CLIP_CNTL's low 6 bits cleared and `value` ORed in (all of it, as the runtime does); dirty 0x80 and bit 44.
-inline bool D3dSetClipPlaneEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::LayoutHas(l, kD3dClipPlaneEnableDirty, l.clip_plane_flag, l.clip_control)) [[unlikely]] return false;
-  uint8_t* d = detail::DeviceHost(m, l, device);
-  if (!d) return false;
-  detail::Set32(d + l.clip_plane_flag, value ? 0x1000u : 0u);
-  detail::Set32(d + l.clip_control, (detail::At32(d + l.clip_control) & 0xFFFFFFC0u) | value);
-  detail::MarkDirty(d, l, kD3dClipPlaneEnableDirty);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetClipPlaneEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
+  return detail::OnDevice<kD3dClipPlaneEnableDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    detail::Set32(d + l.clip_plane_flag, value ? 0x1000u : 0u);
+    detail::Set32(d + l.clip_control, (detail::At32(d + l.clip_control) & 0xFFFFFFC0u) | value);
+    dirty.template Mark<kD3dClipPlaneEnableDirty>(d, l);
+    return true;
+  }, l.clip_plane_flag, l.clip_control);
 }
 // SetRenderState_SlopeScaleDepthBias (sub_826B03C0): `value` a float's bits, kept in the caller's parameter area
 // (`stack_word`) as the runtime does; times the runtime's factor (a float product through a double) into both
@@ -536,7 +625,7 @@ inline bool D3dSetClipPlaneEnable(const Memory& m, const D3dLayout& l, uint32_t 
 // the host's denormals kept. Declined as DepthBias is, and with the factor not plain or under the parameter area.
 inline bool D3dSetSlopeScaleDepthBias(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value,
                                       uint32_t stack_word) {
-  if (!detail::LayoutHas(l, kD3dSlopeScaleDirty, l.poly_offset, l.mode_control, l.zero_float, l.slope_scale_factor)) [[unlikely]] return false;
+  if (!detail::LayoutHas<kD3dSlopeScaleDirty>(l, l.poly_offset, l.mode_control, l.zero_float, l.slope_scale_factor)) [[unlikely]] return false;
   if (!detail::DeviceAccepts(l, device) || !IsPlainMemory(stack_word, 4) || !IsPlainMemory(l.zero_float, 4) ||
       !IsPlainMemory(l.slope_scale_factor, 4) || detail::Overlap(stack_word, 4, device, l.device_bytes) ||
       detail::Overlap(stack_word, 4, l.zero_float, 4) || detail::Overlap(stack_word, 4, l.slope_scale_factor, 4)) {
@@ -555,30 +644,26 @@ inline bool D3dSetSlopeScaleDepthBias(const Memory& m, const D3dLayout& l, uint3
   const bool front = !(scale == zero) || !(front_offset == zero);
   const bool back = !(scale == zero) || !(back_offset == zero);
   detail::InsertBits(d + l.mode_control, 0x1800u, (front ? 0x800u : 0u) | (back ? 0x1000u : 0u));
-  detail::MarkDirty(d, l, kD3dSlopeScaleDirty);
+  detail::MarkDirty<kD3dSlopeScaleDirty>(d, l);
   return true;
 }
 // SetIndices (sub_826B3A98): the index buffer bound; dirty 0x80000.
-inline bool D3dSetIndices(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t buffer) {
-  if (!detail::LayoutHas(l, kD3dIndicesDirty, l.index_buffer)) [[unlikely]] return false;
-  uint8_t* d = detail::DeviceHost(m, l, device);
-  if (!d) return false;
-  detail::Set32(d + l.index_buffer, buffer);
-  detail::MarkDirty(d, l, kD3dIndicesDirty);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetIndices(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t buffer) {
+  return detail::OnDevice<kD3dIndicesDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    detail::Set32(d + l.index_buffer, buffer);
+    dirty.template Mark<kD3dIndicesDirty>(d, l);
+    return true;
+  }, l.index_buffer);
 }
 // SetClipPlane (sub_826B2698): plane `index` (0-5) from the 16 bytes at `plane`; its dirty bit (54 - index) in the
 // constants' word. Declined: another index (the runtime would write past the planes), the plane over the device.
-inline bool D3dSetClipPlane(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t index, uint32_t plane) {
-  if (!detail::LayoutHas(l, kD3dClipPlanesDirty, l.clip_planes)) [[unlikely]] return false;
-  if (index > 5 || !detail::DeviceAccepts(l, device) || !IsPlainMemory(plane, 16) ||
-      detail::Overlap(plane, 16, device, l.device_bytes)) {
-    return false;
-  }
-  uint8_t* d = m.Host(device);
-  std::memcpy(d + l.clip_planes + 16 * index, m.Host(plane), 16);
-  detail::MarkDirty(d, l, D3dDirty{.constant = uint64_t(1) << (54 - index)});
-  return true;
+[[gnu::always_inline]] inline bool D3dSetClipPlane(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t index, uint32_t plane) {
+  if (index > 5 || !IsPlainMemory(plane, 16) || detail::Overlap(plane, 16, device, l.device_bytes)) return false;
+  return detail::OnDevice<kD3dClipPlanesDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    std::memcpy(d + l.clip_planes + 16 * index, m.Host(plane), 16);
+    dirty.template MarkIn<kD3dClipPlaneGroup>(d, l, uint64_t(1) << (54 - index));
+    return true;
+  }, l.clip_planes);
 }
 
 // The getters (r3 the value): GetRenderState_CullMode (sub_826AF8D8), AlphaTestEnable (sub_826AF940), BlendEnable
@@ -594,7 +679,7 @@ inline bool D3dGetRenderState(const Memory& m, const D3dLayout& l, uint32_t devi
                          : state == D3dRenderStateRead::kBlendEnable                                       ? l.blend_flags
                          : state == D3dRenderStateRead::kSrcBlend || state == D3dRenderStateRead::kDestBlend ? l.blend_control
                                                                                                            : l.color_control;
-  if (!detail::LayoutHas(l, {}, field)) [[unlikely]] return false;
+  if (!detail::LayoutHas<D3dDirty{}>(l, field)) [[unlikely]] return false;
   const uint8_t* d = detail::DeviceHost(m, l, device);
   if (!d) return false;
   switch (state) {
@@ -612,7 +697,7 @@ inline bool D3dGetRenderState(const Memory& m, const D3dLayout& l, uint32_t devi
 // scale plus its rounding term (a fused multiply-add rounded to a float), converted as fctidz does, its low byte
 // kept. The caller runs it with the host's denormals kept.
 inline bool D3dGetBlendFactor(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t& color) {
-  if (!detail::LayoutHas(l, {}, l.blend_color, l.blend_float_scale, l.blend_rounding) ||
+  if (!detail::LayoutHas<D3dDirty{}>(l, l.blend_color, l.blend_float_scale, l.blend_rounding) ||
       !detail::DeviceAccepts(l, device) || !IsPlainMemory(l.blend_float_scale, 4) || !IsPlainMemory(l.blend_rounding, 4))
     return false;
   const double scale = double(std::bit_cast<float>(detail::Get32(m, l.blend_float_scale)));
@@ -630,40 +715,38 @@ inline bool D3dGetBlendFactor(const Memory& m, const D3dLayout& l, uint32_t devi
 // kept in the stage's byte; when the fetch constant's word 4 has a filter flag (bit 10 or 11), word 3's bits 25-27 from
 // the table's entry and the stage's fetch dirty bit. Declined: stage past 31, the table's entry not plain or in the
 // device.
-inline bool D3dSetSamplerAnisotropy(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t index) {
-  if (!detail::LayoutHas(l, kD3dAnyStageDirty, l.fetch_constants, l.sampler_filter_table, l.stage_filter_index) ||
-      stage >= 32 || !detail::DeviceAccepts(l, device))
-    return false;
-  uint8_t* d = m.Host(device);
-  uint8_t* f = d + l.fetch_constants + 24 * stage;
-  if (detail::At32(f + 16) & 0xC00u) {
-    const uint32_t table_at = l.sampler_filter_table + ((index << 2) & 0xFFFFFFFCu);
-    if (!IsPlainMemory(table_at, 4) || detail::Overlap(table_at, 4, device, l.device_bytes)) return false;
-    detail::InsertBits(f + 12, 0x0E000000u, std::rotl(detail::Get32(m, table_at), 25));
-    detail::MarkDirty(d, l, D3dStageDirty(stage));
-  }
-  d[l.stage_filter_index + stage] = uint8_t(index);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetSamplerAnisotropy(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t index) {
+  if (stage >= 32) return false;
+  return detail::OnDevice<kD3dAnyStageDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    uint8_t* f = d + l.fetch_constants + 24 * stage;
+    if (detail::At32(f + 16) & 0xC00u) {
+      const uint32_t table_at = l.sampler_filter_table + ((index << 2) & 0xFFFFFFFCu);
+      if (!IsPlainMemory(table_at, 4) || detail::Overlap(table_at, 4, device, l.device_bytes)) return false;
+      detail::InsertBits(f + 12, 0x0E000000u, std::rotl(detail::Get32(m, table_at), 25));
+      dirty.MarkStage(d, l, stage);
+    }
+    d[l.stage_filter_index + stage] = uint8_t(index);
+    return true;
+  }, l.fetch_constants, l.sampler_filter_table, l.stage_filter_index);
 }
 // SetSamplerState for one of the stage's LOD byte's flags (sub_826B1270: bit 1, from r5 << 1; sub_826B13F8: bit 0, from
 // r5; all of r5 ORed in, as the runtime does): the byte kept, word 4's low two bits recomputed from word 3 and that
 // value (the 32 bits the runtime holds, not the byte), the stage's fetch dirty bit. Declined: stage past 31.
-inline bool D3dSetSamplerLodFlag(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t value,
+[[gnu::always_inline]] inline bool D3dSetSamplerLodFlag(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t value,
                                  uint32_t bit) {
-  if (!detail::LayoutHas(l, kD3dAnyStageDirty, l.fetch_constants, l.stage_lod_limit) || stage >= 32 ||
-      !detail::DeviceAccepts(l, device))
-    return false;
-  uint8_t* d = m.Host(device);
-  uint8_t* f = d + l.fetch_constants + 24 * stage;
-  const uint32_t limit = (uint32_t(d[l.stage_lod_limit + stage]) & ~(1u << bit)) | (value << bit);
-  const uint32_t f3 = detail::At32(f + 12);
-  const uint32_t mixed = (f3 & 0x80080000u) | (std::rotr(f3, 1) & 0x7FF7FFFFu);
-  const uint32_t mask = (limit >> 2) - 1u;
-  const uint32_t low = (((mixed >> 19) & 0xFFFu) & mask) + (limit & ~mask);
-  detail::InsertBits(f + 16, 3u, low);
-  d[l.stage_lod_limit + stage] = uint8_t(limit);
-  detail::MarkDirty(d, l, D3dStageDirty(stage));
-  return true;
+  if (stage >= 32) return false;
+  return detail::OnDevice<kD3dAnyStageDirty>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    uint8_t* f = d + l.fetch_constants + 24 * stage;
+    const uint32_t limit = (uint32_t(d[l.stage_lod_limit + stage]) & ~(1u << bit)) | (value << bit);
+    const uint32_t f3 = detail::At32(f + 12);
+    const uint32_t mixed = (f3 & 0x80080000u) | (std::rotr(f3, 1) & 0x7FF7FFFFu);
+    const uint32_t mask = (limit >> 2) - 1u;
+    const uint32_t low = (((mixed >> 19) & 0xFFFu) & mask) + (limit & ~mask);
+    detail::InsertBits(f + 16, 3u, low);
+    d[l.stage_lod_limit + stage] = uint8_t(limit);
+    dirty.MarkStage(d, l, stage);
+    return true;
+  }, l.fetch_constants, l.stage_lod_limit);
 }
 
 namespace detail {
@@ -706,7 +789,7 @@ template <class ViewportOf>
 inline bool D3dSetRenderTarget(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t index, uint32_t surface,
                                ViewportOf&& viewport_of) {
   if (index > 3 || !detail::SurfaceSetterAccepts(l, kD3dRenderTargetDirty, device, surface) ||
-      !detail::LayoutHas(l, {}, l.target_as_wide, l.color_mask, l.color_mask_set))
+      !detail::LayoutHas<D3dDirty{}>(l, l.target_as_wide, l.color_mask, l.color_mask_set))
     return false;
   uint8_t* d = m.Host(device);
   detail::Set32(d + l.surfaces + 4 * index, surface);
@@ -717,7 +800,7 @@ inline bool D3dSetRenderTarget(const Memory& m, const D3dLayout& l, uint32_t dev
     uint8_t* info = d + l.color_info + 4 * slot;
     const uint32_t word = detail::At32(s + 28);
     detail::Set32(info, word);
-    detail::MarkDirty(d, l, {.state = dirty});
+    detail::MarkDirtyIn<kD3dSurfaceGroup>(d, l, dirty);
     const uint32_t wide = detail::At32(d + l.target_as_wide + 4 * index);
     const uint32_t format = (word >> 16) & 0xF;
     if ((format == 2 || format == 3 || format == 10 || format == 12) && ((word >> 19) & 1) != wide) {
@@ -735,7 +818,7 @@ inline bool D3dSetRenderTarget(const Memory& m, const D3dLayout& l, uint32_t dev
   const uint32_t mask = detail::At32(d + l.surfaces + 4 * index) ? detail::At32(d + l.color_mask_set + 4 * index) : 0;
   const uint32_t shift = 4 * index;
   detail::Set32(d + l.color_mask, (detail::At32(d + l.color_mask) & ~(0xFu << shift)) | (mask & 0xF) << shift);
-  detail::MarkDirty(d, l, {.state = uint64_t(1) << 37});
+  detail::MarkDirty<D3dDirty{.state = uint64_t(1) << 37}>(d, l);
   return true;
 }
 
@@ -750,7 +833,7 @@ template <class ViewportOf>
 inline bool D3dSetDepthStencilSurface(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t surface,
                                       ViewportOf&& viewport_of) {
   if (!detail::SurfaceSetterAccepts(l, kD3dDepthSurfaceDirty, device, surface) ||
-      !detail::LayoutHas(l, {}, l.depth_word, l.depth_flags, l.surface_info, l.tiling_hiz_pitch, l.depth_control,
+      !detail::LayoutHas<D3dDirty{}>(l, l.depth_word, l.depth_flags, l.surface_info, l.tiling_hiz_pitch, l.depth_control,
                          l.depth_enable_set, l.stencil_enable_set))
     return false;
   uint8_t* d = m.Host(device);
@@ -767,11 +850,11 @@ inline bool D3dSetDepthStencilSurface(const Memory& m, const D3dLayout& l, uint3
       detail::Set32(d + l.surface_info,
                     (detail::At32(d + l.surface_info) & 0x3FFFFu) | detail::At32(d + l.tiling_hiz_pitch) << 18);
     }
-    detail::MarkDirty(d, l, {.state = (uint64_t(1) << 55) | 0x100 | 0x20000});
+    detail::MarkDirty<D3dDirty{.state = (uint64_t(1) << 55) | 0x100 | 0x20000}>(d, l);
   } else {
     detail::Set32(d + l.depth_word, detail::At32(d + l.depth_word) & ~0xFu);
     d[l.depth_flags] &= 0xBF;
-    detail::MarkDirty(d, l, {.state = 0x100});
+    detail::MarkDirty<D3dDirty{.state = 0x100}>(d, l);
   }
   detail::SetTilingQuery(d, l);
   const bool bound = detail::At32(d + l.surfaces + 16) != 0;
@@ -779,36 +862,36 @@ inline bool D3dSetDepthStencilSurface(const Memory& m, const D3dLayout& l, uint3
   detail::Set32(d + l.depth_control, (detail::At32(d + l.depth_control) & ~2u) | (z & 1) << 1);
   const uint32_t stencil = detail::At32(d + l.surfaces + 16) != 0 ? detail::At32(d + l.stencil_enable_set) : 0;
   detail::Set32(d + l.depth_control, (detail::At32(d + l.depth_control) & ~1u) | (stencil & 1));
-  detail::MarkDirty(d, l, {.state = 0x800 | 0x20000});
+  detail::MarkDirty<D3dDirty{.state = 0x800 | 0x20000}>(d, l);
   return true;
 }
 
 // SetRenderState for blending on or off (`value` bit 0): kept in the flags; the word sent is ONE/ZERO (0x00010001)
 // when off.
-inline bool D3dSetBlendEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!D3dBlendAccepts(l, device)) return false;
-  uint8_t* d = m.Host(device);
-  const uint32_t flags = (detail::At32(d + l.blend_flags) & 0x7FFFFFFFu) | (value << 31);
-  detail::Set32(d + l.blend_flags, flags);
-  const uint32_t control = detail::At32(d + l.blend_control);
-  uint32_t word = (flags & 0x40000000u) ? control : detail::BlendAlphaFromColor(control);
-  if (value == 0) word = 0x00010001u;
-  detail::StoreTargetBlend(d, l, word);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetBlendEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
+  return OnBlend(m, l, device, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    const uint32_t flags = (detail::At32(d + l.blend_flags) & 0x7FFFFFFFu) | (value << 31);
+    detail::Set32(d + l.blend_flags, flags);
+    const uint32_t control = detail::At32(d + l.blend_control);
+    uint32_t word = (flags & 0x40000000u) ? control : detail::BlendAlphaFromColor(control);
+    if (value == 0) word = 0x00010001u;
+    detail::StoreTargetBlend(d, l, word, dirty);
+    return true;
+  });
 }
 
 // SetRenderState for separate alpha blending (`value` bit 0): kept in the flags; the word sent with the alpha half
 // copied from the color half when off, ONE/ZERO when blending is off.
-inline bool D3dSetSeparateAlphaBlend(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!D3dBlendAccepts(l, device)) return false;
-  uint8_t* d = m.Host(device);
-  const uint32_t flags = (detail::At32(d + l.blend_flags) & ~0x40000000u) | ((value & 1u) << 30);
-  detail::Set32(d + l.blend_flags, flags);
-  uint32_t word = detail::At32(d + l.blend_control);
-  if (value == 0) word = detail::BlendAlphaFromColor(word);
-  if (!(flags & 0x80000000u)) word = 0x00010001u;
-  detail::StoreTargetBlend(d, l, word);
-  return true;
+[[gnu::always_inline]] inline bool D3dSetSeparateAlphaBlend(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
+  return OnBlend(m, l, device, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    const uint32_t flags = (detail::At32(d + l.blend_flags) & ~0x40000000u) | ((value & 1u) << 30);
+    detail::Set32(d + l.blend_flags, flags);
+    uint32_t word = detail::At32(d + l.blend_control);
+    if (value == 0) word = detail::BlendAlphaFromColor(word);
+    if (!(flags & 0x80000000u)) word = 0x00010001u;
+    detail::StoreTargetBlend(d, l, word, dirty);
+    return true;
+  });
 }
 
 // SetVertexShaderConstantB / SetPixelShaderConstantB (`pixel`): `count` registers from `first`, bit 0 of each word
@@ -816,7 +899,7 @@ inline bool D3dSetSeparateAlphaBlend(const Memory& m, const D3dLayout& l, uint32
 // declined, as are counts past 256, a register past 2^32 and a source that overlaps the device's words.
 inline bool D3dBoolConstantsAccepts(const D3dLayout& l, uint32_t device, bool pixel, uint32_t first, uint32_t source,
                                     uint32_t count, Range& words) {
-  if (!detail::LayoutHas(l, kD3dConstantsDirty, l.bool_constants[pixel])) return false;
+  if (!detail::LayoutHas<kD3dConstantsDirty>(l, l.bool_constants[pixel])) return false;
   if (count == 0 || count > 256 || uint64_t(first) + count > 0x100000000ull) return false;
   const uint32_t first_word = uint32_t(device + ((((first >> 5) + l.bool_constants[pixel] / 4) << 2)));
   const uint32_t last_word = uint32_t(device + (((((first + count - 1) >> 5) + l.bool_constants[pixel] / 4) << 2)));
@@ -847,7 +930,7 @@ inline bool D3dSetBoolConstants(const Memory& m, const D3dLayout& l, uint32_t de
     detail::Put32(m, address, (detail::Get32(m, address) & ~mask) | set);
     i += in_word;
   }
-  detail::MarkDirty(m.Host(device), l, kD3dConstantsDirty);
+  detail::MarkDirty<kD3dConstantsDirty>(m.Host(device), l);
   return true;
 }
 
@@ -856,7 +939,7 @@ inline bool D3dSetBoolConstants(const Memory& m, const D3dLayout& l, uint32_t de
 // into the device's word, and the constants' dirty bit. Declined as the bool constants are.
 inline bool D3dIntConstantsAccepts(const D3dLayout& l, uint32_t device, bool pixel, uint32_t first, uint32_t source,
                                    uint32_t count, Range& words) {
-  if (!detail::LayoutHas(l, kD3dConstantsDirty, l.int_constants[pixel])) return false;
+  if (!detail::LayoutHas<kD3dConstantsDirty>(l, l.int_constants[pixel])) return false;
   if (count == 0 || count > 256) return false;
   const uint32_t at = uint32_t(device + (((first + l.int_constants[pixel] / 4) << 2) & 0xFFFFFFFCu));
   const uint32_t dirty_at = detail::DirtyWordOf(l, kD3dConstantGroup);
@@ -875,7 +958,7 @@ inline bool D3dSetIntConstants(const Memory& m, const D3dLayout& l, uint32_t dev
   for (uint32_t i = 0; i < count; ++i, in += 16, out += 4) {
     out[0] = 0, out[1] = in[11], out[2] = in[7], out[3] = in[3];
   }
-  detail::MarkDirty(m.Host(device), l, kD3dConstantsDirty);
+  detail::MarkDirty<kD3dConstantsDirty>(m.Host(device), l);
   return true;
 }
 
@@ -938,7 +1021,7 @@ inline uint32_t GpuAddress(uint32_t cpu, uint32_t low_mask) { return (((cpu >> 2
 // mip range clamped by the stage's limits; the slot's pointer takes the texture, the old one is released.
 inline bool D3dSetTexture(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t texture,
                           uint64_t dirty, uint32_t stack_pointer) {
-  if (!detail::LayoutHas(l, kD3dAnyStageDirty, l.fetch_constants, l.texture_bound, l.texture_mip_floor,
+  if (!detail::LayoutHas<kD3dAnyStageDirty>(l, l.fetch_constants, l.texture_bound, l.texture_mip_floor,
                          l.texture_mip_ceiling, l.resource_fence, l.resource_busy_mask, l.release_cursor, l.release_end,
                          l.texture_record))
     return false;
@@ -981,7 +1064,7 @@ inline bool D3dSetTexture(const Memory& m, const D3dLayout& l, uint32_t device, 
 // the render state's dirty bits set when it differs from the shader's); the old buffer is released.
 inline bool D3dSetStreamSource(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stream, uint32_t buffer,
                                uint32_t offset, uint32_t stride, uint64_t dirty, uint32_t stack_pointer) {
-  if (!detail::LayoutHas(l, kD3dStreamDirty, l.vertex_fetch_last, l.stream_bound, l.stream_stride,
+  if (!detail::LayoutHas<kD3dStreamDirty>(l, l.vertex_fetch_last, l.stream_bound, l.stream_stride,
                          l.shader_stream_stride, l.resource_fence, l.resource_busy_mask, l.release_cursor, l.release_end,
                          l.stream_record, l.stream_offset))
     return false;
@@ -1005,7 +1088,7 @@ inline bool D3dSetStreamSource(const Memory& m, const D3dLayout& l, uint32_t dev
   const uint32_t words = stride >> 2;
   d[l.stream_stride + stream] = uint8_t(words);
   if (words && words != d[l.shader_stream_stride + stream]) {
-    detail::MarkDirty(d, l, kD3dVertexShaderDirty);
+    detail::MarkDirty<kD3dVertexShaderDirty>(d, l);
   }
   return true;
 }
@@ -1017,7 +1100,7 @@ inline bool D3dSetStreamSource(const Memory& m, const D3dLayout& l, uint32_t dev
 // stage_lod_limit. Sets the stage's fetch dirty bit (bit 31 - stage).
 inline bool D3dSetSamplerFilter(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t filter,
                                 bool magnification) {
-  if (!detail::LayoutHas(l, kD3dAnyStageDirty, l.fetch_constants, l.sampler_filter_table, l.stage_filter_index,
+  if (!detail::LayoutHas<kD3dAnyStageDirty>(l, l.fetch_constants, l.sampler_filter_table, l.stage_filter_index,
                          l.stage_lod_limit) ||
       stage >= 32 || !IsPlainMemory(device, l.device_bytes))
     return false;
@@ -1040,14 +1123,14 @@ inline bool D3dSetSamplerFilter(const Memory& m, const D3dLayout& l, uint32_t de
   const uint32_t mask = (limit >> 2) - 1u;
   const uint32_t low = (((mixed >> 19) & 0xFFFu) & mask) + (limit & ~mask);
   detail::Set32(f + 16, (f4 & 0xFFFFFFFCu) | (low & 3u));
-  detail::MarkDirty(d, l, D3dStageDirty(stage));
+  detail::MarkStageDirty(d, l, stage);
   return true;
 }
 
 // SetVertexDeclaration: r4 the declaration; the old one released as the binders do (record word at r1 - 48).
 inline bool D3dSetVertexDeclaration(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t declaration,
                                     uint32_t stack_pointer) {
-  if (!detail::LayoutHas(l, {}, l.vertex_declaration, l.resource_fence, l.resource_busy_mask, l.release_cursor,
+  if (!detail::LayoutHas<D3dDirty{}>(l, l.vertex_declaration, l.resource_fence, l.resource_busy_mask, l.release_cursor,
                          l.release_end))
     return false;
   if (!IsPlainMemory(device, l.device_bytes)) return false;
@@ -1232,17 +1315,17 @@ inline bool D3dSetShader(const Memory& m, const D3dLayout& l, uint32_t device, u
         (release.kind == detail::Release::kFence && detail::Overlap(from, bytes, release.old + 8, 4)))
       program.ops_overflow = true;
   }
-  if (vertex && shader) detail::MarkDirty(d, l, kD3dVertexShaderDirty);
+  if (vertex && shader) detail::MarkDirty<kD3dVertexShaderDirty>(d, l);
   detail::DoRelease(m, l, d, release, stack_word);
   detail::Set32(d + slot, shader);
   if (vertex) d[l.shader_flags] &= 0xFEu;
-  else detail::MarkDirty(d, l, kD3dPixelShaderDirty);
+  else detail::MarkDirty<kD3dPixelShaderDirty>(d, l);
   if (!has_program) return true;
   const uint8_t* h = m.Host(program.header);
   uint8_t* floats = d + l.float_dirty[vertex ? 0 : 1];
   detail::Store64(floats, detail::ByteSwap64(detail::ByteSwap64(detail::Load64(floats)) & ~detail::ByteSwap64(detail::Load64(h))));
   if (detail::Load64(h + 8)) {
-    detail::MarkDirty(d, l, kD3dConstantsDirty);
+    detail::MarkDirty<kD3dConstantsDirty>(d, l);
   }
   detail::RunShaderProgram(m, l, d, program);
   return true;
@@ -1255,7 +1338,7 @@ inline bool D3dFlushCpuRange() { return true; }
 // SetPixelShaderConstantF: D3dSetShaderConstants (d3d.h) at the pixel registers and their dirty bits.
 inline bool D3dSetPixelShaderConstants(const Memory& m, const D3dLayout& l, uint64_t device, uint64_t first,
                                        uint32_t source, uint32_t count, uint64_t dirty, uint32_t stack_pointer) {
-  if (!detail::LayoutHas(l, {}, l.float_constant_base[1], l.float_dirty[1])) return false;
+  if (!detail::LayoutHas<D3dDirty{}>(l, l.float_constant_base[1], l.float_dirty[1])) return false;
   return D3dSetShaderConstants(m, device, first, source, count, dirty, stack_pointer, l.float_constant_base[1],
                                l.float_dirty[1]);
 }
@@ -1337,7 +1420,7 @@ inline uint32_t D3dWindowScissorWords(const Memory& m, const D3dLayout& l, uint3
 // room: declined there, as for a tiling past 15 tiles, memory not plain or the packets over the device). `words`: their
 // size.
 inline bool D3dWindowScissorFits(const Memory& m, const D3dLayout& l, uint32_t device, bool records, uint32_t& words) {
-  if (!detail::LayoutHas(l, {}, l.command_cursor, l.command_end, l.surfaces, l.tiled_surfaces, l.tiling_flags,
+  if (!detail::LayoutHas<D3dDirty{}>(l, l.command_cursor, l.command_end, l.surfaces, l.tiled_surfaces, l.tiling_flags,
                          l.tiling_options, l.tile_count, l.tile_rects, l.tile_offsets, l.tile_bins))
     return false;
   if (!IsPlainMemory(device, l.device_bytes)) return false;
@@ -1417,7 +1500,7 @@ inline void ApplyScissor(const D3dLayout& l, uint8_t* d, const uint8_t* rect, Pa
 // What the viewport function reads before it writes: the device, the runtime's 0.5, and the bound surface's word 36
 // (target 0's, else the depth's) when it is not tiled.
 inline bool ViewportAccepts(const Memory& m, const D3dLayout& l, uint32_t device) {
-  if (!LayoutHas(l, kD3dViewportDirty, l.surfaces, l.tiled_surfaces, l.tiling_flags, l.tiled_size, l.viewport_set,
+  if (!LayoutHas<kD3dViewportDirty>(l, l.surfaces, l.tiled_surfaces, l.tiling_flags, l.tiled_size, l.viewport_set,
                  l.scissor_set, l.scissor_enable, l.window_scissor, l.viewport_scale, l.blend_rounding))
     return false;
   if (!IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(l.blend_rounding, 4)) return false;
@@ -1462,7 +1545,7 @@ inline void SetViewportFloats(const Memory& m, const D3dLayout& l, uint32_t devi
   SetFloat(s + 4, float(x_scale + x));
   SetFloat(s + 8, float(-y_scale));
   SetFloat(s + 12, float(y_scale + y));
-  MarkDirty(d, l, kD3dViewportDirty);
+  MarkDirty<kD3dViewportDirty>(d, l);
 }
 }  // namespace detail
 
@@ -1471,7 +1554,7 @@ inline void SetViewportFloats(const Memory& m, const D3dLayout& l, uint32_t devi
 // memory not plain.
 template <class Packets>
 inline bool D3dApplyScissor(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t rect, Packets&& packets) {
-  if (!detail::LayoutHas(l, {}, l.viewport_set, l.scissor_set, l.scissor_enable, l.window_scissor)) return false;
+  if (!detail::LayoutHas<D3dDirty{}>(l, l.viewport_set, l.scissor_set, l.scissor_enable, l.window_scissor)) return false;
   if (!IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(rect, 16)) return false;
   detail::ApplyScissor(l, m.Host(device), m.Host(rect), packets);
   return true;
@@ -1508,7 +1591,7 @@ inline bool D3dSetViewport(const Memory& m, const D3dLayout& l, uint32_t device,
 // runtime's viewport. Declined: memory not plain, the runtime's viewport or rect over the device.
 template <class Packets>
 inline bool D3dViewportOfSurface(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t surface, Packets&& packets) {
-  if (!detail::LayoutHas(l, kD3dSurfaceInfoDirty, l.surface_scissor, l.surface_viewport, l.sample_control, l.surface_info))
+  if (!detail::LayoutHas<kD3dSurfaceInfoDirty>(l, l.surface_scissor, l.surface_viewport, l.sample_control, l.surface_info))
     return false;
   if (!IsPlainMemory(surface + 24, 4) || !IsPlainMemory(l.surface_scissor, 16) || !IsPlainMemory(l.surface_viewport, 24) ||
       !detail::ViewportAccepts(m, l, device) || detail::Overlap(l.surface_scissor, 16, device, l.device_bytes) ||
@@ -1519,7 +1602,7 @@ inline bool D3dViewportOfSurface(const Memory& m, const D3dLayout& l, uint32_t d
   const uint32_t samples = (word >> 16) & 3;
   detail::Set32(d + l.sample_control, samples == 0 ? 0u : samples == 1 ? 0x8001u : 0xC003u);
   detail::Set32(d + l.surface_info, word);
-  detail::MarkDirty(d, l, kD3dSurfaceInfoDirty);
+  detail::MarkDirty<kD3dSurfaceInfoDirty>(d, l);
   std::memcpy(d + l.scissor_set, m.Host(l.surface_scissor), 16);
   return D3dSetViewport(m, l, device, l.surface_viewport, packets);
 }
@@ -1552,7 +1635,7 @@ inline uint32_t QueryDepthBits(uint32_t h) {
 inline bool D3dQueryGetDataPlan(const Memory& m, const D3dLayout& l, uint32_t query, uint32_t data, uint32_t size,
                                 uint32_t& written, bool& kicks) {
   written = 0, kicks = false;
-  if (!detail::LayoutHas(l, {}, l.query_device, l.query_type, l.query_state, l.query_frame, l.query_blocks,
+  if (!detail::LayoutHas<D3dDirty{}>(l, l.query_device, l.query_type, l.query_state, l.query_frame, l.query_blocks,
                          l.query_block_count, l.query_bytes, l.gpu_done_frame, l.query_flags, l.resource_fence, l.depth_info))
     return false;
   using namespace detail;
@@ -1604,7 +1687,7 @@ template <class MakeRoom>
 inline bool D3dQueryGetData(const Memory& m, const D3dLayout& l, uint32_t query, uint32_t data, uint32_t size,
                             uint32_t& result, MakeRoom&& make_room) {
   using namespace detail;
-  if (!LayoutHas(l, {}, l.query_device, l.query_type, l.query_state, l.query_frame, l.query_blocks, l.query_block_count,
+  if (!LayoutHas<D3dDirty{}>(l, l.query_device, l.query_type, l.query_state, l.query_frame, l.query_blocks, l.query_block_count,
                  l.query_bytes, l.gpu_done_frame, l.query_flags, l.resource_fence, l.depth_info))
     return false;
   if (!IsPlainMemory(query, l.query_bytes)) return false;
@@ -1846,35 +1929,36 @@ inline constexpr D3dField kGetWrap7 = Get(&D3dLayout::wrapping, 28, 4);  // GetR
 }  // namespace d3d_fields
 
 template <const D3dField& F>
-inline bool D3dSetField(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t r4, uint64_t r5) {
+[[gnu::always_inline]] inline bool D3dSetField(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t r4, uint64_t r5) {
   using Op = D3dField::Op;
-  if (!detail::LayoutHas(l, F.Dirty(), l.*F.field)) [[unlikely]] return false;
-  uint8_t* d = detail::DeviceHost(m, l, device);
-  if (!d) [[unlikely]] return false;
-  if constexpr (F.op == Op::kSet) {
-    uint8_t* w = d + l.*F.field + F.offset;
-    detail::Set32(w, (detail::At32(w) & F.keep) | (std::rotl(uint32_t(r4), int(F.rotate)) & F.take));
-    detail::MarkDirty(d, l, F.Dirty());
-  } else if constexpr (F.op == Op::kSetByte) {
-    d[l.*F.field + F.offset] = uint8_t(r4);
-    detail::MarkDirty(d, l, F.Dirty());
-  } else {
+  if constexpr (F.Staged()) {
     static_assert(F.op == Op::kStageSet || F.op == Op::kStageBorder);
     if (r4 >= 32) [[unlikely]] return false;
-    const uint32_t stage = uint32_t(r4);
-    uint8_t* w = d + l.*F.field + 24 * stage + F.offset;
-    if constexpr (F.op == Op::kStageSet)
-      detail::Set32(w, (detail::At32(w) & F.keep) | (std::rotl(uint32_t(r5), int(F.rotate)) & F.take));
-    else
-      detail::Set32(w, (detail::At32(w) & F.keep) | (uint32_t(r5) != 0 ? 1u : 0u));
-    detail::MarkDirty(d, l, D3dStageDirty(stage));
   }
-  return true;
+  return detail::OnDevice<F.Dirty()>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY {
+    if constexpr (F.op == Op::kSet) {
+      uint8_t* w = d + l.*F.field + F.offset;
+      detail::Set32(w, (detail::At32(w) & F.keep) | (std::rotl(uint32_t(r4), int(F.rotate)) & F.take));
+      dirty.template Mark<F.Dirty()>(d, l);
+    } else if constexpr (F.op == Op::kSetByte) {
+      d[l.*F.field + F.offset] = uint8_t(r4);
+      dirty.template Mark<F.Dirty()>(d, l);
+    } else {
+      const uint32_t stage = uint32_t(r4);
+      uint8_t* w = d + l.*F.field + 24 * stage + F.offset;
+      if constexpr (F.op == Op::kStageSet)
+        detail::Set32(w, (detail::At32(w) & F.keep) | (std::rotl(uint32_t(r5), int(F.rotate)) & F.take));
+      else
+        detail::Set32(w, (detail::At32(w) & F.keep) | (uint32_t(r5) != 0 ? 1u : 0u));
+      dirty.MarkStage(d, l, stage);
+    }
+    return true;
+  }, l.*F.field);
 }
 template <const D3dField& F>
 inline bool D3dGetField(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t r4, uint64_t& value) {
   using Op = D3dField::Op;
-  if (!detail::LayoutHas(l, {}, l.*F.field)) [[unlikely]] return false;
+  if (!detail::LayoutHas<D3dDirty{}>(l, l.*F.field)) [[unlikely]] return false;
   const uint8_t* d = detail::DeviceHost(m, l, device);
   if (!d) [[unlikely]] return false;
   if constexpr (F.op == Op::kGet) {

@@ -230,10 +230,10 @@ NOINLINE void WorkField(PPCContext& ctx, uint8_t* base) {
   if constexpr (F.op == Op::kSet) {
     uint8_t* w = d + l.*F.field + F.offset;
     dt::Set32(w, (dt::At32(w) & F.keep) | (std::rotl(ctx.r4.u32, int(F.rotate)) & F.take));
-    dt::MarkDirty(d, l, F.Dirty());
+    dt::MarkDirty<F.Dirty()>(d, l);
   } else if constexpr (F.op == Op::kSetByte) {
     d[l.*F.field + F.offset] = uint8_t(ctx.r4.u64);
-    dt::MarkDirty(d, l, F.Dirty());
+    dt::MarkDirty<F.Dirty()>(d, l);
   } else if constexpr (F.op == Op::kStageSet || F.op == Op::kStageBorder) {
     const uint32_t stage = ctx.r4.u32;
     uint8_t* w = d + l.*F.field + 24 * stage + F.offset;
@@ -241,7 +241,7 @@ NOINLINE void WorkField(PPCContext& ctx, uint8_t* base) {
       dt::Set32(w, (dt::At32(w) & F.keep) | (std::rotl(ctx.r5.u32, int(F.rotate)) & F.take));
     else
       dt::Set32(w, (dt::At32(w) & F.keep) | (ctx.r5.u32 != 0 ? 1u : 0u));
-    dt::MarkDirty(d, l, any360::xdk::D3dStageDirty(stage));
+    dt::MarkStageDirty(d, l, stage);
   } else if constexpr (F.op == Op::kGet) {
     ctx.r3.u64 = (dt::At32(d + l.*F.field + F.offset) >> F.rotate) & F.take;
   } else if constexpr (F.op == Op::kStageByte) {
@@ -461,7 +461,9 @@ Unread CheckUnread(const Row& row) {
         }
       }
     }
-    for (size_t w = 1; w < kWords; ++w) {
+    constexpr size_t kVariant = offsetof(D3dLayout, variant) / 4, kGroups = offsetof(D3dLayout, dirty_word) / 4;
+    for (size_t w = 0; w < kWords; ++w) {
+      if (w == kVariant) continue;
       D3dLayout one = known;
       uint32_t value;
       std::memcpy(&value, reinterpret_cast<uint8_t*>(&one) + 4 * w, 4);
@@ -471,7 +473,7 @@ Unread CheckUnread(const Row& row) {
       one.variant |= any360::xdk::kD3dVariantFields;
       const bool dirty_word = one.state_dirty == any360::xdk::kD3dUnread || one.fetch_dirty == any360::xdk::kD3dUnread ||
                               one.constant_dirty == any360::xdk::kD3dUnread;
-      if (w <= 2 * any360::xdk::kD3dDirtyGroupCount || dirty_word) one.variant |= any360::xdk::kD3dVariantDirty;
+      if (w - kGroups < 2 * any360::xdk::kD3dDirtyGroupCount || dirty_word) one.variant |= any360::xdk::kD3dVariantDirty;
       hx::g_d3d_layout = one;
       const Left left = RunLeft(row, call, start);
       hx::g_d3d_layout = known;

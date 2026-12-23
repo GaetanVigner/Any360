@@ -135,12 +135,15 @@ A D3D native holds no device offset and no dirty bit of one title: both come fro
 had its dirty groups the title's own code runs in place of the natives on the device, and the log says so once, with
 this command.
 
-- Fields: a new native reads offsets through the layout and starts with
-  `if (!detail::LayoutHas(l, <what it marks>, l.<each field it reads or writes>...)) return false;`. A field the title's
-  code does not prove is 0xFFFFFFFF, and the native declines before its first write.
+- Fields: a new native reads offsets through the layout. A setter's body runs inside
+  `detail::OnDevice<what it marks>(m, l, device, l.device_bytes, [&](uint8_t* d, auto dirty) ANY360_XDK_BODY { ... }, l.<each field it reads or writes>...)`:
+  the reference's layout costs the one range check on the device, another layout has its fields and dirty groups checked.
+  A native of another shape starts with `if (!detail::LayoutHas<what it marks>(l, l.<field>...)) return false;`. A field
+  the title's code does not prove is 0xFFFFFFFF, and the native declines before its first write.
 - Dirty bits: the runtime keeps them in groups, one for each run of registers its flush uploads
   (`kD3dDirtyGroups`); a build moves a group whole to another word or other bits. A native names what it marks once, with
-  the reference's bits (a `D3dDirty` constant), and calls `detail::MarkDirty`; `dirty_word` and `dirty_top` place it.
+  the reference's bits (a `D3dDirty` constant), and calls `dirty.template Mark<bits>(d, l)` in an `OnDevice` body, else
+  `detail::MarkDirty<bits>(d, l)`; `dirty_word` and `dirty_top` place it.
 - Its `Writes()` calls `AddDirty`, which lists every dirty word of the device, not only those the native marks: the
   verify then sees a title whose own code marks another one.
 - The draw natives (`d3d_draw.h`: the flush, the draws, Clear, Resolve, BeginTiling) test the reference's bits

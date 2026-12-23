@@ -72,10 +72,21 @@ inline bool D3dEndVertices(const Memory& m, const D3dLayout& l, uint32_t device,
 
 inline constexpr D3dDirty kD3dVizDirty{.fetch = uint64_t(1) << 35};
 namespace detail {
-inline bool VizFields(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t& cursor) {
-  if (!LayoutHas(l, kD3dVizDirty) || !DeviceField(l, device, l.viz_ids, 256) || !DeviceField(l, device, l.viz_depth, 1) ||
+// The device's offset of the word the queries' dirty bit is in, and the bit there.
+struct VizDirty {
+  uint32_t word;
+  uint64_t bit;
+};
+inline VizDirty VizDirtyOf(const D3dLayout& l) {
+  constexpr uint64_t kBit = kD3dVizDirty.In(kD3dRasterGroup);
+  if (D3dReferenceDirty(l)) [[likely]] return {l.fetch_dirty, kBit};
+  if (l.dirty_top[kD3dRasterGroup] == kD3dUnread) return {kD3dUnread, 0};
+  return {l.dirty_word[kD3dRasterGroup], std::rotl(kBit, int(l.dirty_top[kD3dRasterGroup] - kD3dDirtyGroups[kD3dRasterGroup].top))};
+}
+inline bool VizFields(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t& cursor, const VizDirty& dirty) {
+  if (!DeviceField(l, device, l.viz_ids, 256) || !DeviceField(l, device, l.viz_depth, 1) ||
       !DeviceField(l, device, l.viz_used, 8) || !DeviceField(l, device, l.viz_control, 4) ||
-      !DeviceField(l, device, DirtyWordOf(l, kD3dRasterGroup), 8) || !DeviceField(l, device, l.command_cursor, 4) ||
+      !DeviceField(l, device, dirty.word, 8) || !DeviceField(l, device, l.command_cursor, 4) ||
       !DeviceField(l, device, l.command_end, 4))
     return false;
   cursor = Get32(m, device + l.command_cursor);
@@ -95,7 +106,8 @@ inline uint64_t ShiftRightSigned64(uint64_t v, uint64_t n) {
 inline bool D3dBeginVizQuery(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t id, uint64_t flag) {
   using namespace detail;
   uint32_t cursor;
-  if (!VizFields(m, l, device, cursor)) return false;
+  const VizDirty dirty = VizDirtyOf(l);
+  if (!VizFields(m, l, device, cursor, dirty)) return false;
   uint8_t* d = m.Host(device);
   const uint32_t low = uint32_t(id) & 0x3F;
   const uint32_t control = ((((uint32_t(flag) << 6) & 0x40) | low) << 1) | 1;
@@ -106,7 +118,7 @@ inline bool D3dBeginVizQuery(const Memory& m, const D3dLayout& l, uint32_t devic
   Put32(m, cursor + 4, 0x2293), Put32(m, cursor + 8, control);
   cursor += 8;
   const uint64_t bit = ShiftLeft64(1, uint32_t(id));
-  ClearDirty(d, l, kD3dVizDirty);
+  PutWord<false>(d + dirty.word, dirty.bit);
   const uint64_t used = ByteSwap64(Load64(d + l.viz_used));
   if (!(used & bit)) {
     Put32(m, cursor + 4, 0xC0002300u), Put32(m, cursor + 8, low);
@@ -123,7 +135,8 @@ inline bool D3dBeginVizQuery(const Memory& m, const D3dLayout& l, uint32_t devic
 inline bool D3dEndVizQuery(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t abandon) {
   using namespace detail;
   uint32_t cursor;
-  if (!VizFields(m, l, device, cursor)) return false;
+  const VizDirty dirty = VizDirtyOf(l);
+  if (!VizFields(m, l, device, cursor, dirty)) return false;
   uint8_t* d = m.Host(device);
   const uint8_t depth = d[l.viz_depth];
   const uint32_t id = d[l.viz_ids + depth] & 0x3Fu;
@@ -135,7 +148,7 @@ inline bool D3dEndVizQuery(const Memory& m, const D3dLayout& l, uint32_t device,
     Store64(d + l.viz_used, ByteSwap64(ByteSwap64(Load64(d + l.viz_used)) & ~(uint64_t(1) << id)));
   }
   Set32(d + l.viz_control, now ? 1u | ((uint32_t(d[l.viz_ids + now]) << 1) & 0xFEu) : (id << 1) & 0x7Eu);
-  MarkDirty(d, l, kD3dVizDirty);
+  PutWord<true>(d + dirty.word, dirty.bit);
   return true;
 }
 
@@ -151,7 +164,7 @@ inline bool D3dGpuBeginShaderConstantF4(const Memory& m, const D3dLayout& l, uin
   const uint32_t pixel = int32_t(pixel_flag) != 0;
   const uint32_t words = uint32_t(count) << 2;
   uint32_t cursor;
-  if (!LayoutHas(l, {}, l.float_constant_base[0]) || !DeviceField(l, device, l.float_dirty[pixel], 8) ||
+  if (!LayoutHas<D3dDirty{}>(l, l.float_constant_base[0]) || !DeviceField(l, device, l.float_dirty[pixel], 8) ||
       !IsPlainMemory(copy_out, 4) || !IsPlainMemory(write_out, 4) ||
       !D3dReserve(m, l, device, words + 4, cursor) || !IsPlainMemory(cursor + 4, 28))
     return false;
