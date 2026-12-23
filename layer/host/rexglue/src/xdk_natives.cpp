@@ -664,14 +664,26 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
                     kNames[f], dest_register, second, size);
       }
     } else if (g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
-      uint64_t slot_now, slot_other;
-      std::memcpy(&slot_now, slot, 8);
-      std::memcpy(&slot_other, slot_first, 8);
-      REXLOG_ERROR("Any360 xdk: {} differs from the function's own code: r3 {:016X} source/fill {:08X} size {}: {}{}{}"
-                   "(stack slot {:016X} and {:016X})",
+      // In place the replacement ran first (`first`) and the function's own code last (`target`); otherwise the other
+      // way round.
+      const uint8_t* own_bytes = in_place ? target : first.data();
+      const uint8_t* native_bytes = in_place ? first.data() : target;
+      const uint8_t* own_slot = in_place ? slot : slot_first;
+      const uint8_t* native_slot = in_place ? slot_first : slot;
+      std::string detail;
+      if (!same_bytes) {
+        detail += " (" + DescribeBytes(own_bytes, native_bytes, size, source.size ? g_memory.Host(source.at) : nullptr) + ")";
+      }
+      if (!same_slot) {
+        uint64_t own_value, native_value;
+        std::memcpy(&own_value, own_slot, 8);
+        std::memcpy(&native_value, native_slot, 8);
+        detail += fmt::format(" (stack slot: own code {:016X}, replacement {:016X})",
+                              any360::xdk::detail::ByteSwap64(own_value), any360::xdk::detail::ByteSwap64(native_value));
+      }
+      REXLOG_ERROR("Any360 xdk: {} differs from the function's own code: r3 {:016X} source/fill {:08X} size {}: {}{}{}{}",
                    kNames[f], dest_register, second, size, same_bytes ? "" : "bytes written ",
-                   same_slot ? "" : "stack slot ", same_r3 ? "" : (ReturnsDouble(function) ? "f1 " : "r3 "),
-                   any360::xdk::detail::ByteSwap64(slot_now), any360::xdk::detail::ByteSwap64(slot_other));
+                   same_slot ? "" : "stack slot ", same_r3 ? "" : (ReturnsDouble(function) ? "f1 " : "r3 "), detail);
     }
     // The function's own result stands: it ran last in place; otherwise what it wrote is put there again.
     if (!in_place) {
@@ -1998,6 +2010,23 @@ void XMemDecompressStream(PPCContext& ctx, uint8_t* base, GuestFunction original
                                      "read {}, native wrote {} read {}",
                                      context, dest, room, source, available, own_written, own_read, written, read)
                        : std::string());
+}
+
+std::string DescribeBytes(const uint8_t* own, const uint8_t* replacement, uint32_t size, const uint8_t* source) {
+  uint32_t first = 0, count = 0;
+  while (first < size && own[first] == replacement[first]) ++first;
+  for (uint32_t i = first; i < size; ++i) count += own[i] != replacement[i];
+  if (first == size) return "the same bytes";
+  const uint32_t n = std::min<uint32_t>(8, size - first);
+  const auto hex = [&](const uint8_t* bytes) {
+    std::string text;
+    for (uint32_t i = 0; i < n; ++i) text += fmt::format("{:02X}", bytes[first + i]);
+    return text;
+  };
+  std::string text = fmt::format("first different byte at +0x{:X}, {} bytes different; own code {}, replacement {}",
+                                 first, count, hex(own), hex(replacement));
+  if (source) text += ", source now " + hex(source);
+  return text;
 }
 
 Counters GetCounters() { return {g_verified.load(), g_different.load(), g_source_rewritten_total.load()}; }

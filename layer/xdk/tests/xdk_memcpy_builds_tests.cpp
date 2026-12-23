@@ -3,8 +3,8 @@
 // recompiled function, modelled by tools/ppc_model.py at build time. Each call runs on both sides from the same memory;
 // compared: r3, the doubleword below r1 (memcpy leaves its destination register there), every byte of the
 // destination, 256 bytes on each side of it, the source and 64 bytes around r1.
-// Calls: the 14,864-byte copies Black Ops' verify logged (sources 0x83F00200 and 0x83EF19C0 into thread stacks at
-// 0x300D84E0 and 0x300FD750: the same offsets mod 4096 here), every size 0 to 512 at every pair of source and
+// Calls: the copies Black Ops' and SvR 2009's in-game verify logged as different (14,864 and 262,160 bytes, at their
+// addresses' offsets mod 16 MB), every size 0 to 512 at every pair of source and
 // destination alignments mod 16 and at every destination alignment mod 128 against seven source alignments, large
 // sizes at every destination alignment mod 128 against nine source alignments, forward overlaps (destination below
 // the source), and r3 with its upper word set.
@@ -116,10 +116,16 @@ int main() {
     std::printf("xdk_memcpy_builds_tests: could not map the guest arena\n");
     return 1;
   }
-  // Black Ops' logged copies, at their offsets in a 4 KB page (stack destinations low, image-side sources high).
-  const uint32_t logged_dest[] = {0x000D84E0, 0x000FD750}, logged_source[] = {0x01F00200, 0x01EF19C0};
-  for (uint32_t d : logged_dest)
-    for (uint32_t s : logged_source) Run("logged 14864", d, s, 14864);
+  // The copies the titles' in-game verify logged as different, at their guest addresses' low 24 bits (the same
+  // offsets in a page and in 16 MB): Black Ops' 14,864 bytes from 0x83F00200 and 0x83EF19C0 into 0x300D84E0 and
+  // 0x300FD750, SvR 2009's 262,160 bytes from 0xADD8D120 and 0xADD8EB00 into 0xA3A3E0A0; each title's sizes and their
+  // neighbours at both titles' addresses.
+  const uint32_t logged_dest[] = {0x000D84E0, 0x000FD750, 0x00A3E0A0};
+  const uint32_t logged_source[] = {0x00F00200, 0x00EF19C0, 0x00D8D120, 0x00D8EB00};
+  const uint32_t logged_size[] = {14856, 14863, 14864, 14865, 14872, 262152, 262159, 262160, 262161, 262168};
+  for (uint32_t size : logged_size)
+    for (uint32_t d : logged_dest)
+      for (uint32_t s : logged_source) Run("logged", d, s, size);
 
   const uint32_t kDest = 0x00200000, kSource = 0x00400000;
   for (uint32_t size = 0; size <= 512; ++size)
@@ -143,6 +149,12 @@ int main() {
 
   for (uint32_t size : {8u, 16u, 31u, 64u, 200u, 4096u, 14864u})
     for (uint32_t back : {1u, 4u, 7u, 8u, 9u, 64u, 129u}) Run("forward overlap", kDest, kDest + back, size);
+
+  // Stack destinations: in the caller's frame just above r1, and ending right below the doubleword at r1-8 the
+  // function writes.
+  for (uint32_t size : {8u, 16u, 100u, 1024u, 3000u})
+    for (uint32_t above : {0u, 8u, 16u, 80u}) Run("in the caller's frame", kStack + above, kSource + 0x40, size);
+  for (uint32_t size : {1u, 8u, 64u, 1000u, 14864u, 262160u}) Run("ending below r1-8", kStack - 8 - size, kSource + 0x20, size);
 
   for (uint64_t upper : {0xFFFFFFFF00000000ull, 0x0000000100000000ull, 0x8000000000000000ull})
     for (uint32_t size : {0u, 1u, 12u, 14864u}) Run("upper word of r3", upper | (kDest + 0x60), kSource + 0x40, size);
