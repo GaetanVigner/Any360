@@ -3,7 +3,8 @@
 // registers its __savegprlr_N keeps, the return address, its frame's back chain) and the registers it returns. A call
 // the native declines, and with any360_xdk_unchecked off every call of a function whose in-game check is pending
 // (not _wcsicmp, the character classes or strtol), runs the title's own function (a stand-in here)
-// with nothing written. strtol's builds read their arguments from the registers or constants the recognizer gives.
+// with nothing written; so does every call of a copy whose kCopiesNative flag is false (CopiesSwitch). strtol's
+// builds read their arguments from the registers or constants the recognizer gives.
 // Run: host_xdk_crt_tests
 #include <atomic>
 #include <bit>
@@ -674,6 +675,59 @@ void PowHandler() {
   }
 }
 
+// The six copies' flags (kCopiesNative): a copy whose flag is false calls the title's function with the context it
+// came with (its bytes, both sides copied with memcpy) and writes nothing; one whose flag is true copies natively and
+// the title's function is not called.
+PPCContext g_original_entry;
+void RecordingOriginal(PPCContext& ctx, uint8_t*) {
+  ++g_original_calls;
+  std::memcpy(&g_original_entry, &ctx, sizeof(ctx));
+}
+void CopiesSwitch() {
+  std::mt19937_64 rng(23);
+  const uint32_t dest = kArena + 0x5000, source = kArena + 0x5400, size = 0x40;
+  using Handler = void (*)(PPCContext&, uint8_t*, GuestFunction);
+  const struct {
+    const char* name;
+    Handler handler;
+    bool counted, native;
+  } copies[] = {
+      {"memcpy", &CrtMemcpy, false, kCopiesNative.memcpy},
+      {"forward copy", &CrtCopyForward, false, kCopiesNative.copy_forward},
+      {"memmove", &CrtMemmove, false, kCopiesNative.memmove},
+      {"XMemCpy", [](PPCContext& c, uint8_t* b, GuestFunction o) { XMemCpy(c, b, o); }, false, kCopiesNative.xmemcpy},
+      {"memcpy_s", &CrtMemcpySNative, true, kCopiesNative.memcpy_s},
+      {"memmove_s", &CrtMemmoveSNative, true, kCopiesNative.memmove_s},
+  };
+  g_mode = Mode::kNative;
+  g_unchecked = true;
+  for (const auto& copy : copies) {
+    for (uint32_t k = 0; k < 0x100; ++k) At(dest + k)[0] = uint8_t(rng()), At(source + k)[0] = uint8_t(rng());
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = dest;
+    if (copy.counted) {
+      ctx.r4.u64 = size, ctx.r5.u64 = source, ctx.r6.u64 = size;
+    } else {
+      ctx.r4.u64 = source, ctx.r5.u64 = size;
+    }
+    PPCContext entry;
+    std::memcpy(&entry, &ctx, sizeof(ctx));
+    const std::vector<uint8_t> before = g_arena;
+    g_original_calls = 0;
+    const int failed = g_failures;
+    copy.handler(ctx, g_memory.base, &RecordingOriginal);
+    if (!copy.native) {
+      CHECK(g_original_calls == 1);
+      CHECK(std::memcmp(&g_original_entry, &entry, sizeof(entry)) == 0);
+      CHECK(g_arena == before);
+    } else {
+      CHECK(g_original_calls == 0);
+      CHECK(std::memcmp(At(dest), At(source), size) == 0);
+    }
+    if (g_failures != failed) std::printf("copies switch: %s, native %s\n", copy.name, copy.native ? "on" : "off");
+  }
+}
+
 }  // namespace
 
 // memcpy's verify (any360_xdk_verify) with sides that differ: a wrong side and a source nobody rewrites counts as
@@ -755,6 +809,7 @@ int main() {
   Ctypes();
   Floats();
   Copies();
+  CopiesSwitch();
   Wide();
   Batch2();
   PowHandler();

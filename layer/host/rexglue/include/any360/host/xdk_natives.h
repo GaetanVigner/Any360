@@ -71,6 +71,27 @@ enum class Function : uint32_t {
 // How bound functions run: resolved from the settings at the first call.
 enum class Mode : uint32_t { kUnresolved, kNative, kOriginal, kVerify, kBench, kSelect };
 extern Mode g_mode;
+// The six copies, one flag each: true, the copy runs as a host routine in the native mode; false, the title's own
+// code runs every call (the verify and bench modes run both sides either way).
+struct CopiesNative {
+  bool memcpy = true, copy_forward = true, memmove = true, memcpy_s = true, memmove_s = true, xmemcpy = true;
+};
+inline constexpr CopiesNative kCopiesNative{};
+constexpr bool IsCopy(Function function) {
+  return function == Function::kMemcpy || function == Function::kCopyForward || function == Function::kMemmove ||
+         function == Function::kXMemCpy || function == Function::kMemcpyS || function == Function::kMemmoveS;
+}
+constexpr bool CopyRunsNative(Function function) {
+  switch (function) {
+    case Function::kMemcpy: return kCopiesNative.memcpy;
+    case Function::kCopyForward: return kCopiesNative.copy_forward;
+    case Function::kMemmove: return kCopiesNative.memmove;
+    case Function::kMemcpyS: return kCopiesNative.memcpy_s;
+    case Function::kMemmoveS: return kCopiesNative.memmove_s;
+    case Function::kXMemCpy: return kCopiesNative.xmemcpy;
+    default: return true;
+  }
+}
 // Guest memory as the runtime maps it (the physical view's host offset), resolved with the mode.
 extern any360::xdk::Memory g_memory;
 
@@ -138,7 +159,7 @@ inline void D3dBufferAppend(PPCContext& ctx, uint8_t* base, GuestFunction origin
 // r3 destination, r4 source, r5 size; returns the destination (r3 as it came).
 inline void CrtMemcpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (any360::xdk::CrtMemcpy(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u32, ctx.r1.u32)) [[likely]] return;
+    if (kCopiesNative.memcpy && any360::xdk::CrtMemcpy(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u32, ctx.r1.u32)) [[likely]] return;
     original(ctx, base);
     return;
   }
@@ -146,7 +167,7 @@ inline void CrtMemcpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
 }
 inline void CrtCopyForward(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (any360::xdk::CrtCopyForward(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32)) [[likely]] return;
+    if (kCopiesNative.copy_forward && any360::xdk::CrtCopyForward(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32)) [[likely]] return;
     original(ctx, base);
     return;
   }
@@ -165,7 +186,7 @@ inline void CrtMemset(PPCContext& ctx, uint8_t* base, GuestFunction original) {
 // r3 destination, r4 source, r5 size; returns the destination. Below the source it is memcpy.
 inline void CrtMemmove(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (any360::xdk::CrtMemmove(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u32, ctx.r1.u32)) [[likely]] return;
+    if (kCopiesNative.memmove && any360::xdk::CrtMemmove(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u32, ctx.r1.u32)) [[likely]] return;
     original(ctx, base);
     return;
   }
@@ -206,7 +227,8 @@ inline void XMemSet(PPCContext& ctx, uint8_t* base, GuestFunction original, uint
 inline void XMemCpy(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t byte_step_address = 0) {
   if (g_mode == Mode::kNative) [[likely]] {
     const uint32_t size = ctx.r5.u32;
-    if (any360::xdk::XMemCpy(g_memory, ctx.r3.u32, ctx.r4.u32, size, size >= 16 || ByteStepIsOne(byte_step_address)))
+    if (kCopiesNative.xmemcpy &&
+        any360::xdk::XMemCpy(g_memory, ctx.r3.u32, ctx.r4.u32, size, size >= 16 || ByteStepIsOne(byte_step_address)))
         [[likely]] {
       return;
     }
@@ -1015,8 +1037,12 @@ inline void CrtUint64ToDoubleNative(PPCContext& ctx, uint8_t* base, GuestFunctio
 }
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp, true)
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpUncheckedNative, kWcsicmp, crt::Wcsicmp, false)
-ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS, false)
-ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS, false)
+namespace crt {
+inline bool MemcpySCopy(PPCContext& ctx) { return kCopiesNative.memcpy_s && MemcpyS(ctx); }
+inline bool MemmoveSCopy(PPCContext& ctx) { return kCopiesNative.memmove_s && MemmoveS(ctx); }
+}  // namespace crt
+ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpySCopy, false)
+ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveSCopy, false)
 ANY360_XDK_CRT_HANDLER(CrtStrlenWordsNative, kStrlenWords, crt::StrlenWords, false)
 ANY360_XDK_CRT_HANDLER(CrtWcschrNative, kWcschr, crt::Wcschr, false)
 ANY360_XDK_CRT_HANDLER(CrtWcsstrNative, kWcsstr, crt::Wcsstr, false)

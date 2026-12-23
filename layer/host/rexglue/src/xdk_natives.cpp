@@ -477,6 +477,10 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
     }
     mode = Mode::kNative;
   }
+  if (mode == Mode::kNative && !CopyRunsNative(function)) {
+    original(ctx, base);
+    return;
+  }
   if (mode == Mode::kNative) {
     if (IsPure(function)) {
       uint64_t r3 = 0;
@@ -1323,7 +1327,8 @@ void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction
   Mode mode = SlowMode(f, base);
   const bool checked = function == Function::kWcsicmp || function == Function::kCtype ||
                        function == Function::kStrtol;
-  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked && !checked)) {
+  if (mode == Mode::kOriginal ||
+      (mode == Mode::kNative && ((!g_unchecked && !checked) || !CopyRunsNative(function)))) {
     original(ctx, base);
     return;
   }
