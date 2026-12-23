@@ -759,7 +759,7 @@ struct FileSystem::HostFile {
   // host file is opened for the call alone.
   uint32_t Read(const std::filesystem::path& host, uint64_t offset, uint8_t* to, uint32_t length, bool& usable, bool keep) {
     Activity& activity = SysActivity();
-    const ActivityTimer timer(activity.file_ns);
+    const ActivityTimer timer(activity.file_ns, &activity.file_slowest_ns);
     activity.file_reads.fetch_add(1, std::memory_order_relaxed);
     activity.file_bytes.fetch_add(length, std::memory_order_relaxed);
     if (!keep) {

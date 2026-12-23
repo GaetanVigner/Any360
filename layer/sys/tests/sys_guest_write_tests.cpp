@@ -122,12 +122,19 @@ void Tests() {
 
   constexpr uint32_t kTexture = 0x200000, kPlain = 0x400000;
   auto read_into = [&](uint32_t buffer) {
-    const uint64_t reads = SysActivity().file_reads.load();
+    const uint64_t reads = SysActivity().file_reads.load(), bytes = SysActivity().file_bytes.load();
+    const uint64_t ns = SysActivity().file_ns.load();
+    SysActivity().file_slowest_ns.exchange(0);
     const uint32_t status = Files().ReadFile(g, file, 0, kIosb, buffer, kFileBytes, kOffset);
     CHECK(status == 0 || status == kStatusPending);
     CHECK(g.Load32(kIosb) == 0 && g.Load32(kIosb + 4) == kFileBytes);
     CHECK(std::memcmp(g.host(buffer), content.data(), kFileBytes) == 0);
-    return SysActivity().file_reads.load() - reads;
+    const uint64_t done = SysActivity().file_reads.load() - reads, spent = SysActivity().file_ns.load() - ns;
+    const uint64_t slowest = SysActivity().file_slowest_ns.exchange(0);
+    CHECK(SysActivity().file_bytes.load() - bytes == done * kFileBytes);
+    CHECK(slowest > 0 && slowest <= spent && slowest * done >= spent);
+    CHECK(SysActivity().file_slowest_ns.load() == 0);
+    return done;
   };
 
   // Without the hook: the host kernel's read into the protected pages gives nothing, the layer reads again into its
