@@ -477,9 +477,10 @@ if(WIN32)
     # Crackdown's recompiled functions (models made by tools/d3d_reference_models.py into the build folder) and the
     # bare call floor; its check (every byte and r3 on 256 calls a row) runs in the suite when the title's image and
     # generated code are on this machine. host_d3d_limit_bench_<title>: the same rows on another title's functions of
-    # the same names (titles/<title>/d3d_names.json) and its layout.
+    # the same names (titles/<title>/d3d_names.json) or of d3d_title_rows.json (what its port binds) and its layout.
     find_package(Python3 QUIET COMPONENTS Interpreter)
-    foreach(_d3d_ref_title crackdown fable2 sonic06 tdu)
+    foreach(_d3d_ref_title crackdown fable2 sonic06 tdu simpsons gta4 forza2 burnoutparadise mirrorsedge codbo svr2009
+                           splitsecond)
       set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/pipeline.json")
       if(NOT EXISTS "${_d3d_ref_config}")
         set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/progress.json")
@@ -487,6 +488,10 @@ if(WIN32)
       file(READ "${_d3d_ref_config}" _d3d_ref_pipeline)
       string(JSON _d3d_ref_generated ERROR_VARIABLE _d3d_ref_no_generated GET "${_d3d_ref_pipeline}" generated)
       string(JSON _d3d_ref_image ERROR_VARIABLE _d3d_ref_no_image GET "${_d3d_ref_pipeline}" image)
+      string(JSON _d3d_ref_kind ERROR_VARIABLE _d3d_ref_no_kind TYPE "${_d3d_ref_pipeline}" generated)
+      if(NOT _d3d_ref_no_kind AND _d3d_ref_kind STREQUAL "ARRAY")
+        string(JSON _d3d_ref_generated GET "${_d3d_ref_pipeline}" generated 0)
+      endif()
       if(_d3d_ref_no_image AND EXISTS "${_d3d_ref_generated}/../../out/image/default_image.bin")
         set(_d3d_ref_image "${_d3d_ref_generated}/../../out/image/default_image.bin")
         set(_d3d_ref_no_image FALSE)
@@ -514,6 +519,7 @@ if(WIN32)
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_dirty.py ${_d3d_ref_rows}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d_title_rows.json
                 ${_d3d_ref_titles}/crackdown/d3d_names.json ${_d3d_ref_titles}/${_d3d_ref_title}/d3d_names.json
                 ${_d3d_ref_layout}
         VERBATIM)

@@ -21,7 +21,8 @@
 // A row past 60 s of wall clock (check and timing) stops the run with exit code 4; runs are capped at 25.
 // Another title's bench (host_d3d_limit_bench_<title>) runs the rows tools/d3d_reference_models.py moved to the title's
 // own functions of the same names, on the title's layout (its binding's: unread fields 0xFFFFFFFF). A row is proven
-// when it is bound, some of its calls were taken by the native (not declined) and none differs.
+// when it is bound, some of its calls were taken by the native (not declined) and none differs. The rows of
+// d3d_title_rows.json (the setters the title's port binds or is offered) must be proven: `check` fails otherwise.
 // Run: host_d3d_limit_bench <image.bin of the title> [check | all | <part of a row's name>] [runs] [device, hex]
 #include <algorithm>
 #include <atomic>
@@ -90,7 +91,10 @@ using Hook = void (*)(PPCContext&, uint8_t*);
 // Guest memory: 4 GB reserved, a page committed when first touched: the title's image there, else zero.
 
 constexpr uint64_t kGuestBytes = 1ull << 32;
-constexpr uint32_t kPage = 4096, kImageBase = 0x82000000u;
+#ifndef ANY360_D3D_REF_IMAGE_BASE
+#define ANY360_D3D_REF_IMAGE_BASE 0x82000000u
+#endif
+constexpr uint32_t kPage = 4096, kImageBase = ANY360_D3D_REF_IMAGE_BASE;
 uint8_t* g_base = nullptr;
 std::vector<uint8_t> g_image;
 std::vector<uint32_t> g_touched;
@@ -322,6 +326,15 @@ any360::xdk::ppc_model::Ctx ModelContext(const PPCContext& c) {
 }
 
 int g_failures = 0;
+
+// The functions whose rows must be proven.
+bool MustBeProven([[maybe_unused]] uint32_t address) {
+#ifdef ANY360_D3D_REF_PROVE
+  for (uint32_t a : {ANY360_D3D_REF_PROVE})
+    if (a == address) return true;
+#endif
+  return false;
+}
 
 struct Checked {
   uint32_t calls = 0, declined = 0, escaped = 0, different = 0, quieted = 0;
@@ -679,6 +692,7 @@ int main(int argc, char** argv) {
     const Checked c = Check(row);
     const bool row_proven = row.bound && c.calls > c.declined && c.different == 0;
     (row_proven ? proven : unproven) += 1;
+    if (check_only && !row_proven && !c.different && MustBeProven(row.address)) ++g_failures;
     if (check_only) {
       std::printf("%-44s %08X %3u calls, %3u declined, %3u past the model, %u different, %u with a signaling NaN the "
                   "model quieted, %llu B in %llu allocations: %s\n",

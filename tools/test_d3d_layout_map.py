@@ -23,10 +23,9 @@ def generated(title):
         path = ROOT / 'titles' / title / config
         if path.exists():
             folder = json.loads(path.read_text(encoding='utf-8')).get('generated')
-            if isinstance(folder, list):
-                return False
             if folder:
-                return bool(inventory.generated_files(folder, '*recomp*.cpp'))
+                folders = folder if isinstance(folder, list) else [folder]
+                return all(inventory.generated_files(f, '*recomp*.cpp') for f in folders)
     return False
 
 

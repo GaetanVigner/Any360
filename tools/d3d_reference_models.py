@@ -2,14 +2,17 @@
 host_d3d_limit_bench: one header, every function a row of the rows file names (`ROW(<name>, <address>, ...)`).
 
 Usage: d3d_reference_models.py <title> <rows file> <out folder>
-The rows file gives Crackdown's addresses. For another title each row is moved to the title's own function of the
-same name (titles/crackdown/d3d_names.json -> titles/<title>/d3d_names.json) and named with the title after Crackdown's
-name (NAME_SUFFIX); a row whose name the title does not have is left out. The rows so made go to
+The rows file gives Crackdown's addresses. For another title each row is moved to the title's own function: the one
+d3d_title_rows.json beside the rows file gives (the title's setters bound by its port or proposed to it), else the one
+of the same name (titles/crackdown/d3d_names.json -> titles/<title>/d3d_names.json); it is named with the title after
+Crackdown's name (NAME_SUFFIX). A row the title has no function for is left out. The rows so made go to
 <out>/d3d_limit_rows.inc, and the title's D3D layout (titles/<title>/d3d_layout.json through tools/d3d_layout_header.py,
 unread fields 0xFFFFFFFF as in the title's binding) to <out>/d3d_title_layout.h.
 Nothing of the title is kept in the repository: the headers go to the build folder. It defines
 ANY360_D3D_REF(<address>), the model of the function at that address, and for another title than Crackdown
-ANY360_D3D_REF_ROWS (the rows file to include) and ANY360_D3D_REF_LAYOUT (the layout to set).
+ANY360_D3D_REF_ROWS (the rows file to include), ANY360_D3D_REF_LAYOUT (the layout to set),
+ANY360_D3D_REF_IMAGE_BASE (pipeline.json's image_base) and ANY360_D3D_REF_PROVE (d3d_title_rows.json's addresses: the
+check fails when the native takes none of their calls). A title of several modules: the one its image is of.
 """
 import json
 import re
@@ -21,7 +24,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 ROW = re.compile(r'^(\s*ROW\("[^"]*)(",\s*)([0-9A-F]{8})(,.*)$')
 # Another title's rows are named with this after Crackdown's name, so docs/perf/FUNCTIONS.md keeps both.
-NAME_SUFFIX = {'fable2': ' (Fable II)', 'sonic06': ' (Sonic 06)', 'tdu': ' (TDU)'}
+NAME_SUFFIX = {'fable2': ' (Fable II)', 'sonic06': ' (Sonic 06)', 'tdu': ' (TDU)', 'simpsons': ' (The Simpsons Game)',
+               'gta4': ' (GTA IV)', 'forza2': ' (Forza 2)', 'burnoutparadise': ' (Burnout Paradise)',
+               'mirrorsedge': " (Mirror's Edge)", 'codbo': ' (Black Ops)', 'svr2009': ' (SvR 2009)',
+               'splitsecond': ' (Split/Second)'}
 
 
 def names(title):
@@ -29,23 +35,38 @@ def names(title):
     return {a[2:].upper(): v[0] for a, v in data.items() if a.startswith('0x')}
 
 
-def title_rows(title, text):
-    """The rows moved to the title's functions of the same names (Crackdown's rows as they are)."""
+def module(pipeline):
+    """The generated folder of the module the title's image is of (<folder>_image.bin)."""
+    generated = pipeline['generated']
+    if not isinstance(generated, list):
+        return generated
+    image = Path(pipeline.get('image', '')).name
+    return next((g for g in generated if image == Path(g).name + '_image.bin'), generated[0])
+
+
+def title_rows(title, text, given=None):
+    """The rows moved to the title's functions, `given` ({title address: Crackdown address}) before the names
+    (Crackdown's rows as they are)."""
     if title == 'crackdown':
         return text
     reference = names('crackdown')
     own = {}
     for address, name in names(title).items():
         own.setdefault(name, []).append(address)
+    moved = {}
+    for address, crackdown in sorted((given or {}).items()):
+        moved.setdefault(crackdown, []).append(address)
     lines = []
     for line in text.splitlines():
         m = ROW.match(line)
         if not m:
             lines.append(line)
             continue
-        found = own.get(reference.get(m.group(3), ''), [])
-        if len(found) == 1:
-            lines.append(m.group(1) + NAME_SUFFIX.get(title, ' (%s)' % title) + m.group(2) + found[0] + m.group(4))
+        found = moved.get(m.group(3)) or own.get(reference.get(m.group(3), ''), [])
+        if len(found) == 1 or m.group(3) in moved:
+            for i, address in enumerate(found):
+                suffix = NAME_SUFFIX.get(title, ' (%s)' % title) + (' %s' % address if i else '')
+                lines.append(m.group(1) + suffix + m.group(2) + address + m.group(4))
     return '\n'.join(lines) + '\n'
 
 
@@ -53,12 +74,14 @@ def main():
     title, rows, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
     config = next(p for p in (ROOT / 'titles' / title / f for f in ('pipeline.json', 'progress.json')) if p.exists())
     pipeline = json.loads(config.read_text(encoding='utf-8'))
-    text = title_rows(title, rows.read_text(encoding='utf-8'))
+    beside = rows.with_name('d3d_title_rows.json')
+    given = json.loads(beside.read_text(encoding='utf-8'))['titles'].get(title, {}) if beside.exists() else {}
+    text = title_rows(title, rows.read_text(encoding='utf-8'), given)
     addresses = re.findall(r'^\s*ROW\("[^"]*",\s*([0-9A-F]{8}),', text, re.M)
     if not addresses:
         sys.exit('%s: no ROW lines for %s' % (rows, title))
     out.mkdir(parents=True, exist_ok=True)
-    subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), pipeline['generated'], 'd3d_limit',
+    subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), module(pipeline), 'd3d_limit',
                     str(out / 'd3d_ref_models.h'), *addresses], check=True)
     lines = ['// Generated by tools/d3d_reference_models.py for %s: the recompiled functions of %s.' % (title, rows.name),
              '#pragma once', '', '#include "d3d_ref_models.h"', '',
@@ -71,7 +94,11 @@ def main():
         with open(out / 'd3d_title_layout.h', 'w', encoding='utf-8', newline='\n') as f:
             f.write(d3d_layout_header.title_header(title))
         lines += ['#include "d3d_title_layout.h"', '#define ANY360_D3D_REF_ROWS "%s"' % (out / 'd3d_limit_rows.inc').as_posix(),
-                  '#define ANY360_D3D_REF_LAYOUT %s_d3d::kLayout' % title, '']
+                  '#define ANY360_D3D_REF_LAYOUT %s_d3d::kLayout' % title,
+                  '#define ANY360_D3D_REF_IMAGE_BASE %su' % pipeline.get('image_base', '0x82000000')]
+        if given:
+            lines.append('#define ANY360_D3D_REF_PROVE %s' % ', '.join('0x%su' % a for a in sorted(given)))
+        lines.append('')
     with open(out / 'd3d_reference_models.h', 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
 

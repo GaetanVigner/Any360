@@ -11,6 +11,11 @@ group by group (tools/d3d_dirty.py). Per function:
   undecided  a call, an instruction or an address the small interpreter does not follow, or a difference at an offset
              no field covers: nothing is said
 
+What it does not say: the title's code is compared with the reference title's code, never with Any360's C++ native
+(host_d3d_limit_bench_<title> check does that, on the pairs of layer/host/rexglue/tests/d3d_title_rows.json); and it
+follows only leaf functions of plain integer and load/store instructions. Of the ports' active D3D and runtime binds on
+2026-12-23, about 100 could not be followed (calls, atomics, vector and cache instructions, pointers to other objects).
+
     python tools/d3d_setter_check.py gta4 829C7E18=826AF918 829C87C8=826B0298
     python tools/d3d_setter_check.py tdu                  every D3D function db/xdk.json lists in both titles
 """
