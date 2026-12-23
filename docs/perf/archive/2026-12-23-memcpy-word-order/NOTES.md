@@ -145,3 +145,50 @@ Outside crt.h:
 - memmove's backward copy and XMemCpy: before and now.
 
 The bench is built but not run yet; it waits for a timed slot.
+
+## A cheaper form up to 128 bytes (`MoveSmall`, branch memcpy-small-pieces, not measured yet)
+
+The bench of 2026-12-23 22:27: 0 rows slower than the title's code in either title. On the titles' mixes the copy
+took 19.3 ns against 5.9 before (varied addresses) and 11.6 against 5.7 (rounded to 8). At one fixed size the gap is
+only 1 to 3 ns, so most of it is branches the predictor misses when sizes and alignments change from call to call:
+up to four pieces at the head and four at the tail, each behind a test of the address or the count.
+
+`MoveSmall`, for 128 bytes or less in either direction:
+
+- **Loads:** the source's aligned doublewords that hold a byte of the range, each loaded once with one aligned 8-byte
+  load, ascending, before any store.
+- **Stores:** the destination is written in 8-byte stores built from those loads by a shift (the source's offset in
+  its doubleword). The last store ends at the range's end. Below 8 bytes there are two overlapping stores of 4, 2
+  or 1 bytes.
+- **Branches:** the load loop's exit, the store loop's exit and, below 8 bytes, the size class. That replaces up to
+  eight unpredictable branches.
+
+Against the race test's definition:
+
+- Every byte stored to the destination comes from the one load of the source doubleword that holds it.
+- A byte two stores write gets the same value from the same load both times.
+- So every aligned doubleword of the source inside the range is read in one access. Its bytes in the destination all
+  come from that access. The same holds for every aligned word.
+- Loads never touch a doubleword that holds no byte of the range. No page or region boundary is crossed beyond the
+  range's own: they are all 8-byte aligned.
+- Since every load comes before any store, any overlap gives memmove's result, so memmove's backward side uses it too.
+  The original reads that side descending; the order of reads is not part of the definition.
+
+Given up against the current fixed copy, on the destination side:
+
+- When the two addresses agree mod 8 but are not 8-byte aligned, a destination doubleword is written by two
+  unaligned stores. Both write its final value.
+- A thread reading the destination while the copy runs could see half of it written. The original writes it with one
+  `std`. Once the copy returns, the destination is exact.
+- The source side, the race test's definition, is kept.
+
+The race test gets small cases at unaligned sources (+2, +3, +5, +6) and at 4 mod 8 apart.
+
+What it should gain is to be measured: the same bench, the mixes most of all.
+
+The title's own memmove (destination above) and XMemCpy are timed against the native in `xdk_crt_limit_bench`:
+
+- Crackdown's: memmove, memmove_s, XMemCpy, as before.
+- New on this branch: SvR 2009's memmove and XMemCpy, and Black Ops' XMemCpy, through `tools/crt_reference_models.py`.
+  These also add their `_check` comparisons.
+- Black Ops has no memmove address in the database.

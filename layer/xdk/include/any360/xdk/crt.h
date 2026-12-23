@@ -145,8 +145,44 @@ inline void VectorsDown(uint8_t*& d, const uint8_t*& s, uint32_t& n) {
 }
 #endif
 
+// Up to kSmallMove bytes, in either direction: the source's aligned doublewords that hold a byte of the range, each
+// loaded once, ascending, every load before any store (so any overlap comes out as memmove's); then the destination
+// written from them in 8-byte stores, the last one ending at the range's end (its bytes that an earlier store wrote
+// get the same values again), or below 8 bytes two overlapping stores of 4, 2 or 1 bytes. Every byte of the
+// destination comes from the one load of the source doubleword that holds it.
+inline constexpr uint32_t kSmallMove = 128;
+[[gnu::always_inline]] inline uint64_t Window(const uint64_t* words, uint32_t at) {
+  const uint32_t shift = 8 * (at & 7);
+  return (words[at >> 3] >> shift) | (words[(at >> 3) + 1] << 1 << (63 - shift));
+}
+inline void MoveSmall(uint8_t* d, const uint8_t* s, uint32_t n) {
+  if (!n) return;
+  const uint8_t* first = s - (Address(s) & 7);
+  const uint32_t offset = uint32_t(Address(s) & 7), count = ((offset + n - 1) >> 3) + 1;
+  uint64_t words[kSmallMove / 8 + 2];
+  for (uint32_t i = 0; i < count; ++i) words[i] = LoadPiece<uint64_t>(first + 8 * i);
+  words[count] = 0;
+  if (n >= 8) {
+    const uint32_t whole = n >> 3;
+    for (uint32_t i = 0; i < whole; ++i) StorePiece<uint64_t>(d + 8 * i, Window(words, offset + 8 * i));
+    StorePiece<uint64_t>(d + n - 8, Window(words, offset + n - 8));
+    return;
+  }
+  const uint64_t v = Window(words, offset);
+  if (n >= 4) {
+    StorePiece<uint32_t>(d, uint32_t(v));
+    StorePiece<uint32_t>(d + n - 4, uint32_t(v >> (8 * (n - 4))));
+  } else if (n >= 2) {
+    StorePiece<uint16_t>(d, uint16_t(v));
+    StorePiece<uint16_t>(d + n - 2, uint16_t(v >> (8 * (n - 2))));
+  } else {
+    *d = uint8_t(v);
+  }
+}
+
 // Forward: what memcpy gives for ranges apart and for a destination below its source.
 inline void MoveAscending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  if (n <= kSmallMove) return MoveSmall(d, s, n);
   if ((Address(s) & 1) && n >= 1) UpPiece<uint8_t>(d, s, n);
   if ((Address(s) & 2) && n >= 2) UpPiece<uint16_t>(d, s, n);
   if ((Address(s) & 4) && n >= 4) UpPiece<uint32_t>(d, s, n);
@@ -172,6 +208,7 @@ inline void MoveAscending(uint8_t* d, const uint8_t* s, uint32_t n) {
 
 // Backward, from the last byte: what memmove gives for a destination above its source.
 inline void MoveDescending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  if (n <= kSmallMove) return MoveSmall(d, s, n);
   d += n, s += n;
   if ((Address(s) & 1) && n >= 1) DownPiece<uint8_t>(d, s, n);
   if ((Address(s) & 2) && n >= 2) DownPiece<uint16_t>(d, s, n);

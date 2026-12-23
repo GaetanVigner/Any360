@@ -39,12 +39,13 @@ CRACKDOWN_MORE = [('strlen_words', 'strlen (words)'), ('wcschr', 'wcschr'), ('wc
 TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos core'), ('floor_fsel', 'floor'),
                                    ('ceil_fsel', 'ceil'), ('wcsicmp_unchecked', '_wcsicmp'), ('pow', 'pow')],
                    'simpsons': [('ultod_short', 'unsigned 64-bit to double'), ('pow', 'pow')],
-                   'codbo': [('asin_acos', 'asin / acos core'), ('pow', 'pow')],
+                   'codbo': [('asin_acos', 'asin / acos core'), ('pow', 'pow'), ('xmemcpy', 'XMemCpy')],
                    'fable2': [('pow', 'pow'), ('finite', '_finite'), ('isnan', '_isnan'), ('get_exp', '_get_exp'),
                               ('floor_fsel', 'floor'), ('ceil_fsel', 'ceil'), ('strncpy', 'strncpy'),
                               ('wcscpy', 'wcscpy'), ('wcslen', 'wcslen'), ('strtol', 'strtol'), ('atoi', 'atoi'),
                               ('get_last_error', 'GetLastError'), ('set_last_error', 'SetLastError')],
-                   'forza2': [('pow', 'pow')], 'svr2009': [('pow', 'pow')],
+                   'forza2': [('pow', 'pow')],
+                   'svr2009': [('pow', 'pow'), ('memmove', 'memmove'), ('xmemcpy', 'XMemCpy')],
                    'gta4': [('pow', 'pow')], 'farcry3': [('pow', 'pow')], 'splitsecond': [('pow', 'pow')],
                    'burnoutparadise': [('pow', 'pow')], 'sonic06': [('pow', 'pow')], 'tdu': [('pow', 'pow')]}
 TABLES = {'asin_acos', 'exp'}

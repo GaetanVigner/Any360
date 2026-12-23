@@ -156,6 +156,12 @@ int main(int argc, char** argv) {
       {"small", 0x00200000, 0x00400000, 124},
       {"small", 0x00200000, 0x00400000, 1000},
       {"small", 0x00200008, 0x00400000, 4100},
+      {"small, source +3", 0x00200003, 0x00400003, 61},
+      {"small, source +6", 0x00200006, 0x00400006, 7},
+      {"small, apart 4 mod 8", 0x00200004, 0x00400000, 13},
+      {"small, apart 4 mod 8", 0x0020000C, 0x00400008, 117},
+      {"small, source +2", 0x0020000A, 0x00400002, 128},
+      {"small, source +5", 0x0020000D, 0x00400005, 20},
   };
   for (const Case& c : cases) Race(c, seconds);
   g_quit.store(true);
