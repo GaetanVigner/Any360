@@ -4,7 +4,7 @@
   python -I tools/bench_coverage.py                      figures per section
   python -I tools/bench_coverage.py --missing [SECTION]  the natives no scene calls, what titles use most first
   python -I tools/bench_coverage.py --json FILE          every unit: state, scenes, timing, unit bench
-  python -I tools/bench_coverage.py --counts FILE...     with the counts of runs (any360_bench --unit-counts FILE, one a scene)
+  python -I tools/bench_coverage.py --counts FILE...     with the counts of runs (any360_bench --unit-counts FILE, one a scene and variant)
 
 Sections and what they are read from:
 - system calls: the names of the kImportNames tables, each used through its enumerator;
@@ -276,33 +276,50 @@ def coverage(sources, builders, db):
     return units, unattributed
 
 
-def bench_scenes(source):
-    """Every scene of bench_version.h, whatever the version that brought it."""
-    return {name for table in re.findall(r'kV\d+Scenes\s*=\s*\{([^}]*)\}', source) for name in re.findall(r'"([^"]+)"', table)}
+def run_of(values):
+    """(scene, samples, hdr, memexport): a scene's variants write different command streams, so each is a run of its own."""
+    scene = values.get('scene', 'city')
+    return (scene, int(values.get('samples', 1)), int(values.get('hdr', 0)), int(values.get('memexport', 0)))
 
 
-def apply_counts(units, runs, gpu_rows, scenes):
-    """The counts of `runs` ({scene, families, counts}) over the static reading. A counted unit is exercised by the scenes
-    that counted it. In the families a run counts whole, and for system calls, one it did not count is not exercised by its
-    scene; a unit the sources cannot tell is not found once every scene of `scenes` ran. Returns the unknown names."""
+def expected_runs(texts):
+    """The runs the expected files (bench/expected) are of: every scene and variant."""
+    return {run_of(dict(line.split(None, 1) for line in text.splitlines() if len(line.split(None, 1)) == 2)) for text in texts}
+
+
+def apply_counts(units, runs, gpu_rows, known):
+    """The counts of `runs` (any360_bench --unit-counts) over the static reading; `known`: every run there is
+    (expected_runs). A counted unit is exercised by the scenes that counted it. One that was not counted, of a family a
+    run counts whole or a system call, is no longer exercised by a scene once all its variants ran, and is not found
+    instead of cannot tell once every known run ran. A library function is judged by the scenes whose `functions` ({name:
+    the calls its native took}) name it: with none taken it is not exercised. Returns the unknown names."""
     ids = {f"{r['family']}#{r['value']}": r['id'] for r in gpu_rows if r.get('value') is not None and r['name'] not in ('kD24S8', 'kD24FS8')}
-    counted, ran, whole = defaultdict(set), set(), set()
+    counted, taken, ran, whole = defaultdict(set), defaultdict(dict), set(), set()
     for run in runs:
-        ran.add(run['scene'])
+        ran.add(run_of(run))
         whole |= set(run['families'])
         for name, n in run['counts'].items():
             if n:
                 counted[ids.get(name, name)].add(run['scene'])
+        for name, n in run.get('functions', {}).items():
+            taken[name][run['scene']] = taken[name].get(run['scene'], 0) + n
+    complete = {run[0] for run in ran} - {run[0] for run in known - ran}
     for u in units:
+        if u['section'] == LIBRARY:
+            if u['name'] not in taken:
+                continue
+            calls = taken[u['name']]
+            made = (set(u['scenes']) - set(calls)) | {scene for scene, n in calls.items() if n}
         # The type 0 and 2 packets and the messages have no counter of their own.
-        if u['name'].startswith('type ') or MESSAGE_NAME.search(u['name']) or (u['section'] != SYSTEM and u['group'] not in whole):
+        elif u['name'].startswith('type ') or MESSAGE_NAME.search(u['name']) or (u['section'] != SYSTEM and u['group'] not in whole):
             continue
-        made = counted.get(u['id'], set()) | (set(u['scenes']) - ran)
-        if not made and u['state'] == CANNOT_TELL and scenes - ran:
-            continue
+        else:
+            made = counted.get(u['id'], set()) | (set(u['scenes']) - complete)
+            if not made and u['state'] == CANNOT_TELL and known - ran:
+                continue
         u['state'], u['scenes'] = (EXERCISED if made else NOT_FOUND), sorted(made)
         u['timing'] = (u['timing'] or 'frame') if made else ''
-    return sorted(set(counted) - {u['id'] for u in units})
+    return sorted((set(counted) | set(taken)) - {u['id'] for u in units})
 
 
 def summary(units):
@@ -373,7 +390,8 @@ def main():
     units, unattributed = coverage(sources, builders, db)
     if args.counts:
         runs = [json.loads(path.read_text(encoding='utf-8-sig')) for path in args.counts]
-        unknown = apply_counts(units, runs, db['gpu'], bench_scenes(sources['bench_version.h']))
+        expected = [p.read_text(encoding='utf-8-sig') for p in sorted((ROOT / 'bench' / 'expected').glob('*.txt'))]
+        unknown = apply_counts(units, runs, db['gpu'], expected_runs(expected))
         if unknown:
             print(f'counted, not a native unit of the database: {", ".join(unknown)}')
     if args.json:

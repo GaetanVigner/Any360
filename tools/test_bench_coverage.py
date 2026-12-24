@@ -208,11 +208,11 @@ class GpuUnits(unittest.TestCase):
     def test_units_given_as_numbers_cannot_be_told_until_counted(self):
         units, _ = run()
         self.assertEqual(units['render features:blending']['state'], bc.CANNOT_TELL)
-        db, scenes = database(), {'city', 'hdr', 'stream'}
+        db, known = database(), {('city', 1, 0, 0), ('hdr', 1, 1, 0), ('stream', 1, 0, 0)}
         families = ['command processor', 'shader ALU vector', 'render features']
-        hdr = {'scene': 'hdr', 'families': families, 'counts': {'render features:blending': 4, 'nothing': 1, 'NtClose': 0}}
+        hdr = {'scene': 'hdr', 'hdr': 1, 'families': families, 'counts': {'render features:blending': 4, 'nothing': 1, 'NtClose': 0}}
         city = {'scene': 'city', 'families': families, 'counts': {'NtClose': 9, 'command processor#45': 3}}
-        unknown = bc.apply_counts(units.values(), [hdr, city], db['gpu'], scenes)
+        unknown = bc.apply_counts(units.values(), [hdr, city], db['gpu'], known)
         self.assertEqual(units['render features:blending']['scenes'], ['hdr'])
         self.assertEqual(units['render features:blending']['timing'], 'frame')
         self.assertEqual(unknown, ['nothing'])
@@ -223,16 +223,36 @@ class GpuUnits(unittest.TestCase):
         self.assertEqual(units['command processor:type 0 (register writes)']['state'], bc.EXERCISED)
         self.assertEqual(units['memcpy']['state'], bc.EXERCISED)
 
-    def test_what_cannot_be_told_is_settled_by_every_scene(self):
-        run_of = {'families': ['render features'], 'counts': {}}
-        for ran, state in ((['city'], bc.CANNOT_TELL), (['city', 'hdr'], bc.NOT_FOUND)):
+    def test_what_cannot_be_told_is_settled_by_every_run(self):
+        known = {('city', 1, 0, 0), ('msaa', 2, 0, 0), ('msaa', 4, 0, 0)}
+        city, msaa2, msaa4 = {'scene': 'city'}, {'scene': 'msaa', 'samples': 2}, {'scene': 'msaa', 'samples': 4}
+        for ran, state in (([city, msaa2], bc.CANNOT_TELL), ([city, msaa2, msaa4], bc.NOT_FOUND)):
             units, _ = run()
-            bc.apply_counts(units.values(), [{**run_of, 'scene': s} for s in ran], database()['gpu'], {'city', 'hdr'})
+            runs = [{**r, 'families': ['render features'], 'counts': {}} for r in ran]
+            bc.apply_counts(units.values(), runs, database()['gpu'], known)
             self.assertEqual(units['render features:blending']['state'], state)
 
-    def test_the_scenes_of_every_version(self):
-        self.assertEqual(bc.bench_scenes('std::array<std::string_view, 2> kV1Scenes = {"city", "hdr"};\n'
-                                         'constexpr std::array<std::string_view, 1> kV2Scenes = {"gpu"};  // more'), {'city', 'hdr', 'gpu'})
+    def test_a_scene_keeps_what_the_sources_say_until_all_its_variants_ran(self):
+        known = {('city', 1, 0, 0), ('city', 1, 0, 1)}
+        city = {'scene': 'city', 'families': [], 'counts': {}}
+        for ran, state in (([city], bc.EXERCISED), ([city, {**city, 'memexport': 1}], bc.NOT_FOUND)):
+            units, _ = run()
+            bc.apply_counts(units.values(), ran, database()['gpu'], known)
+            self.assertEqual(units['VdSwap']['state'], state)
+
+    def test_a_function_whose_native_took_no_call_is_not_exercised(self):
+        units, _ = run()
+        scenes = units['memcpy']['scenes']
+        self.assertTrue(scenes)
+        for taken, state in ((3, bc.EXERCISED), (0, bc.NOT_FOUND)):
+            units, _ = run()
+            runs = [{'scene': s, 'families': [], 'counts': {}, 'functions': {'memcpy': taken}} for s in scenes]
+            bc.apply_counts(units.values(), runs, database()['gpu'], {('city', 1, 0, 0)})
+            self.assertEqual(units['memcpy']['state'], state)
+
+    def test_the_runs_of_the_expected_files(self):
+        texts = ['frames 240\npm4_hash 0x1\n', 'scene msaa\nsamples 4\nframes 240\n', 'scene hdr\nsamples 1\nhdr 2\n', 'memexport 1\n']
+        self.assertEqual(bc.expected_runs(texts), {('city', 1, 0, 0), ('msaa', 4, 0, 0), ('hdr', 1, 2, 0), ('city', 1, 0, 1)})
 
 
 class CallRates(unittest.TestCase):

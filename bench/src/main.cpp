@@ -1,4 +1,4 @@
-// any360_bench: Any360's own benchmark title (docs/BENCH.md). Scripted, deterministic scenes run on any360::sys and
+  if (compared && (title.city.records || title.city.gpu || size// any360_bench: Any360's own benchmark title (docs/BENCH.md). Scripted, deterministic scenes run on any360::sys and
 // any360::gfx the way a recompiled title runs on them, headless or in a window, with the frame report titles give.
 //
 //   any360_bench [--scene city|msaa|xma|stream|jobs|hdr|records] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
@@ -88,11 +88,13 @@ bool ParseSize(const std::string& text, uint32_t& width, uint32_t& height) {
 }
 
 // The run's counts for tools/bench_coverage.py --counts.
-bool WriteUnitCounts(const std::string& path, const std::string& scene, const RunSummary& s, const std::vector<CallFigures>& calls) {
+bool WriteUnitCounts(const std::string& path, const std::string& scene, const CityOptions& city, const RunSummary& s,
+                      const std::vector<CallFigures>& calls) {
   std::map<std::string, uint64_t> counts = s.unit_counts;
   for (const CallFigures& c : calls) counts[c.name] += c.count;
   std::ofstream out(path);
-  out << "{\n  \"scene\": " << JsonString(scene) << ",\n  \"families\": [";
+  out << "{\n  \"scene\": " << JsonString(scene) << ", \"samples\": " << city.samples << ", \"hdr\": " << city.hdr
+      << ", \"memexport\": " << (city.memexport ? 1 : 0) << ",\n  \"families\": [";
   for (size_t i = 0; i < s.counted_families.size(); ++i) out << (i ? ", " : "") << JsonString(s.counted_families[i]);
   out << "],\n  \"counts\": " << JsonMap(counts) << "\n}\n";
   return bool(out);
@@ -107,6 +109,8 @@ int main(int argc, char** argv) {
   std::string scene = "city", json, check, write_expected, screenshot, hdr_format = "7e3", unit_counts;
   Switches switches;
   std::string bad_switch;
+  std::vector<std::string> sets;
+  bool as_titles = false;
   int bench_version = 1;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
@@ -154,14 +158,9 @@ int main(int argc, char** argv) {
     else if (a == "--memexport") title.city.memexport = true;
     else if (a == "--json") json = next();
     else if (a == "--cache") title.cache = next();
-    else if (a == "--sync-io") title.sync_io = true, switches.Set("sys_async_io=0", bad_switch);
-    else if (a == "--as-titles") switches.AsTitles();
-    else if (a == "--set") {
-      if (!switches.Set(next(), bad_switch)) {
-        std::printf("any360_bench: --set: %s\n", bad_switch.c_str());
-        return 2;
-      }
-    }
+    else if (a == "--sync-io") title.sync_io = true, sets.push_back("sys_async_io=0");
+    else if (a == "--as-titles") as_titles = true;
+    else if (a == "--set") sets.push_back(next());
     else if (a == "--list-switches") {
       for (const Switch& s : Switches::All()) std::printf("%s bench=%d titles=%d\n", s.name, s.bench_value, s.title_value);
       return 0;
@@ -183,6 +182,13 @@ int main(int argc, char** argv) {
     else if (i == 1 && a.find("--") != 0) gpu_options.gpu = a;  // the suite's GPU argument
     else {
       std::printf("any360_bench: unknown argument %s\n", a.c_str());
+      return 2;
+    }
+  }
+  if (as_titles) switches.AsTitles();
+  for (const std::string& set : sets) {
+    if (!switches.Set(set, bad_switch)) {
+      std::printf("any360_bench: --set: %s\n", bad_switch.c_str());
       return 2;
     }
   }
@@ -245,7 +251,7 @@ int main(int argc, char** argv) {
     if (title.xma) _putenv_s("ANY360_XMA_NO_SIMD", "1");  // FFmpeg's C paths: the audio hash whatever its build
   }
   if (!City::Fits(title.city)) {
-    std::printf("any360_bench: scene %s has no %ux%u frame: a size other than 1280x720 (a width multiple of 32 from 640 to "
+    std::printf("any360_bench: scene %s has no %ux%u frame: a size other than 1280x720 (a width multiple of 160 from 640 to "
                 "2560, a height multiple of 8 from 360 to 1440) is for the scenes drawing the plain city\n", scene.c_str(),
                 title.city.width, title.city.height);
     return 2;
@@ -540,34 +546,15 @@ int main(int argc, char** argv) {
     std::printf("any360_bench: expected values written to %s\n", write_expected.c_str());
   }
   if (s.total_failed) std::printf("any360_bench: the renderer's last error: %s\n", s.last_error.c_str());
-  if (counting && !WriteUnitCounts(unit_counts, scene, s, result.calls)) {
-    std::printf("any360_bench: %s not written\n", unit_counts.c_str());
-    return 1;
-  }
-  const bool held = gpu_options.present_immediate && s.present_mode == "fifo";
-  if (held) std::printf("any360_bench: FAILED: --present-immediate asked for, FIFO obtained: the frame rate is the display's\n");
-  const std::pair<const char*, uint64_t> scene_checks[] = {
-      {"load calls answered wrong", result.load.wrong}, {"xdk natives answered wrong", result.xdk.wrong},
-      {"xdk natives declined", result.xdk.declined}, {"kernel calls answered wrong", result.kernel.wrong},
-      {"jobs failed", result.job_failures}, {"stream calls failed", result.stream_failures},
-      {"short XMA voice frames", result.xma_short_reads}, {"memexport elements wrong", result.memexport_wrong},
-      {"exports wrong", result.exports_wrong_a + result.exports_wrong_b + result.exports_wrong_c + result.exports_wrong_cpu},
-      {"stream exports wrong", result.xs_wrong + result.xs_wrong_guard + result.xs_wrong_drawn},
-      {"probe texels wrong", uint64_t(probe_total) + rt_total}};
-  bool scene_failed = false;
-  for (const auto& [what, count] : scene_checks) {
-    if (!count) continue;
-    scene_failed = true;
-    std::printf("any360_bench: FAILED: %llu %s\n", (unsigned long long)count, what);
-  }
-  if (check.empty()) return s.total_failed || held || scene_failed ? 1 : 0;
-
-  int failures = held;
+  int failures = 0;
   auto expect = [&](bool ok, const std::string& what) {
     if (!ok) ++failures;
     std::printf("any360_bench: check %s: %s\n", what.c_str(), ok ? "ok" : "FAILED");
   };
-  const auto expected = ReadExpected(check);
+  const bool held = gpu_options.present_immediate && s.present_mode == "fifo";
+  if (gpu_options.present_immediate) expect(!held, "the present mode waits for no vertical blank (" + s.present_mode + ")");
+  const bool compared = !check.empty();
+  const auto expected = compared ? ReadExpected(check) : std::map<std::string, std::string>();
   auto value = [&](const char* key) {
     const auto it = expected.find(key);
     return it == expected.end() ? std::string() : it->second;
@@ -578,7 +565,7 @@ int main(int argc, char** argv) {
   const bool expected_memexport = value("memexport") == "1";
   const std::string size = std::to_string(title.city.width) + "x" + std::to_string(title.city.height);
   const std::string expected_size = value("size").empty() ? "1280x720" : value("size");
-  expect(expected_scene == scene && expected_size == size && expected_samples == std::to_string(title.city.samples) &&
+  if (compared) expect(expected_scene == scene && expected_size == size && expected_samples == std::to_string(title.city.samples) &&
              expected_hdr == std::to_string(title.city.hdr) && expected_memexport == title.city.memexport &&
              value("frames") == std::to_string(title.frames) && value("objects") == std::to_string(title.city.objects),
          "the expected file's run (" + expected_scene + " " + expected_samples + "x, " + value("frames") + " frames, " +
@@ -587,12 +574,12 @@ int main(int argc, char** argv) {
     const double queries = double((title.city.samples == 4 ? 3u : 2u) * kQueryGroups);
     expect(result.queries_read == queries, "every occlusion query answered and read by the title");
   }
-  expect(result.frames == title.frames, "every frame swapped (" + std::to_string(result.frames) + ")");
+  if (title.frames) expect(result.frames == title.frames, "every frame swapped (" + std::to_string(result.frames) + ")");
   expect(s.total_failed == 0, "no draw failed");
-  expect(value("pm4_hash") == Hex(result.pm4_hash), "the command stream is the expected one (deterministic title)");
-  expect(result.audio_frames >= title.audio_hash_frames && value("audio_hash") == Hex(result.audio_hash), "the audio is the expected one");
+  if (compared) expect(value("pm4_hash") == Hex(result.pm4_hash), "the command stream is the expected one (deterministic title)");
+  if (compared) expect(result.audio_frames >= title.audio_hash_frames && value("audio_hash") == Hex(result.audio_hash), "the audio is the expected one");
   if (title.xma) {
-    expect(result.xma_frames >= title.audio_hash_frames && result.xma_short_reads == 0,
+    expect((!compared || result.xma_frames >= title.audio_hash_frames) && result.xma_frames > 0 && result.xma_short_reads == 0,
            "every XMA voice had its 256 samples every audio frame (" + std::to_string(result.xma_short_reads) + " short)");
     expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
   }
@@ -627,7 +614,7 @@ int main(int argc, char** argv) {
                                             std::to_string(result.stream_failures) + " failures)");
     expect(result.stream_reads == uint64_t(kStreamPerFrame) * result.stream_frames && result.stream_chunks > 0,
            "four reads and an LZX texture every measured frame");
-    expect(value("stream_hash") == Hex(result.stream_hash), "every byte the title received is the expected one");
+    if (compared) expect(value("stream_hash") == Hex(result.stream_hash), "every byte the title received is the expected one");
     expect(s.texture_uploads >= 1.0, "the streamed textures were uploaded again (" + std::to_string(s.texture_uploads) + " a frame)");
   }
   // The largest difference of a thumbnail's components from an expected file's (256: none to compare).
@@ -640,8 +627,10 @@ int main(int argc, char** argv) {
     }
     return worst;
   };
-  const uint32_t worst = worst_against(value("thumbnail"));
-  if (worst <= 255) {
+  const uint32_t worst = compared ? worst_against(value("thumbnail")) : 0;
+  if (!compared) {
+    expect(read, "the last frame was read back");
+  } else if (worst <= 255) {
     expect(worst <= 12, "the last frame matches the expected picture (largest difference " + std::to_string(worst) + " of 255)");
   } else {
     expect(false, "the last frame was read back");
@@ -679,7 +668,7 @@ int main(int argc, char** argv) {
                           "k_16_16_16_16_FLOAT and k_32_FLOAT targets, the last fetched as a texture; D24S8 read as "
                           "k_8_8_8_8; texels wrong: " + rt_cells + ")");
   }
-  if (title.city.records || title.city.gpu || size != "1280x720") {
+  if (title.city.records || title.city.gpu || size != "1280x720")) {
     // The same picture as the city's 1280x720 PM4: its expected picture, beside this file.
     const auto city = ReadExpected((std::filesystem::path(check).parent_path() / "city.txt").string());
     const auto it = city.find("thumbnail");
@@ -687,7 +676,11 @@ int main(int argc, char** argv) {
     expect(against_city <= 12, "the last frame matches the city's expected picture (largest difference " +
                                    std::to_string(against_city) + " of 255)");
   }
-  expect(s.peak_private_mb - private_before < 1024, "the process's memory stays bounded");
+  if (compared) expect(s.peak_private_mb - private_before < 1024, "the process's memory stays bounded");
+  if (counting && !failures && !WriteUnitCounts(unit_counts, scene, title.city, s, result.calls)) {
+    std::printf("any360_bench: %s not written\n", unit_counts.c_str());
+    return 1;
+  }
   std::printf("any360_bench: %d failing checks\n", failures);
   return failures ? 1 : 0;
 }

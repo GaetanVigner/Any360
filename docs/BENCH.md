@@ -130,8 +130,10 @@ results as they are (no mask recorded: `0x3` on the small lane) and never puts t
 | `--as-titles` | Every switch as a title runs with it. Without it the bench keeps any360::sys's own defaults: spin pacing, idle backoff and yield pacing off, waits looking every millisecond, where the titles' options turn them on and look every 16 |
 | `--unit-counts FILE` | The GPU units and system calls the run used, for `tools/bench_coverage.py --counts FILE...`. A diagnostic: the run is not a timed one |
 
-A run fails (exit code 1) when one of its scene's own checks fails, with or without `--check`: a wrong answer, a native
-that declined to the original, a refused call, a wrong export or probe texel.
+Every check that needs no expected file runs in every run and fails it (exit code 1), with or without `--check`: every
+frame swapped, no draw failed, every answer right, no native declined to the original, every export and probe texel as
+written. `--check` adds the hashes, the picture and the memory bound. A run with a failed check writes no `--unit-counts`
+file.
 
 **The 1920x1080 frame is not the 1280x720 frame at another size.** Its command stream differs: two bands, predicated
 draws, some of them in both bands. Compare 1920x1080 with 1920x1080 and 2560x1440 (720p at scale 2) with itself. The

@@ -81,7 +81,7 @@ void TestBands() {
     CHECK(next == height);
   }
   CHECK(!City::Fits(Sized(1920, 1080, 2)));
-  CHECK(!City::Fits(Sized(1930, 1080)));
+  CHECK(!City::Fits(Sized(1930, 1080)) && !City::Fits(Sized(1952, 1080)));
   CityOptions gpu = Sized(1920, 1080);
   gpu.gpu = true;
   CHECK(!City::Fits(gpu));

@@ -171,6 +171,9 @@ plain memory.
   viewport and scissor, the resolve's and the clear's shaders) are layout fields or guest addresses: the bench writes
   its own in its memory and points to them.
 
+That covers piece 1. Piece 2 needs a list entry by entry (Any360's native, a stand-in and what it does, or data the bench
+makes): a stand-in that does nothing fills the table without running what a title runs.
+
 So piece 1 calls the title's handlers, through a function pointer, on the PowerPC registers. It differs from a title in
 two ways the report must state: `original` is a function of the bench that counts the call as declined (never as
 exercised), and the constants a title reads from its image are the bench's. **Open:** the draws written as records.

@@ -1152,7 +1152,7 @@ bool City::Fits(const CityOptions& options) {
   if (options.width == 1280 && options.height == 720) return true;
   const bool plain = options.samples == 1 && !options.hdr && !options.records && !options.memexport && !options.exports &&
                      !options.exports_stream && !options.gpu;
-  return plain && options.width % 32 == 0 && options.height % 8 == 0 && options.width >= 640 && options.width <= 2560 &&
+  return plain && options.width % 160 == 0 && options.height % 8 == 0 && options.width >= 640 && options.width <= 2560 &&
          options.height >= 360 && options.height <= 1440;
 }
 
