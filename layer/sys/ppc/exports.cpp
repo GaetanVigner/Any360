@@ -339,13 +339,18 @@ ANY360_SYS_EXPORT(ExCreateThread) {
   ctx.r3.u64 = Threads().CreateThread({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32);
 }
 ANY360_SYS_EXPORT(ExTerminateThread) { ctx.r3.u64 = Threads().TerminateThread({base}, ctx.r13.u32, ctx.r3.u32); }
+static uint32_t WaitingPlace(PPCContext& ctx, uint8_t* base) {
+  return Scheduler::WaitingPlace({base}, ctx.r13.u32, ctx.r1.u32, uint32_t(ctx.lr));
+}
+static uint32_t DelayThread(PPCContext& ctx, uint8_t* base, int64_t interval, uint32_t alertable) {
+  const uint32_t place = interval == 0 && !alertable ? WaitingPlace(ctx, base) : 0;
+  return AlertableWait(ctx, base, alertable, [&](bool a) { return Threads().Delay({base}, ctx.r13.u32, interval, a, place); });
+}
 ANY360_SYS_EXPORT(KeDelayExecutionThread) {
   // (mode, alertable, interval)
-  ctx.r3.u64 = AlertableWait(ctx, base, ctx.r4.u32, [&](bool alertable) {
-    return Threads().Delay({base}, ctx.r13.u32, ctx.r5.u32 ? int64_t(Guest{base}.Load64(ctx.r5.u32)) : 0, alertable);
-  });
+  ctx.r3.u64 = DelayThread(ctx, base, ctx.r5.u32 ? int64_t(Guest{base}.Load64(ctx.r5.u32)) : 0, ctx.r4.u32);
 }
-ANY360_SYS_EXPORT(NtYieldExecution) { ctx.r3.u64 = Threads().Yield({base}, ctx.r13.u32); }
+ANY360_SYS_EXPORT(NtYieldExecution) { ctx.r3.u64 = Threads().Yield({base}, ctx.r13.u32, WaitingPlace(ctx, base)); }
 ANY360_SYS_EXPORT(KeResumeThread) { ctx.r3.u64 = Threads().Resume({base}, ctx.r3.u32, nullptr); }
 ANY360_SYS_EXPORT(NtResumeThread) { ctx.r3.u64 = Threads().NtResumeThread({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(NtSuspendThread) { ctx.r3.u64 = Threads().NtSuspendThread({base}, ctx.r3.u32, ctx.r4.u32); }
@@ -1042,7 +1047,7 @@ ANY360_SYS_EXPORT(XeCryptDesCbc) { XeCryptDesCbc({base}, ctx.r3.u32, ctx.r4.u32,
 static uint32_t Win32Delay(PPCContext& ctx, uint8_t* base, uint32_t milliseconds, uint32_t alertable) {
   // INFINITE: an absolute time no clock reaches, as Xenia passes it.
   const int64_t interval = Win32Timeout(milliseconds).value_or(INT64_MAX);
-  return AlertableWait(ctx, base, alertable, [&](bool a) { return Threads().Delay({base}, ctx.r13.u32, interval, a); });
+  return DelayThread(ctx, base, interval, alertable);
 }
 ANY360_SYS_EXPORT(Sleep) { Win32Delay(ctx, base, ctx.r3.u32, 0); }
 ANY360_SYS_EXPORT(SleepEx) { ctx.r3.u64 = Win32SleepResult(Win32Delay(ctx, base, ctx.r3.u32, ctx.r4.u32)); }

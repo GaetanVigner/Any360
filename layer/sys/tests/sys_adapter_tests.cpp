@@ -665,6 +665,36 @@ void InputNetNotifyAdapters() {
     };
     longest_call(false);
     CHECK(longest_call(true) >= std::chrono::microseconds(100));
+    // Each caller of a zero delay is a waiting place of its own.
+    std::string lines;
+    std::thread waiter([&] {
+      any360::sys::Threads().SetSpinPacing(true, [&](const std::string& line) { lines += line + "\n"; });
+      any360::sys::Threads().SetYieldPacing(true);
+      const uint32_t sp = kStack + kStackSize - 0x1000, caller = sp + 0x70;
+      const uint32_t old_chain = G().Load32(sp), old_return = G().Load32(caller - 8);
+      const uint32_t old_base = G().Load32(kPcr + 0x70), old_limit = G().Load32(kPcr + 0x74);
+      G().Store32(kPcr + 0x70, kStack + kStackSize);
+      G().Store32(kPcr + 0x74, kStack);
+      G().Store32(sp, caller);
+      G().Store64(kOut, 0);
+      const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(1200);
+      for (uint32_t i = 0; std::chrono::steady_clock::now() < end; ++i) {
+        G().Store32(caller - 8, 0x82001000 + i % 3 * 4);
+        if (i & 1) {
+          Call("NtYieldExecution", {});
+        } else {
+          Call("KeDelayExecutionThread", {1, 0, kOut});
+        }
+      }
+      G().Store32(sp, old_chain);
+      G().Store32(caller - 8, old_return);
+      G().Store32(kPcr + 0x70, old_base);
+      G().Store32(kPcr + 0x74, old_limit);
+      any360::sys::Threads().SetYieldPacing(false);
+      any360::sys::Threads().SetSpinPacing(false);
+    });
+    waiter.join();
+    CHECK(lines.find("3 waiting places") != std::string::npos);
   }
   // Network storage: off unless the user's preference says on (user 0 only).
   CHECK(Call("XamNetworkStorageHasUserEnabledStorage", {0}) == 0 && Call("XamNetworkStorageHasUserEnabledStorage", {4}) == 0);

@@ -1,0 +1,102 @@
+steady                          2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 1 -> 0 | core 59.2 -> 60.0
+steady                          2500 | late 0 -> 0 | worst 0.085 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 2 -> 0 | core 58.9 -> 60.0
+steady                          3333 | late 0 -> 0 | worst 0.033 -> 0.024 | other 0 0.000 -> 0 0.000 | slept 28 -> 46 | core 43.3 -> 32.2
+steady                          4167 | late 0 -> 0 | worst 0.143 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 23 -> 59 | core 46.2 -> 24.6
+steady                          5000 | late 0 -> 0 | worst 0.105 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 61 -> 66 | core 23.5 -> 20.7
+steady                          6944 | late 0 -> 0 | worst 0.122 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 80 -> 75 | core 12.2 -> 15.2
+work 1%                         2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 99.0 -> 99.0
+work 1%                         2500 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 99.0 -> 99.0
+work 1%                         3333 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 99.0 -> 99.0
+work 1%                         4167 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 99.0 -> 99.0
+work 1%                         5000 | late 22136 -> 22136 | worst 1.508 -> 1.508 | other 0 0.000 -> 0 0.000 | slept 80 -> 80 | core 19.9 -> 19.9
+work 1%                         6944 | late 0 -> 0 | worst 0.084 -> 0.071 | other 0 0.000 -> 0 0.000 | slept 78 -> 57 | core 21.6 -> 42.3
+work 5%                         2000 | late 0 -> 0 | worst 0.015 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 95.0 -> 95.0
+work 5%                         2500 | late 0 -> 0 | worst 0.015 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 95.0 -> 95.0
+work 5%                         3333 | late 10 -> 0 | worst 0.194 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 29 -> 0 | core 67.3 -> 95.0
+work 5%                         4167 | late 6 -> 0 | worst 0.348 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 74 -> 28 | core 24.3 -> 68.5
+work 5%                         5000 | late 0 -> 0 | worst 0.028 -> 0.015 | other 0 0.000 -> 0 0.000 | slept 69 -> 25 | core 29.5 -> 71.1
+work 5%                         6944 | late 0 -> 0 | worst 0.084 -> 0.071 | other 0 0.000 -> 0 0.000 | slept 81 -> 60 | core 17.6 -> 38.3
+work 10 to 70%                  2000 | late 0 -> 0 | worst 0.022 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 4 -> 0 | core 57.3 -> 59.9
+work 10 to 70%                  2500 | late 0 -> 0 | worst 0.033 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 12 -> 0 | core 52.6 -> 60.0
+work 10 to 70%                  3333 | late 0 -> 0 | worst 0.098 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 27 -> 36 | core 43.9 -> 38.6
+work 10 to 70%                  4167 | late 0 -> 0 | worst 0.092 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 67 -> 52 | core 20.0 -> 29.0
+work 10 to 70%                  5000 | late 0 -> 0 | worst 0.076 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 72 -> 62 | core 16.7 -> 23.1
+work 10 to 70%                  6944 | late 0 -> 0 | worst 0.069 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 79 -> 71 | core 12.4 -> 17.2
+work 80%                        2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 20.0 -> 20.0
+work 80%                        2500 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 19.9 -> 20.0
+work 80%                        3333 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 20.0 -> 20.0
+work 80%                        4167 | late 0 -> 0 | worst 0.005 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 2 -> 0 | core 19.6 -> 20.0
+work 80%                        5000 | late 0 -> 0 | worst 0.005 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 3 -> 1 | core 19.5 -> 19.8
+work 80%                        6944 | late 0 -> 0 | worst 0.117 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 21 -> 9 | core 15.9 -> 18.3
+cut                             2000 | late 24 -> 20 | worst 0.133 -> 0.127 | other 0 0.000 -> 0 0.000 | slept 1 -> 0 | core 59.2 -> 60.0
+cut                             2500 | late 4 -> 1 | worst 0.130 -> 0.127 | other 0 0.000 -> 0 0.000 | slept 2 -> 0 | core 58.8 -> 60.0
+cut                             3333 | late 0 -> 0 | worst 0.132 -> 0.136 | other 0 0.000 -> 0 0.000 | slept 27 -> 48 | core 44.0 -> 30.9
+cut                             4167 | late 0 -> 0 | worst 0.143 -> 0.137 | other 0 0.000 -> 0 0.000 | slept 31 -> 54 | core 41.4 -> 27.3
+cut                             5000 | late 0 -> 0 | worst 0.134 -> 0.140 | other 0 0.000 -> 0 0.000 | slept 40 -> 66 | core 36.2 -> 20.6
+cut                             6944 | late 0 -> 0 | worst 0.133 -> 0.141 | other 0 0.000 -> 0 0.000 | slept 79 -> 75 | core 12.4 -> 15.2
+cut, deadline +0.6 to 2 ms      2000 | late 4 -> 0 | worst 0.360 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 1 -> 0 | core 60.6 -> 61.1
+cut, deadline +0.6 to 2 ms      2500 | late 5 -> 0 | worst 0.805 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 1 -> 0 | core 60.4 -> 60.9
+cut, deadline +0.6 to 2 ms      3333 | late 24 -> 0 | worst 1.804 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 1 -> 41 | core 60.0 -> 35.5
+cut, deadline +0.6 to 2 ms      4167 | late 19 -> 0 | worst 2.597 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 2 -> 51 | core 59.5 -> 29.8
+cut, deadline +0.6 to 2 ms      5000 | late 215 -> 0 | worst 3.305 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 2 -> 57 | core 59.0 -> 26.2
+cut, deadline +0.6 to 2 ms      6944 | late 500 -> 0 | worst 5.304 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 8 -> 65 | core 55.6 -> 21.4
+cut, deadline +2 to 6 ms        2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 2 -> 0 | core 62.2 -> 63.3
+cut, deadline +2 to 6 ms        2500 | late 0 -> 0 | worst 0.085 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 8 -> 0 | core 57.5 -> 62.7
+cut, deadline +2 to 6 ms        3333 | late 23 -> 0 | worst 0.507 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 29 -> 42 | core 43.8 -> 36.0
+cut, deadline +2 to 6 ms        4167 | late 76 -> 0 | worst 1.464 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 33 -> 51 | core 41.1 -> 30.2
+cut, deadline +2 to 6 ms        5000 | late 140 -> 0 | worst 1.971 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 46 -> 57 | core 33.3 -> 26.5
+cut, deadline +2 to 6 ms        6944 | late 235 -> 0 | worst 3.911 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 33 -> 64 | core 41.1 -> 22.0
+work 1%, cut, +0.6 to 2 ms      2000 | late 13783 -> 13783 | worst 1.512 -> 1.512 | other 0 0.000 -> 0 0.000 | slept 51 -> 51 | core 48.9 -> 48.9
+work 1%, cut, +0.6 to 2 ms      2500 | late 13418 -> 13418 | worst 1.504 -> 1.504 | other 0 0.000 -> 0 0.000 | slept 51 -> 51 | core 48.6 -> 48.6
+work 1%, cut, +0.6 to 2 ms      3333 | late 12817 -> 12817 | worst 1.511 -> 1.511 | other 0 0.000 -> 0 0.000 | slept 51 -> 51 | core 48.4 -> 48.4
+work 1%, cut, +0.6 to 2 ms      4167 | late 12122 -> 12122 | worst 1.512 -> 1.512 | other 0 0.000 -> 0 0.000 | slept 52 -> 52 | core 48.2 -> 48.2
+work 1%, cut, +0.6 to 2 ms      5000 | late 21561 -> 21561 | worst 1.511 -> 1.511 | other 0 0.000 -> 0 0.000 | slept 80 -> 80 | core 20.2 -> 20.2
+work 1%, cut, +0.6 to 2 ms      6944 | late 499 -> 0 | worst 5.257 -> 0.071 | other 0 0.000 -> 0 0.000 | slept 33 -> 50 | core 66.6 -> 50.0
+work 1%, cut, +2 to 6 ms        2000 | late 14053 -> 14053 | worst 1.505 -> 1.505 | other 0 0.000 -> 0 0.000 | slept 51 -> 51 | core 50.0 -> 50.0
+work 1%, cut, +2 to 6 ms        2500 | late 13629 -> 13629 | worst 1.500 -> 1.500 | other 0 0.000 -> 0 0.000 | slept 51 -> 51 | core 49.5 -> 49.5
+work 1%, cut, +2 to 6 ms        3333 | late 12976 -> 12976 | worst 1.511 -> 1.511 | other 0 0.000 -> 0 0.000 | slept 51 -> 51 | core 49.0 -> 49.0
+work 1%, cut, +2 to 6 ms        4167 | late 12359 -> 12359 | worst 1.511 -> 1.511 | other 0 0.000 -> 0 0.000 | slept 52 -> 52 | core 48.7 -> 48.7
+work 1%, cut, +2 to 6 ms        5000 | late 21981 -> 21981 | worst 1.512 -> 1.512 | other 0 0.000 -> 0 0.000 | slept 79 -> 79 | core 20.6 -> 20.6
+work 1%, cut, +2 to 6 ms        6944 | late 238 -> 242 | worst 3.893 -> 3.723 | other 0 0.000 -> 0 0.000 | slept 47 -> 29 | core 52.6 -> 71.1
+other 5 us, 1 in 60             2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.001 -> 0 0.001 | slept 2 -> 0 | core 59.0 -> 60.0
+other 5 us, 1 in 60             2500 | late 0 -> 0 | worst 0.085 -> 0.001 | other 148 1.510 -> 0 0.001 | slept 4 -> 0 | core 57.5 -> 60.0
+other 5 us, 1 in 60             3333 | late 0 -> 0 | worst 0.023 -> 0.001 | other 304 2.508 -> 0 0.001 | slept 37 -> 48 | core 37.3 -> 31.0
+other 5 us, 1 in 60             4167 | late 0 -> 0 | worst 0.143 -> 0.001 | other 181 2.508 -> 0 0.001 | slept 24 -> 59 | core 45.4 -> 24.5
+other 5 us, 1 in 60             5000 | late 0 -> 0 | worst 0.105 -> 0.001 | other 497 4.008 -> 0 0.001 | slept 70 -> 66 | core 17.5 -> 20.7
+other 5 us, 1 in 60             6944 | late 0 -> 0 | worst 0.121 -> 0.001 | other 497 5.508 -> 0 0.001 | slept 79 -> 75 | core 12.4 -> 15.2
+other 1 ms, 1 in 3              2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.001 | slept 0 -> 0 | core 43.3 -> 43.3
+other 1 ms, 1 in 3              2500 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.001 | slept 0 -> 0 | core 46.7 -> 46.6
+other 1 ms, 1 in 3              3333 | late 7403 -> 0 | worst 1.012 -> 0.006 | other 0 0.000 -> 0 0.063 | slept 8 -> 37 | core 46.2 -> 31.3
+other 1 ms, 1 in 3              4167 | late 9685 -> 0 | worst 1.011 -> 0.001 | other 0 0.000 -> 0 0.063 | slept 19 -> 49 | core 42.1 -> 26.4
+other 1 ms, 1 in 3              5000 | late 10387 -> 0 | worst 1.011 -> 0.001 | other 0 0.000 -> 0 0.063 | slept 28 -> 61 | core 38.4 -> 20.8
+other 1 ms, 1 in 3              6944 | late 11681 -> 0 | worst 1.507 -> 0.001 | other 0 0.000 -> 0 0.063 | slept 48 -> 72 | core 29.0 -> 15.2
+other 5 us, every frame         2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.001 -> 0 0.001 | slept 0 -> 0 | core 59.8 -> 59.8
+other 5 us, every frame         2500 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.001 -> 0 0.001 | slept 0 -> 0 | core 59.8 -> 59.8
+other 5 us, every frame         3333 | late 6518 -> 0 | worst 1.012 -> 0.079 | other 0 0.001 -> 0 0.001 | slept 6 -> 19 | core 56.5 -> 48.2
+other 5 us, every frame         4167 | late 16362 -> 0 | worst 1.011 -> 0.080 | other 0 0.001 -> 0 0.001 | slept 20 -> 41 | core 48.0 -> 35.6
+other 5 us, every frame         5000 | late 15423 -> 0 | worst 1.011 -> 0.089 | other 0 0.001 -> 0 0.001 | slept 33 -> 42 | core 40.1 -> 34.5
+other 5 us, every frame         6944 | late 9282 -> 0 | worst 1.512 -> 0.001 | other 0 0.001 -> 0 0.001 | slept 52 -> 73 | core 28.9 -> 16.0
+other 1 ms, every frame         2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 10.0 -> 10.0
+other 1 ms, every frame         2500 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.000 | slept 0 -> 0 | core 20.0 -> 20.0
+other 1 ms, every frame         3333 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.001 | slept 0 -> 0 | core 30.0 -> 30.0
+other 1 ms, every frame         4167 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.000 -> 0 0.001 | slept 0 -> 1 | core 36.0 -> 35.6
+other 1 ms, every frame         5000 | late 9605 -> 0 | worst 1.012 -> 0.082 | other 0 0.000 -> 0 0.001 | slept 8 -> 42 | core 36.7 -> 23.0
+other 1 ms, every frame         6944 | late 9777 -> 0 | worst 1.009 -> 0.001 | other 0 0.000 -> 0 0.001 | slept 37 -> 65 | core 28.9 -> 16.0
+same place, 5 us, 1 in 60       2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.001 -> 0 0.001 | slept 2 -> 0 | core 59.0 -> 60.0
+same place, 5 us, 1 in 60       2500 | late 0 -> 0 | worst 0.085 -> 0.001 | other 148 1.510 -> 0 0.001 | slept 4 -> 0 | core 57.5 -> 60.0
+same place, 5 us, 1 in 60       3333 | late 0 -> 0 | worst 0.023 -> 0.001 | other 304 2.508 -> 0 0.001 | slept 37 -> 41 | core 37.3 -> 35.4
+same place, 5 us, 1 in 60       4167 | late 0 -> 0 | worst 0.143 -> 0.001 | other 181 2.508 -> 0 0.001 | slept 24 -> 50 | core 45.4 -> 29.8
+same place, 5 us, 1 in 60       5000 | late 0 -> 0 | worst 0.105 -> 0.001 | other 497 4.008 -> 0 0.001 | slept 70 -> 56 | core 17.5 -> 26.4
+same place, 5 us, 1 in 60       6944 | late 0 -> 0 | worst 0.121 -> 0.001 | other 497 5.508 -> 0 0.001 | slept 79 -> 64 | core 12.4 -> 21.8
+same place, 1 ms at the start   2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 10 0.452 -> 0 0.000 | slept 1 -> 0 | core 58.7 -> 59.2
+same place, 1 ms at the start   2500 | late 0 -> 0 | worst 0.085 -> 0.001 | other 13 0.921 -> 0 0.000 | slept 1 -> 0 | core 58.7 -> 59.3
+same place, 1 ms at the start   3333 | late 0 -> 0 | worst 0.022 -> 0.001 | other 73 1.883 -> 0 0.000 | slept 9 -> 41 | core 54.2 -> 34.9
+same place, 1 ms at the start   4167 | late 0 -> 0 | worst 0.143 -> 0.001 | other 180 2.847 -> 0 0.000 | slept 24 -> 51 | core 45.2 -> 29.4
+same place, 1 ms at the start   5000 | late 0 -> 0 | worst 0.105 -> 0.001 | other 499 3.333 -> 0 0.000 | slept 38 -> 56 | core 37.1 -> 26.1
+same place, 1 ms at the start   6944 | late 0 -> 0 | worst 0.073 -> 0.001 | other 498 5.747 -> 0 0.000 | slept 80 -> 64 | core 12.1 -> 21.6
+same place, 1 ms near the end   2000 | late 0 -> 0 | worst 0.001 -> 0.001 | other 0 0.013 -> 0 0.000 | slept 2 -> 0 | core 58.3 -> 59.2
+same place, 1 ms near the end   2500 | late 0 -> 0 | worst 0.085 -> 0.001 | other 0 0.013 -> 0 0.000 | slept 1 -> 0 | core 59.0 -> 59.3
+same place, 1 ms near the end   3333 | late 0 -> 0 | worst 0.022 -> 0.001 | other 99 0.526 -> 5 0.576 | slept 13 -> 1 | core 51.7 -> 58.6
+same place, 1 ms near the end   4167 | late 0 -> 0 | worst 0.143 -> 0.001 | other 216 1.013 -> 158 1.063 | slept 30 -> 20 | core 41.5 -> 47.9
+same place, 1 ms near the end   5000 | late 0 -> 0 | worst 0.105 -> 0.001 | other 468 2.013 -> 500 2.063 | slept 68 -> 65 | core 18.8 -> 20.6
+same place, 1 ms near the end   6944 | late 0 -> 0 | worst 0.112 -> 0.001 | other 498 3.513 -> 500 3.063 | slept 79 -> 74 | core 12.4 -> 15.2

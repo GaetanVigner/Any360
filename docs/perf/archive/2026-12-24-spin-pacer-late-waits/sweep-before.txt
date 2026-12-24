@@ -1,0 +1,121 @@
+ 8333 us, 1 in  0 cut within  200 us: late     0 of 30000, worst   0.001 ms, slept  87%, unsafe 0
+ 8333 us, 1 in  0 cut within  600 us: late     0 of 30000, worst   0.001 ms, slept  87%, unsafe 0
+ 8333 us, 1 in  0 cut within 3000 us: late     0 of 30000, worst   0.001 ms, slept  87%, unsafe 0
+ 8333 us, 1 in  3 cut within  200 us: late    55 of 30000, worst   0.756 ms, slept  62%, unsafe 1
+ 8333 us, 1 in  3 cut within  600 us: late  3378 of 30000, worst   0.795 ms, slept  39%, unsafe 86
+ 8333 us, 1 in  3 cut within 3000 us: late  7789 of 30000, worst   0.797 ms, slept  50%, unsafe 3
+ 8333 us, 1 in  7 cut within  200 us: late    29 of 30000, worst   0.784 ms, slept  75%, unsafe 1
+ 8333 us, 1 in  7 cut within  600 us: late  1981 of 30000, worst   0.789 ms, slept  51%, unsafe 70
+ 8333 us, 1 in  7 cut within 3000 us: late  7163 of 30000, worst   0.794 ms, slept  42%, unsafe 83
+ 8333 us, 1 in 30 cut within  200 us: late     0 of 30000, worst   0.350 ms, slept  84%, unsafe 0
+ 8333 us, 1 in 30 cut within  600 us: late     0 of 30000, worst   0.350 ms, slept  80%, unsafe 50
+ 8333 us, 1 in 30 cut within 3000 us: late     0 of 30000, worst   0.339 ms, slept  44%, unsafe 311
+16129 us, 1 in  0 cut within  200 us: late     0 of 30000, worst   0.001 ms, slept  93%, unsafe 0
+16129 us, 1 in  0 cut within  600 us: late     0 of 30000, worst   0.001 ms, slept  93%, unsafe 0
+16129 us, 1 in  0 cut within 3000 us: late     0 of 30000, worst   0.001 ms, slept  93%, unsafe 0
+16129 us, 1 in  3 cut within  200 us: late    45 of 30000, worst   0.682 ms, slept  67%, unsafe 0
+16129 us, 1 in  3 cut within  600 us: late  3236 of 30000, worst   0.798 ms, slept  48%, unsafe 91
+16129 us, 1 in  3 cut within 3000 us: late  7631 of 30000, worst   0.797 ms, slept  71%, unsafe 0
+16129 us, 1 in  7 cut within  200 us: late    21 of 30000, worst   0.720 ms, slept  81%, unsafe 0
+16129 us, 1 in  7 cut within  600 us: late  1833 of 30000, worst   0.799 ms, slept  58%, unsafe 82
+16129 us, 1 in  7 cut within 3000 us: late  7265 of 30000, worst   0.795 ms, slept  58%, unsafe 72
+16129 us, 1 in 30 cut within  200 us: late     0 of 30000, worst   0.351 ms, slept  90%, unsafe 0
+16129 us, 1 in 30 cut within  600 us: late     0 of 30000, worst   0.350 ms, slept  87%, unsafe 50
+16129 us, 1 in 30 cut within 3000 us: late     0 of 30000, worst   0.339 ms, slept  60%, unsafe 311
+33333 us, 1 in  0 cut within  200 us: late     0 of 30000, worst   0.001 ms, slept  96%, unsafe 0
+33333 us, 1 in  0 cut within  600 us: late     0 of 30000, worst   0.001 ms, slept  96%, unsafe 0
+33333 us, 1 in  0 cut within 3000 us: late     0 of 30000, worst   0.001 ms, slept  96%, unsafe 0
+33333 us, 1 in  3 cut within  200 us: late    61 of 30000, worst   0.759 ms, slept  69%, unsafe 0
+33333 us, 1 in  3 cut within  600 us: late  3319 of 30000, worst   0.795 ms, slept  52%, unsafe 91
+33333 us, 1 in  3 cut within 3000 us: late  7602 of 30000, worst   0.793 ms, slept  83%, unsafe 2
+33333 us, 1 in  7 cut within  200 us: late    29 of 30000, worst   0.708 ms, slept  83%, unsafe 2
+33333 us, 1 in  7 cut within  600 us: late  1825 of 30000, worst   0.786 ms, slept  62%, unsafe 75
+33333 us, 1 in  7 cut within 3000 us: late  7012 of 30000, worst   0.796 ms, slept  65%, unsafe 88
+33333 us, 1 in 30 cut within  200 us: late     0 of 30000, worst   0.344 ms, slept  93%, unsafe 0
+33333 us, 1 in 30 cut within  600 us: late     0 of 30000, worst   0.351 ms, slept  90%, unsafe 50
+33333 us, 1 in 30 cut within 3000 us: late     0 of 30000, worst   0.339 ms, slept  69%, unsafe 311
+steady                          2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 0, worst  0.000 ms; slept   1%, spins 59.2% of a core, unsafe 0
+steady                          4167 us: late    0 of 30000, worst  0.143 ms; other wait late    0 of 0, worst  0.000 ms; slept  23%, spins 46.2% of a core, unsafe 9
+steady                          8333 us: late    0 of 30000, worst  0.099 ms; other wait late    0 of 0, worst  0.000 ms; slept  83%, spins 10.1% of a core, unsafe 14
+steady                         16667 us: late    0 of 30000, worst  0.042 ms; other wait late    0 of 0, worst  0.000 ms; slept  91%, spins  5.4% of a core, unsafe 18
+steady                         33333 us: late    0 of 30000, worst  0.089 ms; other wait late    0 of 0, worst  0.000 ms; slept  95%, spins  2.7% of a core, unsafe 10
+work 1%                         2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 0, worst  0.000 ms; slept   0%, spins 99.0% of a core, unsafe 0
+work 1%                         4167 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 0, worst  0.000 ms; slept   0%, spins 99.0% of a core, unsafe 0
+work 1%                         8333 us: late    0 of 30000, worst  0.194 ms; other wait late    0 of 0, worst  0.000 ms; slept  84%, spins 16.3% of a core, unsafe 23
+work 1%                        16667 us: late    0 of 30000, worst  0.348 ms; other wait late    0 of 0, worst  0.000 ms; slept  93%, spins  6.7% of a core, unsafe 6
+work 1%                        33333 us: late    0 of 30000, worst  0.195 ms; other wait late    0 of 0, worst  0.000 ms; slept  96%, spins  4.1% of a core, unsafe 25
+work 5%                         2000 us: late    0 of 30000, worst  0.015 ms; other wait late    0 of 0, worst  0.000 ms; slept   0%, spins 95.0% of a core, unsafe 10
+work 5%                         4167 us: late    6 of 30000, worst  0.348 ms; other wait late    0 of 0, worst  0.000 ms; slept  74%, spins 24.3% of a core, unsafe 6
+work 5%                         8333 us: late    0 of 30000, worst  0.194 ms; other wait late    0 of 0, worst  0.000 ms; slept  88%, spins 11.8% of a core, unsafe 17
+work 5%                        16667 us: late    0 of 30000, worst  0.207 ms; other wait late    0 of 0, worst  0.000 ms; slept  94%, spins  6.0% of a core, unsafe 20
+work 5%                        33333 us: late    0 of 30000, worst  0.184 ms; other wait late    0 of 0, worst  0.000 ms; slept  97%, spins  2.7% of a core, unsafe 7
+work 10 to 70%                  2000 us: late    0 of 30000, worst  0.022 ms; other wait late    0 of 0, worst  0.000 ms; slept   4%, spins 57.3% of a core, unsafe 9
+work 10 to 70%                  4167 us: late    0 of 30000, worst  0.092 ms; other wait late    0 of 0, worst  0.000 ms; slept  67%, spins 20.0% of a core, unsafe 15
+work 10 to 70%                  8333 us: late    0 of 30000, worst  0.101 ms; other wait late    0 of 0, worst  0.000 ms; slept  83%, spins 10.0% of a core, unsafe 11
+work 10 to 70%                 16667 us: late    0 of 30000, worst  0.052 ms; other wait late    0 of 0, worst  0.000 ms; slept  91%, spins  5.3% of a core, unsafe 14
+work 10 to 70%                 33333 us: late    0 of 30000, worst  0.053 ms; other wait late    0 of 0, worst  0.000 ms; slept  95%, spins  2.8% of a core, unsafe 13
+work 80%                        2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 0, worst  0.000 ms; slept   0%, spins 20.0% of a core, unsafe 0
+work 80%                        4167 us: late    0 of 30000, worst  0.005 ms; other wait late    0 of 0, worst  0.000 ms; slept   2%, spins 19.6% of a core, unsafe 1
+work 80%                        8333 us: late    0 of 30000, worst  0.046 ms; other wait late    0 of 0, worst  0.000 ms; slept  35%, spins 13.1% of a core, unsafe 6
+work 80%                       16667 us: late    0 of 30000, worst  0.109 ms; other wait late    0 of 0, worst  0.000 ms; slept  75%, spins  5.0% of a core, unsafe 15
+work 80%                       33333 us: late    0 of 30000, worst  0.052 ms; other wait late    0 of 0, worst  0.000 ms; slept  87%, spins  2.6% of a core, unsafe 17
+cut                             2000 us: late   24 of 30000, worst  0.133 ms; other wait late    0 of 0, worst  0.000 ms; slept   1%, spins 59.2% of a core, unsafe 0
+cut                             4167 us: late    0 of 30000, worst  0.143 ms; other wait late    0 of 0, worst  0.000 ms; slept  31%, spins 41.4% of a core, unsafe 8
+cut                             8333 us: late    0 of 30000, worst  0.140 ms; other wait late    0 of 0, worst  0.000 ms; slept  83%, spins 10.1% of a core, unsafe 14
+cut                            16667 us: late    0 of 30000, worst  0.141 ms; other wait late    0 of 0, worst  0.000 ms; slept  91%, spins  5.3% of a core, unsafe 15
+cut                            33333 us: late    0 of 30000, worst  0.133 ms; other wait late    0 of 0, worst  0.000 ms; slept  95%, spins  3.1% of a core, unsafe 23
+cut, deadline +0.6 to 2 ms      2000 us: late    4 of 30000, worst  0.360 ms; other wait late    0 of 0, worst  0.000 ms; slept   1%, spins 60.6% of a core, unsafe 9
+cut, deadline +0.6 to 2 ms      4167 us: late   19 of 30000, worst  2.597 ms; other wait late    0 of 0, worst  0.000 ms; slept   2%, spins 59.5% of a core, unsafe 20
+cut, deadline +0.6 to 2 ms      8333 us: late  500 of 30000, worst  6.805 ms; other wait late    0 of 0, worst  0.000 ms; slept  25%, spins 45.4% of a core, unsafe 490
+cut, deadline +0.6 to 2 ms     16667 us: late  500 of 30000, worst 15.097 ms; other wait late    0 of 0, worst  0.000 ms; slept  55%, spins 27.1% of a core, unsafe 492
+cut, deadline +0.6 to 2 ms     33333 us: late  500 of 30000, worst 31.597 ms; other wait late    0 of 0, worst  0.000 ms; slept  71%, spins 17.7% of a core, unsafe 491
+cut, deadline +2 to 6 ms        2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 0, worst  0.000 ms; slept   2%, spins 62.2% of a core, unsafe 0
+cut, deadline +2 to 6 ms        4167 us: late   76 of 30000, worst  1.464 ms; other wait late    0 of 0, worst  0.000 ms; slept  33%, spins 41.1% of a core, unsafe 97
+cut, deadline +2 to 6 ms        8333 us: late  329 of 30000, worst  4.440 ms; other wait late    0 of 0, worst  0.000 ms; slept  34%, spins 39.9% of a core, unsafe 350
+cut, deadline +2 to 6 ms       16667 us: late  500 of 30000, worst 12.711 ms; other wait late    0 of 0, worst  0.000 ms; slept  56%, spins 26.9% of a core, unsafe 492
+cut, deadline +2 to 6 ms       33333 us: late  500 of 30000, worst 29.464 ms; other wait late    0 of 0, worst  0.000 ms; slept  70%, spins 17.8% of a core, unsafe 491
+work 1%, cut, +0.6 to 2 ms      2000 us: late 13783 of 30000, worst  1.512 ms; other wait late    0 of 0, worst  0.000 ms; slept  51%, spins 48.9% of a core, unsafe 0
+work 1%, cut, +0.6 to 2 ms      4167 us: late 12122 of 30000, worst  1.512 ms; other wait late    0 of 0, worst  0.000 ms; slept  52%, spins 48.2% of a core, unsafe 0
+work 1%, cut, +0.6 to 2 ms      8333 us: late  500 of 30000, worst  6.912 ms; other wait late    0 of 0, worst  0.000 ms; slept  43%, spins 56.3% of a core, unsafe 490
+work 1%, cut, +0.6 to 2 ms     16667 us: late  500 of 30000, worst 15.306 ms; other wait late    0 of 0, worst  0.000 ms; slept  66%, spins 33.4% of a core, unsafe 490
+work 1%, cut, +0.6 to 2 ms     33333 us: late  500 of 30000, worst 31.911 ms; other wait late    0 of 0, worst  0.000 ms; slept  76%, spins 23.4% of a core, unsafe 490
+work 1%, cut, +2 to 6 ms        2000 us: late 14053 of 30000, worst  1.505 ms; other wait late    0 of 0, worst  0.000 ms; slept  51%, spins 50.0% of a core, unsafe 0
+work 1%, cut, +2 to 6 ms        4167 us: late 12359 of 30000, worst  1.511 ms; other wait late    0 of 0, worst  0.000 ms; slept  52%, spins 48.7% of a core, unsafe 0
+work 1%, cut, +2 to 6 ms        8333 us: late  336 of 30000, worst  4.440 ms; other wait late    0 of 0, worst  0.000 ms; slept  49%, spins 51.2% of a core, unsafe 361
+work 1%, cut, +2 to 6 ms       16667 us: late  500 of 30000, worst 13.299 ms; other wait late    0 of 0, worst  0.000 ms; slept  66%, spins 33.7% of a core, unsafe 490
+work 1%, cut, +2 to 6 ms       33333 us: late  500 of 30000, worst 29.417 ms; other wait late    0 of 0, worst  0.000 ms; slept  76%, spins 23.5% of a core, unsafe 490
+other 5 us, 1 in 60             2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 500, worst  0.001 ms; slept   2%, spins 59.0% of a core, unsafe 0
+other 5 us, 1 in 60             4167 us: late    0 of 30000, worst  0.143 ms; other wait late  181 of 500, worst  2.508 ms; slept  24%, spins 45.4% of a core, unsafe 19
+other 5 us, 1 in 60             8333 us: late    0 of 30000, worst  0.071 ms; other wait late  497 of 500, worst  6.508 ms; slept  83%, spins  9.9% of a core, unsafe 11
+other 5 us, 1 in 60            16667 us: late    0 of 30000, worst  0.092 ms; other wait late  499 of 500, worst 13.508 ms; slept  91%, spins  5.3% of a core, unsafe 15
+other 5 us, 1 in 60            33333 us: late    0 of 30000, worst  0.067 ms; other wait late  499 of 500, worst 27.008 ms; slept  95%, spins  2.7% of a core, unsafe 8
+other 1 ms, 1 in 3              2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 10000, worst  0.000 ms; slept   0%, spins 43.3% of a core, unsafe 0
+other 1 ms, 1 in 3              4167 us: late 9685 of 30000, worst  1.011 ms; other wait late    0 of 10000, worst  0.000 ms; slept  19%, spins 42.1% of a core, unsafe 0
+other 1 ms, 1 in 3              8333 us: late 13009 of 30000, worst  1.505 ms; other wait late    0 of 10000, worst  0.000 ms; slept  57%, spins 24.2% of a core, unsafe 0
+other 1 ms, 1 in 3             16667 us: late 18160 of 30000, worst  1.506 ms; other wait late    0 of 10000, worst  0.000 ms; slept  79%, spins 12.3% of a core, unsafe 0
+other 1 ms, 1 in 3             33333 us: late 18097 of 30000, worst  1.508 ms; other wait late    0 of 10000, worst  0.000 ms; slept  89%, spins  6.3% of a core, unsafe 0
+other 5 us, every frame         2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 30000, worst  0.001 ms; slept   0%, spins 59.8% of a core, unsafe 0
+other 5 us, every frame         4167 us: late 16362 of 30000, worst  1.011 ms; other wait late    0 of 30000, worst  0.001 ms; slept  20%, spins 48.0% of a core, unsafe 0
+other 5 us, every frame         8333 us: late 18130 of 30000, worst  1.510 ms; other wait late    0 of 30000, worst  0.001 ms; slept  60%, spins 24.1% of a core, unsafe 0
+other 5 us, every frame        16667 us: late 18040 of 30000, worst  1.508 ms; other wait late    0 of 30000, worst  0.001 ms; slept  80%, spins 12.2% of a core, unsafe 0
+other 5 us, every frame        33333 us: late 18216 of 30000, worst  1.512 ms; other wait late    0 of 30000, worst  0.001 ms; slept  90%, spins  6.2% of a core, unsafe 0
+other 1 ms, every frame         2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 30000, worst  0.000 ms; slept   0%, spins 10.0% of a core, unsafe 0
+other 1 ms, every frame         4167 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 30000, worst  0.000 ms; slept   0%, spins 36.0% of a core, unsafe 0
+other 1 ms, every frame         8333 us: late 6747 of 30000, worst  1.010 ms; other wait late    0 of 30000, worst  0.000 ms; slept  50%, spins 24.1% of a core, unsafe 0
+other 1 ms, every frame        16667 us: late 18083 of 30000, worst  1.512 ms; other wait late    0 of 30000, worst  0.000 ms; slept  77%, spins 12.2% of a core, unsafe 0
+other 1 ms, every frame        33333 us: late 18056 of 30000, worst  1.512 ms; other wait late    0 of 30000, worst  0.000 ms; slept  89%, spins  6.2% of a core, unsafe 0
+same place, 5 us, 1 in 60       2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 500, worst  0.001 ms; slept   2%, spins 59.0% of a core, unsafe 0
+same place, 5 us, 1 in 60       4167 us: late    0 of 30000, worst  0.143 ms; other wait late  181 of 500, worst  2.508 ms; slept  24%, spins 45.4% of a core, unsafe 19
+same place, 5 us, 1 in 60       8333 us: late    0 of 30000, worst  0.071 ms; other wait late  497 of 500, worst  6.508 ms; slept  83%, spins  9.9% of a core, unsafe 11
+same place, 5 us, 1 in 60      16667 us: late    0 of 30000, worst  0.092 ms; other wait late  499 of 500, worst 13.508 ms; slept  91%, spins  5.3% of a core, unsafe 15
+same place, 5 us, 1 in 60      33333 us: late    0 of 30000, worst  0.067 ms; other wait late  499 of 500, worst 27.008 ms; slept  95%, spins  2.7% of a core, unsafe 8
+same place, 1 ms at the start   2000 us: late    0 of 30000, worst  0.001 ms; other wait late   10 of 500, worst  0.452 ms; slept   1%, spins 58.7% of a core, unsafe 10
+same place, 1 ms at the start   4167 us: late    0 of 30000, worst  0.143 ms; other wait late  180 of 500, worst  2.847 ms; slept  24%, spins 45.2% of a core, unsafe 19
+same place, 1 ms at the start   8333 us: late    0 of 30000, worst  0.200 ms; other wait late  497 of 500, worst  6.703 ms; slept  83%, spins  9.9% of a core, unsafe 10
+same place, 1 ms at the start  16667 us: late    0 of 30000, worst  0.104 ms; other wait late  498 of 500, worst 15.013 ms; slept  91%, spins  5.5% of a core, unsafe 18
+same place, 1 ms at the start  33333 us: late    0 of 30000, worst  0.094 ms; other wait late  499 of 500, worst 31.013 ms; slept  95%, spins  2.8% of a core, unsafe 11
+same place, 1 ms near the end   2000 us: late    0 of 30000, worst  0.001 ms; other wait late    0 of 500, worst  0.013 ms; slept   2%, spins 58.3% of a core, unsafe 1
+same place, 1 ms near the end   4167 us: late    0 of 30000, worst  0.143 ms; other wait late  216 of 500, worst  1.013 ms; slept  30%, spins 41.5% of a core, unsafe 8
+same place, 1 ms near the end   8333 us: late    0 of 30000, worst  0.100 ms; other wait late  497 of 500, worst  4.513 ms; slept  83%, spins 10.2% of a core, unsafe 15
+same place, 1 ms near the end  16667 us: late    0 of 30000, worst  0.104 ms; other wait late  498 of 500, worst  9.513 ms; slept  91%, spins  5.5% of a core, unsafe 19
+same place, 1 ms near the end  33333 us: late    0 of 30000, worst  0.107 ms; other wait late  500 of 500, worst 21.013 ms; slept  95%, spins  2.8% of a core, unsafe 13

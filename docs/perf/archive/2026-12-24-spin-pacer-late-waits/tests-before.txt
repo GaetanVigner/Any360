@@ -1,0 +1,29 @@
+sys_object_tests: spin pacer at 62 FPS: 0 of 280 frames late (worst 0.000 ms), 88% of the wait slept, margin 0.80 ms, 291 sleeps, 0 unsafe ends
+sys_object_tests: spin pacer with 3 ms overshoots: 36 spikes, 27 of 7600 frames late (worst 2.271 ms), 70% slept, margin 4.00 ms
+sys_object_tests: spin pacer on a job system's yields: 0 sleeps over 51584 zero delays
+sys_object_tests: spin pacer from 30 to 62 FPS: 0 late before, 1 of the 30 frames after the switch (worst 16.64 ms), 0 late later with 82% slept
+sys_object_tests: spin pacer with heavy stretches: 0 of 280 frames late, 42% slept
+sys_object_tests: spin pacer, back-off on, Windows sleeps: 0 of 260 frames late, 86% of the wait slept, margin 1.01 ms, 0 back-off slices
+sys_object_tests: spin pacer on a render thread's waits (16.13 ms +- 1 ms): 0% of the idle time slept, 0 of 560 frames' work seen late (worst 0.000 ms)
+sys_object_tests: idle back-off off: 3900 jobs, 0% of the idle time slept, work seen at worst 0.000 ms late (0.000 ms after waits under 2 ms), 0 slices over 21379521 zero delays
+sys_object_tests: idle back-off on: 3900 jobs, 84% of the idle time slept, work seen at worst 1.358 ms late (0.000 ms after waits under 2 ms), 22518 slices over 4710041 zero delays
+sys_object_tests: spin pacer, waits interrupted before their deadline (whole wait): 128 interrupted, 3 of 900 frames late (worst 0.303 ms), 95% of the wait slept, 0 unsafe ends
+sys_object_tests: spin pacer, waits interrupted before their deadline (last 100 us only): 45 interrupted, 0 of 900 frames late (worst 0.118 ms), 0% of the wait slept, 0 unsafe ends
+sys_object_tests: spin pacers, steady, 33333 us period: 0 of 2000 frames late (worst 0.000 ms), 0 other waits (worst 0.000 ms late), 96% of the wait slept
+sys_object_tests: spin pacers, steady, 16667 us period: 0 of 2000 frames late (worst 0.067 ms), 0 other waits (worst 0.000 ms late), 91% of the wait slept
+sys_object_tests: spin pacers, little work, 33333 us period: 0 of 2000 frames late (worst 0.193 ms), 0 other waits (worst 0.000 ms late), 96% of the wait slept
+sys_object_tests: spin pacers, deadline moved, 33333 us period: 66 of 2000 frames late (worst 31.529 ms), 0 other waits (worst 0.000 ms late), 59% of the wait slept
+FAIL line 328: late == 0 && worst_other <= yield_cost && slept_ns / waited_ns > c.least_slept
+sys_object_tests: spin pacers, deadline moved, 16667 us period: 66 of 2000 frames late (worst 14.130 ms), 0 other waits (worst 0.000 ms late), 46% of the wait slept
+FAIL line 328: late == 0 && worst_other <= yield_cost && slept_ns / waited_ns > c.least_slept
+sys_object_tests: spin pacers, deadline moved, little work, 33333 us period: 66 of 2000 frames late (worst 30.777 ms), 0 other waits (worst 0.000 ms late), 64% of the wait slept
+FAIL line 328: late == 0 && worst_other <= yield_cost && slept_ns / waited_ns > c.least_slept
+sys_object_tests: spin pacers, another wait, 33333 us period: 0 of 2000 frames late (worst 0.000 ms), 100 other waits (worst 26.008 ms late), 43% of the wait slept
+FAIL line 328: late == 0 && worst_other <= yield_cost && slept_ns / waited_ns > c.least_slept
+sys_object_tests: spin pacers, another wait, 16667 us period: 1032 of 2000 frames late (worst 1.489 ms), 2000 other waits (worst 0.000 ms late), 79% of the wait slept
+FAIL line 328: late == 0 && worst_other <= yield_cost && slept_ns / waited_ns > c.least_slept
+sys_object_tests: spin pacers, another wait, same place, 33333 us period: 0 of 2000 frames late (worst 0.000 ms), 100 other waits (worst 25.508 ms late), 43% of the wait slept
+FAIL line 328: late == 0 && worst_other <= yield_cost && slept_ns / waited_ns > c.least_slept
+FAIL line 335: pacers.places() == SpinPacers::kPlaces && pacers.stats().calls == 3 * SpinPacers::kPlaces
+FAIL line 336: !pacers.at(0) && pacers.at(3 * SpinPacers::kPlaces - 1)
+8 failed checks

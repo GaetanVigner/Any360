@@ -185,7 +185,8 @@ What the game found that the tests could not:
   queued, the stack monitor at every 64th (214-223 -> 190-198 ns a call against a host yield's 174-198 ns). A frame
   limiter's Sleep(0) loop is paced (`any360/sys/spin_pacer.h`, `--any360_sys_spin_pacing`, on by default): once its
   waits end at a steady cadence it sleeps on a high-resolution timer until a margin before the predicted end, then
-  yields; threads without a cadence and alertable zero delays only yield. Mirror's Edge at its 62 FPS cap, 12
+  yields; threads without a cadence and alertable zero delays only yield. Each place of the title a thread waits at (the
+  call's return address and the two above it on the stack) is paced on its own. Mirror's Edge at its 62 FPS cap, 12
   alternating launches: 1.60 -> 1.525 cores, frame times and lows the same (2026-11-23,
   `docs/perf/archive/2026-11-23-spin-pacing/`). The log names each thread that spends more than a tenth of a second
   in zero delays (start address, calls, longest run): in Mirror's Edge, Unreal Engine 3's render thread polling its

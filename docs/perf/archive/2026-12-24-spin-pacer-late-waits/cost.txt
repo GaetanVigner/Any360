@@ -1,0 +1,19 @@
+builds: 0 processes, 0 s of processor
+old 11.18 ns
+new 12.67 ns
+old 11.17 ns
+new 13.80 ns
+old 10.94 ns
+new 13.93 ns
+old 11.14 ns
+new 13.74 ns
+old 11.17 ns
+new 13.88 ns
+old 11.00 ns
+new 13.73 ns
+old 10.99 ns
+new 12.28 ns
+old 11.03 ns
+new 12.64 ns
+builds: 0 processes, 0 s of processor
+waiting place 3.25 / 3.26 / 3.26 ns (place.cpp, 3 runs)

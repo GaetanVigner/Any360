@@ -1359,23 +1359,31 @@ void SpinPacerTests() {
     CHECK(run.late == 0 && slept > 0.75 && pacer.predicting());
   }
   // Now and then a sleep overshoots by 3 ms (a busy host): the frame it lands in may be late, the margin grows, and
-  // the frames after are not late with the usual overshoot.
+  // the frames after are not late with the usual overshoot. Over 20 draws; the cases after go on from the first one's.
   {
-    Pacer pacer;
-    auto t = start, deadline = start;
     Run run;
-    uint32_t spikes = 0;
-    limiter(pacer, t, deadline, 400, microseconds(16129), [&](uint32_t) { return microseconds(10000 + random(2000)); },
-            [&] {
-              if (random(200) == 0) return ++spikes, microseconds(3000);
-              return microseconds(random(300));
-            },
-            20, run);
+    uint32_t spikes = 0, next_seed = 0;
+    uint64_t unsafe_ends = 0;
+    nanoseconds margin{0};
+    for (int draw = 0; draw < 20; ++draw) {
+      Pacer pacer;
+      auto t = start, deadline = start;
+      limiter(pacer, t, deadline, 400, microseconds(16129), [&](uint32_t) { return microseconds(10000 + random(2000)); },
+              [&] {
+                if (random(200) == 0) return ++spikes, microseconds(3000);
+                return microseconds(random(300));
+              },
+              20, run);
+      unsafe_ends += pacer.stats().unsafe_ends;
+      margin = std::max(margin, nanoseconds(pacer.margin()));
+      if (draw == 0) next_seed = seed;
+    }
+    seed = next_seed;
     std::printf("sys_object_tests: spin pacer with 3 ms overshoots: %u spikes, %u of %u frames late (worst %.3f ms), "
                 "%.0f%% slept, margin %.2f ms\n",
                 spikes, run.late, run.frames, run.worst_late.count() / 1e6, 100 * run.slept_ns / run.waited_ns,
-                pacer.margin().count() / 1e6);
-    CHECK(spikes > 0 && run.late <= spikes && run.worst_late <= microseconds(3000) && pacer.stats().unsafe_ends <= spikes &&
+                margin.count() / 1e6);
+    CHECK(spikes > 0 && run.late <= spikes && run.worst_late <= microseconds(3000) && unsafe_ends <= spikes &&
           run.slept_ns / run.waited_ns > 0.5);
   }
   // A job system's yields: bursts of zero delays at random times (no cadence): never a sleep.
@@ -1561,6 +1569,98 @@ void SpinPacerTests() {
     CHECK(interrupted > 40 && late < 10 && worst < milliseconds(1) && pacer.stats().unsafe_ends == 0);
     CHECK(short_wait ? pacer.stats().sleeps == 0 : slept_ns / waited_ns > 0.85);
   }
+  // One frame limiter (place 1) with, now and then, a deadline 0.6 to 2 ms later than the cadence and the wait
+  // interrupted just before the usual one, or another wait (place 2, or place 1 too) in the middle of the work: neither
+  // wait is slept past its end by more than one step of the host's timer. Steady, at least 85% of the wait is still slept.
+  struct Case {
+    const char* name;
+    uint32_t period_us, work_percent, moved_every, other_every, other_us, other_place;
+    double least_slept;
+  };
+  for (const Case& c : {Case{"steady", 33333, 40, 0, 0, 0, 0, 0.90}, Case{"steady", 16667, 40, 0, 0, 0, 0, 0.85},
+                        Case{"little work", 33333, 1, 0, 0, 0, 0, 0.85}, Case{"deadline moved", 33333, 40, 30, 0, 0, 0, 0.5},
+                        Case{"deadline moved", 16667, 40, 30, 0, 0, 0, 0.4},
+                        Case{"deadline moved, little work", 33333, 1, 30, 0, 0, 0, 0.4},
+                        Case{"another wait", 33333, 40, 0, 20, 5, 2, 0.90}, Case{"another wait", 16667, 40, 0, 1, 400, 2, 0.85},
+                        Case{"another wait, same place", 33333, 40, 0, 20, 5, 1, 0.4}}) {
+    SpinPacers pacers(true);
+    auto t = start, deadline = start;
+    uint32_t late = 0, others = 0;
+    nanoseconds worst{0}, worst_other{0};
+    double waited_ns = 0, slept_ns = 0;
+    const auto zero_delay = [&](uint32_t place) {
+      const nanoseconds d = pacers.Delay(t, place);
+      const auto before = t;
+      t += d > nanoseconds::zero() ? d + windows_sleep(d) : yield_cost;
+      pacers.Returned(t);
+      return d > nanoseconds::zero() ? double((t - before).count()) : 0.0;
+    };
+    for (uint32_t f = 0; f < 2000; ++f) {
+      const uint32_t work_us = c.period_us * c.work_percent / 100;
+      const nanoseconds work = microseconds(work_us - work_us / 10 + random(work_us / 5 + 1));
+      if (c.other_every && f % c.other_every == c.other_every - 1) {
+        t += work / 2;
+        const auto end = t + microseconds(c.other_us);
+        while (t < end) zero_delay(c.other_place);
+        worst_other = std::max(worst_other, nanoseconds(t - end));
+        ++others;
+        t += work / 2;
+      } else {
+        t += work;
+      }
+      deadline += microseconds(c.period_us);
+      const auto wait_start = t, interrupt = deadline - microseconds(20 + random(180));
+      bool pending = c.moved_every && f % c.moved_every == c.moved_every - 1;
+      if (pending) deadline += microseconds(600 + random(1400));
+      while (t < deadline) {
+        if (pending && t >= interrupt) t += microseconds(60 + random(100)), pending = false;
+        slept_ns += zero_delay(1);
+      }
+      waited_ns += double((t - wait_start).count());
+      const nanoseconds over = t - std::max(deadline, wait_start);
+      late += over > microseconds(513);
+      worst = std::max(worst, over);
+    }
+    std::printf("sys_object_tests: spin pacers, %s, %u us period: %u of 2000 frames late (worst %.3f ms), %u other waits "
+                "(worst %.3f ms late), %.0f%% of the wait slept\n",
+                c.name, c.period_us, late, worst.count() / 1e6, others, worst_other.count() / 1e6, 100 * slept_ns / waited_ns);
+    CHECK(late == 0 && worst_other <= yield_cost && slept_ns / waited_ns > c.least_slept);
+  }
+  // More places than pacers: the oldest is dropped, its counts kept.
+  {
+    SpinPacers pacers(true);
+    auto t = start;
+    for (uint32_t place = 0; place < 3 * SpinPacers::kPlaces; ++place) pacers.Delay(t, place), t += yield_cost, pacers.Returned(t);
+    CHECK(pacers.places() == SpinPacers::kPlaces && pacers.stats().calls == 3 * SpinPacers::kPlaces);
+    CHECK(!pacers.at(0) && pacers.at(3 * SpinPacers::kPlaces - 1));
+  }
+}
+
+// The place a system call comes from: its return address and the two above it on the thread's stack.
+void WaitingPlaceTests() {
+  Fresh();
+  const uint32_t pcr = kScratch + 0x100, limit = kScratch + 0x1000, base = kScratch + 0x2000;
+  g.Store32(pcr + 0x70, base);
+  g.Store32(pcr + 0x74, limit);
+  const uint32_t frame = limit + 0x100, caller = frame + 0x70, above = caller + 0x80;
+  g.Store32(frame, caller);
+  g.Store32(caller, above);
+  g.Store32(above, 0);
+  g.Store32(caller - 8, 0x82001000);
+  g.Store32(above - 8, 0x82002000);
+  const auto place = [&](uint32_t sp, uint32_t lr) { return Scheduler::WaitingPlace(g, pcr, sp, lr); };
+  const uint32_t whole = place(frame, 0x82003000);
+  CHECK(whole == place(frame, 0x82003000) && whole != place(frame, 0x82003004));
+  g.Store32(caller - 8, 0x82001004);
+  CHECK(place(frame, 0x82003000) != whole);
+  g.Store32(caller - 8, 0x82001000);
+  g.Store32(above - 8, 0x82002004);
+  CHECK(place(frame, 0x82003000) != whole);
+  for (const uint32_t bad : {0u, frame, frame - 4, frame + 4, base, base + 0x100, 0xFFFFFFFCu}) {
+    g.Store32(frame, bad);
+    CHECK(place(frame, 0x82003000) == 0x82003000);
+  }
+  for (const uint32_t sp : {0u, limit - 4, frame + 1, base, base + 4, 0xFFFFFFFCu}) CHECK(place(sp, 0x82003000) == 0x82003000);
 }
 
 void RwLockTests() {
@@ -6585,6 +6685,7 @@ int main(int argc, char** argv) {
   StackTests();
   TlsTests();
   SpinPacerTests();
+  WaitingPlaceTests();
   ReclaimTests();
   RwLockTests();
   Timers();

@@ -116,10 +116,15 @@ class Scheduler {
   uint32_t TerminateThread(Guest g, uint32_t pcr, uint32_t exit_code);
   // A relative interval (negative, 100 ns) sleeps, zero yields, an absolute one waits until that system time. An
   // alertable delay ends early with STATUS_USER_APC once a user APC is queued on the thread (not delivered here).
-  uint32_t Delay(Guest g, uint32_t pcr, int64_t interval, bool alertable = false);
+  // `place`: where in the title the thread waits (WaitingPlace), for a zero delay's pacing.
+  uint32_t Delay(Guest g, uint32_t pcr, int64_t interval, bool alertable = false, uint32_t place = 0);
   // NtYieldExecution: STATUS_SUCCESS when another thread ran, STATUS_NO_YIELD_PERFORMED (0x40000024) when none was
   // ready on this processor (Windows; elsewhere the host does not say, and the answer is STATUS_SUCCESS).
-  uint32_t Yield(Guest g, uint32_t pcr);
+  uint32_t Yield(Guest g, uint32_t pcr, uint32_t place = 0);
+  // The place of the title a system call comes from: its return address `lr` and the two saved above it, from the back
+  // chain of the frame at `sp` (each function saves its return address 8 bytes under its caller's frame). A chain that
+  // leaves the thread's stack stops there.
+  static uint32_t WaitingPlace(Guest g, uint32_t pcr, uint32_t sp, uint32_t lr);
   // Spin pacing (spin_pacer.h): a thread's non-alertable zero delays that wait at a steady cadence (a frame limiter's
   // Sleep(0) loop) sleep until shortly before the predicted end of the wait instead of yielding all through it. Off:
   // every zero delay yields. The log gets, every 10 s while any thread paces, the zero delays, sleeps, time slept and
@@ -234,7 +239,7 @@ class Scheduler {
   std::atomic<uint64_t> spin_calls_{0}, spin_sleeps_{0}, spin_slept_ns_{0}, spin_unsafe_{0};
   std::atomic<int64_t> next_spin_report_{0};  // steady-clock milliseconds
   // True when another thread ran meanwhile (a sleep, or a yield the host says gave the processor away).
-  bool ZeroDelay(Guest g, uint32_t kthread);
+  bool ZeroDelay(Guest g, uint32_t kthread, uint32_t place);
   uint32_t first_thread_id_ = 1, next_thread_id_ = 1;
   uint8_t next_cpu_ = 0;  // the hardware thread a new thread without a processor mask gets (round-robin)
   struct Apc {
