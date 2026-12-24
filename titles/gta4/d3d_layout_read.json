@@ -21,6 +21,7 @@
   "color_control": {"value": 10556, "functions": ["sub_829C7E18"], "evidence": "SetRenderState_AlphaTestEnable: lwz/stw 10556(r3) around the bit it inserts (Crackdown's sub_826AF918: 10428)"},
   "stencil_ref_mask": {"value": 10496, "functions": ["sub_829C87C8"], "evidence": "SetRenderState_StencilRef: stb r4,10499(r3), the word's low byte (Crackdown's sub_826B0298: 10371)"},
   "stencil_ref_mask_back": {"value": 10492, "functions": ["sub_829C8828"], "evidence": "SetRenderState_CCW_StencilRef: stb r4,10495(r3), the word's low byte (Crackdown's sub_826B02F8: 10367)"},
-  "clip_plane_flag": {"value": 10420, "functions": ["sub_829C8888"], "evidence": "SetRenderState_ClipPlaneEnable: the word it writes at 10420(r3) (Crackdown's sub_826B0358: 10292)"}
+  "clip_plane_flag": {"value": 10420, "functions": ["sub_829C8888"], "evidence": "SetRenderState_ClipPlaneEnable: the word it writes at 10420(r3) (Crackdown's sub_826B0358: 10292)"},
+  "tile_rects": {"value": 12744, "functions": ["sub_829C7AD8", "sub_829D3DF8"], "evidence": "both walk the tiles with a pointer to the device + 12748, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
  }
 }

@@ -1274,6 +1274,15 @@
    ],
    "reference": 10328
   },
+  "tile_rects": {
+   "value": 12476,
+   "evidence": "read in the title's code: both walk the tiles with a pointer to the device + 12480, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it",
+   "functions": [
+    "sub_82541120",
+    "sub_82555108"
+   ],
+   "reference": 12472
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 13 functions",
@@ -1409,7 +1418,6 @@
   "viewport_scale",
   "scissor_enable",
   "tiled_size",
-  "tile_rects",
   "tile_offsets",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
@@ -1454,7 +1462,6 @@
   "viewport_scale": 10376,
   "scissor_enable": 11576,
   "tiled_size": 12900,
-  "tile_rects": 12472,
   "tile_offsets": 12712,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
@@ -1650,6 +1657,7 @@
   "sub_82553C60": "f4a9e330a54228b3",
   "sub_82554468": "6060ab22bb87ac5a",
   "sub_82554610": "b9745fdba43e9bb9",
+  "sub_82555108": "d2f92a6a8fef2434",
   "sub_82555568": "fa392bfbdcac18cb",
   "sub_82557400": "bc338ed6cf48dc48",
   "sub_825575B8": "ee9098644e690f0d",

@@ -7,6 +7,7 @@
   "depth_word": {"value": 10560, "functions": ["sub_822C0948"], "evidence": "D3D_SetHiZControlByte1 stores r4 at depth_word + 2 (stb r4,10562(r3)) with the dirty bit 0x100 (Crackdown's 10432 + 2): 10432 + 128, the shift of depth_control (10420 -> 10548). The pairing's 10568 was sub_82B91248's word, mode_control's"},
   "fetch_constants": {"value": 1152, "functions": ["sub_82B91878", "sub_82B918E0", "sub_82B91938", "sub_82B91990", "sub_82B919E8", "sub_82B915C0", "sub_82B91A48"], "evidence": "the sampler state getters read the stage's fetch constant at r3 + 24 * stage + 1152 + 4 * word (GetSamplerState_BorderColor: lwz 1172 = word 5, Crackdown's sub_826B1890 at 1044 on 1024): +128, the shift of the render state block. The pairing's 1024 came from sub_82B9FD98, whose r3 is not the device"},
   "mode_control": {"value": 10568, "functions": ["sub_82B91248"], "evidence": "SetRenderState_PrimitiveResetEnable inserts r4 at bit 21 (rlwimi r11,r4,21,10,10 on lwz/stw 10568(r3)) with the dirty bit 0x40, as Crackdown's sub_826B0E90 does on mode_control at 10440: 10440 + 128"},
-  "wrapping": {"value": 10540, "functions": ["sub_822C08C0"], "evidence": "SetRenderState_Wrap0: lwz/stw 10540(r3) around the 4 bits it inserts (Crackdown's sub_826B07A0: 10412)"}
+  "wrapping": {"value": 10540, "functions": ["sub_822C08C0"], "evidence": "SetRenderState_Wrap0: lwz/stw 10540(r3) around the 4 bits it inserts (Crackdown's sub_826B07A0: 10412)"},
+  "tile_rects": {"value": 12752, "functions": ["sub_821F0CC8", "sub_821F97E8"], "evidence": "both walk the tiles with a pointer to the device + 12756, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
  }
 }

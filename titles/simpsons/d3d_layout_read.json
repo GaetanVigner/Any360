@@ -26,6 +26,7 @@
   "bool_constants[0]": {"value": 10112, "functions": ["sub_82444F20"], "evidence": "SetVertexShaderConstantB: addi r10,r10,2528, times 4 (Crackdown's sub_826B3178: 2496)"},
   "bool_constants[1]": {"value": 10128, "functions": ["sub_82444F80"], "evidence": "SetPixelShaderConstantB: 2532 times 4 (Crackdown's sub_826B31D8: 2500)"},
   "int_constants[0]": {"value": 10144, "functions": ["sub_82445070"], "evidence": "SetVertexShaderConstantI: addi r11,r4,2536, times 4 (Crackdown's sub_826B3238: 2504)"},
-  "int_constants[1]": {"value": 10208, "functions": ["sub_824450C8"], "evidence": "SetPixelShaderConstantI: addi r11,r4,2552, times 4 (Crackdown's sub_826B3290: 2520)"}
+  "int_constants[1]": {"value": 10208, "functions": ["sub_824450C8"], "evidence": "SetPixelShaderConstantI: addi r11,r4,2552, times 4 (Crackdown's sub_826B3290: 2520)"},
+  "tile_rects": {"value": 12744, "functions": ["sub_82439C20", "sub_82452F10"], "evidence": "both walk the tiles with a pointer to the device + 12748, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
  }
 }

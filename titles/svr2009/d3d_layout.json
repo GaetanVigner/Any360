@@ -832,6 +832,15 @@
    ],
    "reference": 10428
   },
+  "tile_rects": {
+   "value": 12752,
+   "evidence": "read in the title's code: both walk the tiles with a pointer to the device + 12756, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it",
+   "functions": [
+    "sub_82257F40",
+    "sub_8226E168"
+   ],
+   "reference": 12472
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 7 functions",
@@ -932,7 +941,6 @@
   "scissor_set",
   "window_scissor",
   "scissor_enable",
-  "tile_rects",
   "tile_offsets",
   "sample_control",
   "stencil_ref_mask",
@@ -1028,7 +1036,6 @@
   "scissor_set": 12396,
   "window_scissor": 10308,
   "scissor_enable": 11576,
-  "tile_rects": 12472,
   "tile_offsets": 12712,
   "sample_control": 10556,
   "stencil_ref_mask": 10368,
@@ -1182,10 +1189,6 @@
    "value": 11856,
    "evidence": "segment +280 (fields 11552 and 11596 of the reference)"
   },
-  "tile_rects": {
-   "value": 12752,
-   "evidence": "segment +280 (fields 12464 and 12900 of the reference)"
-  },
   "tile_offsets": {
    "value": 12992,
    "evidence": "segment +280 (fields 12464 and 12900 of the reference)"
@@ -1324,6 +1327,7 @@
   "sub_82265338": "83d25339febcbfef",
   "sub_8226A490": "665d678dd991c58a",
   "sub_8226B978": "4a918dbe59ba87e5",
+  "sub_8226E168": "13fb2ad5b5e516b6",
   "sub_8226E6D0": "532124bfbf120613",
   "sub_8226ED80": "01d5731e780c1d9f",
   "sub_825A3E98": "a37cfee94fb71397",

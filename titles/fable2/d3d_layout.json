@@ -591,6 +591,15 @@
    ],
    "reference": 10412
   },
+  "tile_rects": {
+   "value": 12752,
+   "evidence": "read in the title's code: both walk the tiles with a pointer to the device + 12756, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it",
+   "functions": [
+    "sub_821F0CC8",
+    "sub_821F97E8"
+   ],
+   "reference": 12472
+  },
   "blend_extent": {
    "value": 11856,
    "reference": 11576,
@@ -667,7 +676,6 @@
   "scissor_enable",
   "tiled_size",
   "tile_count",
-  "tile_rects",
   "tile_offsets",
   "tile_bins",
   "sample_control",
@@ -797,7 +805,6 @@
   "scissor_enable": 11576,
   "tiled_size": 12900,
   "tile_count": 12468,
-  "tile_rects": 12472,
   "tile_offsets": 12712,
   "tile_bins": 12428,
   "sample_control": 10556,
@@ -937,6 +944,8 @@
  },
  "code": {
   "sub_821DC600": "bd3c75fda0152a58",
+  "sub_821F0CC8": "9b991710874c3e0e",
+  "sub_821F97E8": "c39ebe4bbdd4e854",
   "sub_822060A0": "3545ee0ab0bef4e7",
   "sub_822069C0": "928608760467a153",
   "sub_82207C30": "4ec4f13fc6bcd113",

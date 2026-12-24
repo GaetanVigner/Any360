@@ -213,3 +213,11 @@ that the title's other modules are refused; `host_module_bindings_*` compile Bur
 theirs. The two tools' tests pass (`test_bits.log`: 6 and 8 tests) and the modules' bindings compile (`build_bits.log`).
 `any360_d3d_layout` also wrote GTA IV's header and that of Burnout Paradise's module in a project of its own, and had
 nothing to do the second time (`try.log`).
+
+## After the landing (24 December 2026)
+
+The bench proves the scissor and the viewports with a stand-in for the packets function; it does not cover the packets.
+The self-test and any360_xdk_verify compare them through `D3dWindowScissorFits`, which needs `tile_rects`: unread in the
+eleven layouts of 0.1.1298, so every call was declined there (GTA IV, "not reached"). In play the natives ran and called
+the title's packets function. `tile_rects` is read in each title's own code now (d3d_layout_read.json): two functions a
+title walk the tiles' rects with a pointer 4 bytes past the first.

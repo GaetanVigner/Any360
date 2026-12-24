@@ -1,0 +1,6 @@
+{
+ "_comment": "Fields of Burnout Paradise's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how.",
+ "fields": {
+  "tile_rects": {"value": 12752, "functions": ["sub_88686058", "sub_88690DC8"], "evidence": "both walk the tiles with a pointer to the device + 12756, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
+ }
+}

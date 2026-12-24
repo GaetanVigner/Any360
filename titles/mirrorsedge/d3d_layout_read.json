@@ -8,6 +8,7 @@
   "stream_offset": {"value": 0, "functions": ["sub_82802790"], "evidence": "SetStreamSource never reads r6: the fetch constant takes the buffer's address (lwz r9,24(r30)) and size (lwz r7,28(r30)) as they are"},
   "texture_bound": {"value": 12544, "functions": ["sub_828127E0"], "evidence": "SetTexture loads the old texture and stores the new one at the device + 4 * (stage + 3136) (addi r11,r4,3136; rlwinm r29,r11,2,0,29; lwzx r28,r29,r31; stwx r5,r29,r31)"},
   "texture_mip_ceiling": {"value": 11976, "functions": ["sub_828127E0"], "evidence": "SetTexture clamps the texture's last mip by the byte at 11976 + the stage (add r9,r31,r4; lbz r9,11976(r9); cmplw; bge), the first by the one at 11950"},
-  "stage_lod_limit": {"value": 12002, "functions": ["sub_82801BF0"], "evidence": "the minification filter recomputes the fetch word 4's low bits from the byte at 12002 + the stage (add r10,r3,r4; lbz r9,12002(r10)), as Crackdown's sub_826B1180 does"}
+  "stage_lod_limit": {"value": 12002, "functions": ["sub_82801BF0"], "evidence": "the minification filter recomputes the fetch word 4's low bits from the byte at 12002 + the stage (add r10,r3,r4; lbz r9,12002(r10)), as Crackdown's sub_826B1180 does"},
+  "tile_rects": {"value": 12752, "functions": ["sub_827FFDF0", "sub_8280F8F8"], "evidence": "both walk the tiles with a pointer to the device + 12756, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
  }
 }

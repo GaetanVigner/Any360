@@ -1397,6 +1397,15 @@
    ],
    "reference": 10292
   },
+  "tile_rects": {
+   "value": 12744,
+   "evidence": "read in the title's code: both walk the tiles with a pointer to the device + 12748, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829D3DF8"
+   ],
+   "reference": 12472
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 10 functions",
@@ -1508,7 +1517,6 @@
  "unknown": [
   "tiling_pending[0]",
   "begin_end",
-  "tile_rects",
   "query_block_count",
   "query_bytes",
   "viz_ids",
@@ -1539,7 +1547,6 @@
  "unknown_reference": {
   "tiling_pending[0]": 11841,
   "begin_end": 13076,
-  "tile_rects": 12472,
   "query_block_count": 144,
   "query_bytes": 148,
   "viz_ids": 4294967295,
@@ -1571,10 +1578,6 @@
   "tiling_pending[0]": {
    "value": 12113,
    "evidence": "segment +272 (fields 11600 and 11907 of the reference)"
-  },
-  "tile_rects": {
-   "value": 12744,
-   "evidence": "segment +272 (fields 12468 and 12892 of the reference)"
   },
   "segment_word": {
    "value": 14904,

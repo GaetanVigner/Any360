@@ -2,6 +2,7 @@
  "_comment": "Fields of Sonic the Hedgehog's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how.",
  "fields": {
   "begin_end": {"value": 13076, "functions": ["sub_826FE108", "sub_826FE5C0"], "evidence": "BeginVertices stores the end of its vertices (stw r11,13076(r31)); DrawVerticesUP makes it the command buffer's cursor (lwz r11,13076(r31); stw r11,40(r31))"},
-  "reset_index": {"value": 10328, "functions": ["sub_82542A08"], "evidence": "GetRenderState_PrimitiveResetIndex: lwz r3,10328(r3) (Crackdown: 10328)"}
+  "reset_index": {"value": 10328, "functions": ["sub_82542A08"], "evidence": "GetRenderState_PrimitiveResetIndex: lwz r3,10328(r3) (Crackdown: 10328)"},
+  "tile_rects": {"value": 12476, "functions": ["sub_82541120", "sub_82555108"], "evidence": "both walk the tiles with a pointer to the device + 12480, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
  }
 }

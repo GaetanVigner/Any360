@@ -14,6 +14,7 @@
     "sub_8236DC80"
    ],
    "evidence": "SetPixelShaderConstantI: addi r11,r4,2520, times 4, as Crackdown's"
-  }
+  },
+  "tile_rects": {"value": 12472, "functions": ["sub_8236E780", "sub_82381E90"], "evidence": "both walk the tiles with a pointer to the device + 12476, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
  }
 }

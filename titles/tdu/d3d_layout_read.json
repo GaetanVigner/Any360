@@ -17,6 +17,7 @@
   "top_round_mask": {"value": 4095, "functions": ["sub_826805B8"], "evidence": "SegmentClose's addi 4095 / rlwinm 0,0,19 on segment_top (13524) when the capture interface is set (as Crackdown's)"},
   "command_cursor": {"value": 40, "functions": ["sub_82680758", "sub_82680AF8"], "evidence": "the kick hands the word at 40 back as the cursor (lwz r3,40(r31)); BlockUntilIdle writes its packet after it and stores it back (stw r11,40(r31)) (Crackdown: 48)"},
   "command_end": {"value": 48, "functions": ["sub_82680AF8"], "evidence": "BlockUntilIdle compares the cursor with the word at 48 and kicks past it (Crackdown: 56)"},
-  "reset_index": {"value": 10328, "functions": ["sub_82666F70"], "evidence": "SetRenderState_PrimitiveResetIndex: stw r4,10328(r3) (Crackdown's sub_826B0EC0: 10328)"}
+  "reset_index": {"value": 10328, "functions": ["sub_82666F70"], "evidence": "SetRenderState_PrimitiveResetIndex: stw r4,10328(r3) (Crackdown's sub_826B0EC0: 10328)"},
+  "tile_rects": {"value": 12484, "functions": ["sub_82665460", "sub_8267D480"], "evidence": "both walk the tiles with a pointer to the device + 12488, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
  }
 }
