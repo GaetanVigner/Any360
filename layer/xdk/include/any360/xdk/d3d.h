@@ -46,12 +46,13 @@ inline MaskShape ShapeOf(uint64_t mask) {
   return {uint32_t(std::popcount(mask)), uint32_t(std::popcount(mask & ~(mask >> 1))),
           uint32_t(std::countr_zero(~(mask >> low))), uint32_t(std::countl_zero(mask)), 64 - low};
 }
-// The device's pointer and end, and what any plan declines: a mask of 0, a pointer not on 4 bytes.
+// The device's pointer and end, and what any plan declines: a mask of 0, a pointer not on 4 bytes, an offset a title's
+// layout does not know (kD3dUnread, not on 4 bytes either).
 inline bool LoadCursor(const Memory& memory, uint32_t device, uint32_t cursor_offset, uint64_t mask, UploadPlan& plan) {
   if (!mask || !IsPlainMemory(device + cursor_offset, 8)) return false;
   plan.cursor = std::byteswap(Load32(memory.Host(device + cursor_offset)));
   plan.end = std::byteswap(Load32(memory.Host(device + cursor_offset + 4)));
-  return (plan.cursor & 3) == 0;
+  return ((plan.cursor | cursor_offset) & 3) == 0;
 }
 // The buffer's words written, the source read and the device's two words: plain and apart.
 inline bool Apart(const UploadPlan& plan, uint32_t device, uint32_t cursor_offset) {

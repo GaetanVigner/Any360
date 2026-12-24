@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <random>
 #include <algorithm>
 #include <string>
@@ -517,6 +518,7 @@ void TestSurfaceSetters(const xdk::D3dLayout& l, uint32_t seed) {
       }
       if (rng() % 3 == 0) Put32Both(p, kDevice + l.bin_mask_set, rng() % 2 ? 0 : uint32_t(rng()));
       for (uint32_t at : {l.tiling_flags, l.tiling_options, l.tiling_pending[0], l.tiling_pending[1]}) {
+        if (at == xdk::kD3dUnread) continue;
         if (rng() % 3 == 0) *p.a.Host(kDevice + at) = *p.b.Host(kDevice + at) = rng() % 3 ? uint8_t(rng()) : 0;
       }
       for (uint32_t k = 0; k < 8; ++k) {
@@ -532,7 +534,7 @@ void TestSurfaceSetters(const xdk::D3dLayout& l, uint32_t seed) {
       if (rng() % 2) {
         const uint64_t r4 = rng() % 8 ? rng() % 4 : rng() % 16;
         const bool taken = xdk::D3dSetRenderTarget(p.a, l, kDevice, uint32_t(r4), surface, stand_in(p.a, calls_a));
-        CHECK(taken == (r4 <= 3 && !over_device));
+        CHECK(taken == (r4 <= 3 && !over_device && l.target_format_mask == 0));
         if (taken) ref::SetRenderTarget(p.b, l, kDevice, r4, surface, stand_in(p.b, calls_b));
       } else {
         const bool taken = xdk::D3dSetDepthStencilSurface(p.a, l, kDevice, surface, stand_in(p.a, calls_a));
@@ -789,7 +791,8 @@ void TestViewportChain(xdk::D3dLayout l, uint32_t seed) {
           // The PM4 form's size, as the function writes it: what it takes when there is room for it.
           const bool tiled = ref::TiledTest(p.b, l, kDevice);
           const uint32_t tiles = ref::lwz(p.b, kDevice + l.tile_count);
-          const bool whole = (ref::lbz(p.b, kDevice + l.tiling_options) & 0x40) && (ref::lbz(p.b, kDevice + l.tiling_flags) & 0x40);
+          const bool whole = (ref::lbz(p.b, kDevice + l.tiling_options) & l.tiling_options_mask) &&
+                             (ref::lbz(p.b, kDevice + l.tiling_flags) & l.tiling_whole_mask);
           const bool records = which == 1;
           const uint32_t bins = records ? 3 : 2;
           const uint64_t words = !tiled ? (records ? 5 : 4) : bins + uint64_t(tiles) * (bins + 5) + (whole ? bins + 4 : 0) + 2 * bins;
@@ -878,9 +881,10 @@ void TestViewportChain(xdk::D3dLayout l, uint32_t seed) {
 // and the data. Random types (the three and others), the flags' bit 2, issued frames (0, this frame, in flight, done),
 // block counts (0-4, past 30 now and then), blocks unwritten (all four first words, or only the first), sizes, float
 // depth on or off, and data over the query, the device or a block (declined: memory as it was).
-void TestQueryGetData(uint32_t seed) {
+void TestQueryGetData(uint32_t seed, uint32_t at_once = 4) {
   constexpr uint32_t kView = 0xC0000000u;
-  const xdk::D3dLayout l;
+  xdk::D3dLayout l;
+  l.direct_scratch_mask = at_once;
   std::mt19937_64 rng(seed);
   std::vector<uint8_t> mem_a(kArena), mem_b(kArena);
   xdk::Memory a, b;
@@ -913,7 +917,7 @@ void TestQueryGetData(uint32_t seed) {
         default: stamp = uint32_t(rng()); break;
       }
       put(query + l.query_frame, stamp);
-      const uint8_t flags = uint8_t(rng() % 4 ? rng() & ~4u : rng());
+      const uint8_t flags = uint8_t(rng() % 4 ? rng() & ~l.direct_scratch_mask : rng());
       *a.Host(device + l.query_flags) = *b.Host(device + l.query_flags) = flags;
       const uint8_t depth_hi = uint8_t(rng());
       *a.Host(device + l.depth_info + 1) = *b.Host(device + l.depth_info + 1) = depth_hi;
@@ -972,7 +976,7 @@ void TestQueryGetData(uint32_t seed) {
       }
       ++taken;
       ++by_type[type == 8 ? 0 : type == 9 ? 1 : type == 10 ? 2 : 3];
-      const uint32_t expect = ref::QueryGetData(b, query, data, size, [&] { ++kicks_b; });
+      const uint32_t expect = ref::QueryGetData(b, query, data, size, [&] { ++kicks_b; }, at_once);
       CHECK(result == expect);
       CHECK(kicks_a == kicks_b);
       kicked += kicks_a;
@@ -1186,13 +1190,18 @@ struct TitleLayout {
 const TitleLayout kTitleLayouts[] = {
 #include "d3d_title_layouts.inc"
 };
+const TitleLayout kTitleBindingLayouts[] = {
+#include "d3d_title_binding_layouts.inc"
+};
 
 // Each title's layout: the device offsets of the setters' fields inside the 32 KB a device copy holds, and every case
 // that takes a layout run on it.
 void TestTitleLayouts() {
   uint32_t seed = 5000;
   for (const TitleLayout& t : kTitleLayouts) {
-    const xdk::D3dLayout& l = t.layout;
+    // The models have the reference's dirty bits: on the title's fields, those (TestDirtyGroups moves them).
+    xdk::D3dLayout l = t.layout;
+    l.variant = xdk::kD3dVariantFields;
     for (uint32_t at : {l.state_dirty, l.blend_control, l.blend_flags, l.vte_control, l.clip_control, l.mode_control,
                         l.poly_offset, l.command_cursor, l.command_end, l.begin_end, l.segment, l.segment_top,
                         l.release_cursor, l.release_end, l.tile_count, l.surfaces, l.viewport_set, l.shader_flags}) {
@@ -1211,12 +1220,157 @@ void TestTitleLayouts() {
   }
 }
 
+// The dirty groups (d3d_state.h kD3dDirtyGroups): the reference layout's places are the table's, no two groups share a
+// bit, every setter's bits lie in groups.
+constexpr bool GroupsHold() {
+  uint64_t seen[3] = {};
+  for (uint32_t g = 0; g < xdk::kD3dDirtyGroupCount; ++g) {
+    const xdk::D3dDirtyGroup& t = xdk::kD3dDirtyGroups[g];
+    if (xdk::kD3dReferenceLayout.dirty_word[g] != 16 + 8 * t.word || xdk::kD3dReferenceLayout.dirty_top[g] != t.top) return false;
+    if (seen[t.word] & t.Bits()) return false;
+    seen[t.word] |= t.Bits();
+  }
+  for (const xdk::D3dDirty& d :
+       {xdk::kD3dBlendDirty, xdk::kD3dViewportEnableDirty, xdk::kD3dDepthBiasDirty, xdk::kD3dSlopeScaleDirty,
+        xdk::kD3dCullModeDirty, xdk::kD3dAlphaTestDirty, xdk::kD3dAlphaFuncDirty, xdk::kD3dBlendFactorDirty,
+        xdk::kD3dZEnableDirty, xdk::kD3dZWriteDirty, xdk::kD3dClipPlaneEnableDirty, xdk::kD3dIndicesDirty,
+        xdk::kD3dClipPlanesDirty, xdk::kD3dRenderTargetDirty, xdk::kD3dDepthSurfaceDirty, xdk::kD3dConstantsDirty,
+        xdk::kD3dAnyStageDirty, xdk::kD3dStreamDirty, xdk::kD3dVertexShaderDirty, xdk::kD3dPixelShaderDirty,
+        xdk::kD3dViewportDirty, xdk::kD3dSurfaceInfoDirty, xdk::kD3dVizDirty, xdk::d3d_fields::kPrimitiveResetIndex.Dirty(),
+        xdk::d3d_fields::Wrap(0).Dirty(), xdk::d3d_fields::kStencilRef.Dirty(), xdk::d3d_fields::kCcwStencilRef.Dirty(),
+        xdk::d3d_fields::kZFunc.Dirty(), xdk::d3d_fields::kHiZControlBit3.Dirty()}) {
+    if ((d.state & ~seen[0]) || (d.fetch & ~seen[1]) || (d.constant & ~seen[2])) return false;
+  }
+  return true;
+}
+static_assert(GroupsHold());
+
+// The state setters on layouts whose dirty groups are elsewhere (each title's that differ, and random ones): the same
+// device as on the reference's places but for the dirty words, where each bit the reference marks is at its group's
+// place, computed here bit by bit. A setter whose group is unread declines and writes nothing.
+void TestDirtyGroups(uint32_t seed) {
+  constexpr uint32_t kValues = 0x50000, kTable = 0x70000, kPlane = 0x60000, kDirtyEnd = 72;
+  std::mt19937_64 rng(seed);
+  xdk::D3dLayout at;
+  at.variant = xdk::kD3dVariantFields;
+  at.state_busy = xdk::kD3dUnread;
+  at.float_dirty[0] = 0, at.float_dirty[1] = 8;
+  at.zero_float = kValues, at.blend_byte_scale = kValues + 4, at.slope_scale_factor = kValues + 8;
+  at.sampler_filter_table = kTable;
+  std::vector<xdk::D3dLayout> maps;
+  for (const TitleLayout& t : kTitleBindingLayouts) {
+    if (xdk::D3dReferenceDirty(t.layout)) continue;
+    xdk::D3dLayout l = at;
+    l.variant = t.layout.variant;
+    std::copy(std::begin(t.layout.dirty_word), std::end(t.layout.dirty_word), l.dirty_word);
+    std::copy(std::begin(t.layout.dirty_top), std::end(t.layout.dirty_top), l.dirty_top);
+    maps.push_back(l);
+  }
+  CHECK(maps.size() == 3);
+  for (int k = 0; k < 8; ++k) {
+    xdk::D3dLayout l = at;
+    l.variant |= xdk::kD3dVariantDirty;
+    // Two groups a word at most, one from its top and one from its bottom: apart whatever their widths.
+    uint32_t places[12];
+    for (uint32_t i = 0; i < 12; ++i) places[i] = i;
+    std::shuffle(places, places + 12, rng);
+    for (uint32_t g = 0; g < xdk::kD3dDirtyGroupCount; ++g) {
+      const uint32_t width = xdk::kD3dDirtyGroups[g].width;
+      if (rng() % 6 == 0) {
+        l.dirty_word[g] = l.dirty_top[g] = xdk::kD3dUnread;
+        continue;
+      }
+      l.dirty_word[g] = 16 + 8 * (places[g] % 6);
+      l.dirty_top[g] = places[g] < 6 ? 63 : width - 1;
+    }
+    bool apart = true;
+    for (uint32_t a = 0; a < xdk::kD3dDirtyGroupCount; ++a) {
+      for (uint32_t b = 0; b < a; ++b) {
+        const auto bits = [&](uint32_t g) {
+          return l.dirty_top[g] == xdk::kD3dUnread ? 0 : (~uint64_t(0) >> (64 - xdk::kD3dDirtyGroups[g].width))
+                                                             << (l.dirty_top[g] + 1 - xdk::kD3dDirtyGroups[g].width);
+        };
+        if (l.dirty_word[a] == l.dirty_word[b] && (bits(a) & bits(b))) apart = false;
+      }
+    }
+    if (apart) maps.push_back(l);
+    else --k;
+  }
+  namespace f = xdk::d3d_fields;
+  struct Setter {
+    xdk::D3dDirty dirty;
+    bool (*call)(const xdk::Memory&, const xdk::D3dLayout&, uint32_t);
+  };
+  static const Setter kSetters[] = {
+      {xdk::kD3dCullModeDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetCullMode(m, l, kDevice, v); }},
+      {xdk::kD3dAlphaTestDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetAlphaTestEnable(m, l, kDevice, v); }},
+      {xdk::kD3dAlphaFuncDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetAlphaFunc(m, l, kDevice, v); }},
+      {xdk::kD3dBlendFactorDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetBlendFactor(m, l, kDevice, v); }},
+      {xdk::kD3dZEnableDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetZEnable(m, l, kDevice, v); }},
+      {xdk::kD3dZWriteDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetZWriteEnable(m, l, kDevice, v); }},
+      {xdk::kD3dClipPlaneEnableDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetClipPlaneEnable(m, l, kDevice, v); }},
+      {xdk::kD3dSlopeScaleDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetSlopeScaleDepthBias(m, l, kDevice, v, kStackPointer + 28); }},
+      {xdk::kD3dDepthBiasDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetDepthBias(m, l, kDevice, v, kStackPointer + 28); }},
+      {xdk::kD3dViewportEnableDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetViewportEnable(m, l, kDevice, v); }},
+      {xdk::kD3dIndicesDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetIndices(m, l, kDevice, v); }},
+      {xdk::kD3dClipPlanesDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetClipPlane(m, l, kDevice, v % 6, kPlane); }},
+      {xdk::kD3dBlendDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetBlendField(m, l, kDevice, xdk::D3dBlendField::kColorSource, v); }},
+      {xdk::kD3dAnyStageDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetSamplerAnisotropy(m, l, kDevice, v % 32, v >> 5 & 15); }},
+      {xdk::kD3dAnyStageDirty, [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetSamplerLodFlag(m, l, kDevice, v % 32, v >> 5 & 1, 0); }},
+#define FIELD(F) {F.Dirty(), [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetField<F>(m, l, kDevice, v, v >> 8); }}
+#define STAGE(F) {F.Dirty(), [](const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t v) { return xdk::D3dSetField<F>(m, l, kDevice, v % 32, v >> 8); }}
+      FIELD(f::kPrimitiveResetIndex), FIELD(f::kPrimitiveResetEnable), FIELD(f::kZFunc), FIELD(f::kStencilFunc),
+      FIELD(f::kStencilRef), FIELD(f::kCcwStencilRef), FIELD(f::kAlphaToMaskEnable), FIELD(f::kHiZControlBit3),
+      FIELD(f::kHiZControlByte1), STAGE(f::kAddressU), STAGE(f::kBorderColor), STAGE(f::kMipFilter),
+#undef STAGE
+#undef FIELD
+  };
+  uint64_t taken = 0, declined = 0;
+  for (const xdk::D3dLayout& moved : maps) {
+    for (const Setter& s : kSetters) {
+      bool read = true;
+      for (uint32_t g = 0; g < xdk::kD3dDirtyGroupCount; ++g) {
+        if (s.dirty.In(g) && moved.dirty_word[g] == xdk::kD3dUnread) read = false;
+      }
+      for (int call = 0; call < 24; ++call) {
+        Pair p(seed + uint32_t(rng() % 4096)), before(0);
+        for (uint32_t o = 0; o < kDirtyEnd; o += 4) Put32Both(p, kDevice + o, 0);
+        for (uint32_t o = 0; o < 12; o += 4) Put32Both(p, kValues + o, std::bit_cast<uint32_t>(o ? 0.5f : 0.0f));
+        before.native = p.native;
+        const uint32_t v = uint32_t(rng());
+        const bool ok = s.call(p.a, moved, v);
+        CHECK(ok == read);
+        if (!ok) {
+          ++declined;
+          CHECK(p.native == before.native);
+          continue;
+        }
+        ++taken;
+        CHECK(s.call(p.b, at, v));
+        uint64_t want[kDirtyEnd / 8] = {};
+        for (uint32_t g = 0; g < xdk::kD3dDirtyGroupCount; ++g) {
+          const xdk::D3dDirtyGroup& t = xdk::kD3dDirtyGroups[g];
+          const uint64_t marked = ref::ld(p.b, kDevice + 16 + 8 * t.word);
+          for (uint32_t k = 0; k < t.width; ++k) {
+            if (marked >> (t.top - k) & 1) want[moved.dirty_word[g] / 8] |= uint64_t(1) << (moved.dirty_top[g] - k);
+          }
+        }
+        for (uint32_t w = 0; w < kDirtyEnd / 8; ++w) {
+          CHECK(ref::ld(p.a, kDevice + 8 * w) == want[w]);
+          ref::std_(p.a, kDevice + 8 * w, 0), ref::std_(p.b, kDevice + 8 * w, 0);
+        }
+        CHECK(p.SameEverywhere());
+      }
+    }
+  }
+  CHECK(taken > 1000 && declined > 200);
+  std::printf("xdk_d3d_state_tests: dirty groups moved on %zu layouts: %llu setter calls, %llu declined (a group unread)\n",
+              maps.size(), static_cast<unsigned long long>(taken), static_cast<unsigned long long>(declined));
+}
+
 // Each title's layout as its binding sets it (unread fields 0xFFFFFFFF), and the device-checking natives the title
 // binds or has ready to bind on it: every call on a device in plain memory taken (none declined because the layout left
 // a field or a bound unread), with the same bytes as the model where one exists.
-const TitleLayout kTitleBindingLayouts[] = {
-#include "d3d_title_binding_layouts.inc"
-};
 enum class Bound {
   kViewportEnable,
   kBlendEnable,
@@ -1413,10 +1567,89 @@ void TestDeviceHost() {
   CHECK(low > 1000 && high > 1000 && physical > 1000 && declined > 1000);
 }
 
+// The flag bytes' bits. Each native on them with the bits of the three forms the runtimes have, against its model; then
+// with each bit it reads unread: declined, nothing written; and with one it does not read unread: taken.
+void TestFlagBits(uint32_t seed) {
+  xdk::D3dLayout older;  // Sonic the Hedgehog's: the options' and the depth's bits one lower
+  older.query_options_mask = older.tiling_options_mask = older.depth_word_mask = 0x20, older.direct_scratch_mask = 2;
+  older.shader_flag_mask = 0x80;
+  xdk::D3dLayout plain;  // Test Drive Unlimited's: no option and no pending byte for the query
+  plain.query_options_mask = plain.query_pending = 0, plain.direct_scratch_mask = 2;
+  xdk::D3dLayout newer;  // the later builds': two bits against the query, one pending byte
+  newer.query_mask = 1, newer.no_query_mask = 0x0C, newer.query_options_mask = 0, newer.query_pending = 1;
+  newer.tiling_options_mask = newer.depth_word_mask = 0x20, newer.shader_flag_mask = 0x80, newer.direct_scratch_mask = 2;
+  newer.no_segment_mask = 0x20, newer.target_format_mask = 4, newer.shader_flags = newer.depth_flags;
+  newer.tiling_pending[0] = xdk::kD3dUnread;
+  for (xdk::D3dLayout l : {older, plain, newer}) {
+    l.variant = xdk::kD3dVariantFields | xdk::kD3dVariantBits | xdk::kD3dVariantBitsMoved;
+    TestViewportChain(l, seed++);
+    TestSurfaceSetters(l, seed++);
+    TestSetShader(l, seed++);
+  }
+  constexpr uint32_t kSurface = 0x60000;
+  const auto none = [](uint32_t) {};
+  struct Native {
+    const char* name;
+    std::vector<uint32_t xdk::D3dLayout::*> bits;
+    std::function<bool(const xdk::Memory&, const xdk::D3dLayout&)> call;
+  };
+  using L = xdk::D3dLayout;
+  const std::vector<Native> natives = {
+      {"SetRenderTarget",
+       {&L::tiled_mask, &L::tiled_match_mask, &L::query_mask, &L::no_query_mask, &L::query_options_mask, &L::query_pending,
+        &L::target_format_mask},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dSetRenderTarget(m, l, kDevice, 0, kSurface, none); }},
+      {"SetDepthStencilSurface",
+       {&L::tiled_mask, &L::tiled_match_mask, &L::query_mask, &L::no_query_mask, &L::query_options_mask, &L::query_pending,
+        &L::tiling_options_mask, &L::depth_word_mask},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dSetDepthStencilSurface(m, l, kDevice, kSurface, none); }},
+      {"WindowScissorPackets",
+       {&L::tiled_mask, &L::tiled_match_mask, &L::tiling_options_mask, &L::tiling_whole_mask},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dWindowScissorPackets(m, l, kDevice, 0, 0, 64, 64, false); }},
+      {"SetVertexShader", {&L::shader_flag_mask},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dSetShader(m, l, kDevice, 0, true, kStackPointer); }},
+      {"SetPixelShader", {},
+       [&](const xdk::Memory& m, const L& l) { return xdk::D3dSetShader(m, l, kDevice, 0, false, kStackPointer); }},
+      {"EndVertices", {&L::recording_mask},
+       [&](const xdk::Memory& m, const L& l) {
+         bool callback;
+         return xdk::D3dEndVertices(m, l, kDevice, callback);
+       }}};
+  for (const Native& n : natives) {
+    for (size_t k = 0; k < std::size(xdk::kD3dFlagBits); ++k) {
+      uint32_t L::* const bits = xdk::kD3dFlagBits[k];
+      Pair p(seed), q(seed);
+      for (const Pair* pair : {&p, &q}) {
+        xdk::detail::Put32(pair->a, kDevice + L{}.command_cursor, 0x50000);
+        xdk::detail::Put32(pair->a, kDevice + L{}.command_end, 0x58000);
+        xdk::detail::Put32(pair->a, kDevice + L{}.tile_count, 2);
+        xdk::detail::Put32(pair->a, kDevice + L{}.vertex_shader, 0);
+        xdk::detail::Put32(pair->a, kDevice + L{}.pixel_shader, 0);
+      }
+      L l;
+      l.variant = xdk::kD3dVariantFields | xdk::kD3dVariantBits | xdk::kD3dVariantBitsMoved;
+      l.*bits = xdk::kD3dUnread;
+      const bool reads = std::find(n.bits.begin(), n.bits.end(), bits) != n.bits.end();
+      const bool taken = n.call(p.a, l);
+      if (taken == reads) std::printf("%s, flag bits %zu\n", n.name, k);
+      CHECK(taken == !reads);
+      if (reads) CHECK(p.native == q.native);
+    }
+    ++seed;
+  }
+  L l;
+  CHECK(xdk::D3dRingExtent(l) != 0);
+  for (uint32_t L::* const bits : {&L::recording_mask, &L::direct_scratch_mask, &L::no_segment_mask}) {
+    l = {}, l.*bits = xdk::kD3dUnread;
+    CHECK(xdk::D3dRingExtent(l) == 0);
+  }
+}
+
 // A field the layout leaves unknown (0xFFFFFFFF, as a title's binding sets every field its runtime was not read
 // for): the setters and getters on it decline and write nothing; on a known layout the same calls are taken.
 void TestUnknownFieldsDecline(uint32_t seed) {
   xdk::D3dLayout l;
+  l.variant = xdk::kD3dVariantFields;
   l.index_buffer = l.reset_index = l.depth_control = l.depth_word = 0xFFFFFFFFu;
   std::mt19937_64 rng(seed);
   for (int i = 0; i < 64; ++i) {
@@ -1443,8 +1676,10 @@ void TestUnknownFieldsDecline(uint32_t seed) {
 int main() {
   const xdk::D3dLayout standard, shifted = Shifted();
   TestUnknownFieldsDecline(7100);
+  TestFlagBits(7200);
   TestDeviceHost();
   TestTitleLayouts();
+  TestDirtyGroups(6500);
   TestTitleBindings();
   TestStateFields(2800);
   TestEndVerticesDevice();
@@ -1453,6 +1688,7 @@ int main() {
   TestViewportChain(standard, 2500);
   TestViewportChain(shifted, 2600);
   TestQueryGetData(2700);
+  TestQueryGetData(2750, 2);
   TestRenderStateFields(standard, 2300);
   TestRenderStateFields(shifted, 2400);
   TestSurfaceSetters(standard, 2100);

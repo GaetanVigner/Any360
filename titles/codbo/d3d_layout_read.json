@@ -1,0 +1,7 @@
+{
+ "_comment": "Fields of Black Ops's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how.",
+ "fields": {
+  "stencil_ref_mask": {"value": 10496, "functions": ["sub_824A8600", "sub_824A8620", "sub_824A8640"], "evidence": "StencilRef, StencilMask and StencilWriteMask store r4's low byte at 10499, 10498 and 10497 (stb r4,10499(r3)) and mark 0x10000000 of +16: bytes 3, 2 and 1 of the word at 10496, as Crackdown's do"},
+  "stencil_ref_mask_back": {"value": 10492, "functions": ["sub_824A8660", "sub_824A8680", "sub_824A86A0"], "evidence": "the CCW ones store at 10495, 10494 and 10493 and mark 0x20000000 of +16: bytes 3, 2 and 1 of the word at 10492"}
+ }
+}

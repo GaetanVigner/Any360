@@ -149,6 +149,20 @@ uint64_t Ticks() {
 #endif
 }
 
+// OldD3dLayout's line: once the process's settings are resolved (its log is open), once.
+std::atomic<bool> g_old_layout{false}, g_log_ready{false};
+std::atomic<uint64_t> g_old_layouts_logged{0};
+void LogOldD3dLayout() {
+  if (!g_old_layout.load() || !g_log_ready.load()) return;
+  uint64_t none = 0;
+  if (!g_old_layouts_logged.compare_exchange_strong(none, 1)) return;
+  REXLOG_ERROR(
+      "Any360 D3D: this title was built with an old src/d3d_layout.h, without its runtime's dirty bits or flag bits: the D3D natives "
+      "that need them are off and the title's own code runs (correct, slower). In the Any360 checkout run "
+      "\"python tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h\", then build the title "
+      "again");
+}
+
 Mode Resolve(uint8_t* base) {
   // The physical view's host offset: what the runtime adds for guest addresses from 0xE0000000.
   g_memory.base = base;
@@ -179,6 +193,8 @@ Mode Resolve(uint8_t* base) {
     g_ticks_start = Ticks();
     g_clock_start = std::chrono::steady_clock::now();
   }
+  g_log_ready.store(true);
+  LogOldD3dLayout();
   REXLOG_INFO("Any360 xdk: bound library functions run {}",
               mode == Mode::kNative     ? "as host routines"
               : mode == Mode::kOriginal ? "their own code (any360_xdk_natives off)"
@@ -2031,7 +2047,14 @@ std::string DescribeBytes(const uint8_t* own, const uint8_t* replacement, uint32
   return text;
 }
 
-Counters GetCounters() { return {g_verified.load(), g_different.load(), g_source_rewritten_total.load()}; }
+Counters GetCounters() {
+  return {g_verified.load(), g_different.load(), g_source_rewritten_total.load(), g_old_layouts_logged.load()};
+}
+
+void OldD3dLayout() {
+  g_old_layout.store(true);
+  LogOldD3dLayout();
+}
 
 const D3dWaitSettings& D3dWait() {
   static const D3dWaitSettings settings = [] {

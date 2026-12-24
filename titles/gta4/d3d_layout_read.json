@@ -1,120 +1,26 @@
 {
  "_comment": "Fields of GTA IV's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how.",
  "fields": {
-  "release_cursor": {
-   "value": 13508,
-   "functions": [
-    "sub_829CA240",
-    "sub_829CA360",
-    "sub_829D1058",
-    "sub_829D5B60"
-   ],
-   "evidence": "the binders write the release record at the word at 13508 and store it back + 8 (stw r10,13508), as Crackdown's do at 13148; sub_829D5B60 sets it to the new block + 8"
-  },
-  "release_end": {
-   "value": 13512,
-   "functions": [
-    "sub_829CA240",
-    "sub_829D5B60"
-   ],
-   "evidence": "the cursor is compared with the word at 13512 (cmplw; blt), which sub_829D5B60 sets to the block + 2008. The pairing's 13508 came from the two loads being in the other order than Crackdown's"
-  },
-  "fetch_constants": {
-   "value": 1152,
-   "functions": [
-    "sub_829C9E20",
-    "sub_829C9A60",
-    "sub_829C9B10",
-    "sub_829D9E78"
-   ],
-   "evidence": "the sampler state functions address the stage's fetch constant at r3 + 24 * (stage + 48); FlushFetchConstants uploads from r3 + 1152 (Crackdown's 1024)"
-  },
-  "vertex_fetch_last": {
-   "value": 1912,
-   "functions": [
-    "sub_829CA240"
-   ],
-   "evidence": "SetStreamSource stores the fetch's two words at r3 + 8 * (17 - stream) + 1776 and + 1780 (addi r5,r11,222; stw 1780(r11)): 1912 for stream 0, Crackdown's 1784 + 128"
-  },
-  "texture_record": {
-   "value": 96,
-   "functions": [
-    "sub_829D3728"
-   ],
-   "evidence": "SetTexture's frame is 176 bytes (stwu r1,-176(r1)) and its record word at 80(r1): 96 below the caller's stack pointer (Crackdown's frame 160: 80)"
-  },
-  "sampler_filter_table": {
-   "value": 2181694416,
-   "functions": [
-    "sub_829C9B10",
-    "sub_829C9700",
-    "sub_829C9890"
-   ],
-   "evidence": "lis -32246; addi 976, indexed by 4 * the anisotropy index"
-  },
-  "bool_constants[0]": {
-   "value": 10112,
-   "functions": [
-    "sub_829D0EE8"
-   ],
-   "evidence": "SetVertexShaderConstantB: addi r10,r10,2528, times 4 (Crackdown's sub_826B3178: 2496)"
-  },
-  "bool_constants[1]": {
-   "value": 10128,
-   "functions": [
-    "sub_829D0F48"
-   ],
-   "evidence": "SetPixelShaderConstantB: 2532 times 4 (Crackdown's sub_826B31D8: 2500)"
-  },
-  "int_constants[0]": {
-   "value": 10144,
-   "functions": [
-    "sub_829D0FA8"
-   ],
-   "evidence": "SetVertexShaderConstantI: addi r11,r4,2536, times 4 (Crackdown's sub_826B3238: 2504)"
-  },
-  "int_constants[1]": {
-   "value": 10208,
-   "functions": [
-    "sub_829D1000"
-   ],
-   "evidence": "SetPixelShaderConstantI: addi r11,r4,2552, times 4 (Crackdown's sub_826B3290: 2520)"
-  },
-  "float_constant_base[0]": {
-   "value": 120,
-   "functions": [
-    "sub_829D0D18"
-   ],
-   "evidence": "SetVertexShaderConstantF: addi r10,r4,120, times 16 (1920; dirty bits at 0)"
-  },
-  "float_constant_base[1]": {
-   "value": 376,
-   "functions": [
-    "sub_829D0E00"
-   ],
-   "evidence": "SetPixelShaderConstantF: addi r10,r4,376, times 16 (6016; dirty bits at 8); Crackdown's 368"
-  },
-  "index_buffer": {
-   "value": 11812,
-   "functions": [
-    "sub_829D14E0"
-   ],
-   "evidence": "SetIndices stores the buffer (stw r4,11812(r3)) and sets the state's dirty bit 0x80000"
-  },
-  "clip_planes": {
-   "value": 10272,
-   "functions": [
-    "sub_829CA608",
-    "sub_829D9CF8"
-   ],
-   "evidence": "SetClipPlane: addi r11,r4,642, times 16; the wait group's flush uploads registers 0x2388 on from r3 + 10272"
-  },
-  "surface_scissor": {
-   "value": 2181694396,
-   "functions": [
-    "sub_829CAA68"
-   ],
-   "evidence": "a surface's viewport copies four words from lis -32246 + 956 to the scissor as set (12668)"
-  }
+  "release_cursor": {"value": 13508, "functions": ["sub_829CA240", "sub_829CA360", "sub_829D1058", "sub_829D5B60"], "evidence": "the binders write the release record at the word at 13508 and store it back + 8 (stw r10,13508), as Crackdown's do at 13148; sub_829D5B60 sets it to the new block + 8"},
+  "release_end": {"value": 13512, "functions": ["sub_829CA240", "sub_829D5B60"], "evidence": "the cursor is compared with the word at 13512 (cmplw; blt), which sub_829D5B60 sets to the block + 2008. The pairing's 13508 came from the two loads being in the other order than Crackdown's"},
+  "fetch_constants": {"value": 1152, "functions": ["sub_829C9E20", "sub_829C9A60", "sub_829C9B10", "sub_829D9E78"], "evidence": "the sampler state functions address the stage's fetch constant at r3 + 24 * (stage + 48); FlushFetchConstants uploads from r3 + 1152 (Crackdown's 1024)"},
+  "vertex_fetch_last": {"value": 1912, "functions": ["sub_829CA240"], "evidence": "SetStreamSource stores the fetch's two words at r3 + 8 * (17 - stream) + 1776 and + 1780 (addi r5,r11,222; stw 1780(r11)): 1912 for stream 0, Crackdown's 1784 + 128"},
+  "texture_record": {"value": 96, "functions": ["sub_829D3728"], "evidence": "SetTexture's frame is 176 bytes (stwu r1,-176(r1)) and its record word at 80(r1): 96 below the caller's stack pointer (Crackdown's frame 160: 80)"},
+  "sampler_filter_table": {"value": 2181694416, "functions": ["sub_829C9B10", "sub_829C9700", "sub_829C9890"], "evidence": "lis -32246; addi 976, indexed by 4 * the anisotropy index"},
+  "bool_constants[0]": {"value": 10112, "functions": ["sub_829D0EE8"], "evidence": "SetVertexShaderConstantB: addi r10,r10,2528, times 4 (Crackdown's sub_826B3178: 2496)"},
+  "bool_constants[1]": {"value": 10128, "functions": ["sub_829D0F48"], "evidence": "SetPixelShaderConstantB: 2532 times 4 (Crackdown's sub_826B31D8: 2500)"},
+  "int_constants[0]": {"value": 10144, "functions": ["sub_829D0FA8"], "evidence": "SetVertexShaderConstantI: addi r11,r4,2536, times 4 (Crackdown's sub_826B3238: 2504)"},
+  "int_constants[1]": {"value": 10208, "functions": ["sub_829D1000"], "evidence": "SetPixelShaderConstantI: addi r11,r4,2552, times 4 (Crackdown's sub_826B3290: 2520)"},
+  "float_constant_base[0]": {"value": 120, "functions": ["sub_829D0D18"], "evidence": "SetVertexShaderConstantF: addi r10,r4,120, times 16 (1920; dirty bits at 0)"},
+  "float_constant_base[1]": {"value": 376, "functions": ["sub_829D0E00"], "evidence": "SetPixelShaderConstantF: addi r10,r4,376, times 16 (6016; dirty bits at 8); Crackdown's 368"},
+  "index_buffer": {"value": 11812, "functions": ["sub_829D14E0"], "evidence": "SetIndices stores the buffer (stw r4,11812(r3)) and sets the state's dirty bit 0x80000"},
+  "clip_planes": {"value": 10272, "functions": ["sub_829CA608", "sub_829D9CF8"], "evidence": "SetClipPlane: addi r11,r4,642, times 16; the wait group's flush uploads registers 0x2388 on from r3 + 10272"},
+  "surface_scissor": {"value": 2181694396, "functions": ["sub_829CAA68"], "evidence": "a surface's viewport copies four words from lis -32246 + 956 to the scissor as set (12668)"},
+  "stage_filter_index": {"value": 11916, "functions": ["sub_829C9B10"], "evidence": "SetSamplerState_MaxAnisotropy stores r5 at the device + the stage + 11916 (stb r5,11916(r10), r10 = r3 + r4)"},
+  "stage_lod_limit": {"value": 11994, "functions": ["sub_829C97F8"], "evidence": "the mip level setter reads the stage's flags at the device + the stage + 11994 (lbz r9,11994(r8), r8 = r3 + r4) and keeps its own bit of them"},
+  "color_control": {"value": 10556, "functions": ["sub_829C7E18"], "evidence": "SetRenderState_AlphaTestEnable: lwz/stw 10556(r3) around the bit it inserts (Crackdown's sub_826AF918: 10428)"},
+  "stencil_ref_mask": {"value": 10496, "functions": ["sub_829C87C8"], "evidence": "SetRenderState_StencilRef: stb r4,10499(r3), the word's low byte (Crackdown's sub_826B0298: 10371)"},
+  "stencil_ref_mask_back": {"value": 10492, "functions": ["sub_829C8828"], "evidence": "SetRenderState_CCW_StencilRef: stb r4,10495(r3), the word's low byte (Crackdown's sub_826B02F8: 10367)"},
+  "clip_plane_flag": {"value": 10420, "functions": ["sub_829C8888"], "evidence": "SetRenderState_ClipPlaneEnable: the word it writes at 10420(r3) (Crackdown's sub_826B0358: 10292)"}
  }
 }

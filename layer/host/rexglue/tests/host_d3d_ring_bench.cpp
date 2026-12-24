@@ -293,7 +293,7 @@ constexpr uint32_t kSlot = 0x00700100u, kThreadBlock = 0x00700200u,
 void NoCall(PPCContext &, uint8_t *) {}
 void LockSetup(bool owner) {
   const any360::xdk::D3dLayout l{};
-  any360::host::rexglue::xdk::g_d3d_layout = l;
+  any360::host::rexglue::xdk::UseD3dLayout(l);
   draw::g_runtime.block_on_fence = &NoCall;
   draw::g_runtime.make_room = &MakeRoomStandIn;
   draw::g_runtime.device_slot = kSlot;

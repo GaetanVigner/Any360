@@ -350,8 +350,8 @@ struct Constants {
   }
 };
 // The resource binders: the old resource in the slot (none or a header in the scratch), a fence pending or not, the
-// busy mask, the release list in the scratch with room for 32 records (never full, even over the timed calls in a
-// row: the runtime would take a new block from the command buffer, which in the device copy is the title's own).
+// busy mask, the release list in the scratch with room for 128 records (never full, even over a timed round's 64 calls:
+// the runtime would take a new block from the command buffer, which in the device copy is the title's own).
 inline void Release(CallSetup& s, uint32_t slot) {
   std::mt19937_64& rng = *s.rng;
   const any360::xdk::D3dLayout& l = g_d3d_layout;
@@ -360,7 +360,7 @@ inline void Release(CallSetup& s, uint32_t slot) {
   Put32(s, s.device + l.resource_busy_mask, rng() % 4 == 0 ? 0 : uint32_t(rng()));
   const uint32_t cursor = s.scratch + 0x28000 + 8 * uint32_t(rng() % 256);
   Put32(s, s.device + l.release_cursor, cursor);
-  Put32(s, s.device + l.release_end, cursor + 256);
+  Put32(s, s.device + l.release_end, cursor + 1024);
 }
 struct Texture {
   static void Setup(CallSetup& s, PPCContext& ctx) {

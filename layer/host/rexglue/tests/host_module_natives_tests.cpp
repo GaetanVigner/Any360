@@ -6,6 +6,10 @@
 //   resolved   the settings resolved before the module loads: taken at load, no call into the executable first
 //   original   --any360_xdk_natives=false: the module's own code
 //   verify     every bound call checked in the executable, by its counters
+//              a setter whose own code marks another dirty word than the native: one difference
+//   old_layout, old_layout_module
+//              the executable's or the module's D3D layout as an old d3d_layout.h gives it: its setters run the title's
+//              own code, one line in the log
 //   bench [n]  ns a call of the same handler bound in the module and in the executable
 // host_module_natives_no_table is the same title without the table: it stops at the module with what is missing.
 // Run: host_module_natives_tests <mode>
@@ -40,7 +44,22 @@ STUB(XUsbcamReset)
 #endif
 
 extern "C" void __imp__sub_82000100(PPCContext& __restrict, uint8_t*) {}
-extern "C" void __imp__sub_82000400(PPCContext& __restrict, uint8_t*) {}
+// SetRenderState_AlphaBlendEnable's: what the native writes, with the dirty bits where g_own_marks says.
+enum class OwnMarks { kNothing, kSame, kOtherWord, kBothWords };
+static OwnMarks g_own_marks = OwnMarks::kNothing;
+static int g_own_calls = 0;
+extern "C" void __imp__sub_82000400(PPCContext& __restrict ctx, uint8_t* base) {
+  ++g_own_calls;
+  if (g_own_marks == OwnMarks::kNothing) return;
+  any360::xdk::Memory m;
+  m.base = base;
+  any360::xdk::D3dLayout own;
+  if (g_own_marks != OwnMarks::kOtherWord) any360::xdk::D3dSetBlendEnable(m, own, ctx.r3.u32, ctx.r4.u32);
+  if (g_own_marks == OwnMarks::kSame) return;
+  own.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty | any360::xdk::kD3dVariantBits;
+  own.dirty_word[0] = 40, own.dirty_top[0] = 37;
+  any360::xdk::D3dSetBlendEnable(m, own, ctx.r3.u32, ctx.r4.u32);
+}
 // Bound in host_module_natives_bench.cpp.
 extern "C" void sub_82000100(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void sub_82000400(PPCContext& __restrict ctx, uint8_t* base);
@@ -172,6 +191,59 @@ void Process(const ModuleNativesTest& m) {
   *m.process_wrong = false;
 }
 
+// A setter verified against its own code marking the same dirty word, another one, and another one as well.
+void DirtyWords() {
+  struct Case {
+    OwnMarks marks;
+    uint64_t different;
+    bool first, other;
+  };
+  for (const Case& c : {Case{OwnMarks::kSame, 0, true, false}, Case{OwnMarks::kOtherWord, 1, false, true},
+                        Case{OwnMarks::kBothWords, 1, true, true}}) {
+    std::memset(At(kExeDevice), 0, 0x4000);
+    g_own_marks = c.marks;
+    const hx::Counters start = hx::GetCounters();
+    Run(&sub_82000400, kExeDevice, 1);
+    const hx::Counters end = hx::GetCounters();
+    CHECK(end.verified == start.verified + 1);
+    CHECK(end.different == start.different + c.different);
+    CHECK((Get32(kExeDevice + 20) != 0) == c.first);
+    CHECK(((Get32(kExeDevice + 40) | Get32(kExeDevice + 44)) != 0) == c.other);
+    CHECK(Get32(kExeDevice + 11572) == 0x80000000u);
+  }
+  g_own_marks = OwnMarks::kNothing;
+}
+
+// A layout without its dirty groups: the setter leaves the device to the title's code; the log line once.
+void OldLayoutInExecutable() {
+  any360::xdk::D3dLayout old;
+  old.blend_flags = 11852;
+  hx::TakeD3dLayout(old);
+  CHECK(hx::GetCounters().old_layouts == 0);
+  for (int i = 1; i <= 3; ++i) {
+    Run(&sub_82000400, kExeDevice, 1);
+    CHECK(g_own_calls == i && Get32(kExeDevice + 11852) == 0 && Get32(kExeDevice + 20) == 0);
+    CHECK(hx::GetCounters().old_layouts == 1);
+  }
+  hx::TakeD3dLayout(old);
+  CHECK(hx::GetCounters().old_layouts == 1);
+  hx::TakeD3dLayout(any360::xdk::D3dLayout{});
+  Run(&sub_82000400, kExeDevice, 1);
+  CHECK(g_own_calls == 3 && Get32(kExeDevice + 11572) == 0x80000000u);
+}
+void OldLayoutInModule(const ModuleNativesTest& m) {
+  m.old_layout();
+  const uint64_t own = *m.original_calls;
+  for (int i = 1; i <= 3; ++i) {
+    Run(m.blend_enable, kModuleDevice, 1);
+    CHECK(*m.original_calls == own + i && Get32(kModuleDevice + 11852) == 0);
+    CHECK(hx::GetCounters().old_layouts == 1);
+  }
+  Run(&sub_82000400, kExeDevice, 1);
+  CHECK(g_own_calls == 0 && Get32(kExeDevice + 11572) == 0x80000000u);
+  CHECK(hx::GetCounters().old_layouts == 1);
+}
+
 #if !defined(ANY360_TEST_NO_TABLE)
 void Table() {
   const ModuleHost* host = any360_module_host();
@@ -259,6 +331,10 @@ int main(int argc, char** argv) {
 
   if (mode == "bench") {
     Bench(*m, argc > 2 ? uint32_t(std::strtoul(argv[2], nullptr, 10)) : 2'000'000);
+  } else if (mode == "old_layout") {
+    OldLayoutInExecutable();
+  } else if (mode == "old_layout_module") {
+    OldLayoutInModule(*m);
   } else if (mode == "original") {
     Run(m->memset, kBuffer + 0x100, 0xAB, 100);
     Run(m->blend_enable, kModuleDevice, 1);
@@ -273,6 +349,7 @@ int main(int argc, char** argv) {
     CHECK(end.verified == start.verified + 2 && end.different == start.different + 1);
     CHECK(*m->original_calls >= 2 && *At(kBuffer + 0x100) == 0x55);
     Process(*m);
+    DirtyWords();
   } else {
     Run(m->memset, kBuffer + 0x800, 1, 4);
     CHECK(*At(kBuffer + 0x803) == 1 && *m->original_calls == 0);

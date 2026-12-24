@@ -19,6 +19,7 @@
 // Run: host_d3d_layout_tests
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -210,10 +211,18 @@ const std::vector<Word>& Offsets() {
 }
 const std::vector<Word>& Others() {
   static const std::vector<Word> words = {
+      OTHER(variant),
+      OTHER(dirty_word[0]), OTHER(dirty_word[1]), OTHER(dirty_word[2]), OTHER(dirty_word[3]), OTHER(dirty_word[4]), OTHER(dirty_word[5]),
+      OTHER(dirty_word[6]), OTHER(dirty_word[7]), OTHER(dirty_word[8]), OTHER(dirty_word[9]), OTHER(dirty_word[10]),
+      OTHER(dirty_top[0]), OTHER(dirty_top[1]), OTHER(dirty_top[2]), OTHER(dirty_top[3]), OTHER(dirty_top[4]), OTHER(dirty_top[5]),
+      OTHER(dirty_top[6]), OTHER(dirty_top[7]), OTHER(dirty_top[8]), OTHER(dirty_top[9]), OTHER(dirty_top[10]),
       OTHER(blend_extent), OTHER(device_bytes), OTHER(sampler_filter_table), OTHER(zero_float),
       OTHER(blend_byte_scale), OTHER(blend_float_scale), OTHER(blend_rounding), OTHER(slope_scale_factor),
       OTHER(surface_viewport), OTHER(surface_scissor), OTHER(query_device), OTHER(query_type), OTHER(query_state),
       OTHER(query_frame), OTHER(query_blocks), OTHER(query_block_count), OTHER(query_bytes),
+      OTHER(tiled_mask), OTHER(tiled_match_mask), OTHER(recording_mask), OTHER(query_mask), OTHER(no_query_mask),
+      OTHER(query_options_mask), OTHER(query_pending), OTHER(tiling_options_mask), OTHER(tiling_whole_mask),
+      OTHER(target_format_mask), OTHER(depth_word_mask), OTHER(shader_flag_mask),
       OTHER(direct_scratch_mask), OTHER(no_segment_mask), OTHER(top_round_mask), OTHER(segment_tag_mask),
       OTHER(texture_record), OTHER(stream_record), OTHER(stream_offset)};
   return words;
@@ -515,7 +524,7 @@ struct Start {
 };
 Start Build(const Kind& k, uint64_t seed) {
   g_kind = k.name;
-  hx::g_d3d_layout = D3dLayout{};
+  hx::UseD3dLayout(D3dLayout{});
   ForgetPages();
   std::mt19937_64 rng(seed);
   for (uint32_t a = kDevice; a < kDevice + g_device_used; a += 4) {
@@ -548,7 +557,7 @@ struct Outcome {
 Outcome Run(const Kind& k, const Pages& start, const PPCContext& ctx, const D3dLayout& layout,
             const Relocation* mapping) {
   PutPages(start);
-  hx::g_d3d_layout = layout;
+  hx::UseD3dLayout(layout);
   g_mapping = mapping;
   g_calls.clear();
   Outcome o;
@@ -559,7 +568,7 @@ Outcome Run(const Kind& k, const Pages& start, const PPCContext& ctx, const D3dL
   o.calls = g_calls;
   o.pages = TakePages();
   g_mapping = nullptr;
-  hx::g_d3d_layout = D3dLayout{};
+  hx::UseD3dLayout(D3dLayout{});
   return o;
 }
 
@@ -813,6 +822,207 @@ void TestEachFieldNoticed() {
   CHECK(unnoticed == 0);
 }
 
+// The fetch constants' and the wait group's flushes and the shaders' literal constants with a field they read unread:
+// declined, no byte written, no register changed; with a field they do not read unread: the same as on the whole
+// layout. And with the flag bytes' bits elsewhere: the draws' natives with those bits in their code decline.
+bool SameBytes(const Pages& a, const Pages& b) {
+  for (const Pages* pages : {&a, &b})
+    for (const auto& [page, bytes] : *pages)
+      for (uint32_t k = 0; k < kPage; ++k)
+        if (ByteOf(a, page * kPage + k) != ByteOf(b, page * kPage + k)) return false;
+  return true;
+}
+void TestUnreadDeclined() {
+  struct Reader {
+    const char* name;
+    std::vector<uint32_t D3dLayout::*> fields;
+  };
+  using L = D3dLayout;
+  const Reader readers[] = {
+      {"GroupHelper<false, false>", {&L::command_cursor, &L::command_limit, &L::fetch_constants}},
+      {"GroupHelper<true, false>", {&L::command_cursor, &L::command_limit, &L::fetch_constants}},
+      {"GroupHelper<false, true>",
+       {&L::command_cursor, &L::command_limit, &L::command_end, &L::surface_info, &L::clip_planes}},
+      {"GroupHelper<true, true>",
+       {&L::command_cursor, &L::command_limit, &L::command_end, &L::surface_info, &L::clip_planes}},
+      {"ConstantListCase<false>", {&L::command_cursor, &L::command_end, &L::command_limit}}};
+  const char* const moved[] = {"StateHelper<false>", "OcclusionHelper<false>", "BeginTiledRecording",
+                               "EndTiledRecording",  "BeginTiling (PM4)",      "EndTiling"};
+  for (const Reader& r : readers) {
+    const auto kind = std::find_if(Kinds().begin(), Kinds().end(), [&](const Kind& k) { return k.name == std::string(r.name); });
+    CHECK(kind != Kinds().end());
+    if (kind == Kinds().end()) continue;
+    int taken = 0;
+    for (uint64_t seed = 1; seed <= 32; ++seed) {
+      const Start s = Build(*kind, seed);
+      const Outcome whole = Run(*kind, s.pages, s.ctx, D3dLayout{}, nullptr);
+      taken += whole.taken;
+      for (const Word& w : Offsets()) {
+        D3dLayout l;
+        l.variant = any360::xdk::kD3dVariantFields;
+        w.at(l) = any360::xdk::kD3dUnread;
+        const bool read = std::any_of(r.fields.begin(), r.fields.end(), [&](uint32_t L::* f) { return l.*f == any360::xdk::kD3dUnread; });
+        const Outcome o = Run(*kind, s.pages, s.ctx, l, nullptr);
+        CHECK(o.taken == (whole.taken && !read));
+        CHECK(!whole.taken || SameBytes(o.pages, o.taken ? whole.pages : s.pages));
+        if (read) CHECK(SameRegisters(s.ctx, o.ctx, nullptr));
+      }
+    }
+    CHECK(taken > 8);
+  }
+  for (const char* name : moved) {
+    const auto kind = std::find_if(Kinds().begin(), Kinds().end(), [&](const Kind& k) { return k.name == std::string(name); });
+    CHECK(kind != Kinds().end());
+    if (kind == Kinds().end()) continue;
+    int taken = 0;
+    for (uint64_t seed = 1; seed <= 32; ++seed) {
+      const Start s = Build(*kind, seed);
+      taken += Run(*kind, s.pages, s.ctx, D3dLayout{}, nullptr).taken;
+      D3dLayout l;
+      l.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantBits | any360::xdk::kD3dVariantBitsMoved;
+      l.query_mask = 1, l.no_query_mask = 0x0C;
+      const Outcome o = Run(*kind, s.pages, s.ctx, l, nullptr);
+      CHECK(!o.taken && SameBytes(o.pages, s.pages) && o.calls.empty());
+    }
+    CHECK(taken > 0);
+  }
+}
+
+// A title's layout whose header gives no flag bits (made before D3dLayout held them): its fields kept, the bits unread.
+void TestLayoutWithoutBits() {
+  D3dLayout l;
+  l.variant = any360::xdk::kD3dVariantFields;
+  l.surfaces += 8;
+  hx::TakeD3dLayout(l);
+  CHECK(hx::g_d3d_layout.surfaces == l.surfaces && hx::g_d3d_layout.device_bytes == l.device_bytes);
+  CHECK(!any360::xdk::D3dReferenceBits(hx::g_d3d_layout) && any360::xdk::D3dReferenceDirty(hx::g_d3d_layout));
+  for (const auto bits : any360::xdk::kD3dFlagBits) CHECK(hx::g_d3d_layout.*bits == any360::xdk::kD3dUnread);
+  l.variant |= any360::xdk::kD3dVariantBits;
+  hx::TakeD3dLayout(l);
+  CHECK(!std::memcmp(&hx::g_d3d_layout, &l, sizeof l));
+  hx::UseD3dLayout(D3dLayout{});
+}
+
+// What SetRenderTarget and SetDepthStencilSurface list as written (xdk_natives.h SurfaceWrites): the reference's bytes on
+// its layout, each range where the layout has its field on another, nothing (declined) with one of the fields unread.
+void TestSurfaceWrites() {
+  namespace ds = any360::host::rexglue::xdk::d3d_state;
+  using Ranges = std::vector<any360::xdk::Range>;
+  const auto saved = ds::g_surface_viewport;
+  ds::g_surface_viewport = [](PPCContext&, uint8_t*) {};
+  uint32_t D3dLayout::* const fields[] = {
+      &D3dLayout::tile_count,     &D3dLayout::surface_info, &D3dLayout::window_scissor, &D3dLayout::viewport_scale,
+      &D3dLayout::sample_control, &D3dLayout::viewport_set, &D3dLayout::scissor_set};
+  const uint32_t sizes[] = {0, 4, 8, 24, 4, 28, 16};
+  const auto listed = [&](const D3dLayout& l, bool depth, Ranges& w) {
+    hx::UseD3dLayout(l);
+    Put(kDevice + l.command_cursor, 0x1000), Put(kDevice + l.command_end, 0x3000);
+    if (l.tile_count < kDeviceSpan) Put(kDevice + l.tile_count, 3);
+    PPCContext ctx{};
+    ctx.r3.u64 = kDevice;
+    const bool ok = depth ? ds::SetDepthStencilSurface::Writes(ctx, w) : ds::SetRenderTarget::Writes(ctx, w);
+    hx::UseD3dLayout(D3dLayout{});
+    return ok;
+  };
+  const auto holds = [](const Ranges& w, uint32_t at, uint32_t size) {
+    for (uint32_t a = at; a < at + size; ++a) {
+      bool in = false;
+      for (const auto& r : w) in |= a - r.at < r.size;
+      if (!in) return false;
+    }
+    return true;
+  };
+  for (const bool depth : {false, true}) {
+    Ranges w;
+    CHECK(listed(D3dLayout{}, depth, w));
+    for (const auto& [at, size] : {std::pair{10240u, 4u}, {10308u, 8u}, {10376u, 24u}, {10556u, 4u}, {12368u, 44u}})
+      CHECK(holds(w, kDevice + at, size));
+    for (size_t i = 0; i < std::size(fields); ++i) {
+      D3dLayout l;
+      l.variant = any360::xdk::kD3dVariantFields;
+      l.*fields[i] = 0x7000;
+      w.clear();
+      CHECK(listed(l, depth, w));
+      if (sizes[i]) CHECK(holds(w, kDevice + 0x7000, sizes[i]));
+      l.*fields[i] = 0xFFFFFFFFu;
+      w.clear();
+      CHECK(!listed(l, depth, w));
+    }
+  }
+  ds::g_surface_viewport = saved;
+}
+
+// The setters' prepared plans (SetterPlans): ready once the image is initialized; a call before that, or on a layout that
+// leaves the setter's field or its dirty group unread, runs the title's own code and writes nothing; a moved group is
+// marked where the layout has it.
+int g_title_calls = 0;
+void TitleCode(PPCContext&, uint8_t*) { ++g_title_calls; }
+template <class Kind, class Needs>
+void TestPlan(uint32_t D3dLayout::*field, uint32_t group, uint32_t r4) {
+  const auto run = [&] {
+    std::memset(g_base + kDevice, 0, 0x4000);
+    PPCContext ctx{};
+    ctx.r3.u64 = kDevice, ctx.r4.u64 = r4, ctx.r5.u64 = 1;
+    g_title_calls = 0;
+    hx::D3dState<Kind>(ctx, g_base, &TitleCode);
+    return std::any_of(g_base + kDevice, g_base + kDevice + 0x4000, [](uint8_t b) { return b != 0; });
+  };
+  const auto native = [&] { return run() && g_title_calls == 0; };
+  const auto title = [&] { return !run() && g_title_calls == 1; };
+  CHECK(native());
+  hx::g_setter_plan<Needs> = {};
+  CHECK(title());
+  hx::UseD3dLayout(D3dLayout{});
+  CHECK(native());
+  D3dLayout l;
+  l.variant = any360::xdk::kD3dVariantFields;
+  hx::UseD3dLayout(l);
+  CHECK(native());
+  l.*field = any360::xdk::kD3dUnread;
+  hx::UseD3dLayout(l);
+  CHECK(title());
+  {
+    D3dLayout moved;
+    moved.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantDirty;
+    moved.dirty_word[group] = 0x3F00, moved.dirty_top[group] = 60;
+    hx::UseD3dLayout(moved);
+    CHECK(native());
+    uint64_t word = 0;
+    for (uint32_t i = 0; i < 8; ++i) word = word << 8 | g_base[kDevice + 0x3F00 + i];
+    const auto& at = any360::xdk::kD3dDirtyGroups[group];
+    CHECK(word != 0 && (word & ~std::rotl(at.Bits(), int(60 - at.top))) == 0);
+    D3dLayout unread = moved;
+    unread.dirty_word[group] = any360::xdk::kD3dUnread;
+    hx::UseD3dLayout(unread);
+    CHECK(title());
+    unread = moved;
+    unread.dirty_top[group] = any360::xdk::kD3dUnread;
+    hx::UseD3dLayout(unread);
+    CHECK(title());
+  }
+  hx::UseD3dLayout(D3dLayout{});
+}
+template <const any360::xdk::D3dField& F>
+void TestFieldPlan(uint32_t group, uint32_t r4) {
+  TestPlan<hx::d3d_state::Field<F>, any360::xdk::detail::SetterNeeds<F.Dirty(), &D3dLayout::device_bytes, F.field>>(
+      F.field, group, r4);
+}
+void TestPlans() {
+  namespace x = any360::xdk;
+  namespace ds = hx::d3d_state;
+  const auto mode = hx::g_mode;
+  hx::g_mode = hx::Mode::kNative;
+  TestPlan<ds::SetIndices, x::D3dIndicesNeeds>(&D3dLayout::index_buffer, 2, 0x1234);
+  TestPlan<ds::CullMode, x::D3dCullModeNeeds>(&D3dLayout::mode_control, 0, 2);
+  TestPlan<ds::ZWriteEnable, x::D3dZWriteEnableNeeds>(&D3dLayout::depth_control, 0, 1);
+  TestPlan<ds::BlendEnable, x::D3dBlendNeeds>(&D3dLayout::blend_control, 0, 1);
+  TestFieldPlan<x::d3d_fields::kPrimitiveResetIndex>(3, 0xFFFF);
+  TestFieldPlan<x::d3d_fields::kFillMode>(0, 5);
+  TestFieldPlan<x::d3d_fields::kHiZControlByte1>(0, 7);
+  TestFieldPlan<x::d3d_fields::kBorderColor>(x::kD3dStageGroup, 3);
+  hx::g_mode = mode;
+}
+
 // No numeric device offset left.
 void TestNoNumericOffsets() {
   static const std::regex patterns[] = {
@@ -851,6 +1061,10 @@ int main() {
   any360::sys::Graphics().SetBackend(&g_backend);
   TestNoNumericOffsets();
   TestWordsListed();
+  TestSurfaceWrites();
+  TestPlans();
+  TestUnreadDeclined();
+  TestLayoutWithoutBits();
   D3dLayout relocated;
   // Blocks the code walks by an index, each moved whole: the register mirrors (a packed copy of a register range, the
   // named registers in them) and the aligned uploads' sources (64 groups, one a dirty bit: 6 dwords for the fetch

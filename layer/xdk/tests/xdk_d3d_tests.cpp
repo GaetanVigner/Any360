@@ -197,6 +197,7 @@ bool Constants(xdk_test::Pair& p, uint32_t offset, const ConstantsCase& c) {
   return true;
 }
 
+bool Words(xdk_test::Pair& p, uint32_t offset, const ConstantsCase& c);
 void DirtyConstants() {
   xdk_test::Pair p(13);
   std::mt19937_64 rng(17);
@@ -232,6 +233,9 @@ void DirtyConstants() {
   CHECK(!Constants(p, 48, {0x80000, 0x10000, 0x30000, 0x10040 - 63 * 64, 1, 0}));
   CHECK(!Constants(p, 48, {0x10010, 0x10000, 0x30000, 0x40000, 1, 0}));
   CHECK(!Constants(p, 48, {0x80000, 0x10000, 0x30000, 0x7F000000u, 1, 0}));
+  // A cursor offset the title's layout does not know (kD3dUnread): declined, whatever is there.
+  CHECK(!Constants(p, 0xFFFFFFFFu, {0x80000, 0x10000, 0x30000, 0x40000, 1, 0}));
+  CHECK(!Words(p, 0xFFFFFFFFu, {0x80000, 0x10000, 0x30000, 0x40000, 1, 0}));
 }
 
 // The upload of 4-byte constants against its model: the same masks and alignments, the room test's edge.

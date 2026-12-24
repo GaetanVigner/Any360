@@ -5,6 +5,9 @@
   "vertex_fetch_last": {"value": 1912, "functions": ["sub_82802790"], "evidence": "SetStreamSource's first word at ((17 - stream) + 222) * 8 and its second at 1780 + (17 - stream) * 8 from the device: stream 0's at 1912 and 1916"},
   "sampler_filter_table": {"value": 2182927064, "functions": ["sub_82801BF0", "sub_82801D98"], "evidence": "the filters' table of anisotropic bits at lis r8,-32227 + addi r8,r8,-11560 (0x821CD2D8), indexed by the stage's byte at 11924"},
   "texture_record": {"value": 112, "functions": ["sub_828127E0"], "evidence": "SetTexture's frame is 192 bytes (stwu r1,-192(r1); Crackdown's 160): its release record at 80(r1), 112 below the caller's stack pointer"},
-  "stream_offset": {"value": 0, "functions": ["sub_82802790"], "evidence": "SetStreamSource never reads r6: the fetch constant takes the buffer's address (lwz r9,24(r30)) and size (lwz r7,28(r30)) as they are"}
+  "stream_offset": {"value": 0, "functions": ["sub_82802790"], "evidence": "SetStreamSource never reads r6: the fetch constant takes the buffer's address (lwz r9,24(r30)) and size (lwz r7,28(r30)) as they are"},
+  "texture_bound": {"value": 12544, "functions": ["sub_828127E0"], "evidence": "SetTexture loads the old texture and stores the new one at the device + 4 * (stage + 3136) (addi r11,r4,3136; rlwinm r29,r11,2,0,29; lwzx r28,r29,r31; stwx r5,r29,r31)"},
+  "texture_mip_ceiling": {"value": 11976, "functions": ["sub_828127E0"], "evidence": "SetTexture clamps the texture's last mip by the byte at 11976 + the stage (add r9,r31,r4; lbz r9,11976(r9); cmplw; bge), the first by the one at 11950"},
+  "stage_lod_limit": {"value": 12002, "functions": ["sub_82801BF0"], "evidence": "the minification filter recomputes the fetch word 4's low bits from the byte at 12002 + the stage (add r10,r3,r4; lbz r9,12002(r10)), as Crackdown's sub_826B1180 does"}
  }
 }

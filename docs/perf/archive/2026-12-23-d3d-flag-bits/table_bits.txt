@@ -1,0 +1,800 @@
+title | address | function | compared | different | result
+burnoutparadise | 886863D0 | blend enable (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88686760 | separate alpha blend (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88686890 | SetRenderState_BlendFactor (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88686930 | GetRenderState_BlendFactor (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88686F28 | DepthBias (Burnout Paradise) | 240 | 0 | proven
+burnoutparadise | 886875A0 | ViewportEnable (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 886879C0 | Field_SetRenderState_PrimitiveResetIndex (Burnout Paradise) [not listed] | 256 | 0 | proven
+burnoutparadise | 88687C30 | Field_D3D_SetHiZControlByte1 (Burnout Paradise) [not listed] | 256 | 0 | proven
+burnoutparadise | 886883A0 | Field_GetSamplerState_BorderColor (Burnout Paradise) [not listed] | 237 | 0 | not bound
+burnoutparadise | 88688670 | ApplyScissor (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88688770 | SetStreamSource (Burnout Paradise) [not listed] | 0 | 0 | not reached
+burnoutparadise | 88688918 | SetVertexDeclaration (Burnout Paradise) [not listed] | 0 | 0 | not reached
+burnoutparadise | 88688CD0 | SetViewport (floats) (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88688F48 | SetViewport (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88688FE8 | Viewport of a surface (Burnout Paradise) [not listed] | 0 | 0 | not reached
+burnoutparadise | 88689D20 | Texture dimensions (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88689DD0 | Format block (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 88689EF0 | Texture level bytes (Burnout Paradise) | 214 | 0 | proven
+burnoutparadise | 8868D830 | SetIndices (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 8868DDB8 | D3DResource GetType (Burnout Paradise) | 256 | 0 | proven
+burnoutparadise | 8868E378 | D3DResource AddRef (Burnout Paradise) | 241 | 0 | proven
+burnoutparadise | 8868E3F0 | D3DResource Release (Burnout Paradise) | 242 | 0 | proven
+burnoutparadise | 8868E588 | D3DVertexBuffer Unlock (Burnout Paradise) | 256 | 0 | proven
+codbo | 824A01B8 | Texture dimensions (Black Ops) | 256 | 0 | proven
+codbo | 824A0378 | Format block (Black Ops) | 256 | 0 | proven
+codbo | 824A2E00 | SetVertexShader (Black Ops) | 244 | 0 | proven
+codbo | 824A3018 | SetIndices (Black Ops) [not listed] | 0 | 0 | not reached
+codbo | 824A4518 | D3DResource GetType (Black Ops) | 256 | 0 | proven
+codbo | 824A4810 | D3DResource AddRef (Black Ops) | 242 | 0 | proven
+codbo | 824A5638 | D3DResource Release (Black Ops) | 243 | 0 | proven
+codbo | 824A7C18 | SetRenderState_CullMode (Black Ops) | 256 | 0 | proven
+codbo | 824A7C48 | Field_SetRenderState_FillMode (Black Ops) | 256 | 0 | proven
+codbo | 824A7C78 | SetRenderState_AlphaTestEnable (Black Ops) | 256 | 0 | proven
+codbo | 824A7CB0 | blend enable (Black Ops) | 256 | 0 | proven
+codbo | 824A8040 | separate alpha blend (Black Ops) | 256 | 0 | proven
+codbo | 824A8138 | SetRenderState_AlphaFunc (Black Ops) | 256 | 0 | proven
+codbo | 824A8380 | SetRenderState_ZWriteEnable (Black Ops) | 256 | 0 | proven
+codbo | 824A83B0 | Field_SetRenderState_ZFunc (Black Ops) | 256 | 0 | proven
+codbo | 824A8428 | Field_SetRenderState_TwoSidedStencilMode (Black Ops) | 256 | 0 | proven
+codbo | 824A8460 | Field_SetRenderState_StencilFunc (Black Ops) | 256 | 0 | proven
+codbo | 824A8490 | Field_SetRenderState_StencilFail (Black Ops) | 256 | 0 | proven
+codbo | 824A84C8 | Field_SetRenderState_StencilZFail (Black Ops) | 256 | 0 | proven
+codbo | 824A8500 | Field_SetRenderState_StencilPass (Black Ops) | 256 | 0 | proven
+codbo | 824A8530 | Field_SetRenderState_CCW_StencilFunc (Black Ops) | 256 | 0 | proven
+codbo | 824A8560 | Field_SetRenderState_CCW_StencilFail (Black Ops) | 256 | 0 | proven
+codbo | 824A8598 | Field_SetRenderState_CCW_StencilZFail (Black Ops) | 256 | 0 | proven
+codbo | 824A85D0 | Field_SetRenderState_CCW_StencilPass (Black Ops) | 256 | 0 | proven
+codbo | 824A8600 | Field_SetRenderState_StencilRef (Black Ops) | 256 | 0 | proven
+codbo | 824A8620 | Field_SetRenderState_StencilMask (Black Ops) | 256 | 0 | proven
+codbo | 824A8640 | Field_SetRenderState_StencilWriteMask (Black Ops) | 256 | 0 | proven
+codbo | 824A8660 | Field_SetRenderState_CCW_StencilRef (Black Ops) | 256 | 0 | proven
+codbo | 824A8680 | Field_SetRenderState_CCW_StencilMask (Black Ops) | 256 | 0 | proven
+codbo | 824A86A0 | Field_SetRenderState_CCW_StencilWriteMask (Black Ops) | 256 | 0 | proven
+codbo | 824A8890 | Field_SetRenderState_MultiSampleAntiAlias (Black Ops) | 256 | 0 | proven
+codbo | 824A8AE8 | Field_SetRenderState_Wrap0 (Black Ops) | 256 | 0 | proven
+codbo | 824A8B08 | Field_SetRenderState_Wrap1 (Black Ops) | 256 | 0 | proven
+codbo | 824A8B30 | Field_SetRenderState_Wrap2 (Black Ops) | 256 | 0 | proven
+codbo | 824A8B58 | Field_SetRenderState_Wrap3 (Black Ops) | 256 | 0 | proven
+codbo | 824A8B80 | Field_SetRenderState_Wrap4 (Black Ops) | 256 | 0 | proven
+codbo | 824A8BA8 | Field_SetRenderState_Wrap5 (Black Ops) | 256 | 0 | proven
+codbo | 824A8BD0 | Field_SetRenderState_Wrap6 (Black Ops) | 256 | 0 | proven
+codbo | 824A8BF8 | Field_SetRenderState_Wrap7 (Black Ops) | 256 | 0 | proven
+codbo | 824A8E48 | ViewportEnable (Black Ops) | 256 | 0 | proven
+codbo | 824A91D8 | Field_SetRenderState_PrimitiveResetEnable (Black Ops) | 256 | 0 | proven
+codbo | 824A9208 | Field_SetRenderState_PrimitiveResetIndex (Black Ops) | 256 | 0 | proven
+codbo | 824A9230 | Field_SetRenderState_AlphaToMaskEnable (Black Ops) | 256 | 0 | proven
+codbo | 824A9260 | Field_SetRenderState_AlphaToMaskOffsets (Black Ops) | 256 | 0 | proven
+codbo | 824A93D8 | Field_D3D_SetHiZControlBit3 (Black Ops) | 256 | 0 | proven
+codbo | 824A9408 | Field_D3D_SetHiZControlBit2 (Black Ops) | 256 | 0 | proven
+codbo | 824A9438 | Field_D3D_SetHiZControlBit5 (Black Ops) | 256 | 0 | proven
+codbo | 824A9468 | Field_D3D_SetHiZControlByte1 (Black Ops) | 256 | 0 | proven
+crackdown | 826ACC90 | D3DResource AddRef [not listed] | 238 | 0 | proven
+crackdown | 826ACD08 | D3DResource Release [not listed] | 237 | 0 | proven
+crackdown | 826ACDB0 | D3DResource GetType [not listed] | 256 | 0 | proven
+crackdown | 826ACE90 | D3DVertexBuffer Unlock [not listed] | 256 | 0 | proven
+crackdown | 826ACFE8 | Format block [not listed] | 256 | 0 | proven
+crackdown | 826AD108 | Texture level bytes [not listed] | 218 | 0 | proven
+crackdown | 826AD598 | Texture dimensions [not listed] | 256 | 0 | proven
+crackdown | 826AF038 | SetTexture [not listed] | 256 | 0 | proven
+crackdown | 826AF2D8 | Viewport of a surface [not listed] | 256 | 0 | proven
+crackdown | 826AF650 | SetViewport (floats) [not listed] | 256 | 0 | proven
+crackdown | 826AF8B8 | SetRenderState_CullMode [not listed] | 256 | 0 | proven
+crackdown | 826AF8D8 | GetRenderState_CullMode [not listed] | 256 | 0 | not bound
+crackdown | 826AF8E8 | Field_SetRenderState_FillMode [not listed] | 256 | 0 | proven
+crackdown | 826AF908 | Field_GetRenderState_FillMode [not listed] | 256 | 0 | not bound
+crackdown | 826AF918 | SetRenderState_AlphaTestEnable [not listed] | 256 | 0 | proven
+crackdown | 826AF940 | GetRenderState_AlphaTestEnable [not listed] | 256 | 0 | not bound
+crackdown | 826AF950 | blend enable [not listed] | 256 | 0 | proven
+crackdown | 826AF9D0 | GetRenderState_BlendEnable [not listed] | 256 | 0 | not bound
+crackdown | 826AF9E0 | blend color operation [not listed] | 256 | 0 | proven
+crackdown | 826AFA60 | Field_GetRenderState_BlendOp [not listed] | 256 | 0 | not bound
+crackdown | 826AFA70 | blend color source [not listed] | 256 | 0 | proven
+crackdown | 826AFAF0 | GetRenderState_SrcBlend [not listed] | 256 | 0 | not bound
+crackdown | 826AFB00 | blend color destination [not listed] | 256 | 0 | proven
+crackdown | 826AFB80 | GetRenderState_DestBlend [not listed] | 256 | 0 | not bound
+crackdown | 826AFB90 | blend alpha operation [not listed] | 256 | 0 | proven
+crackdown | 826AFBF0 | Field_GetRenderState_BlendOpAlpha [not listed] | 256 | 0 | not bound
+crackdown | 826AFC00 | blend alpha source [not listed] | 256 | 0 | proven
+crackdown | 826AFC70 | blend alpha destination [not listed] | 256 | 0 | proven
+crackdown | 826AFCE0 | separate alpha blend [not listed] | 256 | 0 | proven
+crackdown | 826AFDE0 | SetRenderState_AlphaFunc [not listed] | 256 | 0 | proven
+crackdown | 826AFE00 | GetRenderState_AlphaFunc [not listed] | 256 | 0 | not bound
+crackdown | 826AFE10 | SetRenderState_BlendFactor [not listed] | 256 | 0 | proven
+crackdown | 826AFEB0 | GetRenderState_BlendFactor [not listed] | 256 | 0 | proven
+crackdown | 826AFFD8 | SetRenderState_ZEnable [not listed] | 256 | 0 | proven
+crackdown | 826B0010 | Field_GetRenderState_ZEnable [not listed] | 256 | 0 | not bound
+crackdown | 826B0018 | SetRenderState_ZWriteEnable [not listed] | 256 | 0 | proven
+crackdown | 826B0038 | GetRenderState_ZWriteEnable [not listed] | 256 | 0 | not bound
+crackdown | 826B0048 | Field_SetRenderState_ZFunc [not listed] | 256 | 0 | proven
+crackdown | 826B0070 | Field_GetRenderState_ZFunc [not listed] | 256 | 0 | not bound
+crackdown | 826B00B8 | Field_GetRenderState_StencilEnable [not listed] | 256 | 0 | not bound
+crackdown | 826B00C0 | Field_SetRenderState_TwoSidedStencilMode [not listed] | 256 | 0 | proven
+crackdown | 826B00E8 | Field_GetRenderState_TwoSidedStencilMode [not listed] | 256 | 0 | not bound
+crackdown | 826B00F8 | Field_SetRenderState_StencilFunc [not listed] | 256 | 0 | proven
+crackdown | 826B0118 | Field_GetRenderState_StencilFunc [not listed] | 256 | 0 | not bound
+crackdown | 826B0128 | Field_SetRenderState_StencilFail [not listed] | 256 | 0 | proven
+crackdown | 826B0150 | Field_GetRenderState_StencilFail [not listed] | 256 | 0 | not bound
+crackdown | 826B0160 | Field_SetRenderState_StencilZFail [not listed] | 256 | 0 | proven
+crackdown | 826B0188 | Field_GetRenderState_StencilZFail [not listed] | 256 | 0 | not bound
+crackdown | 826B0198 | Field_SetRenderState_StencilPass [not listed] | 256 | 0 | proven
+crackdown | 826B01B8 | Field_GetRenderState_StencilPass [not listed] | 256 | 0 | not bound
+crackdown | 826B01C8 | Field_SetRenderState_CCW_StencilFunc [not listed] | 256 | 0 | proven
+crackdown | 826B01E8 | Field_GetRenderState_CCW_StencilFunc [not listed] | 256 | 0 | not bound
+crackdown | 826B01F8 | Field_SetRenderState_CCW_StencilFail [not listed] | 256 | 0 | proven
+crackdown | 826B0220 | Field_GetRenderState_CCW_StencilFail [not listed] | 256 | 0 | not bound
+crackdown | 826B0230 | Field_SetRenderState_CCW_StencilZFail [not listed] | 256 | 0 | proven
+crackdown | 826B0258 | Field_GetRenderState_CCW_StencilZFail [not listed] | 256 | 0 | not bound
+crackdown | 826B0268 | Field_SetRenderState_CCW_StencilPass [not listed] | 256 | 0 | proven
+crackdown | 826B0288 | Field_GetRenderState_CCW_StencilPass [not listed] | 256 | 0 | not bound
+crackdown | 826B0298 | Field_SetRenderState_StencilRef [not listed] | 256 | 0 | proven
+crackdown | 826B02B8 | Field_SetRenderState_StencilMask [not listed] | 256 | 0 | proven
+crackdown | 826B02D8 | Field_SetRenderState_StencilWriteMask [not listed] | 256 | 0 | proven
+crackdown | 826B02F8 | Field_SetRenderState_CCW_StencilRef [not listed] | 256 | 0 | proven
+crackdown | 826B0318 | Field_SetRenderState_CCW_StencilMask [not listed] | 256 | 0 | proven
+crackdown | 826B0338 | Field_SetRenderState_CCW_StencilWriteMask [not listed] | 256 | 0 | proven
+crackdown | 826B0358 | SetRenderState_ClipPlaneEnable [not listed] | 256 | 0 | proven
+crackdown | 826B03B8 | Field_GetRenderState_ScissorTestEnable [not listed] | 256 | 0 | not bound
+crackdown | 826B03C0 | SetRenderState_SlopeScaleDepthBias [not listed] | 256 | 0 | proven
+crackdown | 826B0488 | DepthBias [not listed] | 245 | 0 | proven
+crackdown | 826B0530 | Field_SetRenderState_MultiSampleAntiAlias [not listed] | 256 | 0 | proven
+crackdown | 826B0550 | Field_GetRenderState_MultiSampleAntiAlias [not listed] | 256 | 0 | not bound
+crackdown | 826B05B8 | Field_GetRenderState_ColorWriteEnable [not listed] | 256 | 0 | not bound
+crackdown | 826B05F8 | Field_GetRenderState_ColorWriteEnable1 [not listed] | 256 | 0 | not bound
+crackdown | 826B0638 | Field_GetRenderState_ColorWriteEnable2 [not listed] | 256 | 0 | not bound
+crackdown | 826B0678 | Field_GetRenderState_ColorWriteEnable3 [not listed] | 256 | 0 | not bound
+crackdown | 826B07A0 | Field_SetRenderState_Wrap0 [not listed] | 256 | 0 | proven
+crackdown | 826B07C0 | Field_SetRenderState_Wrap1 [not listed] | 256 | 0 | proven
+crackdown | 826B07E8 | Field_SetRenderState_Wrap2 [not listed] | 256 | 0 | proven
+crackdown | 826B0810 | Field_SetRenderState_Wrap3 [not listed] | 256 | 0 | proven
+crackdown | 826B0838 | Field_SetRenderState_Wrap4 [not listed] | 256 | 0 | proven
+crackdown | 826B0860 | Field_SetRenderState_Wrap5 [not listed] | 256 | 0 | proven
+crackdown | 826B0888 | Field_SetRenderState_Wrap6 [not listed] | 256 | 0 | proven
+crackdown | 826B08B0 | Field_SetRenderState_Wrap7 [not listed] | 256 | 0 | proven
+crackdown | 826B08D0 | Field_SetRenderState_Wrap8 [not listed] | 256 | 0 | proven
+crackdown | 826B08F0 | Field_SetRenderState_Wrap9 [not listed] | 256 | 0 | proven
+crackdown | 826B0918 | Field_SetRenderState_Wrap10 [not listed] | 256 | 0 | proven
+crackdown | 826B0940 | Field_SetRenderState_Wrap11 [not listed] | 256 | 0 | proven
+crackdown | 826B0968 | Field_SetRenderState_Wrap12 [not listed] | 256 | 0 | proven
+crackdown | 826B0990 | Field_SetRenderState_Wrap13 [not listed] | 256 | 0 | proven
+crackdown | 826B09B8 | Field_SetRenderState_Wrap14 [not listed] | 256 | 0 | proven
+crackdown | 826B09E0 | Field_SetRenderState_Wrap15 [not listed] | 256 | 0 | proven
+crackdown | 826B0A10 | Field_GetRenderState_Wrap1 [not listed] | 256 | 0 | not bound
+crackdown | 826B0A20 | Field_GetRenderState_Wrap2 [not listed] | 256 | 0 | not bound
+crackdown | 826B0A30 | Field_GetRenderState_Wrap3 [not listed] | 256 | 0 | not bound
+crackdown | 826B0A50 | Field_GetRenderState_Wrap5 [not listed] | 256 | 0 | not bound
+crackdown | 826B0A70 | Field_GetRenderState_Wrap7 [not listed] | 256 | 0 | not bound
+crackdown | 826B0AA0 | ViewportEnable [not listed] | 256 | 0 | proven
+crackdown | 826B0B98 | Field_GetRenderState_HighPrecisionBlendEnable [not listed] | 256 | 0 | not bound
+crackdown | 826B0C48 | Field_GetRenderState_HighPrecisionBlendEnable1 [not listed] | 256 | 0 | not bound
+crackdown | 826B0CF8 | Field_GetRenderState_HighPrecisionBlendEnable2 [not listed] | 256 | 0 | not bound
+crackdown | 826B0DA8 | Field_GetRenderState_HighPrecisionBlendEnable3 [not listed] | 256 | 0 | not bound
+crackdown | 826B0E90 | Field_SetRenderState_PrimitiveResetEnable [not listed] | 256 | 0 | proven
+crackdown | 826B0EB0 | Field_GetRenderState_PrimitiveResetEnable [not listed] | 256 | 0 | not bound
+crackdown | 826B0EC0 | Field_SetRenderState_PrimitiveResetIndex [not listed] | 256 | 0 | proven
+crackdown | 826B0EE0 | Field_GetRenderState_PrimitiveResetIndex [not listed] | 256 | 0 | not bound
+crackdown | 826B0EE8 | Field_SetRenderState_AlphaToMaskEnable [not listed] | 256 | 0 | proven
+crackdown | 826B0F08 | Field_GetRenderState_AlphaToMaskEnable [not listed] | 256 | 0 | not bound
+crackdown | 826B0F18 | Field_SetRenderState_AlphaToMaskOffsets [not listed] | 256 | 0 | proven
+crackdown | 826B10A0 | Field_D3D_SetHiZControlBit3 [not listed] | 256 | 0 | proven
+crackdown | 826B10C0 | Field_D3D_GetHiZControlBit3 [not listed] | 256 | 0 | not bound
+crackdown | 826B10D0 | Field_D3D_SetHiZControlBit2 [not listed] | 256 | 0 | proven
+crackdown | 826B10F0 | Field_D3D_GetHiZControlBit2 [not listed] | 256 | 0 | not bound
+crackdown | 826B1100 | Field_D3D_SetHiZControlBit5 [not listed] | 256 | 0 | proven
+crackdown | 826B1120 | Field_D3D_GetHiZControlBit5 [not listed] | 256 | 0 | not bound
+crackdown | 826B1130 | Field_D3D_SetHiZControlByte1 [not listed] | 256 | 0 | proven
+crackdown | 826B1180 | sampler min filter [not listed] | 256 | 0 | proven
+crackdown | 826B1270 | SetSamplerState LOD flag 1 [not listed] | 256 | 0 | proven
+crackdown | 826B1308 | sampler mag filter [not listed] | 256 | 0 | proven
+crackdown | 826B13F8 | SetSamplerState LOD flag 0 [not listed] | 256 | 0 | proven
+crackdown | 826B1490 | Field_SetSamplerState_MipFilter [not listed] | 242 | 0 | proven
+crackdown | 826B14D0 | Field_GetSamplerState_MipFilter [not listed] | 240 | 0 | not bound
+crackdown | 826B1580 | SetSamplerState anisotropy [not listed] | 256 | 0 | proven
+crackdown | 826B15E8 | Field_GetSamplerState_MaxAnisotropy [not listed] | 243 | 0 | not bound
+crackdown | 826B17B0 | Field_GetSamplerState_MaxMipLevel [not listed] | 241 | 0 | not bound
+crackdown | 826B1840 | Field_SetSamplerState_BorderColor [not listed] | 232 | 0 | proven
+crackdown | 826B1890 | Field_GetSamplerState_BorderColor [not listed] | 238 | 0 | not bound
+crackdown | 826B18B0 | Field_SetSamplerState_AddressU [not listed] | 243 | 0 | proven
+crackdown | 826B18E8 | Field_GetSamplerState_AddressU [not listed] | 240 | 0 | not bound
+crackdown | 826B1900 | Field_SetSamplerState_AddressV [not listed] | 242 | 0 | proven
+crackdown | 826B1938 | Field_GetSamplerState_AddressV [not listed] | 250 | 0 | not bound
+crackdown | 826B1950 | Field_SetSamplerState_AddressW [not listed] | 237 | 0 | proven
+crackdown | 826B1988 | Field_GetSamplerState_AddressW [not listed] | 240 | 0 | not bound
+crackdown | 826B19A0 | Field_SetSamplerState_TrilinearThreshold [not listed] | 242 | 0 | proven
+crackdown | 826B19F8 | Field_SetSamplerState_HGradientExpAdjust [not listed] | 239 | 0 | proven
+crackdown | 826B1A50 | Field_SetSamplerState_VGradientExpAdjust [not listed] | 233 | 0 | proven
+crackdown | 826B1AA8 | Field_D3D_SetSamplerForceBorderWToMax [not listed] | 233 | 0 | proven
+crackdown | 826B1B60 | ApplyScissor [not listed] | 256 | 0 | proven
+crackdown | 826B1C60 | SetViewport [not listed] | 256 | 0 | proven
+crackdown | 826B1D30 | SetStreamSource [not listed] | 256 | 0 | proven
+crackdown | 826B1E50 | SetVertexDeclaration [not listed] | 256 | 0 | proven
+crackdown | 826B2698 | SetClipPlane [not listed] | 248 | 0 | proven
+crackdown | 826B3070 | pixel float constants [not listed] | 256 | 0 | proven
+crackdown | 826B3178 | vertex bool constants [not listed] | 256 | 0 | proven
+crackdown | 826B31D8 | pixel bool constants [not listed] | 256 | 0 | proven
+crackdown | 826B3238 | vertex int constants [not listed] | 256 | 0 | proven
+crackdown | 826B3290 | pixel int constants [not listed] | 256 | 0 | proven
+crackdown | 826B3458 | SetPixelShader [not listed] | 246 | 0 | proven
+crackdown | 826B3848 | SetVertexShader [not listed] | 249 | 0 | proven
+crackdown | 826B3A98 | SetIndices [not listed] | 256 | 0 | proven
+crackdown | 826B9688 | DrawVerticesUP [not listed] | 256 | 0 | proven
+crackdown | 826C4C70 | FlushCpuCacheRange [not listed] | 256 | 0 | proven
+crackdown | 826C5BC0 | FlushWaitGroup (PM4) + FlushWaitGroup (records) [not listed] | 217 + 217 | 0 | proven
+crackdown | 826C5D40 | FlushFetchConstants (PM4) + FlushFetchConstants (records) [not listed] | 232 + 231 | 0 | proven
+fable2 | 82188388 | Field_SetRenderState_StencilFail (Fable II) | 256 | 0 | proven
+fable2 | 821883B0 | Field_SetRenderState_StencilZFail (Fable II) | 256 | 0 | proven
+fable2 | 821884C0 | Field_SetRenderState_Wrap7 (Fable II) | 256 | 0 | proven
+fable2 | 821BFFF0 | Field_SetRenderState_ZFunc (Fable II) | 256 | 0 | proven
+fable2 | 821DC600 | blend enable (Fable II) | 256 | 0 | proven
+fable2 | 821FAA08 | Texture dimensions (Fable II) | 256 | 0 | proven
+fable2 | 821FABA0 | D3DResource GetType (Fable II) | 256 | 0 | proven
+fable2 | 821FAFF8 | Format block (Fable II) | 256 | 0 | proven
+fable2 | 822225C8 | SetIndices (Fable II) | 256 | 0 | proven
+fable2 | 8226B018 | SetRenderState_ZWriteEnable (Fable II) | 256 | 0 | proven
+fable2 | 8229A778 | Field_SetRenderState_StencilPass (Fable II) | 256 | 0 | proven
+fable2 | 822A5F40 | Field_SetRenderState_StencilFunc (Fable II) | 256 | 0 | proven
+fable2 | 822C08C0 | Field_SetRenderState_Wrap0 (Fable II) | 256 | 0 | proven
+fable2 | 822C0948 | Field_D3D_SetHiZControlByte1 (Fable II) | 256 | 0 | proven
+fable2 | 82B90750 | Field_GetRenderState_BlendOp (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90760 | GetRenderState_SrcBlend (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90770 | GetRenderState_DestBlend (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B907E0 | Field_GetRenderState_BlendOpAlpha (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B908D0 | separate alpha blend (Fable II) | 256 | 0 | proven
+fable2 | 82B90AF0 | GetRenderState_ZWriteEnable (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90B00 | Field_GetRenderState_ZFunc (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90B18 | Field_SetRenderState_TwoSidedStencilMode (Fable II) | 256 | 0 | proven
+fable2 | 82B90B40 | Field_GetRenderState_TwoSidedStencilMode (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90B50 | Field_GetRenderState_StencilFunc (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90B60 | Field_GetRenderState_StencilFail (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90B70 | Field_GetRenderState_StencilZFail (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90B80 | Field_GetRenderState_StencilPass (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90B90 | Field_SetRenderState_CCW_StencilFunc (Fable II) | 256 | 0 | proven
+fable2 | 82B90BB0 | Field_GetRenderState_CCW_StencilFunc (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90BC0 | Field_SetRenderState_CCW_StencilFail (Fable II) | 256 | 0 | proven
+fable2 | 82B90BE8 | Field_GetRenderState_CCW_StencilFail (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90BF8 | Field_SetRenderState_CCW_StencilZFail (Fable II) | 256 | 0 | proven
+fable2 | 82B90C20 | Field_GetRenderState_CCW_StencilZFail (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90C30 | Field_SetRenderState_CCW_StencilPass (Fable II) | 256 | 0 | proven
+fable2 | 82B90C50 | Field_GetRenderState_CCW_StencilPass (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90ED0 | Field_GetRenderState_Wrap1 (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90EE0 | Field_GetRenderState_Wrap2 (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90EF0 | Field_GetRenderState_Wrap3 (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90F10 | Field_GetRenderState_Wrap5 (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90F30 | Field_GetRenderState_Wrap7 (Fable II) [not listed] | 256 | 0 | not bound
+fable2 | 82B90FC0 | ViewportEnable (Fable II) | 256 | 0 | proven
+fable2 | 82B91278 | Field_SetRenderState_PrimitiveResetIndex (Fable II) | 256 | 0 | proven
+fable2 | 82B91878 | Field_GetSamplerState_BorderColor (Fable II) [not listed] | 240 | 0 | not bound
+forza2 | 823697D8 | D3DResource GetType (Forza 2) | 256 | 0 | proven
+forza2 | 82369FF0 | D3DVertexBuffer Unlock (Forza 2) | 256 | 0 | proven
+forza2 | 8236A1F8 | Texture dimensions (Forza 2) | 256 | 0 | proven
+forza2 | 8236A340 | Format block (Forza 2) | 256 | 0 | proven
+forza2 | 8236A460 | Texture level bytes (Forza 2) | 231 | 0 | proven
+forza2 | 8236C208 | SetTexture (Forza 2) | 256 | 0 | proven
+forza2 | 8236DA60 | pixel float constants (Forza 2) | 256 | 0 | proven
+forza2 | 8236DB68 | vertex bool constants (Forza 2) | 256 | 0 | proven
+forza2 | 8236DBC8 | pixel bool constants (Forza 2) | 256 | 0 | proven
+forza2 | 8236DC28 | vertex int constants (Forza 2) | 256 | 0 | proven
+forza2 | 8236DC80 | pixel int constants (Forza 2) | 256 | 0 | proven
+forza2 | 8236DD10 | SetPixelShader (Forza 2) | 245 | 0 | proven
+forza2 | 8236E010 | SetVertexShader (Forza 2) | 249 | 0 | proven
+forza2 | 8236E228 | SetIndices (Forza 2) | 256 | 0 | proven
+forza2 | 8236EA60 | SetRenderState_CullMode (Forza 2) | 256 | 0 | proven
+forza2 | 8236EA80 | GetRenderState_CullMode (Forza 2) | 256 | 0 | not bound
+forza2 | 8236EA90 | Field_SetRenderState_FillMode (Forza 2) | 256 | 0 | proven
+forza2 | 8236EAB0 | Field_GetRenderState_FillMode (Forza 2) | 256 | 0 | not bound
+forza2 | 8236EAC0 | SetRenderState_AlphaTestEnable (Forza 2) | 256 | 0 | proven
+forza2 | 8236EAE8 | GetRenderState_AlphaTestEnable (Forza 2) | 256 | 0 | not bound
+forza2 | 8236EAF8 | blend enable (Forza 2) | 256 | 0 | proven
+forza2 | 8236EB78 | GetRenderState_BlendEnable (Forza 2) | 256 | 0 | not bound
+forza2 | 8236EB88 | blend color operation (Forza 2) | 256 | 0 | proven
+forza2 | 8236EC08 | Field_GetRenderState_BlendOp (Forza 2) | 256 | 0 | not bound
+forza2 | 8236EC18 | blend color source (Forza 2) | 256 | 0 | proven
+forza2 | 8236EC98 | GetRenderState_SrcBlend (Forza 2) | 256 | 0 | not bound
+forza2 | 8236ECA8 | blend color destination (Forza 2) | 256 | 0 | proven
+forza2 | 8236ED28 | GetRenderState_DestBlend (Forza 2) | 256 | 0 | not bound
+forza2 | 8236ED38 | blend alpha operation (Forza 2) | 256 | 0 | proven
+forza2 | 8236ED98 | Field_GetRenderState_BlendOpAlpha (Forza 2) | 256 | 0 | not bound
+forza2 | 8236EDA8 | blend alpha source (Forza 2) | 256 | 0 | proven
+forza2 | 8236EE18 | blend alpha destination (Forza 2) | 256 | 0 | proven
+forza2 | 8236EE88 | separate alpha blend (Forza 2) | 256 | 0 | proven
+forza2 | 8236EF88 | SetRenderState_AlphaFunc (Forza 2) | 256 | 0 | proven
+forza2 | 8236EFA8 | GetRenderState_AlphaFunc (Forza 2) | 256 | 0 | not bound
+forza2 | 8236EFB8 | SetRenderState_BlendFactor (Forza 2) | 256 | 0 | proven
+forza2 | 8236F058 | GetRenderState_BlendFactor (Forza 2) | 256 | 0 | proven
+forza2 | 8236F180 | SetRenderState_ZEnable (Forza 2) | 256 | 0 | proven
+forza2 | 8236F1C0 | SetRenderState_ZWriteEnable (Forza 2) | 256 | 0 | proven
+forza2 | 8236F1E0 | GetRenderState_ZWriteEnable (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F1F0 | Field_SetRenderState_ZFunc (Forza 2) | 256 | 0 | proven
+forza2 | 8236F218 | Field_GetRenderState_ZFunc (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F268 | Field_SetRenderState_TwoSidedStencilMode (Forza 2) | 256 | 0 | proven
+forza2 | 8236F290 | Field_GetRenderState_TwoSidedStencilMode (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F2A0 | Field_SetRenderState_StencilFunc (Forza 2) | 256 | 0 | proven
+forza2 | 8236F2C0 | Field_GetRenderState_StencilFunc (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F2D0 | Field_SetRenderState_StencilFail (Forza 2) | 256 | 0 | proven
+forza2 | 8236F2F8 | Field_GetRenderState_StencilFail (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F308 | Field_SetRenderState_StencilZFail (Forza 2) | 256 | 0 | proven
+forza2 | 8236F330 | Field_GetRenderState_StencilZFail (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F340 | Field_SetRenderState_StencilPass (Forza 2) | 256 | 0 | proven
+forza2 | 8236F360 | Field_GetRenderState_StencilPass (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F370 | Field_SetRenderState_CCW_StencilFunc (Forza 2) | 256 | 0 | proven
+forza2 | 8236F390 | Field_GetRenderState_CCW_StencilFunc (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F3A0 | Field_SetRenderState_CCW_StencilFail (Forza 2) | 256 | 0 | proven
+forza2 | 8236F3C8 | Field_GetRenderState_CCW_StencilFail (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F3D8 | Field_SetRenderState_CCW_StencilZFail (Forza 2) | 256 | 0 | proven
+forza2 | 8236F400 | Field_GetRenderState_CCW_StencilZFail (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F410 | Field_SetRenderState_CCW_StencilPass (Forza 2) | 256 | 0 | proven
+forza2 | 8236F430 | Field_GetRenderState_CCW_StencilPass (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F440 | Field_SetRenderState_StencilRef (Forza 2) | 256 | 0 | proven
+forza2 | 8236F460 | Field_SetRenderState_StencilMask (Forza 2) | 256 | 0 | proven
+forza2 | 8236F480 | Field_SetRenderState_StencilWriteMask (Forza 2) | 256 | 0 | proven
+forza2 | 8236F4A0 | Field_SetRenderState_CCW_StencilRef (Forza 2) | 256 | 0 | proven
+forza2 | 8236F4C0 | Field_SetRenderState_CCW_StencilMask (Forza 2) | 256 | 0 | proven
+forza2 | 8236F4E0 | Field_SetRenderState_CCW_StencilWriteMask (Forza 2) | 256 | 0 | proven
+forza2 | 8236F500 | SetRenderState_ClipPlaneEnable (Forza 2) | 256 | 0 | proven
+forza2 | 8236F558 | SetRenderState_SlopeScaleDepthBias (Forza 2) | 256 | 0 | proven
+forza2 | 8236F620 | DepthBias (Forza 2) | 241 | 0 | proven
+forza2 | 8236F6C8 | Field_SetRenderState_MultiSampleAntiAlias (Forza 2) | 256 | 0 | proven
+forza2 | 8236F6E8 | Field_GetRenderState_MultiSampleAntiAlias (Forza 2) | 256 | 0 | not bound
+forza2 | 8236F938 | Field_SetRenderState_Wrap0 (Forza 2) | 256 | 0 | proven
+forza2 | 8236F958 | Field_SetRenderState_Wrap1 (Forza 2) | 256 | 0 | proven
+forza2 | 8236F980 | Field_SetRenderState_Wrap2 (Forza 2) | 256 | 0 | proven
+forza2 | 8236F9A8 | Field_SetRenderState_Wrap3 (Forza 2) | 256 | 0 | proven
+forza2 | 8236F9D0 | Field_SetRenderState_Wrap4 (Forza 2) | 256 | 0 | proven
+forza2 | 8236F9F8 | Field_SetRenderState_Wrap5 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FA20 | Field_SetRenderState_Wrap6 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FA48 | Field_SetRenderState_Wrap7 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FA68 | Field_SetRenderState_Wrap8 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FA88 | Field_SetRenderState_Wrap9 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FAB0 | Field_SetRenderState_Wrap10 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FAD8 | Field_SetRenderState_Wrap11 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FB00 | Field_SetRenderState_Wrap12 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FB28 | Field_SetRenderState_Wrap13 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FB50 | Field_SetRenderState_Wrap14 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FB78 | Field_SetRenderState_Wrap15 (Forza 2) | 256 | 0 | proven
+forza2 | 8236FBA8 | Field_GetRenderState_Wrap1 (Forza 2) | 256 | 0 | not bound
+forza2 | 8236FBB8 | Field_GetRenderState_Wrap2 (Forza 2) | 256 | 0 | not bound
+forza2 | 8236FBC8 | Field_GetRenderState_Wrap3 (Forza 2) | 256 | 0 | not bound
+forza2 | 8236FBE8 | Field_GetRenderState_Wrap5 (Forza 2) | 256 | 0 | not bound
+forza2 | 8236FC08 | Field_GetRenderState_Wrap7 (Forza 2) | 256 | 0 | not bound
+forza2 | 8236FC38 | ViewportEnable (Forza 2) | 256 | 0 | proven
+forza2 | 82370028 | Field_SetRenderState_PrimitiveResetEnable (Forza 2) | 256 | 0 | proven
+forza2 | 82370048 | Field_GetRenderState_PrimitiveResetEnable (Forza 2) | 256 | 0 | not bound
+forza2 | 82370058 | Field_SetRenderState_PrimitiveResetIndex (Forza 2) | 256 | 0 | proven
+forza2 | 82370080 | Field_SetRenderState_AlphaToMaskEnable (Forza 2) | 256 | 0 | proven
+forza2 | 823700A0 | Field_GetRenderState_AlphaToMaskEnable (Forza 2) | 256 | 0 | not bound
+forza2 | 823700B0 | Field_SetRenderState_AlphaToMaskOffsets (Forza 2) | 256 | 0 | proven
+forza2 | 82370238 | Field_D3D_SetHiZControlBit3 (Forza 2) | 256 | 0 | proven
+forza2 | 82370258 | Field_D3D_GetHiZControlBit3 (Forza 2) | 256 | 0 | not bound
+forza2 | 82370268 | Field_D3D_SetHiZControlBit2 (Forza 2) | 256 | 0 | proven
+forza2 | 82370288 | Field_D3D_GetHiZControlBit2 (Forza 2) | 256 | 0 | not bound
+forza2 | 82370298 | Field_D3D_SetHiZControlBit5 (Forza 2) | 256 | 0 | proven
+forza2 | 823702B8 | Field_D3D_GetHiZControlBit5 (Forza 2) | 256 | 0 | not bound
+forza2 | 823702C8 | Field_D3D_SetHiZControlByte1 (Forza 2) | 256 | 0 | proven
+forza2 | 82370318 | sampler min filter (Forza 2) | 256 | 0 | proven
+forza2 | 82370408 | SetSamplerState LOD flag 1 (Forza 2) | 256 | 0 | proven
+forza2 | 823704A0 | sampler mag filter (Forza 2) | 256 | 0 | proven
+forza2 | 82370590 | SetSamplerState LOD flag 0 (Forza 2) | 256 | 0 | proven
+forza2 | 82370628 | Field_SetSamplerState_MipFilter (Forza 2) | 243 | 0 | proven
+forza2 | 82370668 | Field_GetSamplerState_MipFilter (Forza 2) | 243 | 0 | not bound
+forza2 | 82370718 | SetSamplerState anisotropy (Forza 2) | 256 | 0 | proven
+forza2 | 82370780 | Field_GetSamplerState_MaxAnisotropy (Forza 2) | 242 | 0 | not bound
+forza2 | 82370948 | Field_GetSamplerState_MaxMipLevel (Forza 2) | 239 | 0 | not bound
+forza2 | 823709D8 | Field_SetSamplerState_BorderColor (Forza 2) | 243 | 0 | proven
+forza2 | 82370A28 | Field_GetSamplerState_BorderColor (Forza 2) | 238 | 0 | not bound
+forza2 | 82370A48 | Field_SetSamplerState_AddressU (Forza 2) | 239 | 0 | proven
+forza2 | 82370A80 | Field_GetSamplerState_AddressU (Forza 2) | 238 | 0 | not bound
+forza2 | 82370A98 | Field_SetSamplerState_AddressV (Forza 2) | 239 | 0 | proven
+forza2 | 82370AD0 | Field_GetSamplerState_AddressV (Forza 2) | 241 | 0 | not bound
+forza2 | 82370AE8 | Field_SetSamplerState_AddressW (Forza 2) | 239 | 0 | proven
+forza2 | 82370B20 | Field_GetSamplerState_AddressW (Forza 2) | 239 | 0 | not bound
+forza2 | 82370B38 | Field_SetSamplerState_TrilinearThreshold (Forza 2) | 228 | 0 | proven
+forza2 | 82370B90 | Field_SetSamplerState_HGradientExpAdjust (Forza 2) | 239 | 0 | proven
+forza2 | 82370BE8 | Field_SetSamplerState_VGradientExpAdjust (Forza 2) | 246 | 0 | proven
+forza2 | 82370C40 | Field_D3D_SetSamplerForceBorderWToMax (Forza 2) | 236 | 0 | proven
+forza2 | 82370CF8 | ApplyScissor (Forza 2) | 256 | 0 | proven
+forza2 | 82370E48 | SetStreamSource (Forza 2) | 256 | 0 | proven
+forza2 | 82370F68 | SetVertexDeclaration (Forza 2) | 256 | 0 | proven
+forza2 | 82371348 | SetViewport (floats) (Forza 2) | 256 | 0 | proven
+forza2 | 823715C0 | SetViewport (Forza 2) | 256 | 0 | proven
+forza2 | 82371660 | Viewport of a surface (Forza 2) [not listed] | 0 | 0 | not reached
+forza2 | 82376FE8 | FlushCpuCacheRange (Forza 2) | 256 | 0 | proven
+gta4 | 829C7DB8 | SetRenderState_CullMode (GTA IV) | 256 | 0 | proven
+gta4 | 829C7DE8 | Field_SetRenderState_FillMode (GTA IV) | 256 | 0 | proven
+gta4 | 829C7E18 | SetRenderState_AlphaTestEnable (GTA IV) | 256 | 0 | proven
+gta4 | 829C7E50 | blend enable (GTA IV) | 256 | 0 | proven
+gta4 | 829C7EE0 | blend color operation (GTA IV) | 256 | 0 | proven
+gta4 | 829C7F70 | blend color source (GTA IV) | 256 | 0 | proven
+gta4 | 829C8000 | blend color destination (GTA IV) | 256 | 0 | proven
+gta4 | 829C8090 | blend alpha operation (GTA IV) | 256 | 0 | proven
+gta4 | 829C8100 | blend alpha source (GTA IV) | 256 | 0 | proven
+gta4 | 829C8170 | blend alpha destination (GTA IV) | 256 | 0 | proven
+gta4 | 829C81E0 | separate alpha blend (GTA IV) | 256 | 0 | proven
+gta4 | 829C82E0 | SetRenderState_AlphaFunc (GTA IV) | 256 | 0 | proven
+gta4 | 829C8310 | SetRenderState_BlendFactor (GTA IV) | 256 | 0 | proven
+gta4 | 829C83B0 | GetRenderState_BlendFactor (GTA IV) | 256 | 0 | proven
+gta4 | 829C8508 | SetRenderState_ZEnable (GTA IV) | 256 | 0 | proven
+gta4 | 829C8548 | SetRenderState_ZWriteEnable (GTA IV) | 256 | 0 | proven
+gta4 | 829C8578 | Field_SetRenderState_ZFunc (GTA IV) | 256 | 0 | proven
+gta4 | 829C85F0 | Field_SetRenderState_TwoSidedStencilMode (GTA IV) | 256 | 0 | proven
+gta4 | 829C8628 | Field_SetRenderState_StencilFunc (GTA IV) | 256 | 0 | proven
+gta4 | 829C8658 | Field_SetRenderState_StencilFail (GTA IV) | 256 | 0 | proven
+gta4 | 829C8690 | Field_SetRenderState_StencilZFail (GTA IV) | 256 | 0 | proven
+gta4 | 829C86C8 | Field_SetRenderState_StencilPass (GTA IV) | 256 | 0 | proven
+gta4 | 829C86F8 | Field_SetRenderState_CCW_StencilFunc (GTA IV) | 256 | 0 | proven
+gta4 | 829C8728 | Field_SetRenderState_CCW_StencilFail (GTA IV) | 256 | 0 | proven
+gta4 | 829C8760 | Field_SetRenderState_CCW_StencilZFail (GTA IV) | 256 | 0 | proven
+gta4 | 829C8798 | Field_SetRenderState_CCW_StencilPass (GTA IV) | 256 | 0 | proven
+gta4 | 829C87C8 | Field_SetRenderState_StencilRef (GTA IV) | 256 | 0 | proven
+gta4 | 829C87E8 | Field_SetRenderState_StencilMask (GTA IV) | 256 | 0 | proven
+gta4 | 829C8808 | Field_SetRenderState_StencilWriteMask (GTA IV) | 256 | 0 | proven
+gta4 | 829C8828 | Field_SetRenderState_CCW_StencilRef (GTA IV) | 256 | 0 | proven
+gta4 | 829C8848 | Field_SetRenderState_CCW_StencilMask (GTA IV) | 256 | 0 | proven
+gta4 | 829C8868 | Field_SetRenderState_CCW_StencilWriteMask (GTA IV) | 256 | 0 | proven
+gta4 | 829C8888 | SetRenderState_ClipPlaneEnable (GTA IV) | 256 | 0 | proven
+gta4 | 829C88E0 | SetRenderState_SlopeScaleDepthBias (GTA IV) | 256 | 0 | proven
+gta4 | 829C89A8 | DepthBias (GTA IV) | 235 | 0 | proven
+gta4 | 829C8A50 | Field_SetRenderState_MultiSampleAntiAlias (GTA IV) | 256 | 0 | proven
+gta4 | 829C8CC0 | Field_SetRenderState_Wrap0 (GTA IV) | 256 | 0 | proven
+gta4 | 829C8CE0 | Field_SetRenderState_Wrap1 (GTA IV) | 256 | 0 | proven
+gta4 | 829C8D08 | Field_SetRenderState_Wrap2 (GTA IV) | 256 | 0 | proven
+gta4 | 829C8D30 | Field_SetRenderState_Wrap3 (GTA IV) | 256 | 0 | proven
+gta4 | 829C8D58 | Field_SetRenderState_Wrap4 (GTA IV) | 256 | 0 | proven
+gta4 | 829C8D80 | Field_SetRenderState_Wrap5 (GTA IV) | 256 | 0 | proven
+gta4 | 829C8DA8 | Field_SetRenderState_Wrap6 (GTA IV) | 256 | 0 | proven
+gta4 | 829C8DD0 | Field_SetRenderState_Wrap7 (GTA IV) | 256 | 0 | proven
+gta4 | 829C9020 | ViewportEnable (GTA IV) | 256 | 0 | proven
+gta4 | 829C9410 | Field_SetRenderState_PrimitiveResetEnable (GTA IV) | 256 | 0 | proven
+gta4 | 829C9440 | Field_SetRenderState_PrimitiveResetIndex (GTA IV) | 256 | 0 | proven
+gta4 | 829C9468 | Field_SetRenderState_AlphaToMaskEnable (GTA IV) | 256 | 0 | proven
+gta4 | 829C9498 | Field_SetRenderState_AlphaToMaskOffsets (GTA IV) | 256 | 0 | proven
+gta4 | 829C9620 | Field_D3D_SetHiZControlBit3 (GTA IV) | 256 | 0 | proven
+gta4 | 829C9650 | Field_D3D_SetHiZControlBit2 (GTA IV) | 256 | 0 | proven
+gta4 | 829C9680 | Field_D3D_SetHiZControlBit5 (GTA IV) | 256 | 0 | proven
+gta4 | 829C96B0 | Field_D3D_SetHiZControlByte1 (GTA IV) | 256 | 0 | proven
+gta4 | 829C9700 | sampler min filter (GTA IV) | 256 | 0 | proven
+gta4 | 829C97F8 | SetSamplerState LOD flag 1 (GTA IV) | 256 | 0 | proven
+gta4 | 829C9890 | sampler mag filter (GTA IV) | 256 | 0 | proven
+gta4 | 829C9988 | SetSamplerState LOD flag 0 (GTA IV) | 256 | 0 | proven
+gta4 | 829C9A20 | Field_SetSamplerState_MipFilter (GTA IV) | 238 | 0 | proven
+gta4 | 829C9B10 | SetSamplerState anisotropy (GTA IV) | 256 | 0 | proven
+gta4 | 829C9DD0 | Field_SetSamplerState_BorderColor (GTA IV) | 244 | 0 | proven
+gta4 | 829C9E20 | Field_GetSamplerState_BorderColor (GTA IV) [not listed] | 247 | 0 | not bound
+gta4 | 829C9E40 | Field_SetSamplerState_AddressU (GTA IV) | 232 | 0 | proven
+gta4 | 829C9E90 | Field_SetSamplerState_AddressV (GTA IV) | 239 | 0 | proven
+gta4 | 829C9EE0 | Field_SetSamplerState_AddressW (GTA IV) | 238 | 0 | proven
+gta4 | 829C9F30 | Field_SetSamplerState_TrilinearThreshold (GTA IV) | 241 | 0 | proven
+gta4 | 829C9F88 | Field_SetSamplerState_HGradientExpAdjust (GTA IV) | 242 | 0 | proven
+gta4 | 829C9FE0 | Field_SetSamplerState_VGradientExpAdjust (GTA IV) | 238 | 0 | proven
+gta4 | 829CA038 | Field_D3D_SetSamplerForceBorderWToMax (GTA IV) | 238 | 0 | proven
+gta4 | 829CA0F0 | ApplyScissor (GTA IV) [not listed] | 256 | 0 | proven
+gta4 | 829CA240 | SetStreamSource (GTA IV) | 256 | 0 | proven
+gta4 | 829CA360 | SetVertexDeclaration (GTA IV) | 256 | 0 | proven
+gta4 | 829CA608 | SetClipPlane (GTA IV) | 241 | 0 | proven
+gta4 | 829CA750 | SetViewport (floats) (GTA IV) [not listed] | 256 | 0 | proven
+gta4 | 829CA9C8 | SetViewport (GTA IV) [not listed] | 256 | 0 | proven
+gta4 | 829CAA68 | Viewport of a surface (GTA IV) [not listed] | 256 | 0 | proven
+gta4 | 829D0EE8 | vertex bool constants (GTA IV) | 256 | 0 | proven
+gta4 | 829D0F48 | pixel bool constants (GTA IV) | 256 | 0 | proven
+gta4 | 829D0FA8 | vertex int constants (GTA IV) | 256 | 0 | proven
+gta4 | 829D1000 | pixel int constants (GTA IV) | 256 | 0 | proven
+gta4 | 829D1058 | SetPixelShader (GTA IV) | 252 | 0 | proven
+gta4 | 829D1310 | SetVertexShader (GTA IV) | 243 | 0 | proven
+gta4 | 829D14E0 | SetIndices (GTA IV) | 256 | 0 | proven
+gta4 | 829D19A0 | Texture dimensions (GTA IV) | 256 | 0 | proven
+gta4 | 829D1AC0 | Format block (GTA IV) | 256 | 0 | proven
+gta4 | 829D1BE0 | Texture level bytes (GTA IV) | 228 | 0 | proven
+gta4 | 829D3728 | SetTexture (GTA IV) | 256 | 0 | proven
+gta4 | 829D8D00 | D3DResource GetType (GTA IV) | 256 | 0 | proven
+gta4 | 829D92C0 | D3DResource AddRef (GTA IV) | 250 | 0 | proven
+gta4 | 829D9338 | D3DResource Release (GTA IV) | 242 | 0 | proven
+gta4 | 829D94D0 | D3DVertexBuffer Unlock (GTA IV) | 256 | 0 | proven
+gta4 | 829D9CF8 | FlushWaitGroup (PM4) (GTA IV) + FlushWaitGroup (records) (GTA IV) | 230 + 226 | 0 | proven
+gta4 | 829D9E78 | FlushFetchConstants (PM4) (GTA IV) + FlushFetchConstants (records) (GTA IV) | 230 + 230 | 0 | proven
+gta4 | 829DE2F0 | FlushCpuCacheRange (GTA IV) | 256 | 0 | proven
+mirrorsedge | 827FEAE0 | D3DResource AddRef (Mirror's Edge) | 243 | 0 | proven
+mirrorsedge | 827FEB58 | D3DResource Release (Mirror's Edge) | 241 | 0 | proven
+mirrorsedge | 827FEC40 | D3DResource GetType (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800338 | SetRenderState_CullMode (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800368 | Field_SetRenderState_FillMode (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800398 | SetRenderState_AlphaTestEnable (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 828003D0 | blend enable (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800760 | separate alpha blend (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800858 | SetRenderState_AlphaFunc (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800AA0 | SetRenderState_ZWriteEnable (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800AD0 | Field_SetRenderState_ZFunc (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800B48 | Field_SetRenderState_TwoSidedStencilMode (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800B80 | Field_SetRenderState_StencilFunc (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800BB0 | Field_SetRenderState_StencilFail (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800BE8 | Field_SetRenderState_StencilZFail (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800C20 | Field_SetRenderState_StencilPass (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800C50 | Field_SetRenderState_CCW_StencilFunc (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800C80 | Field_SetRenderState_CCW_StencilFail (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800CB8 | Field_SetRenderState_CCW_StencilZFail (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800CF0 | Field_SetRenderState_CCW_StencilPass (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82800FB8 | Field_SetRenderState_MultiSampleAntiAlias (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801210 | Field_SetRenderState_Wrap0 (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801320 | Field_SetRenderState_Wrap7 (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801570 | ViewportEnable (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801900 | Field_SetRenderState_PrimitiveResetEnable (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801930 | Field_SetRenderState_PrimitiveResetIndex (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801958 | Field_SetRenderState_AlphaToMaskEnable (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801988 | Field_SetRenderState_AlphaToMaskOffsets (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801B10 | Field_D3D_SetHiZControlBit3 (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801B40 | Field_D3D_SetHiZControlBit2 (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801B70 | Field_D3D_SetHiZControlBit5 (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801BA0 | Field_D3D_SetHiZControlByte1 (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82801BF0 | sampler min filter (Mirror's Edge) [not listed] | 256 | 0 | proven
+mirrorsedge | 82801D98 | sampler mag filter (Mirror's Edge) [not listed] | 256 | 0 | proven
+mirrorsedge | 82802790 | SetStreamSource (Mirror's Edge) [not listed] | 256 | 0 | proven
+mirrorsedge | 82804DD0 | DrawVerticesUP (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82806838 | SetVertexShader (Mirror's Edge) | 245 | 0 | proven
+mirrorsedge | 828106A0 | Format block (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 82810C50 | Texture dimensions (Mirror's Edge) | 256 | 0 | proven
+mirrorsedge | 828127E0 | SetTexture (Mirror's Edge) [not listed] | 256 | 0 | proven
+simpsons | 82439F00 | SetRenderState_CullMode (The Simpsons Game) | 256 | 0 | proven
+simpsons | 82439F30 | Field_SetRenderState_FillMode (The Simpsons Game) | 256 | 0 | proven
+simpsons | 82439F60 | SetRenderState_AlphaTestEnable (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A010 | blend enable (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A0A0 | blend color operation (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A130 | blend color source (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A1C0 | blend color destination (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A250 | blend alpha operation (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A2C0 | blend alpha source (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A330 | blend alpha destination (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A3A0 | separate alpha blend (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A4A0 | SetRenderState_AlphaFunc (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A4D0 | SetRenderState_BlendFactor (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A570 | GetRenderState_BlendFactor (The Simpsons Game) [not listed] | 256 | 0 | proven
+simpsons | 8243A6C8 | SetRenderState_ZEnable (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A708 | SetRenderState_ZWriteEnable (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A738 | Field_SetRenderState_ZFunc (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A7B0 | Field_SetRenderState_TwoSidedStencilMode (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A7E8 | Field_SetRenderState_StencilFunc (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A818 | Field_SetRenderState_StencilFail (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A850 | Field_SetRenderState_StencilZFail (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A888 | Field_SetRenderState_StencilPass (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A8B8 | Field_SetRenderState_CCW_StencilFunc (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A8E8 | Field_SetRenderState_CCW_StencilFail (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A920 | Field_SetRenderState_CCW_StencilZFail (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243A958 | Field_SetRenderState_CCW_StencilPass (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AA48 | SetRenderState_ClipPlaneEnable (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AAA0 | SetRenderState_SlopeScaleDepthBias (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AB68 | DepthBias (The Simpsons Game) | 238 | 0 | proven
+simpsons | 8243AC10 | Field_SetRenderState_MultiSampleAntiAlias (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AF00 | Field_SetRenderState_Wrap0 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AF20 | Field_SetRenderState_Wrap1 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AF48 | Field_SetRenderState_Wrap2 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AF70 | Field_SetRenderState_Wrap3 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AF98 | Field_SetRenderState_Wrap4 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AFC0 | Field_SetRenderState_Wrap5 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243AFE8 | Field_SetRenderState_Wrap6 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B010 | Field_SetRenderState_Wrap7 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B260 | ViewportEnable (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B750 | Field_SetRenderState_PrimitiveResetEnable (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B780 | Field_SetRenderState_PrimitiveResetIndex (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B7A8 | Field_SetRenderState_AlphaToMaskEnable (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B7D8 | Field_SetRenderState_AlphaToMaskOffsets (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B960 | Field_D3D_SetHiZControlBit3 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B990 | Field_D3D_SetHiZControlBit2 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B9C0 | Field_D3D_SetHiZControlBit5 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243B9F0 | Field_D3D_SetHiZControlByte1 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243BB38 | SetSamplerState LOD flag 1 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243BCC8 | SetSamplerState LOD flag 0 (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243BD60 | Field_SetSamplerState_MipFilter (The Simpsons Game) | 239 | 0 | proven
+simpsons | 8243BE50 | SetSamplerState anisotropy (The Simpsons Game) [not listed] | 0 | 0 | not reached
+simpsons | 8243C160 | Field_GetSamplerState_BorderColor (The Simpsons Game) [not listed] | 239 | 0 | not bound
+simpsons | 8243C180 | Field_SetSamplerState_AddressU (The Simpsons Game) | 249 | 0 | proven
+simpsons | 8243C1D0 | Field_SetSamplerState_AddressV (The Simpsons Game) | 242 | 0 | proven
+simpsons | 8243C220 | Field_SetSamplerState_AddressW (The Simpsons Game) | 239 | 0 | proven
+simpsons | 8243C270 | Field_SetSamplerState_TrilinearThreshold (The Simpsons Game) | 237 | 0 | proven
+simpsons | 8243C2C8 | Field_SetSamplerState_HGradientExpAdjust (The Simpsons Game) | 244 | 0 | proven
+simpsons | 8243C320 | Field_SetSamplerState_VGradientExpAdjust (The Simpsons Game) | 243 | 0 | proven
+simpsons | 8243C378 | Field_D3D_SetSamplerForceBorderWToMax (The Simpsons Game) | 239 | 0 | proven
+simpsons | 8243C430 | ApplyScissor (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243C5C0 | SetStreamSource (The Simpsons Game) [not listed] | 0 | 0 | not reached
+simpsons | 8243C768 | SetVertexDeclaration (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243CB00 | SetClipPlane (The Simpsons Game) [not listed] | 246 | 0 | proven
+simpsons | 8243CE80 | SetViewport (floats) (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243D0F8 | SetViewport (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243D198 | Viewport of a surface (The Simpsons Game) [not listed] | 0 | 0 | not reached
+simpsons | 8243DED8 | Texture dimensions (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243E2A8 | Format block (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8243E520 | Texture level bytes (The Simpsons Game) | 233 | 0 | proven
+simpsons | 82440AF0 | D3DResource GetType (The Simpsons Game) | 256 | 0 | proven
+simpsons | 82441690 | D3DResource AddRef (The Simpsons Game) | 250 | 0 | proven
+simpsons | 82441708 | D3DResource Release (The Simpsons Game) | 243 | 0 | proven
+simpsons | 824419A0 | D3DVertexBuffer Unlock (The Simpsons Game) | 256 | 0 | proven
+simpsons | 82444F20 | vertex bool constants (The Simpsons Game) | 256 | 0 | proven
+simpsons | 82444F80 | pixel bool constants (The Simpsons Game) | 256 | 0 | proven
+simpsons | 82445070 | vertex int constants (The Simpsons Game) | 256 | 0 | proven
+simpsons | 824450C8 | pixel int constants (The Simpsons Game) | 256 | 0 | proven
+simpsons | 82445278 | SetPixelShader (The Simpsons Game) | 241 | 0 | proven
+simpsons | 82445578 | SetVertexShader (The Simpsons Game) | 246 | 0 | proven
+simpsons | 82445798 | SetIndices (The Simpsons Game) | 256 | 0 | proven
+simpsons | 8244C910 | DrawVerticesUP (The Simpsons Game) | 256 | 0 | proven
+simpsons | 82466608 | Field_SetSamplerState_BorderColor (The Simpsons Game) [not listed] | 240 | 0 | proven
+sonic06 | 82538C98 | Texture dimensions (Sonic 06) | 256 | 0 | proven
+sonic06 | 82538DD0 | Format block (Sonic 06) | 256 | 0 | proven
+sonic06 | 82538F78 | Texture level bytes (Sonic 06) | 231 | 0 | proven
+sonic06 | 8253AC40 | SetTexture (Sonic 06) [not listed] | 256 | 0 | proven
+sonic06 | 8253AE08 | D3DResource GetType (Sonic 06) | 256 | 0 | proven
+sonic06 | 8253B3C0 | D3DResource AddRef (Sonic 06) | 242 | 0 | proven
+sonic06 | 8253B438 | D3DResource Release (Sonic 06) | 242 | 0 | proven
+sonic06 | 8253E798 | FlushCpuCacheRange (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541400 | SetRenderState_CullMode (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541430 | Field_SetRenderState_FillMode (Sonic 06) | 256 | 0 | proven
+sonic06 | 825414A0 | blend enable (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541530 | blend color operation (Sonic 06) | 256 | 0 | proven
+sonic06 | 825415C0 | blend color source (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541650 | blend color destination (Sonic 06) | 256 | 0 | proven
+sonic06 | 825416E0 | blend alpha operation (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541750 | blend alpha source (Sonic 06) | 256 | 0 | proven
+sonic06 | 825417C0 | blend alpha destination (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541830 | separate alpha blend (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541930 | SetRenderState_AlphaFunc (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541960 | SetRenderState_BlendFactor (Sonic 06) [not listed] | 256 | 0 | proven
+sonic06 | 825419F8 | GetRenderState_BlendFactor (Sonic 06) [not listed] | 256 | 0 | proven
+sonic06 | 82541AC0 | SetRenderState_ZWriteEnable (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541BB8 | Field_SetRenderState_StencilFunc (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541C68 | Field_SetRenderState_StencilPass (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541C98 | Field_SetRenderState_CCW_StencilFunc (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541D48 | Field_SetRenderState_CCW_StencilPass (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541E90 | SetRenderState_SlopeScaleDepthBias (Sonic 06) | 256 | 0 | proven
+sonic06 | 82541F58 | DepthBias (Sonic 06) | 242 | 0 | proven
+sonic06 | 82542000 | Field_SetRenderState_MultiSampleAntiAlias (Sonic 06) | 256 | 0 | proven
+sonic06 | 825425D0 | ViewportEnable (Sonic 06) | 256 | 0 | proven
+sonic06 | 825429C0 | Field_SetRenderState_PrimitiveResetEnable (Sonic 06) | 256 | 0 | proven
+sonic06 | 825429F0 | Field_SetRenderState_PrimitiveResetIndex (Sonic 06) [not listed] | 256 | 0 | proven
+sonic06 | 82542A10 | Field_SetRenderState_AlphaToMaskEnable (Sonic 06) | 256 | 0 | proven
+sonic06 | 82542A40 | Field_SetRenderState_AlphaToMaskOffsets (Sonic 06) | 256 | 0 | proven
+sonic06 | 82542B68 | Field_D3D_SetHiZControlBit3 (Sonic 06) | 256 | 0 | proven
+sonic06 | 82542B98 | Field_D3D_SetHiZControlBit2 (Sonic 06) | 256 | 0 | proven
+sonic06 | 82542BC8 | Field_D3D_SetHiZControlBit5 (Sonic 06) | 256 | 0 | proven
+sonic06 | 82542BF8 | Field_D3D_SetHiZControlByte1 (Sonic 06) | 256 | 0 | proven
+sonic06 | 82542EC0 | SetSamplerState LOD flag 0 (Sonic 06) [not listed] | 256 | 0 | proven
+sonic06 | 82543048 | SetSamplerState anisotropy (Sonic 06) [not listed] | 256 | 0 | proven
+sonic06 | 82543308 | Field_SetSamplerState_BorderColor (Sonic 06) [not listed] | 243 | 0 | proven
+sonic06 | 82543358 | Field_GetSamplerState_BorderColor (Sonic 06) [not listed] | 239 | 0 | not bound
+sonic06 | 82543450 | Field_GetSamplerState_AddressW (Sonic 06) [not listed] | 245 | 0 | not bound
+sonic06 | 82543918 | SetStreamSource (Sonic 06) [not listed] | 256 | 0 | proven
+sonic06 | 82543AC8 | SetVertexDeclaration (Sonic 06) | 256 | 0 | proven
+sonic06 | 82543CF0 | SetClipPlane (Sonic 06) | 238 | 0 | proven
+sonic06 | 82543E38 | Viewport of a surface (Sonic 06) [not listed] | 0 | 0 | not reached
+sonic06 | 82546EE0 | SetVertexShader (Sonic 06) | 142 | 0 | proven
+sonic06 | 825470F8 | SetIndices (Sonic 06) [not listed] | 256 | 0 | proven
+sonic06 | 826FE5C0 | DrawVerticesUP (Sonic 06) | 256 | 0 | proven
+splitsecond | 888D19C0 | Texture dimensions (Split/Second) | 256 | 0 | proven
+splitsecond | 888D1B28 | Format block (Split/Second) | 256 | 0 | proven
+splitsecond | 888D4070 | blend enable (Split/Second) | 256 | 0 | proven
+splitsecond | 888D4400 | separate alpha blend (Split/Second) | 256 | 0 | proven
+splitsecond | 888D5208 | ViewportEnable (Split/Second) | 256 | 0 | proven
+splitsecond | 888D55C8 | Field_SetRenderState_PrimitiveResetIndex (Split/Second) [not listed] | 256 | 0 | proven
+splitsecond | 888D5828 | Field_D3D_SetHiZControlByte1 (Split/Second) [not listed] | 256 | 0 | proven
+splitsecond | 888D5878 | sampler min filter (Split/Second) | 256 | 0 | proven
+splitsecond | 888D5A20 | sampler mag filter (Split/Second) | 256 | 0 | proven
+splitsecond | 888D8428 | D3DResource GetType (Split/Second) | 256 | 0 | proven
+splitsecond | 888D8720 | D3DResource AddRef (Split/Second) | 235 | 0 | proven
+splitsecond | 888D88C8 | D3DVertexBuffer Unlock (Split/Second) | 256 | 0 | proven
+splitsecond | 888D9838 | D3DResource Release (Split/Second) | 228 | 0 | proven
+splitsecond | 888DBC78 | SetIndices (Split/Second) | 256 | 0 | proven
+splitsecond | 888E4418 | DrawVerticesUP (Split/Second) | 256 | 0 | proven
+svr2009 | 82251DD0 | D3DResource GetType (SvR 2009) | 256 | 0 | proven
+svr2009 | 822525A0 | D3DResource AddRef (SvR 2009) | 239 | 0 | proven
+svr2009 | 82252618 | D3DResource Release (SvR 2009) | 241 | 0 | proven
+svr2009 | 82252818 | D3DVertexBuffer Unlock (SvR 2009) | 256 | 0 | proven
+svr2009 | 82253178 | Texture dimensions (SvR 2009) | 256 | 0 | proven
+svr2009 | 82253350 | Format block (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258230 | SetRenderState_CullMode (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258260 | Field_SetRenderState_FillMode (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258290 | SetRenderState_AlphaTestEnable (SvR 2009) | 256 | 0 | proven
+svr2009 | 822582C8 | blend enable (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258658 | separate alpha blend (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258750 | SetRenderState_AlphaFunc (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258998 | SetRenderState_ZWriteEnable (SvR 2009) | 256 | 0 | proven
+svr2009 | 822589C8 | Field_SetRenderState_ZFunc (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258A40 | Field_SetRenderState_TwoSidedStencilMode (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258A78 | Field_SetRenderState_StencilFunc (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258AA8 | Field_SetRenderState_StencilFail (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258AE0 | Field_SetRenderState_StencilZFail (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258B18 | Field_SetRenderState_StencilPass (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258B48 | Field_SetRenderState_CCW_StencilFunc (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258B78 | Field_SetRenderState_CCW_StencilFail (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258BB0 | Field_SetRenderState_CCW_StencilZFail (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258BE8 | Field_SetRenderState_CCW_StencilPass (SvR 2009) | 256 | 0 | proven
+svr2009 | 82258EA0 | Field_SetRenderState_MultiSampleAntiAlias (SvR 2009) | 256 | 0 | proven
+svr2009 | 822590F8 | Field_SetRenderState_Wrap0 (SvR 2009) | 256 | 0 | proven
+svr2009 | 82259208 | Field_SetRenderState_Wrap7 (SvR 2009) | 256 | 0 | proven
+svr2009 | 82259458 | ViewportEnable (SvR 2009) | 256 | 0 | proven
+svr2009 | 822597E8 | Field_SetRenderState_PrimitiveResetEnable (SvR 2009) | 256 | 0 | proven
+svr2009 | 82259818 | Field_SetRenderState_PrimitiveResetIndex (SvR 2009) | 256 | 0 | proven
+svr2009 | 82259840 | Field_SetRenderState_AlphaToMaskEnable (SvR 2009) | 256 | 0 | proven
+svr2009 | 82259870 | Field_SetRenderState_AlphaToMaskOffsets (SvR 2009) | 256 | 0 | proven
+svr2009 | 822599F8 | Field_D3D_SetHiZControlBit3 (SvR 2009) | 256 | 0 | proven
+svr2009 | 82259A28 | Field_D3D_SetHiZControlBit2 (SvR 2009) | 256 | 0 | proven
+svr2009 | 82259A58 | Field_D3D_SetHiZControlBit5 (SvR 2009) | 256 | 0 | proven
+svr2009 | 82259A88 | Field_D3D_SetHiZControlByte1 (SvR 2009) | 256 | 0 | proven
+svr2009 | 8225A230 | Field_GetSamplerState_BorderColor (SvR 2009) [not listed] | 240 | 0 | not bound
+svr2009 | 82260B88 | SetVertexShader (SvR 2009) | 249 | 0 | proven
+svr2009 | 82260DA0 | SetIndices (SvR 2009) | 256 | 0 | proven
+tdu | 82665740 | SetRenderState_CullMode (TDU) | 256 | 0 | proven
+tdu | 82665760 | GetRenderState_CullMode (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82665770 | Field_SetRenderState_FillMode (TDU) | 256 | 0 | proven
+tdu | 82665790 | Field_GetRenderState_FillMode (TDU) [not listed] | 256 | 0 | not bound
+tdu | 826657D0 | GetRenderState_AlphaTestEnable (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82665BE8 | separate alpha blend (TDU) | 256 | 0 | proven
+tdu | 82665CE8 | SetRenderState_AlphaFunc (TDU) | 256 | 0 | proven
+tdu | 82665D08 | GetRenderState_AlphaFunc (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82665DB0 | GetRenderState_BlendFactor (TDU) | 256 | 0 | proven
+tdu | 82665E78 | SetRenderState_ZWriteEnable (TDU) | 256 | 0 | proven
+tdu | 82665E98 | GetRenderState_ZWriteEnable (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82665ED8 | Field_GetRenderState_ZFunc (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82665F60 | Field_GetRenderState_TwoSidedStencilMode (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82665F70 | Field_SetRenderState_StencilFunc (TDU) [not listed] | 256 | 0 | proven
+tdu | 82665F90 | Field_GetRenderState_StencilFunc (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82665FD0 | Field_GetRenderState_StencilFail (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666010 | Field_GetRenderState_StencilZFail (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666020 | Field_SetRenderState_StencilPass (TDU) [not listed] | 256 | 0 | proven
+tdu | 82666040 | Field_GetRenderState_StencilPass (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666050 | Field_SetRenderState_CCW_StencilFunc (TDU) [not listed] | 256 | 0 | proven
+tdu | 82666070 | Field_GetRenderState_CCW_StencilFunc (TDU) [not listed] | 256 | 0 | not bound
+tdu | 826660B0 | Field_GetRenderState_CCW_StencilFail (TDU) [not listed] | 256 | 0 | not bound
+tdu | 826660F0 | Field_GetRenderState_CCW_StencilZFail (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666100 | Field_SetRenderState_CCW_StencilPass (TDU) | 256 | 0 | proven
+tdu | 82666120 | Field_GetRenderState_CCW_StencilPass (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666248 | SetRenderState_SlopeScaleDepthBias (TDU) | 256 | 0 | proven
+tdu | 82666310 | DepthBias (TDU) | 246 | 0 | proven
+tdu | 826663B8 | Field_SetRenderState_MultiSampleAntiAlias (TDU) | 256 | 0 | proven
+tdu | 826663D8 | Field_GetRenderState_MultiSampleAntiAlias (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666990 | Field_GetRenderState_Wrap1 (TDU) [not listed] | 256 | 0 | not bound
+tdu | 826669A0 | Field_GetRenderState_Wrap2 (TDU) [not listed] | 256 | 0 | not bound
+tdu | 826669B0 | Field_GetRenderState_Wrap3 (TDU) [not listed] | 256 | 0 | not bound
+tdu | 826669D0 | Field_GetRenderState_Wrap5 (TDU) [not listed] | 256 | 0 | not bound
+tdu | 826669F0 | Field_GetRenderState_Wrap7 (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666A50 | ViewportEnable (TDU) | 256 | 0 | proven
+tdu | 82666F40 | Field_SetRenderState_PrimitiveResetEnable (TDU) | 256 | 0 | proven
+tdu | 82666F60 | Field_GetRenderState_PrimitiveResetEnable (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666F70 | Field_SetRenderState_PrimitiveResetIndex (TDU) [not listed] | 256 | 0 | proven
+tdu | 82666F88 | Field_GetRenderState_PrimitiveResetIndex (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666F90 | Field_SetRenderState_AlphaToMaskEnable (TDU) | 256 | 0 | proven
+tdu | 82666FB0 | Field_GetRenderState_AlphaToMaskEnable (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82666FC0 | Field_SetRenderState_AlphaToMaskOffsets (TDU) | 256 | 0 | proven
+tdu | 826670B0 | Field_D3D_SetHiZControlBit3 (TDU) [not listed] | 256 | 0 | proven
+tdu | 826670D0 | Field_D3D_GetHiZControlBit3 (TDU) [not listed] | 256 | 0 | not bound
+tdu | 826670E0 | Field_D3D_SetHiZControlBit2 (TDU) | 256 | 0 | proven
+tdu | 82667100 | Field_D3D_GetHiZControlBit2 (TDU) [not listed] | 256 | 0 | not bound
+tdu | 82667110 | Field_D3D_SetHiZControlBit5 (TDU) | 256 | 0 | proven
+tdu | 82667130 | Field_D3D_GetHiZControlBit5 (TDU) | 256 | 0 | not bound
+tdu | 82667140 | Field_D3D_SetHiZControlByte1 (TDU) [not listed] | 256 | 0 | proven
+tdu | 82667190 | sampler min filter (TDU) | 256 | 0 | proven
+tdu | 82667280 | SetSamplerState LOD flag 1 (TDU) | 256 | 0 | proven
+tdu | 82667318 | sampler mag filter (TDU) | 256 | 0 | proven
+tdu | 82667408 | SetSamplerState LOD flag 0 (TDU) | 256 | 0 | proven
+tdu | 826674A0 | Field_SetSamplerState_MipFilter (TDU) | 246 | 0 | proven
+tdu | 826674E0 | Field_GetSamplerState_MipFilter (TDU) [not listed] | 244 | 0 | not bound
+tdu | 82667590 | SetSamplerState anisotropy (TDU) | 256 | 0 | proven
+tdu | 82667850 | Field_SetSamplerState_BorderColor (TDU) | 244 | 0 | proven
+tdu | 826678A0 | Field_GetSamplerState_BorderColor (TDU) [not listed] | 237 | 0 | not bound
+tdu | 826678C0 | Field_SetSamplerState_AddressU (TDU) | 245 | 0 | proven
+tdu | 826678F8 | Field_GetSamplerState_AddressU (TDU) | 236 | 0 | not bound
+tdu | 82667910 | Field_SetSamplerState_AddressV (TDU) | 244 | 0 | proven
+tdu | 82667948 | Field_GetSamplerState_AddressV (TDU) | 239 | 0 | not bound
+tdu | 82667960 | Field_SetSamplerState_AddressW (TDU) | 243 | 0 | proven
+tdu | 82667998 | Field_GetSamplerState_AddressW (TDU) [not listed] | 235 | 0 | not bound
+tdu | 826679B0 | Field_SetSamplerState_TrilinearThreshold (TDU) | 244 | 0 | proven
+tdu | 82667A08 | Field_SetSamplerState_HGradientExpAdjust (TDU) | 243 | 0 | proven
+tdu | 82667A60 | Field_SetSamplerState_VGradientExpAdjust (TDU) | 243 | 0 | proven
+tdu | 82667AB8 | Field_D3D_SetSamplerForceBorderWToMax (TDU) | 241 | 0 | proven
+tdu | 82667EA0 | SetStreamSource (TDU) [not listed] | 256 | 0 | proven
+tdu | 82668050 | SetVertexDeclaration (TDU) | 256 | 0 | proven
+tdu | 82668368 | SetClipPlane (TDU) [not listed] | 236 | 0 | proven
+tdu | 8266C1F0 | SetIndices (TDU) [not listed] | 256 | 0 | proven
+tdu | 82670A80 | Texture dimensions (TDU) | 256 | 0 | proven
+tdu | 82670E48 | Format block (TDU) | 256 | 0 | proven
+tdu | 82673358 | SetTexture (TDU) [not listed] | 256 | 0 | proven
+tdu | 826786D0 | D3DResource GetType (TDU) | 256 | 0 | proven
+tdu | 82679150 | D3DResource AddRef (TDU) | 242 | 0 | proven
+tdu | 826791C8 | D3DResource Release (TDU) | 240 | 0 | proven
+tdu | 82679470 | D3DVertexBuffer Unlock (TDU) | 256 | 0 | proven
+tdu | 8268F160 | FlushCpuCacheRange (TDU) | 256 | 0 | proven
+listed functions: 547 {'proven': 506, 'not bound': 41, 'not reached': 0}

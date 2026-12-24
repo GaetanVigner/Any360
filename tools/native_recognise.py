@@ -18,9 +18,16 @@ handler a native is bound with. Every anchor's body is compared with every funct
                  the `reference` values) both name as one field: the same function on a device whose fields moved.
   differs        the same masked instructions, other numbers differ (a state number, a mask, a field the layouts do
                  not name): another function of the same shape (a sibling setter) or another build, never bound.
+                 A D3D function that marks other state dirty than the anchor is one of these too, whatever its numbers:
+                 the bits each ORs into the device's dirty words, named by the group they are in in its own runtime
+                 (d3d_dirty.canonical: the groups read from each title's flushes), must be the same.
   similar        no masked match: the closest functions of the whole image (difflib ratio >= 0.75), a variant that
                  needs its own native work.
   none           no function comes close: not linked, or inlined into its callers.
+
+The anchors of one D3D name are held against each other the same way: one that marks no state in common with what most
+of them mark is misnamed in its title, printed as a conflict, and not used (all of them when no reading has a majority).
+One that marks some of it, or more, is another build's, printed as a variant and used.
 
 An exact or layout match is strong when the body has MIN_INSTRUCTIONS or more and every callee has the same masked
 body as the reference's (a thunk that sets arguments and branches on matches wherever the same arguments are set), or
@@ -41,6 +48,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+import d3d_dirty  # noqa: E402
 import inventory  # noqa: E402
 
 DEFINE = re.compile(r'^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL|REX_FUNC)\((?:__imp__)?(?:guest_[a-z0-9]+_)?sub_([0-9A-Fa-f]{8})\)')
@@ -202,6 +210,44 @@ def explained(diffs, ref_layout, title_layout):
     return fields
 
 
+def dirty_groups(bodies):
+    """Where the title's runtime keeps each group of dirty bits ({group: (word, top bit)}), from its flushes."""
+    return d3d_dirty.groups({a: body for a, (body, _) in bodies.items()})[0]
+
+
+def dirty(body, placed):
+    """(the state a function marks dirty, by group; None when a mark is in no group read, the marks as text)."""
+    found = {o: b for o, b in d3d_dirty.marks(body).items() if o < 64}
+    named = d3d_dirty.canonical(found, placed)
+    return named, d3d_dirty.canonical_text(named) if named is not None else d3d_dirty.text(found)
+
+
+def same_dirty(a, b, a_placed, b_placed):
+    """Two dirty() readings mark the same state; marks in a group not read are the same only as the same bits of runtimes
+    that keep their groups at the same places."""
+    if a[0] is None or b[0] is None:
+        return a == b and a_placed == b_placed
+    return a[0] == b[0]
+
+
+def anchor_conflicts(readings):
+    """(the anchors to leave out, the anchors of another build), of {anchor: the state it marks (None: not read)} for one
+    name, against the reading more than half of them have; all of them left out when none has. An anchor with no
+    constant mark says nothing."""
+    readings = {k: {m for m in v if m[1] is not None} for k, v in readings.items() if v}
+    readings = {k: frozenset(v) for k, v in readings.items() if v}
+    count = Counter(readings.values())
+    if len(count) < 2:
+        return set(), set()
+    best, n = count.most_common(1)[0]
+    if 2 * n <= sum(count.values()):
+        shared = frozenset.intersection(*(frozenset(g for g, _ in v) for v in count))
+        return (set(), set(readings)) if shared else (set(readings), set())
+    others = {k: v for k, v in readings.items() if v != best}
+    common = {k for k, v in others.items() if any(g == h and a & b for g, a in v for h, b in best)}
+    return set(others) - common, common
+
+
 def handler_of(macro, text):
     """The handler expression as ANY360_XDK_BIND takes it (in any360::host::rexglue::xdk), and its namespace."""
     h = ' '.join(text.split())
@@ -337,11 +383,13 @@ def main():
             anchors[by_address.get(a) or 'bound: ' + b['handler']].add((t, a))
 
     reference_bodies = {}
+    placed = {}  # title -> its dirty groups
     for t in references:
         wanted = {a for pairs in anchors.values() for (tt, a) in pairs if tt == t}
         if not wanted:
             continue
         bodies, _ = load(t)
+        placed[t] = dirty_groups(bodies)
         for a in wanted:
             if a in bodies:
                 body, callees = bodies[a]
@@ -350,6 +398,7 @@ def main():
         print(f'{t}: {len(wanted)} anchors', file=sys.stderr)
 
     bodies, sites = load(args.title)
+    title_placed = dirty_groups(bodies)
     by_masked = defaultdict(list)
     masked_of = {}
     for a, (body, _) in bodies.items():
@@ -377,7 +426,21 @@ def main():
         if not keys:
             continue
         library = library_of(name, keys[0])
-        found, similar = [], []
+        found, similar, conflicts = [], [], []
+        marked = {k: dirty(reference_bodies[k][0], placed[k[0]]) for k in keys} if library == 'D3D' else {}
+        if name in native:
+            misnamed, variants = anchor_conflicts({k: v[0] for k, v in marked.items()})
+            conflicts = [{'reference': t, 'reference_address': f'0x{a:08X}', 'marks': marked[(t, a)][1]}
+                         for (t, a) in sorted(misnamed)]
+            if conflicts:
+                others = sorted({marked[k][1] for k in keys if k not in misnamed})
+                print(f'conflict {name}: ' + ', '.join(f"{c['reference']} {c['reference_address']} marks {c['marks']}"
+                                                       for c in conflicts) + '; the others ' + ' or '.join(others or ['none']))
+            if variants:
+                others = sorted({marked[k][1] for k in keys if k not in misnamed and k not in variants})
+                print(f'variant {name}: ' + ', '.join(f'{t} 0x{a:08X} marks {marked[(t, a)][1]}'
+                                                      for (t, a) in sorted(variants)) + '; the others ' + ' or '.join(others or ['none']))
+            keys = [k for k in keys if k not in misnamed]
         for (t, a) in keys:
             body, callee_digests = reference_bodies[(t, a)]
             mk = masked(body)
@@ -400,6 +463,10 @@ def main():
                         level = 'differs'
                         why = '; '.join(sorted({f'{k} {x}->{y}' for k, x, y, _ in diffs
                                                 if k not in ('address', 'stack')}))[:300]
+                if level != 'differs' and marked:
+                    theirs = dirty(tbody, title_placed)
+                    if not same_dirty(marked[(t, a)], theirs, placed[t], title_placed):
+                        level, why = 'differs', f'marks {marked[(t, a)][1]}->{theirs[1]}'
                 found.append({'level': level, 'address': f'0x{c:08X}', 'reference': t,
                               'reference_address': f'0x{a:08X}', 'instructions': len(body),
                               'callees': f'{callees_same} of {len(callee_digests)} the same', 'why': why})
@@ -414,6 +481,8 @@ def main():
                     if r >= 0.75:
                         similar.append((round(r, 3), f'0x{c:08X}', t, f'0x{a:08X}'))
         entry = {'library': library, 'native': name in native, 'matches': found}
+        if conflicts:
+            entry['conflicts'] = conflicts
         entry['bindings'] = [dict(bindings[k], title=k[0], at=f'0x{k[1]:08X}') for k in sorted(anchors[name])
                              if k in bindings]
         for f in found:

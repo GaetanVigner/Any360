@@ -805,7 +805,9 @@ void TestLocks(uint64_t seed) {
   draw::Runtime& rt = draw::g_runtime;
   const draw::Runtime saved = rt;
   const D3dLayout saved_layout = hx::g_d3d_layout;
-  hx::g_d3d_layout = l, hx::g_d3d_layout.device_bytes = extent;
+  D3dLayout sized = l;
+  sized.device_bytes = extent;
+  hx::UseD3dLayout(sized);
   rt.block_on_fence = &LockFenceStandIn, rt.make_room = &LockRoomStandIn, rt.device_slot = kSlot;
   std::mt19937_64 rng(seed);
   int taken[4] = {}, packets = 0, merges = 0, flushes = 0;
@@ -862,7 +864,7 @@ void TestLocks(uint64_t seed) {
               taken[0], taken[1], taken[2], taken[3], packets, merges, flushes);
   CHECK(merges > 100 && flushes > 100);
   rt = saved;
-  hx::g_d3d_layout = saved_layout;
+  hx::UseD3dLayout(saved_layout);
 }
 
 }  // namespace

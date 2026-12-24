@@ -1,0 +1,794 @@
+title | row | bound | title ns | native ns | speed | runs
+crackdown | blend color source | bound | 6.304 | 3.340 | 1.887 | 1
+crackdown | blend color operation | bound | 6.431 | 3.390 | 1.923 | 3
+crackdown | blend color destination | bound | 7.508 | 3.550 | 2.115 | 3
+crackdown | blend alpha source | bound | 4.890 | 3.036 | 1.604 | 3
+crackdown | blend alpha operation | bound | 4.778 | 3.067 | 1.556 | 3
+crackdown | blend alpha destination | bound | 5.859 | 3.076 | 1.912 | 3
+crackdown | blend enable | bound | 8.384 | 3.541 | 2.368 | 1
+crackdown | separate alpha blend | bound | 8.310 | 3.585 | 2.336 | 3
+crackdown | vertex bool constants | bound | 132.732 | 42.496 | 3.123 | 1
+crackdown | pixel bool constants | bound | 155.674 | 47.348 | 3.288 | 1
+crackdown | vertex int constants | bound | 17.740 | 11.182 | 1.586 | 3
+crackdown | pixel int constants | bound | 18.803 | 11.121 | 1.691 | 1
+crackdown | pixel float constants | bound | 55.195 | 12.555 | 4.396 | 1
+crackdown | SetTexture | bound | 24.666 | 12.664 | 1.948 | 1
+crackdown | ViewportEnable | bound | 5.238 | 3.943 | 1.345 | 3
+crackdown | DepthBias | bound | 12.238 | 7.928 | 1.544 | 1
+crackdown | SetRenderState_CullMode | bound | 3.428 | 2.853 | 1.225 | 3
+crackdown | SetRenderState_AlphaTestEnable | bound | 3.967 | 2.871 | 1.382 | 3
+crackdown | SetRenderState_AlphaFunc | bound | 3.406 | 2.804 | 1.215 | 3
+crackdown | SetRenderState_BlendFactor | bound | 10.806 | 4.719 | 2.290 | 3
+crackdown | SetRenderState_ZEnable | bound | 5.605 | 3.258 | 1.727 | 3
+crackdown | SetRenderState_ZWriteEnable | bound | 3.486 | 2.857 | 1.210 | 3
+crackdown | SetRenderState_ClipPlaneEnable | bound | 4.874 | 3.156 | 1.546 | 3
+crackdown | SetRenderState_SlopeScaleDepthBias | bound | 13.808 | 10.774 | 1.282 | 1
+crackdown | SetIndices | bound | 2.969 | 2.728 | 1.088 | 3
+crackdown | SetClipPlane | bound | 5.809 | 3.301 | 1.769 | 3
+crackdown | GetRenderState_CullMode | not bound | 2.567 | 2.568 | 1.000 | 1
+crackdown | GetRenderState_AlphaTestEnable | not bound | 2.483 | 2.546 | 0.975 | 1
+crackdown | GetRenderState_BlendEnable | not bound | 2.430 | 2.555 | 0.951 | 1
+crackdown | GetRenderState_SrcBlend | not bound | 2.483 | 2.610 | 0.951 | 1
+crackdown | GetRenderState_DestBlend | not bound | 2.415 | 2.616 | 0.923 | 1
+crackdown | GetRenderState_AlphaFunc | not bound | 2.546 | 2.562 | 0.994 | 1
+crackdown | GetRenderState_ZWriteEnable | not bound | 2.384 | 2.563 | 0.930 | 1
+crackdown | GetRenderState_BlendFactor | bound | 14.342 | 11.540 | 1.243 | 1
+crackdown | SetSamplerState anisotropy | bound | 5.329 | 3.710 | 1.436 | 3
+crackdown | SetSamplerState LOD flag 1 | bound | 7.043 | 3.835 | 1.843 | 3
+crackdown | SetSamplerState LOD flag 0 | bound | 6.875 | 3.880 | 1.772 | 3
+crackdown | ApplyScissor | bound | 20.116 | 11.534 | 1.744 | 1
+crackdown | SetViewport (floats) | bound | 50.445 | 20.517 | 2.459 | 1
+crackdown | SetViewport | bound | 71.340 | 25.326 | 2.817 | 1
+crackdown | Viewport of a surface | bound | 77.901 | 32.632 | 2.387 | 1
+crackdown | D3DResource GetType | bound | 3.958 | 3.281 | 1.206 | 1
+crackdown | Format block | bound | 5.055 | 3.629 | 1.387 | 3
+crackdown | Texture dimensions | bound | 5.622 | 4.748 | 1.184 | 1
+crackdown | Texture level bytes | bound | 29.060 | 8.851 | 3.279 | 3
+crackdown | Field_SetRenderState_PrimitiveResetEnable | bound | 3.416 | 2.821 | 1.212 | 3
+crackdown | Field_SetRenderState_FillMode | bound | 3.380 | 2.811 | 1.183 | 3
+crackdown | Field_SetRenderState_MultiSampleAntiAlias | bound | 3.400 | 2.862 | 1.193 | 3
+crackdown | Field_GetRenderState_PrimitiveResetEnable | not bound | 2.379 | 2.552 | 0.932 | 1
+crackdown | Field_GetRenderState_FillMode | not bound | 2.783 | 2.578 | 1.080 | 1
+crackdown | Field_GetRenderState_MultiSampleAntiAlias | not bound | 2.465 | 2.564 | 0.961 | 1
+crackdown | Field_SetRenderState_PrimitiveResetIndex | bound | 3.285 | 2.777 | 1.183 | 3
+crackdown | Field_GetRenderState_PrimitiveResetIndex | not bound | 2.497 | 2.576 | 0.969 | 1
+crackdown | Field_SetRenderState_ZFunc | bound | 3.925 | 2.852 | 1.376 | 3
+crackdown | Field_SetRenderState_TwoSidedStencilMode | bound | 3.927 | 2.921 | 1.361 | 3
+crackdown | Field_SetRenderState_StencilFunc | bound | 3.523 | 2.850 | 1.224 | 3
+crackdown | Field_SetRenderState_StencilFail | bound | 3.932 | 2.893 | 1.344 | 3
+crackdown | Field_SetRenderState_StencilPass | bound | 3.564 | 2.808 | 1.269 | 3
+crackdown | Field_SetRenderState_StencilZFail | bound | 4.010 | 2.954 | 1.357 | 3
+crackdown | Field_SetRenderState_CCW_StencilFunc | bound | 3.485 | 2.822 | 1.212 | 3
+crackdown | Field_SetRenderState_CCW_StencilFail | bound | 3.979 | 2.841 | 1.388 | 3
+crackdown | Field_SetRenderState_CCW_StencilPass | bound | 3.277 | 2.715 | 1.207 | 3
+crackdown | Field_SetRenderState_CCW_StencilZFail | bound | 3.887 | 2.872 | 1.339 | 3
+crackdown | Field_GetRenderState_ZFunc | not bound | 2.392 | 2.556 | 0.936 | 1
+crackdown | Field_GetRenderState_TwoSidedStencilMode | not bound | 2.702 | 2.624 | 1.030 | 1
+crackdown | Field_GetRenderState_StencilFunc | not bound | 2.507 | 2.576 | 0.973 | 1
+crackdown | Field_GetRenderState_StencilFail | not bound | 2.423 | 2.606 | 0.930 | 1
+crackdown | Field_GetRenderState_StencilPass | not bound | 3.206 | 3.355 | 0.956 | 1
+crackdown | Field_GetRenderState_StencilZFail | not bound | 3.799 | 7.122 | 0.533 | 1
+crackdown | Field_GetRenderState_CCW_StencilFunc | not bound | 2.515 | 2.616 | 0.961 | 1
+crackdown | Field_GetRenderState_CCW_StencilFail | not bound | 2.434 | 2.557 | 0.952 | 1
+crackdown | Field_GetRenderState_CCW_StencilPass | not bound | 2.405 | 2.550 | 0.943 | 1
+crackdown | Field_GetRenderState_CCW_StencilZFail | not bound | 2.740 | 2.639 | 1.038 | 1
+crackdown | Field_SetRenderState_AlphaToMaskEnable | bound | 3.487 | 2.827 | 1.233 | 3
+crackdown | Field_SetRenderState_AlphaToMaskOffsets | bound | 3.510 | 2.747 | 1.236 | 3
+crackdown | Field_GetRenderState_AlphaToMaskEnable | not bound | 2.452 | 2.587 | 0.948 | 1
+crackdown | Field_D3D_SetHiZControlBit3 | bound | 3.399 | 2.811 | 1.202 | 3
+crackdown | Field_D3D_SetHiZControlBit2 | bound | 3.397 | 2.827 | 1.194 | 3
+crackdown | Field_D3D_SetHiZControlBit5 | bound | 3.491 | 2.891 | 1.187 | 3
+crackdown | Field_D3D_SetHiZControlByte1 | bound | 2.975 | 2.755 | 1.097 | 3
+crackdown | Field_D3D_GetHiZControlBit3 | not bound | 2.449 | 2.557 | 0.958 | 1
+crackdown | Field_D3D_GetHiZControlBit2 | not bound | 2.358 | 2.547 | 0.926 | 1
+crackdown | Field_D3D_GetHiZControlBit5 | not bound | 2.416 | 2.545 | 0.949 | 1
+crackdown | Field_SetRenderState_StencilRef | bound | 2.916 | 2.681 | 1.088 | 3
+crackdown | Field_SetRenderState_StencilMask | bound | 2.981 | 2.772 | 1.092 | 3
+crackdown | Field_SetRenderState_StencilWriteMask | bound | 3.001 | 2.751 | 1.092 | 3
+crackdown | Field_SetRenderState_CCW_StencilRef | bound | 3.004 | 2.723 | 1.099 | 3
+crackdown | Field_SetRenderState_CCW_StencilMask | bound | 3.080 | 2.726 | 1.128 | 3
+crackdown | Field_SetRenderState_CCW_StencilWriteMask | bound | 3.036 | 2.744 | 1.116 | 3
+crackdown | Field_GetRenderState_ZEnable | not bound | 2.539 | 2.591 | 0.980 | 1
+crackdown | Field_GetRenderState_StencilEnable | not bound | 2.485 | 2.551 | 0.974 | 1
+crackdown | Field_GetRenderState_ScissorTestEnable | not bound | 2.401 | 2.564 | 0.936 | 1
+crackdown | Field_GetRenderState_ColorWriteEnable | not bound | 2.487 | 2.565 | 0.970 | 1
+crackdown | Field_GetRenderState_ColorWriteEnable1 | not bound | 2.441 | 2.571 | 0.949 | 1
+crackdown | Field_GetRenderState_ColorWriteEnable2 | not bound | 2.489 | 2.562 | 0.972 | 1
+crackdown | Field_GetRenderState_ColorWriteEnable3 | not bound | 2.521 | 2.833 | 0.890 | 1
+crackdown | Field_GetRenderState_HighPrecisionBlendEnable | not bound | 2.307 | 2.539 | 0.909 | 1
+crackdown | Field_GetRenderState_HighPrecisionBlendEnable1 | not bound | 2.335 | 2.576 | 0.906 | 1
+crackdown | Field_GetRenderState_HighPrecisionBlendEnable2 | not bound | 2.305 | 2.568 | 0.898 | 1
+crackdown | Field_GetRenderState_HighPrecisionBlendEnable3 | not bound | 2.351 | 2.553 | 0.921 | 1
+crackdown | Field_GetRenderState_BlendOp | not bound | 2.459 | 2.531 | 0.972 | 1
+crackdown | Field_GetRenderState_BlendOpAlpha | not bound | 2.489 | 2.576 | 0.966 | 1
+crackdown | Field_SetSamplerState_AddressU | bound | 3.926 | 2.934 | 1.338 | 3
+crackdown | Field_SetSamplerState_AddressV | bound | 4.123 | 2.905 | 1.401 | 3
+crackdown | Field_SetSamplerState_AddressW | bound | 4.199 | 3.005 | 1.403 | 3
+crackdown | Field_SetSamplerState_MipFilter | bound | 4.047 | 2.907 | 1.392 | 1
+crackdown | Field_SetSamplerState_HGradientExpAdjust | bound | 3.905 | 2.882 | 1.369 | 3
+crackdown | Field_SetSamplerState_VGradientExpAdjust | bound | 3.854 | 2.872 | 1.342 | 3
+crackdown | Field_D3D_SetSamplerForceBorderWToMax | bound | 3.836 | 2.926 | 1.311 | 3
+crackdown | Field_SetSamplerState_TrilinearThreshold | bound | 3.885 | 2.904 | 1.354 | 3
+crackdown | Field_SetSamplerState_BorderColor | bound | 3.928 | 2.891 | 1.369 | 3
+crackdown | Field_GetSamplerState_AddressU | not bound | 2.637 | 2.766 | 0.953 | 1
+crackdown | Field_GetSamplerState_AddressV | not bound | 2.634 | 2.776 | 0.949 | 1
+crackdown | Field_GetSamplerState_AddressW | not bound | 2.630 | 2.761 | 0.953 | 1
+crackdown | Field_GetSamplerState_MipFilter | not bound | 2.593 | 2.818 | 0.920 | 1
+crackdown | Field_GetSamplerState_BorderColor | not bound | 2.777 | 2.767 | 1.004 | 1
+crackdown | Field_GetSamplerState_MaxAnisotropy | not bound | 2.642 | 2.773 | 0.953 | 1
+crackdown | Field_GetSamplerState_MaxMipLevel | not bound | 2.665 | 2.788 | 0.956 | 1
+crackdown | Field_SetRenderState_Wrap0 | bound | 3.343 | 2.836 | 1.165 | 3
+crackdown | Field_SetRenderState_Wrap1 | bound | 3.348 | 2.787 | 1.203 | 3
+crackdown | Field_SetRenderState_Wrap2 | bound | 3.516 | 2.818 | 1.248 | 3
+crackdown | Field_SetRenderState_Wrap3 | bound | 3.543 | 2.789 | 1.263 | 3
+crackdown | Field_SetRenderState_Wrap4 | bound | 3.359 | 2.876 | 1.168 | 3
+crackdown | Field_SetRenderState_Wrap5 | bound | 3.370 | 2.835 | 1.207 | 3
+crackdown | Field_SetRenderState_Wrap6 | bound | 3.337 | 2.761 | 1.222 | 3
+crackdown | Field_SetRenderState_Wrap7 | bound | 3.437 | 2.806 | 1.230 | 3
+crackdown | Field_SetRenderState_Wrap8 | bound | 3.298 | 2.812 | 1.181 | 3
+crackdown | Field_SetRenderState_Wrap9 | bound | 3.511 | 2.816 | 1.171 | 3
+crackdown | Field_SetRenderState_Wrap10 | bound | 3.426 | 2.836 | 1.180 | 3
+crackdown | Field_SetRenderState_Wrap11 | bound | 3.399 | 2.788 | 1.224 | 3
+crackdown | Field_SetRenderState_Wrap12 | bound | 3.332 | 2.832 | 1.177 | 3
+crackdown | Field_SetRenderState_Wrap13 | bound | 3.463 | 2.848 | 1.215 | 3
+crackdown | Field_SetRenderState_Wrap14 | bound | 3.379 | 2.718 | 1.243 | 3
+crackdown | Field_SetRenderState_Wrap15 | bound | 3.400 | 2.800 | 1.211 | 3
+crackdown | Field_GetRenderState_Wrap1 | not bound | 2.496 | 2.552 | 0.978 | 1
+crackdown | Field_GetRenderState_Wrap2 | not bound | 2.371 | 2.558 | 0.927 | 1
+crackdown | Field_GetRenderState_Wrap3 | not bound | 2.392 | 2.556 | 0.936 | 1
+crackdown | Field_GetRenderState_Wrap5 | not bound | 2.474 | 2.571 | 0.962 | 1
+crackdown | Field_GetRenderState_Wrap7 | not bound | 2.675 | 2.588 | 1.034 | 1
+crackdown | SetStreamSource | bound | 18.556 | 10.886 | 1.705 | 1
+crackdown | sampler min filter | bound | 9.956 | 8.446 | 1.179 | 1
+crackdown | sampler mag filter | bound | 9.309 | 8.731 | 1.066 | 1
+crackdown | SetVertexDeclaration | bound | 10.517 | 7.840 | 1.341 | 1
+crackdown | D3DResource AddRef | bound | 9.620 | 5.671 | 1.696 | 1
+crackdown | D3DResource Release | bound | 11.827 | 8.407 | 1.407 | 1
+crackdown | D3DVertexBuffer Unlock | bound | 13.962 | 3.082 | 4.530 | 1
+crackdown | FlushCpuCacheRange | bound | 688.394 | 2.183 | 315.343 | 1
+crackdown | SetPixelShader | bound | 40.460 | 26.943 | 1.502 | 1
+crackdown | SetVertexShader | bound | 43.513 | 24.993 | 1.741 | 1
+crackdown | FlushFetchConstants (PM4) | bound | 114.662 | 40.704 | 2.817 | 1
+crackdown | FlushFetchConstants (records) | bound | 111.462 | 53.458 | 2.085 | 1
+crackdown | FlushWaitGroup (PM4) | bound | 115.883 | 45.113 | 2.569 | 1
+crackdown | FlushWaitGroup (records) | bound | 131.345 | 56.973 | 2.305 | 1
+crackdown | DrawVerticesUP | bound | 1164.582 | 100.984 | 11.532 | 1
+fable2 | blend enable (Fable II) | bound | 8.407 | 3.607 | 2.331 | 1
+fable2 | separate alpha blend (Fable II) | bound | 8.355 | 3.506 | 2.383 | 1
+fable2 | ViewportEnable (Fable II) | bound | 5.171 | 4.007 | 1.290 | 1
+fable2 | SetRenderState_ZWriteEnable (Fable II) | bound | 3.392 | 2.832 | 1.175 | 3
+fable2 | SetIndices (Fable II) | bound | 2.988 | 2.718 | 1.104 | 3
+fable2 | GetRenderState_SrcBlend (Fable II) | not bound | 2.634 | 2.557 | 1.030 | 1
+fable2 | GetRenderState_DestBlend (Fable II) | not bound | 2.558 | 2.583 | 0.990 | 1
+fable2 | GetRenderState_ZWriteEnable (Fable II) | not bound | 2.577 | 2.589 | 0.995 | 1
+fable2 | D3DResource GetType (Fable II) | bound | 4.095 | 3.267 | 1.253 | 1
+fable2 | Format block (Fable II) | bound | 5.049 | 3.588 | 1.407 | 1
+fable2 | Texture dimensions (Fable II) | bound | 5.666 | 4.738 | 1.175 | 3
+fable2 | Field_SetRenderState_PrimitiveResetIndex (Fable II) | bound | 3.430 | 2.706 | 1.272 | 3
+fable2 | Field_SetRenderState_ZFunc (Fable II) | bound | 3.926 | 2.861 | 1.372 | 3
+fable2 | Field_SetRenderState_TwoSidedStencilMode (Fable II) | bound | 3.912 | 2.904 | 1.337 | 3
+fable2 | Field_SetRenderState_StencilFunc (Fable II) | bound | 3.478 | 2.856 | 1.211 | 3
+fable2 | Field_SetRenderState_StencilFail (Fable II) | bound | 4.124 | 2.877 | 1.430 | 3
+fable2 | Field_SetRenderState_StencilPass (Fable II) | bound | 3.457 | 2.830 | 1.241 | 3
+fable2 | Field_SetRenderState_StencilZFail (Fable II) | bound | 3.963 | 2.896 | 1.363 | 3
+fable2 | Field_SetRenderState_CCW_StencilFunc (Fable II) | bound | 3.601 | 2.796 | 1.285 | 3
+fable2 | Field_SetRenderState_CCW_StencilFail (Fable II) | bound | 4.103 | 2.917 | 1.396 | 3
+fable2 | Field_SetRenderState_CCW_StencilPass (Fable II) | bound | 3.259 | 2.692 | 1.217 | 3
+fable2 | Field_SetRenderState_CCW_StencilZFail (Fable II) | bound | 3.910 | 2.856 | 1.369 | 3
+fable2 | Field_GetRenderState_ZFunc (Fable II) | not bound | 2.471 | 2.498 | 0.989 | 1
+fable2 | Field_GetRenderState_TwoSidedStencilMode (Fable II) | not bound | 2.493 | 2.530 | 0.985 | 1
+fable2 | Field_GetRenderState_StencilFunc (Fable II) | not bound | 2.467 | 2.561 | 0.963 | 1
+fable2 | Field_GetRenderState_StencilFail (Fable II) | not bound | 2.503 | 2.519 | 0.994 | 1
+fable2 | Field_GetRenderState_StencilPass (Fable II) | not bound | 2.452 | 2.549 | 0.962 | 1
+fable2 | Field_GetRenderState_StencilZFail (Fable II) | not bound | 2.520 | 2.486 | 1.014 | 1
+fable2 | Field_GetRenderState_CCW_StencilFunc (Fable II) | not bound | 2.540 | 2.491 | 1.020 | 1
+fable2 | Field_GetRenderState_CCW_StencilFail (Fable II) | not bound | 2.542 | 2.542 | 1.000 | 1
+fable2 | Field_GetRenderState_CCW_StencilPass (Fable II) | not bound | 2.517 | 2.500 | 1.007 | 1
+fable2 | Field_GetRenderState_CCW_StencilZFail (Fable II) | not bound | 2.646 | 2.505 | 1.056 | 1
+fable2 | Field_D3D_SetHiZControlByte1 (Fable II) | bound | 2.959 | 2.702 | 1.092 | 3
+fable2 | Field_GetRenderState_BlendOp (Fable II) | not bound | 2.494 | 2.540 | 0.982 | 1
+fable2 | Field_GetRenderState_BlendOpAlpha (Fable II) | not bound | 2.583 | 2.551 | 1.013 | 1
+fable2 | Field_GetSamplerState_BorderColor (Fable II) | not bound | 2.744 | 2.907 | 0.944 | 1
+fable2 | Field_SetRenderState_Wrap0 (Fable II) | bound | 3.363 | 2.824 | 1.191 | 3
+fable2 | Field_SetRenderState_Wrap7 (Fable II) | bound | 3.439 | 2.861 | 1.188 | 3
+fable2 | Field_GetRenderState_Wrap1 (Fable II) | not bound | 2.504 | 2.552 | 0.981 | 1
+fable2 | Field_GetRenderState_Wrap2 (Fable II) | not bound | 2.544 | 2.558 | 0.995 | 1
+fable2 | Field_GetRenderState_Wrap3 (Fable II) | not bound | 2.539 | 2.502 | 1.015 | 1
+fable2 | Field_GetRenderState_Wrap5 (Fable II) | not bound | 2.512 | 2.511 | 1.000 | 1
+fable2 | Field_GetRenderState_Wrap7 (Fable II) | not bound | 2.653 | 2.510 | 1.057 | 1
+sonic06 | blend color source (Sonic 06) | bound | 3.522 | 2.746 | 1.283 | 1
+sonic06 | blend color operation (Sonic 06) | bound | 4.932 | 3.062 | 1.611 | 1
+sonic06 | blend color destination (Sonic 06) | bound | 7.254 | 3.449 | 2.103 | 1
+sonic06 | blend alpha source (Sonic 06) | bound | 5.882 | 3.276 | 1.795 | 1
+sonic06 | blend alpha operation (Sonic 06) | bound | 5.943 | 3.257 | 1.825 | 1
+sonic06 | blend alpha destination (Sonic 06) | bound | 4.603 | 2.888 | 1.594 | 1
+sonic06 | blend enable (Sonic 06) | bound | 8.753 | 3.646 | 2.416 | 3
+sonic06 | separate alpha blend (Sonic 06) | bound | 8.338 | 3.595 | 2.336 | 3
+sonic06 | SetTexture (Sonic 06) | bound | 23.876 | 13.217 | 1.806 | 1
+sonic06 | ViewportEnable (Sonic 06) | bound | 5.254 | 4.436 | 1.183 | 3
+sonic06 | DepthBias (Sonic 06) | bound | 24.431 | 17.563 | 1.389 | 3
+sonic06 | SetRenderState_CullMode (Sonic 06) | bound | 3.349 | 2.845 | 1.177 | 1
+sonic06 | SetRenderState_AlphaFunc (Sonic 06) | bound | 3.282 | 2.795 | 1.174 | 1
+sonic06 | SetRenderState_BlendFactor (Sonic 06) | bound | 10.291 | 4.653 | 2.215 | 3
+sonic06 | SetRenderState_ZWriteEnable (Sonic 06) | bound | 3.339 | 2.797 | 1.194 | 1
+sonic06 | SetRenderState_SlopeScaleDepthBias (Sonic 06) | bound | 23.907 | 20.121 | 1.192 | 3
+sonic06 | SetIndices (Sonic 06) | bound | 3.283 | 2.728 | 1.204 | 3
+sonic06 | SetClipPlane (Sonic 06) | bound | 5.814 | 3.220 | 1.783 | 3
+sonic06 | GetRenderState_BlendFactor (Sonic 06) | bound | 14.088 | 11.425 | 1.233 | 1
+sonic06 | SetSamplerState anisotropy (Sonic 06) | bound | 5.442 | 3.788 | 1.428 | 3
+sonic06 | SetSamplerState LOD flag 0 (Sonic 06) | bound | 6.601 | 3.871 | 1.705 | 1
+sonic06 | D3DResource GetType (Sonic 06) | bound | 3.962 | 3.181 | 1.246 | 1
+sonic06 | Format block (Sonic 06) | bound | 5.171 | 3.665 | 1.409 | 3
+sonic06 | Texture dimensions (Sonic 06) | bound | 5.630 | 4.690 | 1.215 | 3
+sonic06 | Texture level bytes (Sonic 06) | bound | 28.854 | 8.894 | 3.244 | 1
+sonic06 | Field_SetRenderState_PrimitiveResetEnable (Sonic 06) | bound | 3.366 | 2.867 | 1.174 | 1
+sonic06 | Field_SetRenderState_FillMode (Sonic 06) | bound | 3.213 | 2.756 | 1.166 | 1
+sonic06 | Field_SetRenderState_MultiSampleAntiAlias (Sonic 06) | bound | 3.356 | 2.843 | 1.180 | 1
+sonic06 | Field_SetRenderState_PrimitiveResetIndex (Sonic 06) | bound | 3.748 | 2.714 | 1.376 | 3
+sonic06 | Field_SetRenderState_StencilFunc (Sonic 06) | bound | 3.361 | 2.863 | 1.174 | 1
+sonic06 | Field_SetRenderState_StencilPass (Sonic 06) | bound | 3.386 | 2.786 | 1.215 | 1
+sonic06 | Field_SetRenderState_CCW_StencilFunc (Sonic 06) | bound | 3.460 | 2.828 | 1.223 | 1
+sonic06 | Field_SetRenderState_CCW_StencilPass (Sonic 06) | bound | 3.231 | 2.724 | 1.186 | 1
+sonic06 | Field_SetRenderState_AlphaToMaskEnable (Sonic 06) | bound | 3.444 | 2.812 | 1.225 | 1
+sonic06 | Field_SetRenderState_AlphaToMaskOffsets (Sonic 06) | bound | 3.386 | 2.765 | 1.225 | 1
+sonic06 | Field_D3D_SetHiZControlBit3 (Sonic 06) | bound | 3.571 | 2.805 | 1.273 | 1
+sonic06 | Field_D3D_SetHiZControlBit2 (Sonic 06) | bound | 3.373 | 2.856 | 1.181 | 1
+sonic06 | Field_D3D_SetHiZControlBit5 (Sonic 06) | bound | 3.434 | 2.861 | 1.200 | 1
+sonic06 | Field_D3D_SetHiZControlByte1 (Sonic 06) | bound | 2.978 | 2.748 | 1.084 | 1
+sonic06 | Field_SetSamplerState_BorderColor (Sonic 06) | bound | 3.996 | 2.902 | 1.379 | 3
+sonic06 | Field_GetSamplerState_AddressW (Sonic 06) | not bound | 2.681 | 2.789 | 0.961 | 1
+sonic06 | Field_GetSamplerState_BorderColor (Sonic 06) | not bound | 2.783 | 2.906 | 0.958 | 1
+sonic06 | SetStreamSource (Sonic 06) | bound | 18.571 | 11.942 | 1.562 | 3
+sonic06 | SetVertexDeclaration (Sonic 06) | bound | 12.190 | 9.239 | 1.327 | 3
+sonic06 | D3DResource AddRef (Sonic 06) | bound | 9.352 | 5.721 | 1.635 | 1
+sonic06 | D3DResource Release (Sonic 06) | bound | 11.138 | 8.006 | 1.391 | 1
+sonic06 | FlushCpuCacheRange (Sonic 06) | bound | 701.272 | 2.198 | 319.050 | 1
+sonic06 | SetVertexShader (Sonic 06) | bound | 30.307 | 22.064 | 1.374 | 1
+sonic06 | DrawVerticesUP (Sonic 06) | bound | 824.328 | 82.067 | 10.045 | 1
+tdu | separate alpha blend (TDU) | bound | 8.354 | 3.653 | 2.287 | 3
+tdu | SetTexture (TDU) | bound | 24.611 | 13.548 | 1.817 | 1
+tdu | ViewportEnable (TDU) | bound | 5.304 | 4.678 | 1.140 | 3
+tdu | DepthBias (TDU) | bound | 24.948 | 17.883 | 1.395 | 1
+tdu | SetRenderState_CullMode (TDU) | bound | 3.382 | 2.831 | 1.178 | 3
+tdu | SetRenderState_AlphaFunc (TDU) | bound | 3.414 | 2.831 | 1.206 | 3
+tdu | SetRenderState_ZWriteEnable (TDU) | bound | 3.374 | 2.807 | 1.184 | 3
+tdu | SetRenderState_SlopeScaleDepthBias (TDU) | bound | 23.408 | 19.744 | 1.186 | 3
+tdu | SetIndices (TDU) | bound | 3.427 | 2.728 | 1.222 | 3
+tdu | SetClipPlane (TDU) | bound | 5.646 | 3.252 | 1.736 | 1
+tdu | GetRenderState_CullMode (TDU) | not bound | 2.648 | 2.570 | 1.030 | 1
+tdu | GetRenderState_AlphaTestEnable (TDU) | not bound | 2.536 | 2.576 | 0.984 | 1
+tdu | GetRenderState_AlphaFunc (TDU) | not bound | 2.688 | 2.552 | 1.053 | 1
+tdu | GetRenderState_ZWriteEnable (TDU) | not bound | 2.422 | 2.548 | 0.951 | 1
+tdu | GetRenderState_BlendFactor (TDU) | bound | 14.050 | 11.487 | 1.223 | 1
+tdu | SetSamplerState anisotropy (TDU) | bound | 5.147 | 3.616 | 1.423 | 1
+tdu | SetSamplerState LOD flag 1 (TDU) | bound | 6.947 | 3.844 | 1.807 | 1
+tdu | SetSamplerState LOD flag 0 (TDU) | bound | 6.560 | 3.803 | 1.725 | 1
+tdu | D3DResource GetType (TDU) | bound | 4.183 | 3.301 | 1.267 | 1
+tdu | Format block (TDU) | bound | 5.125 | 3.576 | 1.433 | 1
+tdu | Texture dimensions (TDU) | bound | 5.784 | 4.672 | 1.238 | 1
+tdu | Field_SetRenderState_PrimitiveResetEnable (TDU) | bound | 3.553 | 2.820 | 1.263 | 3
+tdu | Field_SetRenderState_FillMode (TDU) | bound | 3.190 | 2.729 | 1.169 | 1
+tdu | Field_SetRenderState_MultiSampleAntiAlias (TDU) | bound | 3.659 | 2.869 | 1.277 | 3
+tdu | Field_GetRenderState_PrimitiveResetEnable (TDU) | not bound | 2.545 | 2.557 | 0.995 | 1
+tdu | Field_GetRenderState_FillMode (TDU) | not bound | 2.462 | 2.574 | 0.956 | 1
+tdu | Field_GetRenderState_MultiSampleAntiAlias (TDU) | not bound | 2.548 | 2.551 | 0.999 | 1
+tdu | Field_SetRenderState_PrimitiveResetIndex (TDU) | bound | 3.038 | 2.721 | 1.119 | 3
+tdu | Field_GetRenderState_PrimitiveResetIndex (TDU) | not bound | 2.495 | 2.536 | 0.984 | 1
+tdu | Field_SetRenderState_StencilFunc (TDU) | bound | 3.550 | 2.799 | 1.268 | 3
+tdu | Field_SetRenderState_StencilPass (TDU) | bound | 3.635 | 2.877 | 1.255 | 3
+tdu | Field_SetRenderState_CCW_StencilFunc (TDU) | bound | 3.509 | 2.817 | 1.246 | 3
+tdu | Field_SetRenderState_CCW_StencilPass (TDU) | bound | 3.291 | 2.726 | 1.207 | 3
+tdu | Field_GetRenderState_ZFunc (TDU) | not bound | 2.480 | 2.494 | 0.994 | 1
+tdu | Field_GetRenderState_TwoSidedStencilMode (TDU) | not bound | 2.511 | 2.559 | 0.981 | 1
+tdu | Field_GetRenderState_StencilFunc (TDU) | not bound | 2.461 | 2.548 | 0.966 | 1
+tdu | Field_GetRenderState_StencilFail (TDU) | not bound | 2.535 | 2.540 | 0.998 | 1
+tdu | Field_GetRenderState_StencilPass (TDU) | not bound | 2.419 | 2.544 | 0.951 | 1
+tdu | Field_GetRenderState_StencilZFail (TDU) | not bound | 2.560 | 2.550 | 1.004 | 1
+tdu | Field_GetRenderState_CCW_StencilFunc (TDU) | not bound | 2.515 | 2.545 | 0.988 | 1
+tdu | Field_GetRenderState_CCW_StencilFail (TDU) | not bound | 2.571 | 2.578 | 0.997 | 1
+tdu | Field_GetRenderState_CCW_StencilPass (TDU) | not bound | 2.542 | 2.500 | 1.017 | 1
+tdu | Field_GetRenderState_CCW_StencilZFail (TDU) | not bound | 2.629 | 2.514 | 1.046 | 1
+tdu | Field_SetRenderState_AlphaToMaskEnable (TDU) | bound | 3.380 | 2.851 | 1.186 | 1
+tdu | Field_SetRenderState_AlphaToMaskOffsets (TDU) | bound | 3.547 | 2.796 | 1.269 | 3
+tdu | Field_GetRenderState_AlphaToMaskEnable (TDU) | not bound | 2.483 | 2.555 | 0.972 | 1
+tdu | Field_D3D_SetHiZControlBit3 (TDU) | bound | 3.339 | 2.831 | 1.179 | 1
+tdu | Field_D3D_SetHiZControlBit2 (TDU) | bound | 3.314 | 2.825 | 1.173 | 1
+tdu | Field_D3D_SetHiZControlBit5 (TDU) | bound | 3.549 | 2.821 | 1.242 | 3
+tdu | Field_D3D_SetHiZControlByte1 (TDU) | bound | 2.984 | 2.715 | 1.111 | 3
+tdu | Field_D3D_GetHiZControlBit3 (TDU) | not bound | 2.538 | 2.495 | 1.017 | 1
+tdu | Field_D3D_GetHiZControlBit2 (TDU) | not bound | 2.509 | 2.494 | 1.006 | 1
+tdu | Field_D3D_GetHiZControlBit5 (TDU) | not bound | 2.484 | 2.498 | 0.994 | 1
+tdu | Field_SetSamplerState_AddressU (TDU) | bound | 3.866 | 2.850 | 1.356 | 1
+tdu | Field_SetSamplerState_AddressV (TDU) | bound | 3.737 | 2.827 | 1.322 | 1
+tdu | Field_SetSamplerState_AddressW (TDU) | bound | 3.707 | 2.867 | 1.293 | 1
+tdu | Field_SetSamplerState_MipFilter (TDU) | bound | 3.706 | 2.831 | 1.309 | 1
+tdu | Field_SetSamplerState_HGradientExpAdjust (TDU) | bound | 3.660 | 2.829 | 1.294 | 1
+tdu | Field_SetSamplerState_VGradientExpAdjust (TDU) | bound | 3.719 | 2.851 | 1.304 | 1
+tdu | Field_D3D_SetSamplerForceBorderWToMax (TDU) | bound | 3.736 | 2.830 | 1.320 | 1
+tdu | Field_SetSamplerState_TrilinearThreshold (TDU) | bound | 3.724 | 2.847 | 1.308 | 1
+tdu | Field_SetSamplerState_BorderColor (TDU) | bound | 3.879 | 2.882 | 1.346 | 1
+tdu | Field_GetSamplerState_AddressU (TDU) | not bound | 2.688 | 2.767 | 0.971 | 1
+tdu | Field_GetSamplerState_AddressV (TDU) | not bound | 2.724 | 2.772 | 0.983 | 1
+tdu | Field_GetSamplerState_AddressW (TDU) | not bound | 2.700 | 2.758 | 0.979 | 1
+tdu | Field_GetSamplerState_MipFilter (TDU) | not bound | 2.710 | 2.747 | 0.987 | 1
+tdu | Field_GetSamplerState_BorderColor (TDU) | not bound | 2.765 | 2.884 | 0.959 | 1
+tdu | Field_GetRenderState_Wrap1 (TDU) | not bound | 2.398 | 2.544 | 0.943 | 1
+tdu | Field_GetRenderState_Wrap2 (TDU) | not bound | 2.560 | 2.547 | 1.005 | 1
+tdu | Field_GetRenderState_Wrap3 (TDU) | not bound | 2.547 | 2.559 | 0.995 | 1
+tdu | Field_GetRenderState_Wrap5 (TDU) | not bound | 2.523 | 2.565 | 0.984 | 1
+tdu | Field_GetRenderState_Wrap7 (TDU) | not bound | 2.685 | 2.551 | 1.053 | 1
+tdu | SetStreamSource (TDU) | bound | 20.826 | 14.032 | 1.484 | 1
+tdu | sampler min filter (TDU) | bound | 9.245 | 9.307 | 0.990 | 3
+tdu | sampler mag filter (TDU) | bound | 9.262 | 9.248 | 1.002 | 3
+tdu | SetVertexDeclaration (TDU) | bound | 12.300 | 8.998 | 1.367 | 1
+tdu | D3DResource AddRef (TDU) | bound | 9.405 | 5.650 | 1.665 | 1
+tdu | D3DResource Release (TDU) | bound | 11.886 | 8.206 | 1.448 | 1
+tdu | D3DVertexBuffer Unlock (TDU) | bound | 16.119 | 3.064 | 5.261 | 1
+tdu | FlushCpuCacheRange (TDU) | bound | 718.260 | 2.197 | 326.928 | 1
+simpsons | blend color source (The Simpsons Game) | bound | 4.876 | 3.061 | 1.593 | 1
+simpsons | blend color operation (The Simpsons Game) | bound | 7.303 | 3.454 | 2.114 | 1
+simpsons | blend color destination (The Simpsons Game) | bound | 5.008 | 2.966 | 1.688 | 1
+simpsons | blend alpha source (The Simpsons Game) | bound | 5.916 | 3.263 | 1.813 | 1
+simpsons | blend alpha operation (The Simpsons Game) | bound | 4.953 | 3.074 | 1.611 | 1
+simpsons | blend alpha destination (The Simpsons Game) | bound | 4.802 | 2.886 | 1.664 | 1
+simpsons | blend enable (The Simpsons Game) | bound | 8.465 | 3.639 | 2.326 | 1
+simpsons | separate alpha blend (The Simpsons Game) | bound | 8.265 | 3.573 | 2.313 | 1
+simpsons | vertex bool constants (The Simpsons Game) | bound | 140.919 | 44.980 | 3.133 | 1
+simpsons | pixel bool constants (The Simpsons Game) | bound | 146.506 | 46.104 | 3.178 | 1
+simpsons | vertex int constants (The Simpsons Game) | bound | 18.075 | 11.255 | 1.606 | 1
+simpsons | pixel int constants (The Simpsons Game) | bound | 18.859 | 11.476 | 1.643 | 1
+simpsons | ViewportEnable (The Simpsons Game) | bound | 5.163 | 4.049 | 1.275 | 1
+simpsons | DepthBias (The Simpsons Game) | bound | 12.126 | 8.374 | 1.448 | 1
+simpsons | SetRenderState_CullMode (The Simpsons Game) | bound | 3.256 | 2.826 | 1.152 | 1
+simpsons | SetRenderState_AlphaTestEnable (The Simpsons Game) | bound | 3.833 | 2.839 | 1.350 | 1
+simpsons | SetRenderState_AlphaFunc (The Simpsons Game) | bound | 3.276 | 2.862 | 1.145 | 1
+simpsons | SetRenderState_BlendFactor (The Simpsons Game) | bound | 9.510 | 4.676 | 2.034 | 1
+simpsons | SetRenderState_ZEnable (The Simpsons Game) | bound | 5.182 | 3.197 | 1.621 | 1
+simpsons | SetRenderState_ZWriteEnable (The Simpsons Game) | bound | 3.444 | 2.870 | 1.200 | 1
+simpsons | SetRenderState_ClipPlaneEnable (The Simpsons Game) | bound | 4.610 | 3.006 | 1.534 | 1
+simpsons | SetRenderState_SlopeScaleDepthBias (The Simpsons Game) | bound | 13.509 | 10.977 | 1.231 | 1
+simpsons | SetIndices (The Simpsons Game) | bound | 3.002 | 2.721 | 1.103 | 1
+simpsons | SetClipPlane (The Simpsons Game) | bound | 5.685 | 3.200 | 1.777 | 1
+simpsons | GetRenderState_BlendFactor (The Simpsons Game) | bound | 14.225 | 11.623 | 1.224 | 1
+simpsons | SetSamplerState LOD flag 1 (The Simpsons Game) | bound | 6.830 | 3.837 | 1.780 | 1
+simpsons | SetSamplerState LOD flag 0 (The Simpsons Game) | bound | 7.006 | 3.906 | 1.794 | 1
+simpsons | ApplyScissor (The Simpsons Game) | bound | 20.287 | 11.753 | 1.726 | 1
+simpsons | SetViewport (floats) (The Simpsons Game) | bound | 50.317 | 21.178 | 2.376 | 1
+simpsons | SetViewport (The Simpsons Game) | bound | 69.195 | 25.338 | 2.731 | 1
+simpsons | D3DResource GetType (The Simpsons Game) | bound | 4.052 | 3.226 | 1.256 | 1
+simpsons | Format block (The Simpsons Game) | bound | 5.227 | 3.656 | 1.430 | 1
+simpsons | Texture dimensions (The Simpsons Game) | bound | 5.902 | 4.750 | 1.243 | 1
+simpsons | Texture level bytes (The Simpsons Game) | bound | 29.387 | 8.746 | 3.360 | 1
+simpsons | Field_SetRenderState_PrimitiveResetEnable (The Simpsons Game) | bound | 3.395 | 2.884 | 1.177 | 1
+simpsons | Field_SetRenderState_FillMode (The Simpsons Game) | bound | 3.221 | 2.816 | 1.144 | 1
+simpsons | Field_SetRenderState_MultiSampleAntiAlias (The Simpsons Game) | bound | 3.405 | 2.865 | 1.188 | 1
+simpsons | Field_SetRenderState_PrimitiveResetIndex (The Simpsons Game) | bound | 3.432 | 2.777 | 1.236 | 1
+simpsons | Field_SetRenderState_ZFunc (The Simpsons Game) | bound | 3.920 | 2.969 | 1.320 | 1
+simpsons | Field_SetRenderState_TwoSidedStencilMode (The Simpsons Game) | bound | 3.914 | 2.953 | 1.325 | 1
+simpsons | Field_SetRenderState_StencilFunc (The Simpsons Game) | bound | 3.487 | 2.855 | 1.221 | 1
+simpsons | Field_SetRenderState_StencilFail (The Simpsons Game) | bound | 3.931 | 2.955 | 1.330 | 1
+simpsons | Field_SetRenderState_StencilPass (The Simpsons Game) | bound | 3.431 | 2.828 | 1.213 | 1
+simpsons | Field_SetRenderState_StencilZFail (The Simpsons Game) | bound | 3.860 | 2.930 | 1.317 | 1
+simpsons | Field_SetRenderState_CCW_StencilFunc (The Simpsons Game) | bound | 3.372 | 2.825 | 1.194 | 1
+simpsons | Field_SetRenderState_CCW_StencilFail (The Simpsons Game) | bound | 3.849 | 2.901 | 1.327 | 1
+simpsons | Field_SetRenderState_CCW_StencilPass (The Simpsons Game) | bound | 3.261 | 2.711 | 1.203 | 1
+simpsons | Field_SetRenderState_CCW_StencilZFail (The Simpsons Game) | bound | 3.872 | 2.917 | 1.327 | 1
+simpsons | Field_SetRenderState_AlphaToMaskEnable (The Simpsons Game) | bound | 3.371 | 2.852 | 1.182 | 1
+simpsons | Field_SetRenderState_AlphaToMaskOffsets (The Simpsons Game) | bound | 3.358 | 2.786 | 1.205 | 1
+simpsons | Field_D3D_SetHiZControlBit3 (The Simpsons Game) | bound | 3.454 | 2.881 | 1.199 | 1
+simpsons | Field_D3D_SetHiZControlBit2 (The Simpsons Game) | bound | 3.366 | 2.837 | 1.186 | 1
+simpsons | Field_D3D_SetHiZControlBit5 (The Simpsons Game) | bound | 3.378 | 2.849 | 1.186 | 1
+simpsons | Field_D3D_SetHiZControlByte1 (The Simpsons Game) | bound | 2.966 | 2.792 | 1.062 | 1
+simpsons | Field_SetSamplerState_AddressU (The Simpsons Game) | bound | 3.838 | 2.907 | 1.320 | 1
+simpsons | Field_SetSamplerState_AddressV (The Simpsons Game) | bound | 3.827 | 2.891 | 1.324 | 1
+simpsons | Field_SetSamplerState_AddressW (The Simpsons Game) | bound | 3.807 | 2.901 | 1.312 | 1
+simpsons | Field_SetSamplerState_MipFilter (The Simpsons Game) | bound | 3.718 | 2.883 | 1.290 | 1
+simpsons | Field_SetSamplerState_HGradientExpAdjust (The Simpsons Game) | bound | 3.841 | 2.892 | 1.328 | 1
+simpsons | Field_SetSamplerState_VGradientExpAdjust (The Simpsons Game) | bound | 3.752 | 2.851 | 1.316 | 1
+simpsons | Field_D3D_SetSamplerForceBorderWToMax (The Simpsons Game) | bound | 3.867 | 2.946 | 1.313 | 1
+simpsons | Field_SetSamplerState_TrilinearThreshold (The Simpsons Game) | bound | 3.745 | 2.997 | 1.250 | 1
+simpsons | Field_SetSamplerState_BorderColor (The Simpsons Game) | bound | 3.797 | 2.833 | 1.340 | 1
+simpsons | Field_GetSamplerState_BorderColor (The Simpsons Game) | not bound | 2.748 | 2.882 | 0.954 | 1
+simpsons | Field_SetRenderState_Wrap0 (The Simpsons Game) | bound | 3.288 | 3.005 | 1.094 | 1
+simpsons | Field_SetRenderState_Wrap1 (The Simpsons Game) | bound | 3.235 | 2.799 | 1.156 | 1
+simpsons | Field_SetRenderState_Wrap2 (The Simpsons Game) | bound | 3.312 | 2.805 | 1.181 | 1
+simpsons | Field_SetRenderState_Wrap3 (The Simpsons Game) | bound | 3.239 | 2.808 | 1.153 | 1
+simpsons | Field_SetRenderState_Wrap4 (The Simpsons Game) | bound | 3.334 | 2.811 | 1.186 | 1
+simpsons | Field_SetRenderState_Wrap5 (The Simpsons Game) | bound | 3.227 | 2.791 | 1.156 | 1
+simpsons | Field_SetRenderState_Wrap6 (The Simpsons Game) | bound | 3.240 | 2.725 | 1.189 | 1
+simpsons | Field_SetRenderState_Wrap7 (The Simpsons Game) | bound | 3.325 | 2.832 | 1.174 | 1
+simpsons | SetVertexDeclaration (The Simpsons Game) | bound | 10.857 | 7.871 | 1.379 | 1
+simpsons | D3DResource AddRef (The Simpsons Game) | bound | 9.309 | 5.635 | 1.652 | 1
+simpsons | D3DResource Release (The Simpsons Game) | bound | 12.356 | 8.552 | 1.445 | 1
+simpsons | D3DVertexBuffer Unlock (The Simpsons Game) | bound | 15.554 | 3.076 | 5.057 | 1
+simpsons | SetPixelShader (The Simpsons Game) | bound | 33.841 | 23.800 | 1.422 | 1
+simpsons | SetVertexShader (The Simpsons Game) | bound | 36.582 | 24.060 | 1.520 | 1
+simpsons | DrawVerticesUP (The Simpsons Game) | bound | 864.510 | 96.679 | 8.942 | 1
+gta4 | blend color source (GTA IV) | bound | 5.065 | 3.154 | 1.606 | 1
+gta4 | blend color operation (GTA IV) | bound | 5.961 | 3.204 | 1.860 | 1
+gta4 | blend color destination (GTA IV) | bound | 6.247 | 3.258 | 1.917 | 1
+gta4 | blend alpha source (GTA IV) | bound | 6.022 | 3.402 | 1.770 | 1
+gta4 | blend alpha operation (GTA IV) | bound | 6.135 | 3.288 | 1.866 | 1
+gta4 | blend alpha destination (GTA IV) | bound | 5.024 | 2.944 | 1.707 | 1
+gta4 | blend enable (GTA IV) | bound | 8.407 | 3.567 | 2.357 | 1
+gta4 | separate alpha blend (GTA IV) | bound | 8.216 | 3.610 | 2.276 | 1
+gta4 | vertex bool constants (GTA IV) | bound | 132.865 | 42.428 | 3.132 | 1
+gta4 | pixel bool constants (GTA IV) | bound | 141.747 | 44.647 | 3.175 | 1
+gta4 | vertex int constants (GTA IV) | bound | 16.728 | 10.844 | 1.543 | 1
+gta4 | pixel int constants (GTA IV) | bound | 16.834 | 10.925 | 1.541 | 1
+gta4 | SetTexture (GTA IV) | bound | 25.556 | 12.533 | 2.039 | 1
+gta4 | ViewportEnable (GTA IV) | bound | 5.165 | 4.040 | 1.278 | 1
+gta4 | DepthBias (GTA IV) | bound | 12.100 | 8.361 | 1.447 | 1
+gta4 | SetRenderState_CullMode (GTA IV) | bound | 3.299 | 2.802 | 1.177 | 1
+gta4 | SetRenderState_AlphaTestEnable (GTA IV) | bound | 3.821 | 2.896 | 1.319 | 1
+gta4 | SetRenderState_AlphaFunc (GTA IV) | bound | 3.261 | 2.791 | 1.168 | 1
+gta4 | SetRenderState_BlendFactor (GTA IV) | bound | 20.070 | 4.629 | 4.336 | 1
+gta4 | SetRenderState_ZEnable (GTA IV) | bound | 5.190 | 3.171 | 1.637 | 1
+gta4 | SetRenderState_ZWriteEnable (GTA IV) | bound | 3.306 | 2.836 | 1.166 | 1
+gta4 | SetRenderState_ClipPlaneEnable (GTA IV) | bound | 4.548 | 2.979 | 1.527 | 1
+gta4 | SetRenderState_SlopeScaleDepthBias (GTA IV) | bound | 13.779 | 10.912 | 1.263 | 1
+gta4 | SetIndices (GTA IV) | bound | 2.915 | 2.699 | 1.080 | 1
+gta4 | SetClipPlane (GTA IV) | bound | 5.703 | 3.217 | 1.773 | 1
+gta4 | GetRenderState_BlendFactor (GTA IV) | bound | 14.177 | 11.486 | 1.234 | 1
+gta4 | SetSamplerState anisotropy (GTA IV) | bound | 5.185 | 3.647 | 1.422 | 1
+gta4 | SetSamplerState LOD flag 1 (GTA IV) | bound | 7.258 | 3.828 | 1.896 | 1
+gta4 | SetSamplerState LOD flag 0 (GTA IV) | bound | 7.220 | 4.023 | 1.795 | 1
+gta4 | ApplyScissor (GTA IV) | bound | 20.208 | 11.903 | 1.698 | 1
+gta4 | SetViewport (floats) (GTA IV) | bound | 63.347 | 25.120 | 2.522 | 1
+gta4 | SetViewport (GTA IV) | bound | 45.926 | 18.406 | 2.495 | 1
+gta4 | Viewport of a surface (GTA IV) | bound | 77.457 | 35.036 | 2.211 | 1
+gta4 | D3DResource GetType (GTA IV) | bound | 4.004 | 3.313 | 1.209 | 1
+gta4 | Format block (GTA IV) | bound | 5.194 | 3.594 | 1.445 | 1
+gta4 | Texture dimensions (GTA IV) | bound | 5.465 | 4.651 | 1.175 | 1
+gta4 | Texture level bytes (GTA IV) | bound | 29.428 | 8.611 | 3.417 | 1
+gta4 | Field_SetRenderState_PrimitiveResetEnable (GTA IV) | bound | 3.322 | 2.803 | 1.185 | 1
+gta4 | Field_SetRenderState_FillMode (GTA IV) | bound | 3.299 | 2.765 | 1.193 | 1
+gta4 | Field_SetRenderState_MultiSampleAntiAlias (GTA IV) | bound | 3.303 | 2.864 | 1.153 | 1
+gta4 | Field_SetRenderState_PrimitiveResetIndex (GTA IV) | bound | 3.343 | 2.712 | 1.233 | 1
+gta4 | Field_SetRenderState_ZFunc (GTA IV) | bound | 4.026 | 3.094 | 1.301 | 1
+gta4 | Field_SetRenderState_TwoSidedStencilMode (GTA IV) | bound | 3.794 | 2.836 | 1.338 | 1
+gta4 | Field_SetRenderState_StencilFunc (GTA IV) | bound | 3.366 | 2.859 | 1.177 | 1
+gta4 | Field_SetRenderState_StencilFail (GTA IV) | bound | 3.803 | 2.836 | 1.341 | 1
+gta4 | Field_SetRenderState_StencilPass (GTA IV) | bound | 3.321 | 2.768 | 1.200 | 1
+gta4 | Field_SetRenderState_StencilZFail (GTA IV) | bound | 3.825 | 2.845 | 1.344 | 1
+gta4 | Field_SetRenderState_CCW_StencilFunc (GTA IV) | bound | 3.392 | 2.844 | 1.193 | 1
+gta4 | Field_SetRenderState_CCW_StencilFail (GTA IV) | bound | 3.835 | 2.824 | 1.358 | 1
+gta4 | Field_SetRenderState_CCW_StencilPass (GTA IV) | bound | 3.273 | 2.710 | 1.208 | 1
+gta4 | Field_SetRenderState_CCW_StencilZFail (GTA IV) | bound | 3.882 | 2.852 | 1.361 | 1
+gta4 | Field_SetRenderState_AlphaToMaskEnable (GTA IV) | bound | 3.399 | 2.788 | 1.219 | 1
+gta4 | Field_SetRenderState_AlphaToMaskOffsets (GTA IV) | bound | 3.422 | 2.807 | 1.219 | 1
+gta4 | Field_D3D_SetHiZControlBit3 (GTA IV) | bound | 3.421 | 2.809 | 1.218 | 1
+gta4 | Field_D3D_SetHiZControlBit2 (GTA IV) | bound | 3.549 | 2.786 | 1.274 | 1
+gta4 | Field_D3D_SetHiZControlBit5 (GTA IV) | bound | 3.365 | 2.778 | 1.211 | 1
+gta4 | Field_D3D_SetHiZControlByte1 (GTA IV) | bound | 2.975 | 2.699 | 1.102 | 1
+gta4 | Field_SetRenderState_StencilRef (GTA IV) | bound | 3.117 | 2.772 | 1.124 | 1
+gta4 | Field_SetRenderState_StencilMask (GTA IV) | bound | 3.125 | 2.697 | 1.159 | 1
+gta4 | Field_SetRenderState_StencilWriteMask (GTA IV) | bound | 3.078 | 2.804 | 1.098 | 1
+gta4 | Field_SetRenderState_CCW_StencilRef (GTA IV) | bound | 3.076 | 2.824 | 1.089 | 1
+gta4 | Field_SetRenderState_CCW_StencilMask (GTA IV) | bound | 3.051 | 2.735 | 1.116 | 1
+gta4 | Field_SetRenderState_CCW_StencilWriteMask (GTA IV) | bound | 3.004 | 2.733 | 1.099 | 1
+gta4 | Field_SetSamplerState_AddressU (GTA IV) | bound | 3.809 | 2.874 | 1.325 | 1
+gta4 | Field_SetSamplerState_AddressV (GTA IV) | bound | 3.783 | 2.870 | 1.318 | 1
+gta4 | Field_SetSamplerState_AddressW (GTA IV) | bound | 3.740 | 2.900 | 1.290 | 1
+gta4 | Field_SetSamplerState_MipFilter (GTA IV) | bound | 3.781 | 3.017 | 1.253 | 1
+gta4 | Field_SetSamplerState_HGradientExpAdjust (GTA IV) | bound | 3.787 | 2.890 | 1.310 | 1
+gta4 | Field_SetSamplerState_VGradientExpAdjust (GTA IV) | bound | 3.737 | 2.860 | 1.307 | 1
+gta4 | Field_D3D_SetSamplerForceBorderWToMax (GTA IV) | bound | 3.938 | 3.024 | 1.302 | 1
+gta4 | Field_SetSamplerState_TrilinearThreshold (GTA IV) | bound | 3.849 | 2.886 | 1.334 | 1
+gta4 | Field_SetSamplerState_BorderColor (GTA IV) | bound | 3.881 | 2.855 | 1.359 | 1
+gta4 | Field_GetSamplerState_BorderColor (GTA IV) | not bound | 2.727 | 2.848 | 0.958 | 1
+gta4 | Field_SetRenderState_Wrap0 (GTA IV) | bound | 3.235 | 2.804 | 1.154 | 1
+gta4 | Field_SetRenderState_Wrap1 (GTA IV) | bound | 3.330 | 2.801 | 1.189 | 1
+gta4 | Field_SetRenderState_Wrap2 (GTA IV) | bound | 3.266 | 2.803 | 1.165 | 1
+gta4 | Field_SetRenderState_Wrap3 (GTA IV) | bound | 3.224 | 2.780 | 1.160 | 1
+gta4 | Field_SetRenderState_Wrap4 (GTA IV) | bound | 3.415 | 2.799 | 1.220 | 1
+gta4 | Field_SetRenderState_Wrap5 (GTA IV) | bound | 3.267 | 2.871 | 1.138 | 1
+gta4 | Field_SetRenderState_Wrap6 (GTA IV) | bound | 3.335 | 2.733 | 1.220 | 1
+gta4 | Field_SetRenderState_Wrap7 (GTA IV) | bound | 3.352 | 2.792 | 1.201 | 1
+gta4 | SetStreamSource (GTA IV) | bound | 19.447 | 12.189 | 1.595 | 1
+gta4 | sampler min filter (GTA IV) | bound | 9.273 | 8.943 | 1.037 | 1
+gta4 | sampler mag filter (GTA IV) | bound | 9.210 | 8.852 | 1.040 | 1
+gta4 | SetVertexDeclaration (GTA IV) | bound | 12.382 | 9.305 | 1.331 | 1
+gta4 | D3DResource AddRef (GTA IV) | bound | 9.490 | 5.608 | 1.692 | 1
+gta4 | D3DResource Release (GTA IV) | bound | 13.164 | 8.376 | 1.572 | 1
+gta4 | D3DVertexBuffer Unlock (GTA IV) | bound | 13.681 | 3.088 | 4.430 | 1
+gta4 | FlushCpuCacheRange (GTA IV) | bound | 27.400 | 2.160 | 12.685 | 1
+gta4 | SetPixelShader (GTA IV) | bound | 35.272 | 23.651 | 1.491 | 1
+gta4 | SetVertexShader (GTA IV) | bound | 36.505 | 24.892 | 1.467 | 1
+gta4 | FlushFetchConstants (PM4) (GTA IV) | bound | 114.201 | 41.913 | 2.725 | 1
+gta4 | FlushFetchConstants (records) (GTA IV) | bound | 112.821 | 55.328 | 2.039 | 1
+gta4 | FlushWaitGroup (PM4) (GTA IV) | bound | 131.774 | 47.609 | 2.768 | 1
+gta4 | FlushWaitGroup (records) (GTA IV) | bound | 131.061 | 55.570 | 2.358 | 1
+forza2 | blend color source (Forza 2) | bound | 7.262 | 3.481 | 2.086 | 1
+forza2 | blend color operation (Forza 2) | bound | 5.045 | 3.076 | 1.640 | 1
+forza2 | blend color destination (Forza 2) | bound | 5.350 | 3.173 | 1.686 | 1
+forza2 | blend alpha source (Forza 2) | bound | 3.623 | 2.845 | 1.273 | 1
+forza2 | blend alpha operation (Forza 2) | bound | 4.772 | 3.034 | 1.573 | 1
+forza2 | blend alpha destination (Forza 2) | bound | 4.625 | 2.890 | 1.600 | 1
+forza2 | blend enable (Forza 2) | bound | 8.763 | 3.602 | 2.433 | 1
+forza2 | separate alpha blend (Forza 2) | bound | 8.233 | 3.509 | 2.346 | 1
+forza2 | vertex bool constants (Forza 2) | bound | 139.170 | 43.746 | 3.181 | 1
+forza2 | pixel bool constants (Forza 2) | bound | 123.768 | 39.874 | 3.104 | 1
+forza2 | vertex int constants (Forza 2) | bound | 18.162 | 11.014 | 1.649 | 1
+forza2 | pixel int constants (Forza 2) | bound | 19.635 | 11.372 | 1.727 | 1
+forza2 | pixel float constants (Forza 2) | bound | 48.991 | 21.064 | 2.326 | 1
+forza2 | SetTexture (Forza 2) | bound | 23.476 | 11.917 | 1.970 | 1
+forza2 | ViewportEnable (Forza 2) | bound | 5.152 | 4.102 | 1.256 | 1
+forza2 | DepthBias (Forza 2) | bound | 24.121 | 17.751 | 1.359 | 1
+forza2 | SetRenderState_CullMode (Forza 2) | bound | 3.331 | 2.797 | 1.191 | 1
+forza2 | SetRenderState_AlphaTestEnable (Forza 2) | bound | 3.800 | 2.821 | 1.347 | 1
+forza2 | SetRenderState_AlphaFunc (Forza 2) | bound | 3.402 | 2.798 | 1.216 | 1
+forza2 | SetRenderState_BlendFactor (Forza 2) | bound | 10.415 | 4.618 | 2.255 | 1
+forza2 | SetRenderState_ZEnable (Forza 2) | bound | 5.166 | 3.221 | 1.604 | 1
+forza2 | SetRenderState_ZWriteEnable (Forza 2) | bound | 3.334 | 2.824 | 1.181 | 1
+forza2 | SetRenderState_ClipPlaneEnable (Forza 2) | bound | 4.684 | 3.010 | 1.556 | 1
+forza2 | SetRenderState_SlopeScaleDepthBias (Forza 2) | bound | 24.025 | 19.982 | 1.202 | 1
+forza2 | SetIndices (Forza 2) | bound | 2.909 | 2.699 | 1.078 | 1
+forza2 | GetRenderState_CullMode (Forza 2) | not bound | 2.486 | 2.569 | 0.968 | 1
+forza2 | GetRenderState_AlphaTestEnable (Forza 2) | not bound | 2.409 | 2.532 | 0.951 | 1
+forza2 | GetRenderState_BlendEnable (Forza 2) | not bound | 2.536 | 2.549 | 0.995 | 1
+forza2 | GetRenderState_SrcBlend (Forza 2) | not bound | 2.488 | 2.545 | 0.978 | 1
+forza2 | GetRenderState_DestBlend (Forza 2) | not bound | 2.344 | 2.551 | 0.919 | 1
+forza2 | GetRenderState_AlphaFunc (Forza 2) | not bound | 2.552 | 2.553 | 1.000 | 1
+forza2 | GetRenderState_ZWriteEnable (Forza 2) | not bound | 2.449 | 2.535 | 0.966 | 1
+forza2 | GetRenderState_BlendFactor (Forza 2) | bound | 14.493 | 11.933 | 1.215 | 1
+forza2 | SetSamplerState anisotropy (Forza 2) | bound | 5.271 | 3.683 | 1.431 | 1
+forza2 | SetSamplerState LOD flag 1 (Forza 2) | bound | 6.911 | 3.836 | 1.802 | 1
+forza2 | SetSamplerState LOD flag 0 (Forza 2) | bound | 6.558 | 3.810 | 1.721 | 1
+forza2 | ApplyScissor (Forza 2) | bound | 20.340 | 12.098 | 1.681 | 1
+forza2 | SetViewport (floats) (Forza 2) | bound | 60.987 | 25.148 | 2.425 | 1
+forza2 | SetViewport (Forza 2) | bound | 70.673 | 26.357 | 2.681 | 1
+forza2 | D3DResource GetType (Forza 2) | bound | 4.169 | 3.428 | 1.216 | 1
+forza2 | Format block (Forza 2) | bound | 5.192 | 3.605 | 1.440 | 1
+forza2 | Texture dimensions (Forza 2) | bound | 5.853 | 4.769 | 1.227 | 1
+forza2 | Texture level bytes (Forza 2) | bound | 28.953 | 8.701 | 3.328 | 1
+forza2 | Field_SetRenderState_PrimitiveResetEnable (Forza 2) | bound | 3.403 | 2.841 | 1.198 | 1
+forza2 | Field_SetRenderState_FillMode (Forza 2) | bound | 3.311 | 2.804 | 1.181 | 1
+forza2 | Field_SetRenderState_MultiSampleAntiAlias (Forza 2) | bound | 3.350 | 2.806 | 1.194 | 1
+forza2 | Field_GetRenderState_PrimitiveResetEnable (Forza 2) | not bound | 2.520 | 2.525 | 0.998 | 1
+forza2 | Field_GetRenderState_FillMode (Forza 2) | not bound | 2.438 | 2.539 | 0.960 | 1
+forza2 | Field_GetRenderState_MultiSampleAntiAlias (Forza 2) | not bound | 2.355 | 2.485 | 0.948 | 1
+forza2 | Field_SetRenderState_PrimitiveResetIndex (Forza 2) | bound | 3.268 | 2.760 | 1.184 | 1
+forza2 | Field_SetRenderState_ZFunc (Forza 2) | bound | 3.841 | 2.862 | 1.342 | 1
+forza2 | Field_SetRenderState_TwoSidedStencilMode (Forza 2) | bound | 3.854 | 2.891 | 1.333 | 1
+forza2 | Field_SetRenderState_StencilFunc (Forza 2) | bound | 3.414 | 2.796 | 1.221 | 1
+forza2 | Field_SetRenderState_StencilFail (Forza 2) | bound | 3.825 | 2.858 | 1.338 | 1
+forza2 | Field_SetRenderState_StencilPass (Forza 2) | bound | 3.329 | 2.757 | 1.207 | 1
+forza2 | Field_SetRenderState_StencilZFail (Forza 2) | bound | 3.908 | 2.923 | 1.337 | 1
+forza2 | Field_SetRenderState_CCW_StencilFunc (Forza 2) | bound | 3.457 | 2.835 | 1.219 | 1
+forza2 | Field_SetRenderState_CCW_StencilFail (Forza 2) | bound | 4.120 | 2.911 | 1.415 | 1
+forza2 | Field_SetRenderState_CCW_StencilPass (Forza 2) | bound | 3.313 | 2.764 | 1.199 | 1
+forza2 | Field_SetRenderState_CCW_StencilZFail (Forza 2) | bound | 3.986 | 2.912 | 1.369 | 1
+forza2 | Field_GetRenderState_ZFunc (Forza 2) | not bound | 2.463 | 2.522 | 0.977 | 1
+forza2 | Field_GetRenderState_TwoSidedStencilMode (Forza 2) | not bound | 2.515 | 2.544 | 0.989 | 1
+forza2 | Field_GetRenderState_StencilFunc (Forza 2) | not bound | 2.409 | 2.535 | 0.950 | 1
+forza2 | Field_GetRenderState_StencilFail (Forza 2) | not bound | 2.384 | 2.494 | 0.956 | 1
+forza2 | Field_GetRenderState_StencilPass (Forza 2) | not bound | 2.425 | 2.524 | 0.961 | 1
+forza2 | Field_GetRenderState_StencilZFail (Forza 2) | not bound | 2.393 | 2.505 | 0.955 | 1
+forza2 | Field_GetRenderState_CCW_StencilFunc (Forza 2) | not bound | 2.441 | 2.475 | 0.986 | 1
+forza2 | Field_GetRenderState_CCW_StencilFail (Forza 2) | not bound | 2.519 | 2.603 | 0.968 | 1
+forza2 | Field_GetRenderState_CCW_StencilPass (Forza 2) | not bound | 2.486 | 2.558 | 0.972 | 1
+forza2 | Field_GetRenderState_CCW_StencilZFail (Forza 2) | not bound | 2.434 | 2.498 | 0.974 | 1
+forza2 | Field_SetRenderState_AlphaToMaskEnable (Forza 2) | bound | 3.501 | 2.810 | 1.246 | 1
+forza2 | Field_SetRenderState_AlphaToMaskOffsets (Forza 2) | bound | 3.583 | 2.794 | 1.282 | 1
+forza2 | Field_GetRenderState_AlphaToMaskEnable (Forza 2) | not bound | 2.499 | 2.482 | 1.007 | 1
+forza2 | Field_D3D_SetHiZControlBit3 (Forza 2) | bound | 3.547 | 2.810 | 1.262 | 1
+forza2 | Field_D3D_SetHiZControlBit2 (Forza 2) | bound | 3.523 | 2.823 | 1.248 | 1
+forza2 | Field_D3D_SetHiZControlBit5 (Forza 2) | bound | 3.477 | 2.779 | 1.251 | 1
+forza2 | Field_D3D_SetHiZControlByte1 (Forza 2) | bound | 3.018 | 2.748 | 1.098 | 1
+forza2 | Field_D3D_GetHiZControlBit3 (Forza 2) | not bound | 2.421 | 2.479 | 0.977 | 1
+forza2 | Field_D3D_GetHiZControlBit2 (Forza 2) | not bound | 2.351 | 2.470 | 0.952 | 1
+forza2 | Field_D3D_GetHiZControlBit5 (Forza 2) | not bound | 2.451 | 2.538 | 0.966 | 1
+forza2 | Field_SetRenderState_StencilRef (Forza 2) | bound | 3.002 | 2.700 | 1.112 | 1
+forza2 | Field_SetRenderState_StencilMask (Forza 2) | bound | 2.996 | 2.705 | 1.108 | 1
+forza2 | Field_SetRenderState_StencilWriteMask (Forza 2) | bound | 2.927 | 2.746 | 1.066 | 1
+forza2 | Field_SetRenderState_CCW_StencilRef (Forza 2) | bound | 2.958 | 2.723 | 1.086 | 1
+forza2 | Field_SetRenderState_CCW_StencilMask (Forza 2) | bound | 2.919 | 2.696 | 1.083 | 1
+forza2 | Field_SetRenderState_CCW_StencilWriteMask (Forza 2) | bound | 2.959 | 2.697 | 1.097 | 1
+forza2 | Field_GetRenderState_BlendOp (Forza 2) | not bound | 2.478 | 2.532 | 0.979 | 1
+forza2 | Field_GetRenderState_BlendOpAlpha (Forza 2) | not bound | 2.471 | 2.491 | 0.992 | 1
+forza2 | Field_SetSamplerState_AddressU (Forza 2) | bound | 3.947 | 2.953 | 1.337 | 1
+forza2 | Field_SetSamplerState_AddressV (Forza 2) | bound | 3.851 | 2.864 | 1.345 | 1
+forza2 | Field_SetSamplerState_AddressW (Forza 2) | bound | 3.776 | 2.868 | 1.317 | 1
+forza2 | Field_SetSamplerState_MipFilter (Forza 2) | bound | 4.138 | 2.866 | 1.444 | 1
+forza2 | Field_SetSamplerState_HGradientExpAdjust (Forza 2) | bound | 4.108 | 3.007 | 1.366 | 1
+forza2 | Field_SetSamplerState_VGradientExpAdjust (Forza 2) | bound | 4.128 | 2.959 | 1.395 | 1
+forza2 | Field_D3D_SetSamplerForceBorderWToMax (Forza 2) | bound | 4.114 | 3.040 | 1.353 | 1
+forza2 | Field_SetSamplerState_TrilinearThreshold (Forza 2) | bound | 4.157 | 3.005 | 1.383 | 1
+forza2 | Field_SetSamplerState_BorderColor (Forza 2) | bound | 4.206 | 2.999 | 1.402 | 1
+forza2 | Field_GetSamplerState_AddressU (Forza 2) | not bound | 2.590 | 2.809 | 0.922 | 1
+forza2 | Field_GetSamplerState_AddressV (Forza 2) | not bound | 2.546 | 2.753 | 0.925 | 1
+forza2 | Field_GetSamplerState_AddressW (Forza 2) | not bound | 2.658 | 2.777 | 0.957 | 1
+forza2 | Field_GetSamplerState_MipFilter (Forza 2) | not bound | 2.569 | 2.765 | 0.929 | 1
+forza2 | Field_GetSamplerState_BorderColor (Forza 2) | not bound | 2.831 | 2.861 | 0.990 | 1
+forza2 | Field_GetSamplerState_MaxAnisotropy (Forza 2) | not bound | 2.438 | 2.725 | 0.895 | 1
+forza2 | Field_GetSamplerState_MaxMipLevel (Forza 2) | not bound | 2.503 | 2.770 | 0.904 | 1
+forza2 | Field_SetRenderState_Wrap0 (Forza 2) | bound | 3.609 | 2.836 | 1.273 | 1
+forza2 | Field_SetRenderState_Wrap1 (Forza 2) | bound | 3.570 | 2.830 | 1.261 | 1
+forza2 | Field_SetRenderState_Wrap2 (Forza 2) | bound | 3.606 | 2.800 | 1.288 | 1
+forza2 | Field_SetRenderState_Wrap3 (Forza 2) | bound | 3.650 | 2.796 | 1.305 | 1
+forza2 | Field_SetRenderState_Wrap4 (Forza 2) | bound | 3.552 | 2.789 | 1.274 | 1
+forza2 | Field_SetRenderState_Wrap5 (Forza 2) | bound | 3.391 | 2.801 | 1.211 | 1
+forza2 | Field_SetRenderState_Wrap6 (Forza 2) | bound | 3.501 | 2.706 | 1.294 | 1
+forza2 | Field_SetRenderState_Wrap7 (Forza 2) | bound | 3.528 | 2.908 | 1.213 | 1
+forza2 | Field_SetRenderState_Wrap8 (Forza 2) | bound | 3.461 | 2.784 | 1.243 | 1
+forza2 | Field_SetRenderState_Wrap9 (Forza 2) | bound | 3.673 | 2.825 | 1.300 | 1
+forza2 | Field_SetRenderState_Wrap10 (Forza 2) | bound | 3.531 | 2.805 | 1.259 | 1
+forza2 | Field_SetRenderState_Wrap11 (Forza 2) | bound | 3.600 | 2.811 | 1.281 | 1
+forza2 | Field_SetRenderState_Wrap12 (Forza 2) | bound | 3.441 | 2.814 | 1.223 | 1
+forza2 | Field_SetRenderState_Wrap13 (Forza 2) | bound | 3.482 | 2.801 | 1.243 | 1
+forza2 | Field_SetRenderState_Wrap14 (Forza 2) | bound | 3.509 | 2.781 | 1.262 | 1
+forza2 | Field_SetRenderState_Wrap15 (Forza 2) | bound | 3.612 | 2.787 | 1.296 | 1
+forza2 | Field_GetRenderState_Wrap1 (Forza 2) | not bound | 2.482 | 2.539 | 0.978 | 1
+forza2 | Field_GetRenderState_Wrap2 (Forza 2) | not bound | 2.404 | 2.555 | 0.941 | 1
+forza2 | Field_GetRenderState_Wrap3 (Forza 2) | not bound | 2.422 | 2.516 | 0.963 | 1
+forza2 | Field_GetRenderState_Wrap5 (Forza 2) | not bound | 2.408 | 2.526 | 0.953 | 1
+forza2 | Field_GetRenderState_Wrap7 (Forza 2) | not bound | 2.503 | 2.507 | 0.998 | 1
+forza2 | SetStreamSource (Forza 2) | bound | 17.569 | 11.708 | 1.501 | 1
+forza2 | sampler min filter (Forza 2) | bound | 8.987 | 8.859 | 1.017 | 3
+forza2 | sampler mag filter (Forza 2) | bound | 9.022 | 8.738 | 1.033 | 1
+forza2 | SetVertexDeclaration (Forza 2) | bound | 12.141 | 9.927 | 1.223 | 1
+forza2 | D3DVertexBuffer Unlock (Forza 2) | bound | 16.767 | 3.095 | 5.417 | 1
+forza2 | FlushCpuCacheRange (Forza 2) | bound | 666.230 | 2.166 | 307.585 | 1
+forza2 | SetPixelShader (Forza 2) | bound | 39.864 | 25.334 | 1.574 | 1
+forza2 | SetVertexShader (Forza 2) | bound | 46.745 | 27.067 | 1.727 | 1
+burnoutparadise | blend enable (Burnout Paradise) | bound | 8.253 | 3.608 | 2.287 | 1
+burnoutparadise | separate alpha blend (Burnout Paradise) | bound | 8.465 | 3.583 | 2.363 | 1
+burnoutparadise | ViewportEnable (Burnout Paradise) | bound | 5.342 | 4.265 | 1.253 | 1
+burnoutparadise | DepthBias (Burnout Paradise) | bound | 12.408 | 8.332 | 1.489 | 1
+burnoutparadise | SetRenderState_BlendFactor (Burnout Paradise) | bound | 10.739 | 4.672 | 2.299 | 1
+burnoutparadise | SetIndices (Burnout Paradise) | bound | 2.989 | 2.716 | 1.101 | 1
+burnoutparadise | GetRenderState_BlendFactor (Burnout Paradise) | bound | 14.981 | 12.521 | 1.196 | 1
+burnoutparadise | ApplyScissor (Burnout Paradise) | bound | 20.205 | 12.241 | 1.651 | 1
+burnoutparadise | SetViewport (floats) (Burnout Paradise) | bound | 62.461 | 26.668 | 2.342 | 1
+burnoutparadise | SetViewport (Burnout Paradise) | bound | 57.543 | 23.094 | 2.492 | 1
+burnoutparadise | D3DResource GetType (Burnout Paradise) | bound | 4.173 | 3.405 | 1.226 | 1
+burnoutparadise | Format block (Burnout Paradise) | bound | 5.278 | 3.939 | 1.340 | 1
+burnoutparadise | Texture dimensions (Burnout Paradise) | bound | 5.638 | 4.761 | 1.184 | 1
+burnoutparadise | Texture level bytes (Burnout Paradise) | bound | 28.651 | 9.124 | 3.140 | 1
+burnoutparadise | Field_SetRenderState_PrimitiveResetIndex (Burnout Paradise) | bound | 3.292 | 2.707 | 1.216 | 1
+burnoutparadise | Field_D3D_SetHiZControlByte1 (Burnout Paradise) | bound | 2.990 | 2.707 | 1.105 | 1
+burnoutparadise | Field_GetSamplerState_BorderColor (Burnout Paradise) | not bound | 2.775 | 2.860 | 0.970 | 1
+burnoutparadise | D3DResource AddRef (Burnout Paradise) | bound | 9.236 | 6.050 | 1.527 | 1
+burnoutparadise | D3DResource Release (Burnout Paradise) | bound | 11.501 | 8.259 | 1.393 | 1
+burnoutparadise | D3DVertexBuffer Unlock (Burnout Paradise) | bound | 13.163 | 3.037 | 4.334 | 1
+mirrorsedge | blend enable (Mirror's Edge) | bound | 8.863 | 3.609 | 2.456 | 1
+mirrorsedge | separate alpha blend (Mirror's Edge) | bound | 8.537 | 3.595 | 2.375 | 1
+mirrorsedge | SetTexture (Mirror's Edge) | bound | 30.204 | 13.390 | 2.256 | 1
+mirrorsedge | ViewportEnable (Mirror's Edge) | bound | 5.154 | 4.109 | 1.254 | 1
+mirrorsedge | SetRenderState_CullMode (Mirror's Edge) | bound | 3.493 | 2.800 | 1.248 | 1
+mirrorsedge | SetRenderState_AlphaTestEnable (Mirror's Edge) | bound | 3.832 | 2.922 | 1.311 | 1
+mirrorsedge | SetRenderState_AlphaFunc (Mirror's Edge) | bound | 3.405 | 2.782 | 1.224 | 1
+mirrorsedge | SetRenderState_ZWriteEnable (Mirror's Edge) | bound | 3.466 | 2.893 | 1.198 | 1
+mirrorsedge | D3DResource GetType (Mirror's Edge) | bound | 4.255 | 3.395 | 1.253 | 1
+mirrorsedge | Format block (Mirror's Edge) | bound | 5.073 | 3.636 | 1.395 | 1
+mirrorsedge | Texture dimensions (Mirror's Edge) | bound | 5.483 | 4.760 | 1.152 | 1
+mirrorsedge | Field_SetRenderState_PrimitiveResetEnable (Mirror's Edge) | bound | 3.409 | 2.839 | 1.201 | 1
+mirrorsedge | Field_SetRenderState_FillMode (Mirror's Edge) | bound | 3.305 | 2.801 | 1.180 | 1
+mirrorsedge | Field_SetRenderState_MultiSampleAntiAlias (Mirror's Edge) | bound | 3.314 | 2.799 | 1.184 | 1
+mirrorsedge | Field_SetRenderState_PrimitiveResetIndex (Mirror's Edge) | bound | 3.444 | 2.808 | 1.226 | 1
+mirrorsedge | Field_SetRenderState_ZFunc (Mirror's Edge) | bound | 3.918 | 2.849 | 1.375 | 1
+mirrorsedge | Field_SetRenderState_TwoSidedStencilMode (Mirror's Edge) | bound | 3.963 | 2.910 | 1.362 | 1
+mirrorsedge | Field_SetRenderState_StencilFunc (Mirror's Edge) | bound | 3.456 | 2.875 | 1.202 | 1
+mirrorsedge | Field_SetRenderState_StencilFail (Mirror's Edge) | bound | 3.948 | 2.875 | 1.373 | 1
+mirrorsedge | Field_SetRenderState_StencilPass (Mirror's Edge) | bound | 3.393 | 2.778 | 1.221 | 1
+mirrorsedge | Field_SetRenderState_StencilZFail (Mirror's Edge) | bound | 3.857 | 2.830 | 1.363 | 1
+mirrorsedge | Field_SetRenderState_CCW_StencilFunc (Mirror's Edge) | bound | 3.917 | 2.906 | 1.348 | 1
+mirrorsedge | Field_SetRenderState_CCW_StencilFail (Mirror's Edge) | bound | 3.792 | 2.824 | 1.343 | 1
+mirrorsedge | Field_SetRenderState_CCW_StencilPass (Mirror's Edge) | bound | 3.275 | 2.701 | 1.213 | 1
+mirrorsedge | Field_SetRenderState_CCW_StencilZFail (Mirror's Edge) | bound | 3.826 | 2.831 | 1.351 | 1
+mirrorsedge | Field_SetRenderState_AlphaToMaskEnable (Mirror's Edge) | bound | 3.387 | 2.801 | 1.209 | 1
+mirrorsedge | Field_SetRenderState_AlphaToMaskOffsets (Mirror's Edge) | bound | 3.416 | 2.815 | 1.213 | 1
+mirrorsedge | Field_D3D_SetHiZControlBit3 (Mirror's Edge) | bound | 3.399 | 2.874 | 1.183 | 1
+mirrorsedge | Field_D3D_SetHiZControlBit2 (Mirror's Edge) | bound | 3.357 | 2.784 | 1.206 | 1
+mirrorsedge | Field_D3D_SetHiZControlBit5 (Mirror's Edge) | bound | 3.349 | 2.823 | 1.186 | 1
+mirrorsedge | Field_D3D_SetHiZControlByte1 (Mirror's Edge) | bound | 2.938 | 2.688 | 1.093 | 1
+mirrorsedge | Field_SetRenderState_Wrap0 (Mirror's Edge) | bound | 3.342 | 2.795 | 1.196 | 1
+mirrorsedge | Field_SetRenderState_Wrap7 (Mirror's Edge) | bound | 3.334 | 2.795 | 1.193 | 1
+mirrorsedge | SetStreamSource (Mirror's Edge) | bound | 17.843 | 11.226 | 1.589 | 1
+mirrorsedge | sampler min filter (Mirror's Edge) | bound | 12.156 | 8.816 | 1.379 | 1
+mirrorsedge | sampler mag filter (Mirror's Edge) | bound | 12.278 | 8.745 | 1.404 | 1
+mirrorsedge | D3DResource AddRef (Mirror's Edge) | bound | 9.334 | 5.835 | 1.600 | 1
+mirrorsedge | D3DResource Release (Mirror's Edge) | bound | 11.559 | 8.192 | 1.411 | 1
+mirrorsedge | SetVertexShader (Mirror's Edge) | bound | 39.078 | 25.547 | 1.530 | 1
+mirrorsedge | DrawVerticesUP (Mirror's Edge) | bound | 458.631 | 61.195 | 7.495 | 1
+codbo | blend enable (Black Ops) | bound | 8.298 | 3.808 | 2.179 | 1
+codbo | separate alpha blend (Black Ops) | bound | 8.457 | 3.798 | 2.227 | 1
+codbo | ViewportEnable (Black Ops) | bound | 5.327 | 4.315 | 1.235 | 1
+codbo | SetRenderState_CullMode (Black Ops) | bound | 3.551 | 2.811 | 1.263 | 1
+codbo | SetRenderState_AlphaTestEnable (Black Ops) | bound | 4.084 | 2.920 | 1.399 | 1
+codbo | SetRenderState_AlphaFunc (Black Ops) | bound | 3.608 | 2.792 | 1.292 | 1
+codbo | SetRenderState_ZWriteEnable (Black Ops) | bound | 3.592 | 2.812 | 1.277 | 1
+codbo | D3DResource GetType (Black Ops) | bound | 4.122 | 3.419 | 1.206 | 1
+codbo | Format block (Black Ops) | bound | 5.136 | 3.956 | 1.298 | 1
+codbo | Texture dimensions (Black Ops) | bound | 5.840 | 4.873 | 1.198 | 1
+codbo | Field_SetRenderState_PrimitiveResetEnable (Black Ops) | bound | 3.434 | 2.797 | 1.228 | 1
+codbo | Field_SetRenderState_FillMode (Black Ops) | bound | 3.505 | 2.828 | 1.239 | 1
+codbo | Field_SetRenderState_MultiSampleAntiAlias (Black Ops) | bound | 3.422 | 2.795 | 1.224 | 1
+codbo | Field_SetRenderState_PrimitiveResetIndex (Black Ops) | bound | 3.314 | 2.706 | 1.225 | 1
+codbo | Field_SetRenderState_ZFunc (Black Ops) | bound | 4.185 | 2.900 | 1.443 | 1
+codbo | Field_SetRenderState_TwoSidedStencilMode (Black Ops) | bound | 4.088 | 2.945 | 1.388 | 1
+codbo | Field_SetRenderState_StencilFunc (Black Ops) | bound | 3.715 | 2.850 | 1.304 | 1
+codbo | Field_SetRenderState_StencilFail (Black Ops) | bound | 4.110 | 2.910 | 1.412 | 1
+codbo | Field_SetRenderState_StencilPass (Black Ops) | bound | 3.575 | 2.825 | 1.265 | 1
+codbo | Field_SetRenderState_StencilZFail (Black Ops) | bound | 4.103 | 2.937 | 1.397 | 1
+codbo | Field_SetRenderState_CCW_StencilFunc (Black Ops) | bound | 3.676 | 2.850 | 1.290 | 1
+codbo | Field_SetRenderState_CCW_StencilFail (Black Ops) | bound | 4.076 | 2.963 | 1.376 | 1
+codbo | Field_SetRenderState_CCW_StencilPass (Black Ops) | bound | 3.469 | 2.760 | 1.257 | 1
+codbo | Field_SetRenderState_CCW_StencilZFail (Black Ops) | bound | 4.039 | 2.994 | 1.349 | 1
+codbo | Field_SetRenderState_AlphaToMaskEnable (Black Ops) | bound | 3.687 | 2.791 | 1.321 | 1
+codbo | Field_SetRenderState_AlphaToMaskOffsets (Black Ops) | bound | 3.505 | 2.787 | 1.258 | 1
+codbo | Field_D3D_SetHiZControlBit3 (Black Ops) | bound | 3.490 | 2.819 | 1.238 | 1
+codbo | Field_D3D_SetHiZControlBit2 (Black Ops) | bound | 3.496 | 2.855 | 1.225 | 1
+codbo | Field_D3D_SetHiZControlBit5 (Black Ops) | bound | 3.527 | 2.833 | 1.245 | 1
+codbo | Field_D3D_SetHiZControlByte1 (Black Ops) | bound | 3.005 | 2.695 | 1.115 | 1
+codbo | Field_SetRenderState_StencilRef (Black Ops) | bound | 2.952 | 2.676 | 1.103 | 1
+codbo | Field_SetRenderState_StencilMask (Black Ops) | bound | 2.964 | 2.696 | 1.099 | 1
+codbo | Field_SetRenderState_StencilWriteMask (Black Ops) | bound | 3.094 | 2.715 | 1.140 | 1
+codbo | Field_SetRenderState_CCW_StencilRef (Black Ops) | bound | 3.002 | 2.732 | 1.099 | 1
+codbo | Field_SetRenderState_CCW_StencilMask (Black Ops) | bound | 3.052 | 2.688 | 1.135 | 1
+codbo | Field_SetRenderState_CCW_StencilWriteMask (Black Ops) | bound | 2.972 | 2.697 | 1.102 | 1
+codbo | Field_SetRenderState_Wrap0 (Black Ops) | bound | 3.475 | 2.783 | 1.249 | 1
+codbo | Field_SetRenderState_Wrap1 (Black Ops) | bound | 3.472 | 2.754 | 1.261 | 1
+codbo | Field_SetRenderState_Wrap2 (Black Ops) | bound | 3.440 | 2.832 | 1.215 | 1
+codbo | Field_SetRenderState_Wrap3 (Black Ops) | bound | 3.564 | 2.800 | 1.273 | 1
+codbo | Field_SetRenderState_Wrap4 (Black Ops) | bound | 3.562 | 2.847 | 1.251 | 1
+codbo | Field_SetRenderState_Wrap5 (Black Ops) | bound | 3.624 | 2.801 | 1.294 | 1
+codbo | Field_SetRenderState_Wrap6 (Black Ops) | bound | 3.605 | 2.751 | 1.310 | 1
+codbo | Field_SetRenderState_Wrap7 (Black Ops) | bound | 3.523 | 2.832 | 1.244 | 1
+codbo | D3DResource AddRef (Black Ops) | bound | 9.480 | 5.732 | 1.654 | 1
+codbo | D3DResource Release (Black Ops) | bound | 11.474 | 8.165 | 1.405 | 1
+codbo | SetVertexShader (Black Ops) | bound | 41.868 | 27.433 | 1.526 | 1
+svr2009 | blend enable (SvR 2009) | bound | 8.377 | 3.570 | 2.346 | 1
+svr2009 | separate alpha blend (SvR 2009) | bound | 8.544 | 3.592 | 2.379 | 1
+svr2009 | ViewportEnable (SvR 2009) | bound | 5.136 | 4.037 | 1.272 | 1
+svr2009 | SetRenderState_CullMode (SvR 2009) | bound | 3.650 | 2.777 | 1.314 | 1
+svr2009 | SetRenderState_AlphaTestEnable (SvR 2009) | bound | 4.056 | 2.920 | 1.389 | 1
+svr2009 | SetRenderState_AlphaFunc (SvR 2009) | bound | 3.662 | 2.822 | 1.298 | 1
+svr2009 | SetRenderState_ZWriteEnable (SvR 2009) | bound | 3.632 | 2.824 | 1.286 | 1
+svr2009 | SetIndices (SvR 2009) | bound | 3.164 | 2.721 | 1.163 | 1
+svr2009 | D3DResource GetType (SvR 2009) | bound | 4.458 | 3.674 | 1.213 | 1
+svr2009 | Format block (SvR 2009) | bound | 5.145 | 3.869 | 1.330 | 1
+svr2009 | Texture dimensions (SvR 2009) | bound | 5.919 | 4.941 | 1.198 | 1
+svr2009 | Field_SetRenderState_PrimitiveResetEnable (SvR 2009) | bound | 3.599 | 2.820 | 1.276 | 1
+svr2009 | Field_SetRenderState_FillMode (SvR 2009) | bound | 3.517 | 2.838 | 1.239 | 1
+svr2009 | Field_SetRenderState_MultiSampleAntiAlias (SvR 2009) | bound | 3.706 | 2.861 | 1.295 | 1
+svr2009 | Field_SetRenderState_PrimitiveResetIndex (SvR 2009) | bound | 3.601 | 2.693 | 1.337 | 1
+svr2009 | Field_SetRenderState_ZFunc (SvR 2009) | bound | 4.110 | 2.966 | 1.386 | 1
+svr2009 | Field_SetRenderState_TwoSidedStencilMode (SvR 2009) | bound | 4.077 | 2.900 | 1.406 | 1
+svr2009 | Field_SetRenderState_StencilFunc (SvR 2009) | bound | 3.646 | 2.805 | 1.300 | 1
+svr2009 | Field_SetRenderState_StencilFail (SvR 2009) | bound | 4.125 | 2.906 | 1.419 | 1
+svr2009 | Field_SetRenderState_StencilPass (SvR 2009) | bound | 3.693 | 2.844 | 1.299 | 1
+svr2009 | Field_SetRenderState_StencilZFail (SvR 2009) | bound | 4.094 | 2.888 | 1.418 | 1
+svr2009 | Field_SetRenderState_CCW_StencilFunc (SvR 2009) | bound | 3.668 | 2.796 | 1.312 | 1
+svr2009 | Field_SetRenderState_CCW_StencilFail (SvR 2009) | bound | 4.145 | 3.154 | 1.314 | 1
+svr2009 | Field_SetRenderState_CCW_StencilPass (SvR 2009) | bound | 3.285 | 2.745 | 1.197 | 1
+svr2009 | Field_SetRenderState_CCW_StencilZFail (SvR 2009) | bound | 3.990 | 2.883 | 1.384 | 1
+svr2009 | Field_SetRenderState_AlphaToMaskEnable (SvR 2009) | bound | 3.576 | 2.831 | 1.263 | 1
+svr2009 | Field_SetRenderState_AlphaToMaskOffsets (SvR 2009) | bound | 3.589 | 2.900 | 1.238 | 1
+svr2009 | Field_D3D_SetHiZControlBit3 (SvR 2009) | bound | 3.609 | 2.833 | 1.274 | 1
+svr2009 | Field_D3D_SetHiZControlBit2 (SvR 2009) | bound | 3.540 | 2.876 | 1.231 | 1
+svr2009 | Field_D3D_SetHiZControlBit5 (SvR 2009) | bound | 3.555 | 2.811 | 1.265 | 1
+svr2009 | Field_D3D_SetHiZControlByte1 (SvR 2009) | bound | 2.922 | 2.703 | 1.081 | 1
+svr2009 | Field_GetSamplerState_BorderColor (SvR 2009) | not bound | 2.791 | 2.975 | 0.938 | 1
+svr2009 | Field_SetRenderState_Wrap0 (SvR 2009) | bound | 3.421 | 2.809 | 1.218 | 1
+svr2009 | Field_SetRenderState_Wrap7 (SvR 2009) | bound | 3.528 | 2.837 | 1.244 | 1
+svr2009 | D3DResource AddRef (SvR 2009) | bound | 9.273 | 5.817 | 1.594 | 1
+svr2009 | D3DResource Release (SvR 2009) | bound | 11.519 | 8.252 | 1.396 | 1
+svr2009 | D3DVertexBuffer Unlock (SvR 2009) | bound | 13.130 | 3.066 | 4.282 | 1
+svr2009 | SetVertexShader (SvR 2009) | bound | 40.022 | 26.339 | 1.519 | 1
+splitsecond | blend enable (Split/Second) | bound | 8.340 | 3.850 | 2.166 | 1
+splitsecond | separate alpha blend (Split/Second) | bound | 8.546 | 3.755 | 2.276 | 1
+splitsecond | ViewportEnable (Split/Second) | bound | 5.572 | 4.399 | 1.267 | 1
+splitsecond | SetIndices (Split/Second) | bound | 3.126 | 2.783 | 1.123 | 1
+splitsecond | D3DResource GetType (Split/Second) | bound | 4.241 | 3.585 | 1.183 | 1
+splitsecond | Format block (Split/Second) | bound | 5.297 | 3.961 | 1.337 | 1
+splitsecond | Texture dimensions (Split/Second) | bound | 5.925 | 5.164 | 1.147 | 1
+splitsecond | Field_SetRenderState_PrimitiveResetIndex (Split/Second) | bound | 3.491 | 2.872 | 1.216 | 1
+splitsecond | Field_D3D_SetHiZControlByte1 (Split/Second) | bound | 2.987 | 2.742 | 1.089 | 1
+splitsecond | sampler min filter (Split/Second) | bound | 12.158 | 8.784 | 1.384 | 1
+splitsecond | sampler mag filter (Split/Second) | bound | 12.217 | 8.785 | 1.391 | 1
+splitsecond | D3DResource AddRef (Split/Second) | bound | 9.612 | 6.324 | 1.520 | 1
+splitsecond | D3DResource Release (Split/Second) | bound | 11.372 | 8.415 | 1.351 | 1
+splitsecond | D3DVertexBuffer Unlock (Split/Second) | bound | 13.832 | 3.218 | 4.298 | 1
+splitsecond | DrawVerticesUP (Split/Second) | bound | 771.015 | 70.131 | 10.994 | 1

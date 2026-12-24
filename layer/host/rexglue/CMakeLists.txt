@@ -98,6 +98,8 @@ function(any360_bind_xdk_crt target generated)
   _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
   any360_check_xaudio_binds(${target} "${generated}")
 endfunction()
+# any360_d3d_layout(<target> <title> <generated folder>): the title's D3D layout (d3d_layout.h), made by its build.
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/any360_d3d_layout.cmake")
 # any360_bind_d3d_gpu_wait(<target> <generated folder> MODULE [EXCEPT <address>...]): a guest DLL module's copy of the
 # D3D runtime's GPU wait step, found in the module's generated code by its instructions (tools/xdk_d3d_wait.py) and
 # bound on D3dGpuWaitStep (any360_bind_module_targets first), written at build time into <target>_d3d_gpu_wait.cpp. The
@@ -477,12 +479,25 @@ if(WIN32)
     # Crackdown's recompiled functions (models made by tools/d3d_reference_models.py into the build folder) and the
     # bare call floor; its check (every byte and r3 on 256 calls a row) runs in the suite when the title's image and
     # generated code are on this machine. host_d3d_limit_bench_<title>: the same rows on another title's functions of
-    # the same names (titles/<title>/d3d_names.json) and its layout.
+    # the same names (titles/<title>/d3d_names.json) or of d3d_title_rows.json (what its port binds) and its layout.
     find_package(Python3 QUIET COMPONENTS Interpreter)
-    foreach(_d3d_ref_title crackdown fable2)
-      file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/pipeline.json" _d3d_ref_pipeline)
+    foreach(_d3d_ref_title crackdown fable2 sonic06 tdu simpsons gta4 forza2 burnoutparadise mirrorsedge codbo svr2009
+                           splitsecond)
+      set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/pipeline.json")
+      if(NOT EXISTS "${_d3d_ref_config}")
+        set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/progress.json")
+      endif()
+      file(READ "${_d3d_ref_config}" _d3d_ref_pipeline)
       string(JSON _d3d_ref_generated ERROR_VARIABLE _d3d_ref_no_generated GET "${_d3d_ref_pipeline}" generated)
       string(JSON _d3d_ref_image ERROR_VARIABLE _d3d_ref_no_image GET "${_d3d_ref_pipeline}" image)
+      string(JSON _d3d_ref_kind ERROR_VARIABLE _d3d_ref_no_kind TYPE "${_d3d_ref_pipeline}" generated)
+      if(NOT _d3d_ref_no_kind AND _d3d_ref_kind STREQUAL "ARRAY")
+        string(JSON _d3d_ref_generated GET "${_d3d_ref_pipeline}" generated 0)
+      endif()
+      if(_d3d_ref_no_image AND EXISTS "${_d3d_ref_generated}/../../out/image/default_image.bin")
+        set(_d3d_ref_image "${_d3d_ref_generated}/../../out/image/default_image.bin")
+        set(_d3d_ref_no_image FALSE)
+      endif()
       if(NOT WIN32 OR NOT Python3_Interpreter_FOUND OR _d3d_ref_no_generated OR NOT EXISTS "${_d3d_ref_generated}")
         continue()
       endif()
@@ -499,12 +514,16 @@ if(WIN32)
         set(_d3d_ref_layout ${_d3d_ref_titles}/${_d3d_ref_title}/d3d_layout.json)
       endif()
       add_custom_command(
-        OUTPUT ${_d3d_ref_out}/d3d_reference_models.h
+        OUTPUT ${_d3d_ref_out}/d3d_reference_models.h ${_d3d_ref_out}/d3d_call_models.h ${_d3d_ref_out}/d3d_packets_model.h
         COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py ${_d3d_ref_title}
                 ${_d3d_ref_rows} ${_d3d_ref_out}
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py
-                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py ${_d3d_ref_rows}
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_dirty.py ${_d3d_ref_rows}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d_title_rows.json
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d_call_rows.inc
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_map.py
                 ${_d3d_ref_titles}/crackdown/d3d_names.json ${_d3d_ref_titles}/${_d3d_ref_title}/d3d_names.json
                 ${_d3d_ref_layout}
         VERBATIM)
@@ -565,7 +584,7 @@ if(WIN32)
     any360_bind_module_targets(host_module_natives_tests MODULES host_module_natives_module)
     add_dependencies(host_module_natives_tests host_module_natives_module)
     target_compile_definitions(host_module_natives_tests PRIVATE ANY360_TEST_MODULE="host_module_natives_module")
-    foreach(_mode native resolved original verify)
+    foreach(_mode native resolved original verify old_layout old_layout_module)
       add_test(NAME host_module_natives_${_mode} COMMAND host_module_natives_tests ${_mode}
                WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_natives_tests>)
     endforeach()
@@ -589,6 +608,46 @@ if(WIN32)
              COMMAND_EXPAND_LISTS)
     set_tests_properties(host_module_natives_unknown_name PROPERTIES
                          PASS_REGULAR_EXPRESSION "no member named 'NoSuchNative' in namespace 'any360::host::rexglue::xdk'")
+    # A title's d3d_layout.h given to SetD3dLayout: an old one builds, and the compiler names the command that makes it
+    # again; one tools/d3d_layout_header.py writes now builds without a warning.
+    set(_layout_header "${CMAKE_CURRENT_BINARY_DIR}/d3d_layout_new.h")
+    set(_layout_compile ${CMAKE_CXX_COMPILER} -std=c++23 -fsyntax-only
+        "-I$<JOIN:$<TARGET_PROPERTY:host_module_natives_module,INCLUDE_DIRECTORIES>,$<SEMICOLON>-I>"
+        "-D$<JOIN:$<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_COMPILE_DEFINITIONS>,$<SEMICOLON>-D>")
+    set(_layout_old "-DANY360_TEST_LAYOUT_HEADER=\"d3d_layout_old.h\"" -DANY360_TEST_LAYOUT=title_d3d::kLayout)
+    set(_layout_source "${CMAKE_CURRENT_SOURCE_DIR}/tests/host_d3d_layout_header.cpp")
+    add_test(NAME host_d3d_layout_header_old_builds COMMAND ${_layout_compile} ${_layout_old} "${_layout_source}"
+             COMMAND_EXPAND_LISTS)
+    add_test(NAME host_d3d_layout_header_old_warns COMMAND ${_layout_compile} ${_layout_old} "${_layout_source}"
+             COMMAND_EXPAND_LISTS)
+    set_tests_properties(host_d3d_layout_header_old_warns PROPERTIES
+                         PASS_REGULAR_EXPRESSION "warning: [^\n]*tools/d3d_layout_header.py <title> --out")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME host_d3d_layout_header_write
+             COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py" gta4
+                     --out "${_layout_header}")
+    set_tests_properties(host_d3d_layout_header_write PROPERTIES FIXTURES_SETUP d3d_layout_header)
+    add_test(NAME host_d3d_layout_header_new_silent
+             COMMAND ${_layout_compile} -Werror=deprecated-declarations
+                     "-DANY360_TEST_LAYOUT_HEADER=\"${_layout_header}\"" -DANY360_TEST_LAYOUT=gta4_d3d::kLayout
+                     "${_layout_source}"
+             COMMAND_EXPAND_LISTS)
+    set_tests_properties(host_d3d_layout_header_new_silent PROPERTIES FIXTURES_REQUIRED d3d_layout_header)
+    # The command that makes each title's header by hand, and the header compiled alone.
+    file(GLOB _layouts CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/*/d3d_layout.json")
+    foreach(_layout ${_layouts})
+      get_filename_component(_t "${_layout}" DIRECTORY)
+      get_filename_component(_t "${_t}" NAME)
+      set(_layout_header "${CMAKE_CURRENT_BINARY_DIR}/d3d_layout_${_t}.h")
+      add_test(NAME host_d3d_layout_header_${_t}_write
+               COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py" ${_t}
+                       --out "${_layout_header}")
+      add_test(NAME host_d3d_layout_header_${_t}_compiles
+               COMMAND ${CMAKE_CXX_COMPILER} -std=c++23 -fsyntax-only -x c++ -Wall -Wextra -Werror
+                       -Wno-pragma-once-outside-header "-I${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/include" "${_layout_header}")
+      set_tests_properties(host_d3d_layout_header_${_t}_write PROPERTIES FIXTURES_SETUP d3d_layout_header_${_t})
+      set_tests_properties(host_d3d_layout_header_${_t}_compiles PROPERTIES FIXTURES_REQUIRED d3d_layout_header_${_t})
+    endforeach()
     # The titles' guest DLL modules: every binding the MODULE form of the functions above writes for them, compiled as
     # in the module, for those whose generated code is on this machine.
     foreach(_t burnoutparadise splitsecond)
@@ -610,6 +669,14 @@ if(WIN32)
           any360_bind_d3d_textures(${_lib} "${_g}" MODULE)
           any360_bind_xapi_fibers(${_lib} "${_g}" MODULE)
           any360_bind_d3d_gpu_wait(${_lib} "${_g}" MODULE)
+          file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_t}/d3d_layout.json" _module_layout)
+          string(JSON _folder ERROR_VARIABLE _no_folder GET "${_module_layout}" folder)
+          if(_folder STREQUAL _m)
+            any360_d3d_layout(${_lib} ${_t} "${_g}")
+            target_sources(${_lib} PRIVATE tests/host_d3d_layout_header.cpp)
+            target_compile_definitions(${_lib} PRIVATE "ANY360_TEST_LAYOUT_HEADER=\"d3d_layout.h\""
+                                       ANY360_TEST_LAYOUT=${_t}_d3d::kLayout)
+          endif()
         endif()
       endforeach()
     endforeach()

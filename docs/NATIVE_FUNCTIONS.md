@@ -126,6 +126,45 @@ another Any360, stops the title at the module's first native with what differs.
 The D3D self-test (`any360_d3d_selftest`) has one list of cases and one device, the first it sees: do not register an
 executable's and a module's cases together when both have a D3D device.
 
+## A D3D native on another build of the runtime
+
+A D3D native holds no device offset and no dirty bit of one title: both come from the title's `D3dLayout`
+(`titles/<title>/d3d_layout.json`, read from its code by `tools/d3d_layout_map.py`; the C++ of
+`tools/d3d_layout_header.py`). The title's build makes its `d3d_layout.h` with one line, for the target (executable or
+guest DLL module) that holds the D3D runtime and that one's generated folder:
+
+    any360_d3d_layout(<target> <title> <generated folder>)
+
+It is made again when the layout, the tools or the generated code change. The layout names the functions it was read from
+with a digest of their instructions: the build stops when the folder has others. A title without a layout builds with a
+warning and every field unread. A `d3d_layout.h` left in the title's `src/` stops the configuration. By hand:
+`python -I tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h`; with one made before the
+layout had its dirty groups the title's own code runs in place of the natives on the device, the title's build warns at
+its `SetD3dLayout` line and its log says so once. A title of several code modules has its layout read from the one
+module it binds (`d3d_layout_map.py --folder <its generated folder's name>`). A field added to `D3dLayout` raises
+`kD3dLayoutVersion` (d3d_state.h) and `LAYOUT_VERSION` (d3d_layout_header.py) together.
+
+- Fields: a new native reads offsets through the layout. A setter says once what it needs of it, a
+  `detail::SetterNeeds<what it marks, &D3dLayout::device_bytes, &D3dLayout::<each field it reads or writes>...>`, and runs
+  its body inside `detail::OnDevice<Needs, Plans>(m, l, device, [&](uint8_t* d, const auto& mark) ANY360_XDK_BODY { ... })`.
+  The host prepares the setter's plan (what is checked, the dirty word and mask) when the image is initialized and again
+  in `SetD3dLayout`, so that a call costs the same on every build; nothing writes it once the title runs. A plan not made
+  yet, or on a layout that leaves a field or a group unread, sends the call to the title's own code. A native of another
+  shape starts with `if (!detail::LayoutHas<what it marks>(l, l.<field>...)) return false;`. A field the title's code
+  does not prove is 0xFFFFFFFF, and the native declines before its first write.
+- Dirty bits: the runtime keeps them in groups, one for each run of registers its flush uploads
+  (`kD3dDirtyGroups`); a build moves a group whole to another word or other bits. A native names what it marks once, with
+  the reference's bits (a `D3dDirty` constant), and calls `mark.Mark(d, l)` in an `OnDevice` body, else
+  `detail::MarkDirty<bits>(d, l)`; `dirty_word` and `dirty_top` place it.
+- Its `Writes()` calls `AddDirty`, which lists every dirty word of the device, not only those the native marks: the
+  verify then sees a title whose own code marks another one.
+- The draw natives (`d3d_draw.h`: the flush, the draws, Clear, Resolve, BeginTiling) test the reference's bits
+  themselves: they decline on a runtime whose groups are elsewhere (`D3dReferenceDirty`).
+- `host_d3d_limit_bench_<title> <image> check` runs each native against the title's own function, every byte compared,
+  then with each word of the layout unread in turn: declined with nothing written, or the same result.
+
+`tools/native_recognise.py` names a setter only when it marks the same groups as its reference.
+
 ## Tracking: ported and proved, per title
 
 The table "Xbox platform functions by title" (docs/ROADMAP.md), `db/platform_functions.json`'s library counts and

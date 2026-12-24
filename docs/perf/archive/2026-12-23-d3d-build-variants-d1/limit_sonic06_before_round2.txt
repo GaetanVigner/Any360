@@ -1,0 +1,18 @@
+host_d3d_limit_bench: sonic06's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (sonic06), 23 rows, device at 40010000; core 4.91 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+host_d3d_limit_bench_sonic06.exe : blend enable (Sonic 06)
+Au caractère F:\Crackdown\scratch\fn-handler\d1\build_bench.ps1:13 : 5
++     & "$root\out\sys\host\rexglue\host_d3d_limit_bench$t.exe" $im[$t] ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (blend enable (Sonic 06):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+| blend enable (Sonic 06) | 7.833 | 3.776 | 0.00 B / 0.0000 | 2.055 | 8.131 / 7.717 | 4.181 / 3.726 | 2.040 / 1.900 | - | - | 2.07x | 1.84 | 256 | 0 | 0 | 0 | 1.842 | yes |
+  0.3 s
+separate alpha blend (Sonic 06)
+  0.3 s
+SetTexture (Sonic 06)
+| separate alpha blend (Sonic 06) | 8.275 | 3.907 | 0.00 B / 0.0000 | 2.055 | 8.423 / 8.227 | 3.928 / 3.896 | 2.033 / 1.857 | - | - | 2.12x | 1.90 | 256 | 0 | 0 | 0 | 1.906 | yes |
+DIFFERENT: SetTexture (Sonic 06) call 0 at 40010017 (r3 116CADB9/40010000; r4 E r5 40103BDB)

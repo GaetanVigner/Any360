@@ -499,7 +499,7 @@ inline void SetShader(const Memory& m, const D3dLayout& l, uint32_t r3, uint32_t
   if (vertex) {
     const uint32_t flags = lbz(m, r30 + l.shader_flags);
     stw(m, r30 + slot, r29);
-    *m.Host(r30 + l.shader_flags) = uint8_t(rlwinm(flags, 0, 0, 30));
+    *m.Host(r30 + l.shader_flags) = uint8_t(flags & ~l.shader_flag_mask);  // rlwinm r11,r11,0,0,30
     if (r29 == 0) return;
     r11 = r29 + 872;
     if (r11 == 0) return;  // addic. r11,r29,872
@@ -806,8 +806,8 @@ inline void SamplerLodFlag(const Memory& m, const D3dLayout& l, uint32_t r3, uin
 // The predicated-query flag as sub_826B1EE0 (from loc_826B2054) and sub_826B2218 (from loc_826B237C) set it: r10 1
 // or 0 into bit 1 of +10812.
 inline uint32_t TiledCheck(const Memory& m, const D3dLayout& l, uint32_t r31, uint32_t r10) {
-  if (r10 & 0x10) return 1;                                                 // rlwinm. r11,r10,0,27,27; li r11,1
-  if (!(r10 & 0x20)) return 0;                                              // rlwinm. r11,r10,0,26,26
+  if (r10 & l.tiled_mask) return 1;                                             // rlwinm. r11,r10,0,27,27; li r11,1
+  if (!(r10 & l.tiled_match_mask)) return 0;                                          // rlwinm. r11,r10,0,26,26
   for (uint32_t k = 0; k < 5; ++k) {                                        // 12160/12448 ... 12176/12464
     const uint32_t r11 = lwz(m, r31 + l.surfaces + 4 * k), r9 = lwz(m, r31 + l.tiled_surfaces + 4 * k);
     if (r9 != r11 && r11 != 0) return 0;                                    // cmplw; beq; cmplwi; bne
@@ -818,13 +818,15 @@ inline void QueryFlag(const Memory& m, const D3dLayout& l, uint32_t r31) {
   uint32_t r10 = 0;
   if (lwz(m, r31 + l.bin_mask_set) == 0) {                                           // lwz r11,12436(r31); bne
     const uint32_t flags = lbz(m, r31 + l.tiling_flags);                             // lbz r10,10812(r31)
-    if (TiledCheck(m, l, r31, flags) && !(flags & 8)) {                        // clrlwi.; rlwinm. r11,r10,0,28,28
-      if (lbz(m, r31 + l.tiling_options) & 0x40) r10 = 1;                              // rlwinm. r11,r11,0,25,25; bne
-      else if (lbz(m, r31 + l.tiling_pending[0]) == 0 && lbz(m, r31 + l.tiling_pending[1]) == 0) r10 = 1;
+    if (TiledCheck(m, l, r31, flags) && !(flags & l.no_query_mask)) {                        // clrlwi.; rlwinm. r11,r10,0,28,28
+      if (lbz(m, r31 + l.tiling_options) & l.query_options_mask) r10 = 1;                              // rlwinm. r11,r11,0,25,25; bne
+      else if ((l.query_pending < 2 || lbz(m, r31 + l.tiling_pending[0]) == 0) &&
+               (l.query_pending < 1 || lbz(m, r31 + l.tiling_pending[1]) == 0))
+        r10 = 1;
     }
   }
   uint32_t r9 = lbz(m, r31 + l.tiling_flags);                                        // lbz r9,10812(r31)
-  r9 = rlwimi(r9, r10, 1, 30, 30);                                          // rlwimi r9,r10,1,30,30
+  r9 = (r9 & ~l.query_mask) | (r10 ? l.query_mask : 0);                                          // rlwimi r9,r10,1,30,30
   *m.Host(r31 + l.tiling_flags) = uint8_t(r9);                                       // stb r9,10812(r31)
 }
 // SetRenderTarget (Crackdown sub_826B1EE0), as its code reads; `call(r4)` its bl 0x826af2d8 (r3 the device).
@@ -909,9 +911,9 @@ inline void SetDepthStencilSurface(const Memory& m, const D3dLayout& l, uint32_t
     stw(m, r31 + l.color_info + 4, lwz(m, r30 + 28));                                  // lwz r11,28(r30); stw r11,10248(r31)
     stw(m, r31 + l.depth_word, lwz(m, r30 + 32));                                  // lwz r11,32(r30); stw r11,10432(r31)
     const uint32_t w = lwz(m, r30 + 32);                                    // lwz r11,32(r30)
-    const uint32_t r10 = rlwimi(lbz(m, r31 + l.depth_flags), w, 6, 25, 25);         // lbz r10,10814; rlwimi r10,r11,6,25,25
+    const uint32_t r10 = (lbz(m, r31 + l.depth_flags) & ~l.depth_word_mask) | (w & 1) * l.depth_word_mask;         // lbz r10,10814; rlwimi r10,r11,6,25,25
     *m.Host(r31 + l.depth_flags) = uint8_t(r10);                                    // stb r10,10814(r31)
-    if (b & 0x40) {                                                         // rlwinm. r10,r10,0,25,25; beq
+    if (b & l.tiling_options_mask) {                                                         // rlwinm. r10,r10,0,25,25; beq
       if (TiledCheck(m, l, r31, lbz(m, r31 + l.tiling_flags))) {                        // lbz r11,10812(r31) ...
         stw(m, r31 + l.surface_info, rlwimi(lwz(m, r31 + l.surface_info), lwz(m, r31 + l.tiling_hiz_pitch), 18, 0, 13));
       }
@@ -924,7 +926,7 @@ inline void SetDepthStencilSurface(const Memory& m, const D3dLayout& l, uint32_t
   } else {                                                                  // loc_826B235C
     const uint32_t r10 = lbz(m, r31 + l.depth_flags);
     stw(m, r31 + l.depth_word, lwz(m, r31 + l.depth_word) & mask(0, 27));                 // rlwinm r11,r11,0,0,27
-    *m.Host(r31 + l.depth_flags) = uint8_t(r10 & 191);                              // andi. r10,r10,191; stb
+    *m.Host(r31 + l.depth_flags) = uint8_t(r10 & ~l.depth_word_mask);                              // andi. r10,r10,191; stb
     r11 = ld(m, r31 + l.state_dirty) | 256;                                            // ld r11,16(r31); ori r11,r11,256
   }
   std_(m, r31 + l.state_dirty, r11);                                                   // loc_826B237C: std r11,16(r31)
@@ -958,8 +960,8 @@ inline uint32_t fctiwz_(double f) {
 // The tiling test both functions make (lbz r10,10812; rlwinm. 27,27; rlwinm. 26,26; five cmplw / cmplwi pairs).
 inline bool TiledTest(const Memory& m, const D3dLayout& l, uint32_t r31) {
   const uint32_t r10 = lbz(m, r31 + l.tiling_flags);
-  if (rlwinm(r10, 0, 27, 27)) return true;
-  if (!rlwinm(r10, 0, 26, 26)) return false;
+  if (r10 & l.tiled_mask) return true;
+  if (!(r10 & l.tiled_match_mask)) return false;
   for (uint32_t k = 0; k < 5; ++k) {
     const uint32_t bound = lwz(m, r31 + l.surfaces + 4 * k), recorded = lwz(m, r31 + l.tiled_surfaces + 4 * k);
     if (recorded != bound && bound != 0) return false;
@@ -1017,7 +1019,7 @@ inline void WindowScissorPackets(const Memory& m, const D3dLayout& l, uint32_t r
         r26 += 1, r27 += 8, r28 += 16, r29 += 2;
       } while (r26 < lwz(m, r31 + l.tile_count));
     }
-    if (rlwinm(lbz(m, r31 + l.tiling_options), 0, 25, 25) && rlwinm(lbz(m, r31 + l.tiling_flags), 0, 25, 25)) {
+    if ((lbz(m, r31 + l.tiling_options) & l.tiling_options_mask) && (lbz(m, r31 + l.tiling_flags) & l.tiling_whole_mask)) {
       stwu(r30), stwu(1), stwu(0xC0020000u | 11521u), stwu((4u << 16) | 129u);
       stwu(rlwinm(uint32_t(r23), 16, 2, 15) | (uint32_t(r24) & 0x3FFFu));
       stwu(rlwinm(uint32_t(r21), 16, 2, 15) | (uint32_t(r22) & 0x3FFFu));
@@ -1163,12 +1165,12 @@ inline uint32_t QueryDepthWord(uint32_t r10) {
   return r10 | r9;
 }
 template <class Call>
-inline uint32_t QueryGetData(const Memory& m, uint32_t r3, uint32_t r4, uint32_t r5, Call&& make_room) {
+inline uint32_t QueryGetData(const Memory& m, uint32_t r3, uint32_t r4, uint32_t r5, Call&& make_room, uint32_t at_once = 4) {
   const uint32_t r11 = r3, r31 = r4, r28 = r5;
   r3 = lwz(m, r11);
   uint32_t r10 = lwz(m, r11 + 4);
   if (r10 == 9) {
-    if (lbz(m, r3 + 10813) & 4) {
+    if (lbz(m, r3 + 10813) & at_once) {
       stw(m, r31, 1);
       return 0;
     }
@@ -1222,7 +1224,7 @@ inline uint32_t QueryGetData(const Memory& m, uint32_t r3, uint32_t r4, uint32_t
     }
   }
   if (r10 == 10) {
-    if (lbz(m, r3 + 10813) & 4) {
+    if (lbz(m, r3 + 10813) & at_once) {
       for (uint32_t k = 0; k < 24; ++k) *m.Host(r31 + k) = 0;  // bl memset
       return 0;
     }

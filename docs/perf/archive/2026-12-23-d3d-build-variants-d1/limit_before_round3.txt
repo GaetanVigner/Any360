@@ -1,0 +1,434 @@
+host_d3d_limit_bench: crackdown's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (crackdown), 143 rows, device at 40010000; core 4.95 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+host_d3d_limit_bench.exe : blend color source
+Au caractère F:\Crackdown\scratch\fn-handler\d1\build_bench.ps1:13 : 5
++     & "$root\out\sys\host\rexglue\host_d3d_limit_bench$t.exe" $im[$t] ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (blend color source:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+| blend color source | 8.908 | 4.246 | 0.00 B / 0.0000 | 2.051 | 10.090 / 8.834 | 4.549 / 4.081 | 2.097 / 1.829 | - | - | 2.10x | 2.07 | 256 | 0 | 0 | 0 | 1.830 | yes |
+  0.4 s
+blend color operation
+| blend color operation | 3.402 | 3.443 | 0.00 B / 0.0000 | 1.842 | 3.470 / 3.188 | 3.764 / 3.283 | 1.998 / 1.831 | - | - | 0.99x | 1.87 | 256 | 0 | 0 | 0 | 1.668 | yes |
+  0.3 s
+blend color destination
+| blend color destination | 8.887 | 4.216 | 0.00 B / 0.0000 | 2.069 | 9.751 / 8.823 | 4.337 / 4.154 | 2.053 / 1.828 | - | - | 2.11x | 2.04 | 256 | 0 | 0 | 0 | 1.826 | yes |
+  0.4 s
+blend alpha source
+| blend alpha source | 3.314 | 2.800 | 0.00 B / 0.0000 | 1.961 | 3.262 / 3.100 | 2.829 / 2.762 | 1.949 / 1.738 | - | - | 1.18x | 1.43 | 256 | 0 | 0 | 0 | 1.654 | yes |
+  0.3 s
+blend alpha operation
+| blend alpha operation | 4.553 | 3.604 | 0.00 B / 0.0000 | 2.238 | 5.411 / 4.110 | 3.996 / 3.142 | 2.242 / 1.858 | - | - | 1.26x | 1.61 | 256 | 0 | 0 | 0 | 2.076 | yes |
+  0.3 s
+blend alpha destination
+| blend alpha destination | 3.687 | 3.213 | 0.00 B / 0.0000 | 2.173 | 3.785 / 3.327 | 3.386 / 3.065 | 2.263 / 2.046 | - | - | 1.15x | 1.48 | 256 | 0 | 0 | 0 | 1.849 | yes |
+  0.3 s
+blend enable
+| blend enable | 10.138 | 4.385 | 0.00 B / 0.0000 | 2.072 | 10.053 / 9.302 | 4.420 / 4.153 | 2.030 / 1.849 | - | - | 2.31x | 2.12 | 256 | 0 | 0 | 0 | 1.686 | yes |
+  0.4 s
+separate alpha blend
+| separate alpha blend | 8.585 | 3.935 | 0.00 B / 0.0000 | 1.861 | 9.590 / 8.115 | 4.454 / 3.887 | 1.949 / 1.841 | - | - | 2.18x | 2.11 | 256 | 0 | 0 | 0 | 1.849 | yes |
+  0.4 s
+vertex bool constants
+| vertex bool constants | 174.864 | 57.223 | 0.00 B / 0.0000 | 2.054 | 178.361 / 157.331 | 55.218 / 47.939 | 2.198 / 1.812 | - | - | 3.06x | 27.86 | 256 | 0 | 0 | 0 | 1.654 | yes |
+  2.5 s
+pixel bool constants
+| pixel bool constants | 168.837 | 50.088 | 0.00 B / 0.0000 | 2.081 | 173.356 / 153.469 | 53.680 / 46.888 | 2.097 / 1.850 | - | - | 3.37x | 24.07 | 256 | 0 | 0 | 0 | 1.874 | yes |
+  2.4 s
+vertex int constants
+| vertex int constants | 19.649 | 10.326 | 0.00 B / 0.0000 | 2.041 | 20.409 / 15.625 | 11.511 / 10.116 | 2.135 / 1.832 | - | - | 1.90x | 5.06 | 256 | 0 | 0 | 0 | 1.844 | yes |
+  0.6 s
+pixel int constants
+| pixel int constants | 17.429 | 9.799 | 0.00 B / 0.0000 | 2.027 | 17.489 / 17.294 | 9.865 / 9.714 | 1.981 / 1.831 | - | - | 1.78x | 4.83 | 256 | 0 | 0 | 0 | 1.818 | yes |
+  0.5 s
+pixel float constants
+| pixel float constants | 55.344 | 21.061 | 0.00 B / 0.0000 | 2.031 | 57.862 / 54.165 | 21.646 / 20.665 | 2.336 / 1.830 | - | - | 2.63x | 10.37 | 256 | 0 | 0 | 0 | 1.717 | yes |
+  1.0 s
+SetTexture
+| SetTexture | - | - | - | - | - | - | - | - | - | - | - | 256 | 0 (timed calls declined on the memory the calls before left: not timed) | 0 | 0 |
+ViewportEnable
+| ViewportEnable | 5.282 | 3.853 | 0.00 B / 0.0000 | 1.849 | 5.842 / 5.218 | 4.563 / 3.788 | 1.856 / 1.709 | - | - | 1.37x | 2.08 | 256 | 0 | 0 | 0 | 1.700 | yes |
+  0.3 s
+DepthBias
+| DepthBias | 24.183 | 19.399 | 0.00 B / 0.0000 | 2.011 | 24.695 / 23.814 | 19.344 / 18.206 | 2.367 / 1.824 | - | - | 1.25x | 9.64 | 256 | 0 | 0 | 0 (+11 signaling NaN quieted by the model) | 1.676 | yes |
+  0.7 s
+SetRenderState_CullMode
+| SetRenderState_CullMode | 3.123 | 2.445 | 0.00 B / 0.0000 | 2.043 | 3.275 / 3.028 | 2.632 / 2.390 | 2.048 / 1.842 | - | - | 1.28x | 1.20 | 256 | 0 | 0 | 0 | 1.979 | yes |
+  0.3 s
+SetRenderState_AlphaTestEnable
+| SetRenderState_AlphaTestEnable | 3.558 | 2.370 | 0.00 B / 0.0000 | 2.053 | 4.025 / 3.533 | 2.374 / 2.301 | 1.994 / 1.848 | - | - | 1.50x | 1.15 | 256 | 0 | 0 | 0 | 1.798 | yes |
+  0.3 s
+SetRenderState_AlphaFunc
+| SetRenderState_AlphaFunc | 3.115 | 2.373 | 0.00 B / 0.0000 | 2.061 | 3.124 / 2.879 | 2.615 / 2.293 | 2.086 / 1.853 | - | - | 1.31x | 1.15 | 256 | 0 | 0 | 0 | 1.849 | yes |
+  0.3 s
+SetRenderState_BlendFactor
+| SetRenderState_BlendFactor | 9.667 | 5.173 | 0.00 B / 0.0000 | 2.040 | 9.604 / 9.241 | 5.234 / 5.125 | 1.966 / 1.828 | - | - | 1.87x | 2.54 | 256 | 0 | 0 | 0 | 1.830 | yes |
+  0.4 s
+SetRenderState_ZEnable
+| SetRenderState_ZEnable | 5.072 | 2.702 | 0.00 B / 0.0000 | 1.867 | 5.107 / 4.974 | 2.764 / 2.652 | 1.937 / 1.837 | - | - | 1.88x | 1.45 | 256 | 0 | 0 | 0 | 1.694 | yes |
+  0.3 s
+SetRenderState_ZWriteEnable
+| SetRenderState_ZWriteEnable | 3.127 | 2.494 | 0.00 B / 0.0000 | 2.032 | 3.485 / 3.051 | 2.628 / 2.306 | 1.986 / 1.832 | - | - | 1.25x | 1.23 | 256 | 0 | 0 | 0 | 1.701 | yes |
+  0.3 s
+SetRenderState_ClipPlaneEnable
+| SetRenderState_ClipPlaneEnable | 4.765 | 2.563 | 0.00 B / 0.0000 | 2.052 | 5.041 / 4.709 | 2.601 / 2.481 | 2.020 / 1.830 | - | - | 1.86x | 1.25 | 256 | 0 | 0 | 0 | 1.682 | yes |
+  0.3 s
+SetRenderState_SlopeScaleDepthBias
+| SetRenderState_SlopeScaleDepthBias | 25.347 | 18.300 | 0.00 B / 0.0000 | 2.069 | 26.593 / 24.181 | 18.976 / 17.697 | 2.166 / 1.831 | - | - | 1.39x | 8.84 | 256 | 0 | 0 | 0 | 1.671 | yes |
+  0.7 s
+SetIndices
+| SetIndices | 2.645 | 2.450 | 0.00 B / 0.0000 | 2.058 | 2.786 / 2.582 | 2.522 / 2.265 | 2.071 / 1.858 | - | - | 1.08x | 1.19 | 256 | 0 | 0 | 0 | 1.670 | yes |
+  0.3 s
+SetClipPlane
+| SetClipPlane | 5.453 | 3.578 | 0.00 B / 0.0000 | 2.056 | 6.049 / 5.416 | 4.139 / 3.509 | 2.015 / 1.829 | - | - | 1.52x | 1.74 | 256 | 8 | 0 | 0 | 1.669 | yes |
+  0.3 s
+GetRenderState_CullMode
+| GetRenderState_CullMode | 2.167 | 2.259 | 0.00 B / 0.0000 | 2.062 | 2.439 / 1.996 | 2.546 / 2.152 | 2.159 / 1.747 | - | - | 0.96x | 1.10 | 256 | 0 | 0 | 0 | 1.993 | no (the title's code runs) |
+  0.3 s
+GetRenderState_AlphaTestEnable
+| GetRenderState_AlphaTestEnable | 3.004 | 2.272 | 0.00 B / 0.0000 | 2.000 | 2.926 / 2.137 | 2.502 / 2.044 | 2.203 / 1.842 | - | - | 1.32x | 1.14 | 256 | 0 | 0 | 0 | 2.075 | no (the title's code runs) |
+  0.3 s
+GetRenderState_BlendEnable
+| GetRenderState_BlendEnable | 2.120 | 2.287 | 0.00 B / 0.0000 | 2.051 | 2.227 / 2.008 | 2.493 / 2.249 | 2.040 / 1.848 | - | - | 0.93x | 1.12 | 256 | 0 | 0 | 0 | 1.677 | no (the title's code runs) |
+  0.3 s
+GetRenderState_SrcBlend
+| GetRenderState_SrcBlend | 2.095 | 2.259 | 0.00 B / 0.0000 | 1.910 | 2.102 / 2.049 | 2.239 / 2.107 | 1.938 / 1.765 | - | - | 0.93x | 1.18 | 256 | 0 | 0 | 0 | 1.661 | no (the title's code runs) |
+  0.3 s
+GetRenderState_DestBlend
+| GetRenderState_DestBlend | 2.095 | 2.278 | 0.00 B / 0.0000 | 2.050 | 2.274 / 2.015 | 2.373 / 2.193 | 2.033 / 1.875 | - | - | 0.92x | 1.11 | 256 | 0 | 0 | 0 | 1.675 | no (the title's code runs) |
+  0.3 s
+GetRenderState_AlphaFunc
+| GetRenderState_AlphaFunc | 2.062 | 2.268 | 0.00 B / 0.0000 | 1.847 | 2.094 / 1.987 | 2.578 / 2.237 | 1.847 / 1.829 | - | - | 0.91x | 1.23 | 256 | 0 | 0 | 0 | 1.662 | no (the title's code runs) |
+  0.3 s
+GetRenderState_ZWriteEnable
+| GetRenderState_ZWriteEnable | 2.096 | 2.257 | 0.00 B / 0.0000 | 1.851 | 2.140 / 1.971 | 2.262 / 2.074 | 1.923 / 1.739 | - | - | 0.93x | 1.22 | 256 | 0 | 0 | 0 | 1.675 | no (the title's code runs) |
+  0.3 s
+GetRenderState_BlendFactor
+| GetRenderState_BlendFactor | 19.054 | 15.733 | 0.00 B / 0.0000 | 2.381 | 19.940 / 15.433 | 15.335 / 11.101 | 2.346 / 1.856 | - | - | 1.21x | 6.61 | 256 | 0 | 0 | 0 | 2.122 | yes |
+  0.6 s
+SetSamplerState anisotropy
+| SetSamplerState anisotropy | 5.017 | 4.509 | 0.00 B / 0.0000 | 2.125 | 5.545 / 4.433 | 5.206 / 4.149 | 2.153 / 1.872 | - | - | 1.11x | 2.12 | 256 | 0 | 0 | 0 | 1.736 | yes |
+  0.4 s
+SetSamplerState LOD flag 1
+| SetSamplerState LOD flag 1 | 7.621 | 4.563 | 0.00 B / 0.0000 | 2.080 | 7.945 / 7.010 | 4.841 / 4.506 | 2.119 / 1.831 | - | - | 1.67x | 2.19 | 256 | 0 | 0 | 0 | 1.868 | yes |
+  0.4 s
+SetSamplerState LOD flag 0
+| SetSamplerState LOD flag 0 | 7.059 | 4.496 | 0.00 B / 0.0000 | 2.044 | 6.994 / 6.547 | 4.648 / 4.324 | 2.085 / 1.910 | - | - | 1.57x | 2.20 | 256 | 0 | 0 | 0 | 1.777 | yes |
+  0.3 s
+ApplyScissor
+| ApplyScissor | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+SetViewport (floats)
+| SetViewport (floats) | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+SetViewport
+| SetViewport | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+Viewport of a surface
+| Viewport of a surface | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+D3DResource GetType
+| D3DResource GetType | 3.640 | 2.997 | 0.00 B / 0.0000 | 2.045 | 4.138 / 3.515 | 3.586 / 2.857 | 2.072 / 1.839 | - | - | 1.21x | 1.47 | 256 | 0 | 0 | 0 | 1.671 | yes |
+  0.3 s
+Format block
+| Format block | 4.824 | 3.262 | 0.00 B / 0.0000 | 2.022 | 4.828 / 4.731 | 3.295 / 3.239 | 1.960 / 1.842 | - | - | 1.48x | 1.61 | 256 | 0 | 0 | 0 | 1.843 | yes |
+  0.3 s
+Texture dimensions
+| Texture dimensions | 5.965 | 4.771 | 0.00 B / 0.0000 | 2.413 | 6.588 / 5.641 | 5.525 / 4.403 | 2.507 / 2.053 | - | - | 1.25x | 1.98 | 256 | 0 | 0 | 0 | 2.042 | yes |
+  0.4 s
+Texture level bytes
+| Texture level bytes | 33.868 | 10.615 | 0.00 B / 0.0000 | 2.229 | 34.743 / 31.153 | 11.443 / 8.460 | 2.217 / 1.934 | - | - | 3.19x | 4.76 | 218 | 0 | 38 | 0 | 1.904 | yes |
+  0.7 s
+Field_SetRenderState_PrimitiveResetEnable
+| Field_SetRenderState_PrimitiveResetEnable | 3.080 | 2.503 | 0.00 B / 0.0000 | 2.057 | 3.080 / 3.030 | 2.486 / 2.322 | 2.044 / 1.860 | 2.193 | 2.207 / 2.121 | 1.23x | 1.22 | 256 | 0 | 0 | 0 | 1.857 | yes |
+  0.3 s
+Field_SetRenderState_FillMode
+| Field_SetRenderState_FillMode | 3.012 | 2.530 | 0.00 B / 0.0000 | 2.083 | 3.034 / 2.881 | 2.764 / 2.414 | 2.101 / 1.884 | 2.257 | 2.494 / 2.171 | 1.19x | 1.21 | 256 | 0 | 0 | 0 | 1.826 | yes |
+  0.3 s
+Field_SetRenderState_MultiSampleAntiAlias
+| Field_SetRenderState_MultiSampleAntiAlias | 3.434 | 2.597 | 0.00 B / 0.0000 | 1.987 | 3.413 / 3.300 | 2.576 / 2.405 | 2.257 / 1.840 | 2.332 | 2.389 / 2.163 | 1.32x | 1.31 | 256 | 0 | 0 | 0 | 1.834 | yes |
+  0.3 s
+Field_GetRenderState_PrimitiveResetEnable
+| Field_GetRenderState_PrimitiveResetEnable | 2.069 | 2.266 | 0.00 B / 0.0000 | 2.054 | 2.090 / 1.997 | 2.596 / 2.145 | 2.065 / 1.967 | 2.116 | 2.142 / 1.920 | 0.91x | 1.10 | 256 | 0 | 0 | 0 | 1.847 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_FillMode
+| Field_GetRenderState_FillMode | 2.205 | 2.759 | 0.00 B / 0.0000 | 2.063 | 2.776 / 2.064 | 2.915 / 2.256 | 2.052 / 1.839 | 2.623 | 2.763 / 2.124 | 0.80x | 1.34 | 256 | 0 | 0 | 0 | 1.940 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_MultiSampleAntiAlias
+| Field_GetRenderState_MultiSampleAntiAlias | 2.088 | 2.319 | 0.00 B / 0.0000 | 2.061 | 2.274 / 1.982 | 2.486 / 2.184 | 2.083 / 1.933 | 2.115 | 2.142 / 2.043 | 0.90x | 1.13 | 256 | 0 | 0 | 0 | 1.894 | no (the title's code runs) |
+  0.3 s
+Field_SetRenderState_PrimitiveResetIndex
+| Field_SetRenderState_PrimitiveResetIndex | 3.111 | 2.260 | 0.00 B / 0.0000 | 2.060 | 3.457 / 2.883 | 2.411 / 2.235 | 2.061 / 1.840 | 2.278 | 2.924 / 2.099 | 1.38x | 1.10 | 256 | 0 | 0 | 0 | 1.849 | yes |
+  0.3 s
+Field_GetRenderState_PrimitiveResetIndex
+  0.3 s
+| Field_GetRenderState_PrimitiveResetIndex | 2.193 | 2.410 | 0.00 B / 0.0000 | 2.079 | 2.195 / 2.022 | 2.481 / 2.295 | 2.060 / 1.932 | 2.266 | 2.293 / 2.089 | 0.91x | 1.16 | 256 | 0 | 0 | 0 | 1.761 | no (the title's code runs) |
+Field_SetRenderState_ZFunc
+| Field_SetRenderState_ZFunc | 3.644 | 2.548 | 0.00 B / 0.0000 | 2.057 | 3.786 / 3.499 | 2.728 / 2.323 | 2.083 / 1.838 | 2.260 | 2.637 / 2.162 | 1.43x | 1.24 | 256 | 0 | 0 | 0 | 1.842 | yes |
+  0.3 s
+Field_SetRenderState_TwoSidedStencilMode
+| Field_SetRenderState_TwoSidedStencilMode | 3.716 | 2.407 | 0.00 B / 0.0000 | 1.897 | 3.754 / 3.629 | 2.423 / 2.272 | 1.968 / 1.883 | 2.262 | 2.264 / 2.163 | 1.54x | 1.27 | 256 | 0 | 0 | 0 | 1.854 | yes |
+  0.3 s
+Field_SetRenderState_StencilFunc
+  0.3 s
+Field_SetRenderState_StencilFail
+| Field_SetRenderState_StencilFunc | 3.409 | 2.575 | 0.00 B / 0.0000 | 2.066 | 3.528 / 3.149 | 2.691 / 2.341 | 2.070 / 1.938 | 2.283 | 2.302 / 2.236 | 1.32x | 1.25 | 256 | 0 | 0 | 0 | 1.762 | yes |
+| Field_SetRenderState_StencilFail | 3.743 | 2.631 | 0.00 B / 0.0000 | 2.070 | 4.046 / 3.685 | 2.681 / 2.380 | 2.054 / 1.910 | 2.330 | 2.461 / 2.160 | 1.42x | 1.27 | 256 | 0 | 0 | 0 | 1.738 | yes |
+  0.3 s
+Field_SetRenderState_StencilPass
+| Field_SetRenderState_StencilPass | 3.226 | 3.567 | 0.00 B / 0.0000 | 2.069 | 4.249 / 3.024 | 3.445 / 2.484 | 2.290 / 1.724 | 2.208 | 2.528 / 2.106 | 0.90x | 1.72 | 256 | 0 | 0 | 0 | 1.824 | yes |
+  0.4 s
+Field_SetRenderState_StencilZFail
+| Field_SetRenderState_StencilZFail | 4.718 | 3.436 | 0.00 B / 0.0000 | 2.202 | 4.987 / 3.552 | 3.173 / 2.335 | 2.240 / 2.007 | 3.014 | 3.214 / 2.171 | 1.37x | 1.56 | 256 | 0 | 0 | 0 | 2.293 | yes |
+  0.4 s
+Field_SetRenderState_CCW_StencilFunc
+| Field_SetRenderState_CCW_StencilFunc | 3.010 | 2.362 | 0.00 B / 0.0000 | 1.847 | 3.076 / 2.973 | 2.442 / 2.316 | 1.837 / 1.761 | 2.244 | 2.334 / 2.105 | 1.27x | 1.28 | 256 | 0 | 0 | 0 | 1.836 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilFail
+| Field_SetRenderState_CCW_StencilFail | 3.589 | 2.473 | 0.00 B / 0.0000 | 2.053 | 3.586 / 3.509 | 2.500 / 2.375 | 2.056 / 2.042 | 2.176 | 2.184 / 2.112 | 1.45x | 1.20 | 256 | 0 | 0 | 0 | 1.830 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilPass
+| Field_SetRenderState_CCW_StencilPass | 2.912 | 2.392 | 0.00 B / 0.0000 | 1.870 | 3.227 / 2.850 | 2.581 / 2.363 | 1.972 / 1.849 | 2.425 | 2.530 / 2.258 | 1.22x | 1.28 | 256 | 0 | 0 | 0 | 1.861 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilZFail
+| Field_SetRenderState_CCW_StencilZFail | 3.586 | 2.417 | 0.00 B / 0.0000 | 2.082 | 4.393 / 3.526 | 3.036 / 2.336 | 2.160 / 1.849 | 2.314 | 2.590 / 2.103 | 1.48x | 1.16 | 256 | 0 | 0 | 0 | 1.847 | yes |
+  0.4 s
+Field_GetRenderState_ZFunc
+| Field_GetRenderState_ZFunc | 2.107 | 2.212 | 0.00 B / 0.0000 | 2.044 | 2.131 / 2.001 | 2.176 / 2.078 | 1.982 / 1.739 | 2.178 | 2.160 / 2.042 | 0.95x | 1.08 | 256 | 0 | 0 | 0 | 1.836 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_TwoSidedStencilMode
+| Field_GetRenderState_TwoSidedStencilMode | 2.456 | 2.883 | 0.00 B / 0.0000 | 2.253 | 2.698 / 2.077 | 2.697 / 2.089 | 3.044 / 1.839 | 2.284 | 2.598 / 2.230 | 0.85x | 1.28 | 256 | 0 | 0 | 0 | 1.795 | no (the title's code runs) |
+  0.4 s
+Field_GetRenderState_StencilFunc
+| Field_GetRenderState_StencilFunc | 2.973 | 2.533 | 0.00 B / 0.0000 | 2.087 | 2.809 / 1.969 | 2.759 / 2.176 | 2.223 / 1.855 | 2.871 | 2.921 / 2.127 | 1.17x | 1.21 | 256 | 0 | 0 | 0 | 1.964 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilFail
+| Field_GetRenderState_StencilFail | 2.053 | 2.240 | 0.00 B / 0.0000 | 2.054 | 2.066 / 2.001 | 2.212 / 2.053 | 2.042 / 1.854 | 2.186 | 2.158 / 2.032 | 0.92x | 1.09 | 256 | 0 | 0 | 0 | 1.835 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilPass
+| Field_GetRenderState_StencilPass | 2.120 | 2.275 | 0.00 B / 0.0000 | 2.055 | 2.122 / 2.021 | 2.292 / 2.085 | 2.349 / 2.045 | 2.087 | 2.492 / 2.037 | 0.93x | 1.11 | 256 | 0 | 0 | 0 | 1.847 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilZFail
+  0.3 s
+| Field_GetRenderState_StencilZFail | 2.044 | 2.243 | 0.00 B / 0.0000 | 1.840 | 2.038 / 1.964 | 2.186 / 2.067 | 1.858 / 1.834 | 2.235 | 2.171 / 1.954 | 0.91x | 1.22 | 256 | 0 | 0 | 0 | 1.826 | no (the title's code runs) |
+Field_GetRenderState_CCW_StencilFunc
+| Field_GetRenderState_CCW_StencilFunc | 2.017 | 2.258 | 0.00 B / 0.0000 | 2.049 | 2.836 / 1.960 | 2.681 / 2.083 | 2.056 / 1.841 | 2.287 | 2.436 / 2.045 | 0.89x | 1.10 | 256 | 0 | 0 | 0 | 2.034 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilFail
+| Field_GetRenderState_CCW_StencilFail | 2.126 | 2.251 | 0.00 B / 0.0000 | 2.038 | 2.157 / 2.019 | 2.397 / 2.131 | 2.049 / 1.843 | 2.164 | 2.155 / 2.043 | 0.94x | 1.10 | 256 | 0 | 0 | 0 | 1.659 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilPass
+| Field_GetRenderState_CCW_StencilPass | 2.067 | 2.254 | 0.00 B / 0.0000 | 1.873 | 2.375 / 1.971 | 2.261 / 2.216 | 1.926 / 1.838 | 2.255 | 2.508 / 2.036 | 0.92x | 1.20 | 256 | 0 | 0 | 0 | 1.842 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_CCW_StencilZFail
+| Field_GetRenderState_CCW_StencilZFail | 2.146 | 2.258 | 0.00 B / 0.0000 | 2.055 | 2.247 / 1.927 | 2.382 / 2.043 | 2.027 / 1.849 | 2.268 | 2.310 / 2.138 | 0.95x | 1.10 | 256 | 0 | 0 | 0 | 1.842 | no (the title's code runs) |
+  0.3 s
+Field_SetRenderState_AlphaToMaskEnable
+| Field_SetRenderState_AlphaToMaskEnable | 3.076 | 2.484 | 0.00 B / 0.0000 | 2.048 | 3.208 / 2.954 | 2.775 / 2.292 | 2.030 / 1.839 | 2.159 | 2.177 / 2.094 | 1.24x | 1.21 | 256 | 0 | 0 | 0 | 1.824 | yes |
+  0.3 s
+Field_SetRenderState_AlphaToMaskOffsets
+| Field_SetRenderState_AlphaToMaskOffsets | 3.196 | 2.376 | 0.00 B / 0.0000 | 2.045 | 3.451 / 3.088 | 2.489 / 2.291 | 2.046 / 1.892 | 2.466 | 2.400 / 2.095 | 1.35x | 1.16 | 256 | 0 | 0 | 0 | 1.741 | yes |
+  0.3 s
+Field_GetRenderState_AlphaToMaskEnable
+| Field_GetRenderState_AlphaToMaskEnable | 2.238 | 2.265 | 0.00 B / 0.0000 | 1.856 | 2.284 / 1.971 | 2.868 / 2.244 | 2.037 / 1.848 | 2.200 | 2.508 / 1.932 | 0.99x | 1.22 | 256 | 0 | 0 | 0 | 2.030 | no (the title's code runs) |
+  0.3 s
+Field_D3D_SetHiZControlBit3
+| Field_D3D_SetHiZControlBit3 | 3.085 | 2.438 | 0.00 B / 0.0000 | 1.850 | 3.414 / 2.981 | 2.432 / 2.311 | 1.878 / 1.838 | 2.262 | 2.365 / 2.133 | 1.27x | 1.32 | 256 | 0 | 0 | 0 | 1.676 | yes |
+  0.3 s
+Field_D3D_SetHiZControlBit2
+| Field_D3D_SetHiZControlBit2 | 3.065 | 2.466 | 0.00 B / 0.0000 | 2.054 | 3.361 / 2.948 | 2.656 / 2.296 | 2.110 / 1.851 | 2.263 | 2.313 / 2.144 | 1.24x | 1.20 | 256 | 0 | 0 | 0 | 1.824 | yes |
+  0.3 s
+Field_D3D_SetHiZControlBit5
+| Field_D3D_SetHiZControlBit5 | 3.137 | 2.459 | 0.00 B / 0.0000 | 2.034 | 3.141 / 3.053 | 2.477 / 2.316 | 1.965 / 1.838 | 2.124 | 2.130 / 2.090 | 1.28x | 1.21 | 256 | 0 | 0 | 0 | 1.653 | yes |
+  0.3 s
+Field_D3D_SetHiZControlByte1
+| Field_D3D_SetHiZControlByte1 | 2.909 | 2.312 | 0.00 B / 0.0000 | 2.053 | 2.868 / 2.597 | 2.400 / 2.236 | 2.110 / 1.950 | 2.246 | 2.307 / 2.096 | 1.26x | 1.13 | 256 | 0 | 0 | 0 | 1.657 | yes |
+  0.3 s
+Field_D3D_GetHiZControlBit3
+| Field_D3D_GetHiZControlBit3 | 2.137 | 2.266 | 0.00 B / 0.0000 | 2.001 | 2.126 / 1.953 | 2.253 / 2.156 | 1.983 / 1.858 | 2.096 | 2.121 / 1.969 | 0.94x | 1.13 | 256 | 0 | 0 | 0 | 1.810 | no (the title's code runs) |
+  0.3 s
+Field_D3D_GetHiZControlBit2
+| Field_D3D_GetHiZControlBit2 | 2.016 | 2.489 | 0.00 B / 0.0000 | 1.855 | 2.090 / 1.963 | 2.515 / 2.475 | 1.909 / 1.824 | 2.239 | 2.260 / 2.035 | 0.81x | 1.34 | 256 | 0 | 0 | 0 | 1.858 | no (the title's code runs) |
+  0.3 s
+Field_D3D_GetHiZControlBit5
+| Field_D3D_GetHiZControlBit5 | 2.084 | 2.257 | 0.00 B / 0.0000 | 2.050 | 2.517 / 1.966 | 2.625 / 2.167 | 2.169 / 1.846 | 2.224 | 2.321 / 2.019 | 0.92x | 1.10 | 256 | 0 | 0 | 0 | 1.829 | no (the title's code runs) |
+  0.3 s
+Field_SetRenderState_StencilRef
+| Field_SetRenderState_StencilRef | 2.616 | 2.283 | 0.00 B / 0.0000 | 1.826 | 2.822 / 2.559 | 2.457 / 2.236 | 1.892 / 1.740 | 2.281 | 2.343 / 2.039 | 1.15x | 1.25 | 256 | 0 | 0 | 0 | 1.675 | yes |
+  0.3 s
+Field_SetRenderState_StencilMask
+| Field_SetRenderState_StencilMask | 2.723 | 2.291 | 0.00 B / 0.0000 | 2.032 | 2.952 / 2.578 | 2.498 / 2.245 | 2.166 / 1.840 | 2.225 | 2.343 / 2.085 | 1.19x | 1.13 | 256 | 0 | 0 | 0 | 1.973 | yes |
+  0.3 s
+Field_SetRenderState_StencilWriteMask
+| Field_SetRenderState_StencilWriteMask | 3.082 | 2.544 | 0.00 B / 0.0000 | 2.025 | 3.288 / 2.892 | 3.099 / 2.315 | 2.160 / 1.850 | 2.305 | 2.823 / 2.136 | 1.21x | 1.26 | 256 | 0 | 0 | 0 | 1.815 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilRef
+| Field_SetRenderState_CCW_StencilRef | 2.977 | 2.395 | 0.00 B / 0.0000 | 2.066 | 3.023 / 2.546 | 2.585 / 2.229 | 2.068 / 1.822 | 2.524 | 2.534 / 2.084 | 1.24x | 1.16 | 256 | 0 | 0 | 0 | 1.830 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilMask
+| Field_SetRenderState_CCW_StencilMask | 2.740 | 2.315 | 0.00 B / 0.0000 | 2.028 | 3.467 / 2.545 | 2.716 / 2.265 | 2.120 / 1.828 | 2.236 | 2.419 / 2.051 | 1.18x | 1.14 | 256 | 0 | 0 | 0 | 1.832 | yes |
+  0.3 s
+Field_SetRenderState_CCW_StencilWriteMask
+| Field_SetRenderState_CCW_StencilWriteMask | 2.641 | 2.374 | 0.00 B / 0.0000 | 2.056 | 2.876 / 2.560 | 2.503 / 2.228 | 2.054 / 1.860 | 2.253 | 2.298 / 2.050 | 1.11x | 1.15 | 256 | 0 | 0 | 0 | 1.837 | yes |
+  0.3 s
+Field_GetRenderState_ZEnable
+| Field_GetRenderState_ZEnable | 2.073 | 2.272 | 0.00 B / 0.0000 | 1.899 | 2.181 / 1.888 | 2.344 / 2.069 | 2.051 / 1.837 | 2.255 | 2.330 / 2.037 | 0.91x | 1.20 | 256 | 0 | 0 | 0 | 1.900 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_StencilEnable
+| Field_GetRenderState_StencilEnable | 2.105 | 2.263 | 0.00 B / 0.0000 | 2.044 | 2.071 / 1.953 | 2.404 / 2.190 | 2.130 / 1.843 | 2.253 | 2.321 / 2.040 | 0.93x | 1.11 | 256 | 0 | 0 | 0 | 1.732 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_ScissorTestEnable
+| Field_GetRenderState_ScissorTestEnable | 2.095 | 2.254 | 0.00 B / 0.0000 | 2.055 | 2.204 / 1.946 | 2.251 / 2.092 | 2.043 / 1.839 | 2.213 | 2.230 / 2.045 | 0.93x | 1.10 | 256 | 0 | 0 | 0 | 1.849 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_ColorWriteEnable
+| Field_GetRenderState_ColorWriteEnable | 2.107 | 2.294 | 0.00 B / 0.0000 | 2.080 | 2.298 / 1.958 | 2.506 / 2.069 | 2.080 / 1.823 | 2.269 | 2.407 / 2.065 | 0.92x | 1.10 | 256 | 0 | 0 | 0 | 1.848 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_ColorWriteEnable1
+| Field_GetRenderState_ColorWriteEnable1 | 2.756 | 2.612 | 0.00 B / 0.0000 | 2.260 | 2.723 / 2.131 | 2.732 / 2.218 | 2.341 / 2.044 | 2.826 | 2.636 / 2.051 | 1.06x | 1.16 | 256 | 0 | 0 | 0 | 2.093 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_ColorWriteEnable2
+| Field_GetRenderState_ColorWriteEnable2 | 2.109 | 2.268 | 0.00 B / 0.0000 | 1.904 | 2.552 / 1.945 | 2.499 / 2.046 | 1.997 / 1.840 | 2.287 | 2.477 / 2.096 | 0.93x | 1.19 | 256 | 0 | 0 | 0 | 1.918 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_ColorWriteEnable3
+| Field_GetRenderState_ColorWriteEnable3 | 2.075 | 2.255 | 0.00 B / 0.0000 | 2.049 | 2.138 / 2.030 | 2.526 / 2.161 | 2.142 / 1.832 | 2.245 | 2.162 / 1.980 | 0.92x | 1.10 | 256 | 0 | 0 | 0 | 1.820 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_HighPrecisionBlendEnable
+| Field_GetRenderState_HighPrecisionBlendEnable | 2.079 | 2.245 | 0.00 B / 0.0000 | 1.975 | 2.401 / 1.926 | 2.297 / 2.050 | 2.082 / 1.812 | 2.247 | 2.274 / 1.966 | 0.93x | 1.14 | 256 | 0 | 0 | 0 | 1.830 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_HighPrecisionBlendEnable1
+| Field_GetRenderState_HighPrecisionBlendEnable1 | 2.294 | 2.695 | 0.00 B / 0.0000 | 2.300 | 2.432 / 1.938 | 2.741 / 2.260 | 2.265 / 1.781 | 2.643 | 2.585 / 2.062 | 0.85x | 1.17 | 256 | 0 | 0 | 0 | 2.246 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_HighPrecisionBlendEnable2
+| Field_GetRenderState_HighPrecisionBlendEnable2 | 2.400 | 2.567 | 0.00 B / 0.0000 | 2.127 | 2.586 / 2.089 | 2.740 / 2.225 | 2.242 / 1.846 | 2.475 | 2.417 / 2.041 | 0.93x | 1.21 | 256 | 0 | 0 | 0 | 2.044 | no (the title's code runs) |
+  0.4 s
+Field_GetRenderState_HighPrecisionBlendEnable3
+| Field_GetRenderState_HighPrecisionBlendEnable3 | 2.084 | 2.227 | 0.00 B / 0.0000 | 1.852 | 2.101 / 1.917 | 2.226 / 2.065 | 1.943 / 1.834 | 2.227 | 2.226 / 2.086 | 0.94x | 1.20 | 256 | 0 | 0 | 0 | 1.861 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_BlendOp
+| Field_GetRenderState_BlendOp | 2.080 | 2.250 | 0.00 B / 0.0000 | 1.954 | 2.084 / 1.968 | 2.241 / 2.163 | 2.056 / 1.833 | 2.170 | 2.276 / 2.040 | 0.92x | 1.15 | 256 | 0 | 0 | 0 | 1.861 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_BlendOpAlpha
+| Field_GetRenderState_BlendOpAlpha | 2.097 | 2.262 | 0.00 B / 0.0000 | 2.042 | 2.215 / 1.933 | 2.342 / 2.102 | 2.010 / 1.828 | 2.065 | 2.095 / 1.901 | 0.93x | 1.11 | 256 | 0 | 0 | 0 | 1.652 | no (the title's code runs) |
+  0.3 s
+Field_SetSamplerState_AddressU
+| Field_SetSamplerState_AddressU | 3.648 | 2.947 | 0.00 B / 0.0000 | 2.046 | 3.668 / 3.585 | 3.057 / 2.679 | 2.056 / 1.846 | 2.438 | 2.529 / 2.340 | 1.24x | 1.44 | 256 | 13 | 0 | 0 | 1.868 | yes |
+  0.3 s
+Field_SetSamplerState_AddressV
+| Field_SetSamplerState_AddressV | 3.628 | 2.740 | 0.00 B / 0.0000 | 1.878 | 3.659 / 3.607 | 2.834 / 2.698 | 1.980 / 1.832 | 2.468 | 2.518 / 2.287 | 1.32x | 1.46 | 256 | 14 | 0 | 0 | 1.761 | yes |
+  0.3 s
+Field_SetSamplerState_AddressW
+| Field_SetSamplerState_AddressW | 3.751 | 2.969 | 0.00 B / 0.0000 | 2.033 | 3.809 / 3.610 | 2.937 / 2.703 | 1.960 / 1.830 | 2.430 | 2.434 / 2.344 | 1.26x | 1.46 | 256 | 19 | 0 | 0 | 1.682 | yes |
+  0.3 s
+Field_SetSamplerState_MipFilter
+| Field_SetSamplerState_MipFilter | 3.528 | 2.734 | 0.00 B / 0.0000 | 1.867 | 3.630 / 3.491 | 2.799 / 2.695 | 1.935 / 1.830 | 2.383 | 2.370 / 2.258 | 1.29x | 1.46 | 256 | 14 | 0 | 0 | 1.841 | yes |
+  0.3 s
+Field_SetSamplerState_HGradientExpAdjust
+| Field_SetSamplerState_HGradientExpAdjust | 3.543 | 2.828 | 0.00 B / 0.0000 | 1.847 | 3.639 / 3.529 | 2.825 / 2.702 | 1.926 / 1.830 | 2.422 | 2.492 / 2.265 | 1.25x | 1.53 | 256 | 17 | 0 | 0 | 1.839 | yes |
+  0.3 s
+Field_SetSamplerState_VGradientExpAdjust
+| Field_SetSamplerState_VGradientExpAdjust | 3.710 | 3.001 | 0.00 B / 0.0000 | 2.013 | 4.033 / 3.518 | 3.176 / 2.697 | 2.057 / 1.802 | 2.472 | 2.822 / 2.377 | 1.24x | 1.49 | 256 | 23 | 0 | 0 | 1.669 | yes |
+  0.3 s
+Field_D3D_SetSamplerForceBorderWToMax
+| Field_D3D_SetSamplerForceBorderWToMax | 3.944 | 2.960 | 0.00 B / 0.0000 | 2.207 | 4.553 / 3.591 | 3.497 / 2.699 | 2.217 / 1.840 | 2.876 | 3.208 / 2.489 | 1.33x | 1.34 | 256 | 23 | 0 | 0 | 1.900 | yes |
+  0.3 s
+Field_SetSamplerState_TrilinearThreshold
+| Field_SetSamplerState_TrilinearThreshold | 3.623 | 2.804 | 0.00 B / 0.0000 | 1.946 | 3.677 / 3.575 | 2.799 / 2.713 | 1.972 / 1.846 | 2.483 | 2.938 / 2.316 | 1.29x | 1.44 | 256 | 14 | 0 | 0 | 1.849 | yes |
+  0.4 s
+Field_SetSamplerState_BorderColor
+| Field_SetSamplerState_BorderColor | 3.657 | 2.846 | 0.00 B / 0.0000 | 2.051 | 3.844 / 3.590 | 3.191 / 2.691 | 2.078 / 1.863 | 2.399 | 2.470 / 2.305 | 1.29x | 1.39 | 256 | 24 | 0 | 0 | 1.752 | yes |
+  0.3 s
+Field_GetSamplerState_AddressU
+| Field_GetSamplerState_AddressU | 2.179 | 2.468 | 0.00 B / 0.0000 | 1.886 | 2.198 / 2.099 | 2.485 / 2.389 | 1.958 / 1.833 | 2.257 | 2.202 / 1.999 | 0.88x | 1.31 | 256 | 16 | 0 | 0 | 1.674 | no (the title's code runs) |
+  0.3 s
+Field_GetSamplerState_AddressV
+| Field_GetSamplerState_AddressV | 2.225 | 2.462 | 0.00 B / 0.0000 | 2.032 | 2.200 / 2.095 | 2.448 / 2.345 | 1.970 / 1.829 | 2.149 | 2.147 / 2.050 | 0.90x | 1.21 | 256 | 6 | 0 | 0 | 1.701 | no (the title's code runs) |
+  0.3 s
+Field_GetSamplerState_AddressW
+| Field_GetSamplerState_AddressW | 2.391 | 2.446 | 0.00 B / 0.0000 | 2.034 | 2.448 / 2.183 | 2.593 / 2.333 | 2.020 / 1.830 | 2.238 | 2.320 / 2.108 | 0.98x | 1.20 | 256 | 16 | 0 | 0 | 1.840 | no (the title's code runs) |
+  0.3 s
+Field_GetSamplerState_MipFilter
+| Field_GetSamplerState_MipFilter | 3.696 | 3.855 | 0.00 B / 0.0000 | 2.579 | 3.851 / 3.144 | 3.921 / 3.159 | 2.579 / 2.044 | 3.601 | 3.645 / 3.057 | 0.96x | 1.49 | 256 | 16 | 0 | 0 | 2.790 | no (the title's code runs) |
+  0.4 s
+Field_GetSamplerState_BorderColor
+| Field_GetSamplerState_BorderColor | 2.446 | 2.728 | 0.00 B / 0.0000 | 2.029 | 2.943 / 2.229 | 3.062 / 2.411 | 2.072 / 1.783 | 2.601 | 2.720 / 2.281 | 0.90x | 1.34 | 256 | 18 | 0 | 0 | 1.803 | no (the title's code runs) |
+  0.4 s
+Field_GetSamplerState_MaxAnisotropy
+  0.4 s
+Field_GetSamplerState_MaxMipLevel
+| Field_GetSamplerState_MaxAnisotropy | 2.836 | 3.652 | 0.00 B / 0.0000 | 2.488 | 2.916 / 2.170 | 3.585 / 2.462 | 2.393 / 1.742 | 2.693 | 2.700 / 2.234 | 0.78x | 1.47 | 256 | 13 | 0 | 0 | 2.381 | no (the title's code runs) |
+| Field_GetSamplerState_MaxMipLevel | 2.451 | 2.458 | 0.00 B / 0.0000 | 1.849 | 2.363 / 2.118 | 2.514 / 2.356 | 1.950 / 1.832 | 2.236 | 2.226 / 2.170 | 1.00x | 1.33 | 256 | 15 | 0 | 0 | 1.690 | no (the title's code runs) |
+  0.3 s
+Field_SetRenderState_Wrap0
+| Field_SetRenderState_Wrap0 | 2.884 | 2.414 | 0.00 B / 0.0000 | 1.922 | 3.298 / 2.866 | 2.504 / 2.391 | 2.013 / 1.858 | 2.280 | 2.794 / 2.228 | 1.19x | 1.26 | 256 | 0 | 0 | 0 | 2.012 | yes |
+  0.3 s
+Field_SetRenderState_Wrap1
+  0.3 s
+| Field_SetRenderState_Wrap1 | 3.145 | 2.545 | 0.00 B / 0.0000 | 2.044 | 3.633 / 2.884 | 3.071 / 2.360 | 2.058 / 1.738 | 2.179 | 2.383 / 2.131 | 1.24x | 1.25 | 256 | 0 | 0 | 0 | 1.836 | yes |
+Field_SetRenderState_Wrap2
+| Field_SetRenderState_Wrap2 | 3.086 | 2.470 | 0.00 B / 0.0000 | 2.054 | 3.060 / 2.844 | 2.468 / 2.328 | 1.995 / 1.858 | 2.264 | 2.370 / 2.150 | 1.25x | 1.20 | 256 | 0 | 0 | 0 | 1.715 | yes |
+  0.3 s
+Field_SetRenderState_Wrap3
+| Field_SetRenderState_Wrap3 | 3.191 | 2.581 | 0.00 B / 0.0000 | 1.988 | 3.448 / 3.066 | 2.954 / 2.457 | 2.156 / 1.840 | 2.257 | 2.558 / 2.109 | 1.24x | 1.30 | 256 | 0 | 0 | 0 | 1.784 | yes |
+  0.3 s
+Field_SetRenderState_Wrap4
+| Field_SetRenderState_Wrap4 | 3.160 | 2.531 | 0.00 B / 0.0000 | 2.039 | 3.346 / 3.085 | 2.723 / 2.369 | 1.970 / 1.740 | 2.276 | 2.384 / 2.106 | 1.25x | 1.24 | 256 | 0 | 0 | 0 | 1.842 | yes |
+  0.3 s
+Field_SetRenderState_Wrap5
+| Field_SetRenderState_Wrap5 | 3.051 | 2.428 | 0.00 B / 0.0000 | 1.943 | 3.107 / 2.949 | 2.457 / 2.360 | 1.945 / 1.737 | 2.274 | 2.279 / 2.165 | 1.26x | 1.25 | 256 | 0 | 0 | 0 | 1.682 | yes |
+  0.3 s
+Field_SetRenderState_Wrap6
+| Field_SetRenderState_Wrap6 | 3.371 | 2.608 | 0.00 B / 0.0000 | 2.074 | 3.859 / 3.037 | 3.230 / 2.348 | 2.157 / 1.725 | 2.361 | 2.629 / 2.194 | 1.29x | 1.26 | 256 | 0 | 0 | 0 | 1.843 | yes |
+  0.3 s
+Field_SetRenderState_Wrap7
+| Field_SetRenderState_Wrap7 | 3.055 | 2.464 | 0.00 B / 0.0000 | 2.065 | 3.265 / 2.946 | 2.648 / 2.304 | 2.099 / 1.899 | 2.288 | 2.778 / 2.182 | 1.24x | 1.19 | 256 | 0 | 0 | 0 | 1.843 | yes |
+  0.3 s
+Field_SetRenderState_Wrap8
+| Field_SetRenderState_Wrap8 | 5.053 | 4.157 | 0.00 B / 0.0000 | 2.442 | 4.642 / 3.437 | 3.834 / 2.704 | 2.368 / 1.997 | 3.538 | 3.370 / 2.571 | 1.22x | 1.70 | 256 | 0 | 0 | 0 | 2.390 | yes |
+  0.4 s
+Field_SetRenderState_Wrap9
+| Field_SetRenderState_Wrap9 | 3.306 | 2.744 | 0.00 B / 0.0000 | 1.963 | 3.670 / 3.140 | 3.019 / 2.419 | 1.978 / 1.816 | 2.556 | 2.681 / 2.208 | 1.21x | 1.40 | 256 | 0 | 0 | 0 | 1.801 | yes |
+  0.4 s
+Field_SetRenderState_Wrap10
+| Field_SetRenderState_Wrap10 | 3.700 | 3.488 | 0.00 B / 0.0000 | 2.337 | 3.997 / 3.237 | 3.711 / 3.109 | 2.400 / 2.039 | 2.684 | 2.704 / 2.294 | 1.06x | 1.49 | 256 | 0 | 0 | 0 | 1.930 | yes |
+  0.4 s
+Field_SetRenderState_Wrap11
+| Field_SetRenderState_Wrap11 | 2.968 | 2.397 | 0.00 B / 0.0000 | 2.044 | 2.983 / 2.895 | 2.551 / 2.323 | 2.020 / 1.848 | 2.207 | 2.402 / 2.166 | 1.24x | 1.17 | 256 | 0 | 0 | 0 | 1.846 | yes |
+  0.3 s
+Field_SetRenderState_Wrap12
+  0.3 s
+| Field_SetRenderState_Wrap12 | 3.051 | 2.559 | 0.00 B / 0.0000 | 2.054 | 3.199 / 2.901 | 2.807 / 2.409 | 2.057 / 1.853 | 2.270 | 2.360 / 2.223 | 1.19x | 1.25 | 256 | 0 | 0 | 0 | 1.678 | yes |
+Field_SetRenderState_Wrap13
+| Field_SetRenderState_Wrap13 | 2.952 | 2.387 | 0.00 B / 0.0000 | 1.874 | 3.165 / 2.879 | 2.447 / 2.339 | 1.917 / 1.851 | 2.260 | 2.320 / 2.154 | 1.24x | 1.27 | 256 | 0 | 0 | 0 | 1.836 | yes |
+  0.3 s
+Field_SetRenderState_Wrap14
+| Field_SetRenderState_Wrap14 | 3.010 | 2.378 | 0.00 B / 0.0000 | 1.879 | 2.996 / 2.843 | 2.759 / 2.306 | 1.940 / 1.848 | 2.275 | 2.414 / 2.200 | 1.27x | 1.27 | 256 | 0 | 0 | 0 | 1.854 | yes |
+  0.3 s
+Field_SetRenderState_Wrap15
+| Field_SetRenderState_Wrap15 | 3.134 | 2.455 | 0.00 B / 0.0000 | 2.071 | 3.893 / 2.961 | 3.012 / 2.365 | 2.208 / 1.850 | 3.113 | 3.000 / 2.208 | 1.28x | 1.19 | 256 | 0 | 0 | 0 | 2.026 | yes |
+  0.3 s
+Field_GetRenderState_Wrap1
+| Field_GetRenderState_Wrap1 | 2.143 | 2.267 | 0.00 B / 0.0000 | 2.080 | 2.177 / 1.965 | 2.230 / 2.120 | 2.494 / 1.851 | 2.275 | 2.295 / 2.067 | 0.95x | 1.09 | 256 | 0 | 0 | 0 | 1.864 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap2
+| Field_GetRenderState_Wrap2 | 2.420 | 2.314 | 0.00 B / 0.0000 | 2.060 | 2.702 / 2.070 | 2.587 / 2.209 | 2.152 / 1.867 | 2.306 | 2.407 / 2.068 | 1.05x | 1.12 | 256 | 0 | 0 | 0 | 1.783 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap3
+  0.3 s
+Field_GetRenderState_Wrap5
+| Field_GetRenderState_Wrap3 | 2.074 | 2.342 | 0.00 B / 0.0000 | 1.883 | 2.334 / 1.988 | 2.667 / 2.154 | 1.949 / 1.838 | 2.274 | 2.310 / 2.109 | 0.89x | 1.24 | 256 | 0 | 0 | 0 | 1.685 | no (the title's code runs) |
+| Field_GetRenderState_Wrap5 | 2.067 | 2.276 | 0.00 B / 0.0000 | 1.873 | 2.088 / 1.972 | 2.270 / 2.188 | 1.912 / 1.847 | 2.273 | 2.287 / 2.044 | 0.91x | 1.22 | 256 | 0 | 0 | 0 | 1.837 | no (the title's code runs) |
+  0.3 s
+Field_GetRenderState_Wrap7
+| Field_GetRenderState_Wrap7 | 2.104 | 2.259 | 0.00 B / 0.0000 | 2.063 | 2.130 / 1.956 | 2.283 / 2.094 | 1.977 / 1.742 | 2.255 | 2.214 / 2.079 | 0.93x | 1.10 | 256 | 0 | 0 | 0 | 1.685 | no (the title's code runs) |
+  0.3 s
+SetStreamSource
+| SetStreamSource | - | - | - | - | - | - | - | - | - | - | - | 256 | 0 (timed calls declined on the memory the calls before left: not timed) | 0 | 0 |
+sampler min filter
+| sampler min filter | 10.289 | 9.834 | 0.00 B / 0.0000 | 2.295 | 10.396 / 9.024 | 10.842 / 8.001 | 2.387 / 2.047 | - | - | 1.05x | 4.29 | 256 | 0 | 0 | 0 | 1.923 | yes |
+  0.5 s
+sampler mag filter
+| sampler mag filter | 9.410 | 8.203 | 0.00 B / 0.0000 | 2.059 | 10.187 / 9.263 | 8.350 / 7.998 | 2.123 / 1.850 | - | - | 1.15x | 3.98 | 256 | 0 | 0 | 0 | 1.663 | yes |
+  0.4 s
+SetVertexDeclaration
+| SetVertexDeclaration | - | - | - | - | - | - | - | - | - | - | - | 256 | 0 (timed calls declined on the memory the calls before left: not timed) | 0 | 0 |
+
+host_d3d_limit_bench: 89 rows proven (native calls taken, 0 different), 54 not, 0 failures

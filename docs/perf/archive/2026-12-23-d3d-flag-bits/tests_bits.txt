@@ -1,0 +1,86 @@
+test_bits.log, 2026-12-24, e919d508: the lines that give a result
+
+1/61 Test  #22: tools_module_host_tests ...........................   Passed    3.76 sec
+2/61 Test  #24: tools_d3d_layout_header_tests .....................   Passed   19.09 sec
+3/61 Test  #25: tools_d3d_layout_build_tests ......................   Passed   38.07 sec
+4/61 Test  #28: tools_d3d_flag_bits_tests .........................   Passed   30.84 sec
+5/61 Test  #55: xdk_d3d_tests .....................................   Passed   21.64 sec
+6/61 Test  #57: xdk_d3d_state_tests ...............................   Passed  296.88 sec
+7/61 Test #121: xdk_d3d_binder_variants_tests .....................   Passed    2.67 sec
+8/61 Test #190: host_d3d_ring_tests ...............................   Passed   57.07 sec
+9/61 Test #192: host_d3d_limit_bench_check ........................   Passed   36.66 sec
+10/61 Test #193: host_d3d_limit_bench_check_high ...................   Passed  603.25 sec
+11/61 Test #194: host_d3d_limit_bench_fable2_check .................   Passed  432.74 sec
+12/61 Test #195: host_d3d_limit_bench_sonic06_check ................   Passed   12.73 sec
+13/61 Test #196: host_d3d_limit_bench_tdu_check ....................   Passed   17.88 sec
+14/61 Test #197: host_d3d_limit_bench_simpsons_check ...............   Passed   21.05 sec
+15/61 Test #198: host_d3d_limit_bench_gta4_check ...................   Passed   24.09 sec
+16/61 Test #199: host_d3d_limit_bench_forza2_check .................   Passed   32.12 sec
+17/61 Test #200: host_d3d_limit_bench_burnoutparadise_check ........   Passed    5.64 sec
+18/61 Test #201: host_d3d_limit_bench_mirrorsedge_check ............   Passed   10.07 sec
+19/61 Test #202: host_d3d_limit_bench_codbo_check ..................   Passed   11.33 sec
+20/61 Test #203: host_d3d_limit_bench_svr2009_check ................   Passed    9.10 sec
+21/61 Test #204: host_d3d_limit_bench_splitsecond_check ............   Passed    3.81 sec
+22/61 Test #205: host_d3d_layout_tests .............................   Passed  179.66 sec
+23/61 Test #207: host_module_natives_native ........................   Passed    0.13 sec
+24/61 Test #208: host_module_natives_resolved ......................   Passed    0.02 sec
+25/61 Test #209: host_module_natives_original ......................   Passed    0.02 sec
+26/61 Test #210: host_module_natives_verify ........................   Passed    0.02 sec
+27/61 Test #211: host_module_natives_old_layout ....................   Passed    0.02 sec
+28/61 Test #212: host_module_natives_old_layout_module .............   Passed    0.02 sec
+29/61 Test #213: host_module_natives_bench_check ...................   Passed    0.02 sec
+30/61 Test #214: host_module_natives_no_table ......................   Passed    0.34 sec
+31/61 Test #215: host_module_natives_unknown_name ..................   Passed    1.50 sec
+32/61 Test #216: host_d3d_layout_header_old_builds .................   Passed    1.51 sec
+33/61 Test #217: host_d3d_layout_header_old_warns ..................   Passed    1.49 sec
+34/61 Test #218: host_d3d_layout_header_write ......................   Passed    0.21 sec
+35/61 Test #219: host_d3d_layout_header_new_silent .................   Passed    1.51 sec
+36/61 Test #220: host_d3d_layout_header_burnoutparadise_write ......   Passed    0.17 sec
+37/61 Test #221: host_d3d_layout_header_burnoutparadise_compiles ...   Passed    0.83 sec
+38/61 Test #222: host_d3d_layout_header_codbo_write ................   Passed    0.24 sec
+39/61 Test #223: host_d3d_layout_header_codbo_compiles .............   Passed    0.80 sec
+40/61 Test #224: host_d3d_layout_header_fable2_write ...............   Passed    0.24 sec
+41/61 Test #225: host_d3d_layout_header_fable2_compiles ............   Passed    0.80 sec
+42/61 Test #226: host_d3d_layout_header_farcry3_write ..............   Passed    0.18 sec
+43/61 Test #227: host_d3d_layout_header_farcry3_compiles ...........   Passed    0.80 sec
+44/61 Test #228: host_d3d_layout_header_forza2_write ...............   Passed    0.19 sec
+45/61 Test #229: host_d3d_layout_header_forza2_compiles ............   Passed    0.80 sec
+46/61 Test #230: host_d3d_layout_header_gta4_write .................   Passed    0.18 sec
+47/61 Test #231: host_d3d_layout_header_gta4_compiles ..............   Passed    0.83 sec
+48/61 Test #232: host_d3d_layout_header_mirrorsedge_write ..........   Passed    0.20 sec
+49/61 Test #233: host_d3d_layout_header_mirrorsedge_compiles .......   Passed    0.81 sec
+50/61 Test #234: host_d3d_layout_header_nfsmw_write ................   Passed    0.18 sec
+51/61 Test #235: host_d3d_layout_header_nfsmw_compiles .............   Passed    0.81 sec
+52/61 Test #236: host_d3d_layout_header_simpsons_write .............   Passed    0.18 sec
+53/61 Test #237: host_d3d_layout_header_simpsons_compiles ..........   Passed    0.82 sec
+54/61 Test #238: host_d3d_layout_header_sonic06_write ..............   Passed    0.21 sec
+55/61 Test #239: host_d3d_layout_header_sonic06_compiles ...........   Passed    0.80 sec
+56/61 Test #240: host_d3d_layout_header_splitsecond_write ..........   Passed    0.18 sec
+57/61 Test #241: host_d3d_layout_header_splitsecond_compiles .......   Passed    0.80 sec
+58/61 Test #242: host_d3d_layout_header_svr2009_write ..............   Passed    0.26 sec
+59/61 Test #243: host_d3d_layout_header_svr2009_compiles ...........   Passed    0.83 sec
+60/61 Test #244: host_d3d_layout_header_tdu_write ..................   Passed    3.83 sec
+61/61 Test #245: host_d3d_layout_header_tdu_compiles ...............   Passed    0.82 sec
+
+22: Ran 3 tests in 0.032s
+24: Ran 8 tests in 18.817s
+25: Ran 6 tests in 37.672s
+28: Ran 4 tests in 30.563s
+55: xdk_d3d_tests: 1376850 checks, 0 failing
+57: xdk_d3d_state_tests: 4228872 checks, 0 failing
+121: xdk_d3d_binder_variants_tests: 12002 checks, 0 failing
+190: host_d3d_ring_tests: 170676 checks, 0 failed
+205: host_d3d_layout_tests: 50794 checks, 0 failed
+
+100% tests passed, 0 tests failed out of 61
+Total Test time (real) = 1893.85 sec
+
+control.log, 2026-12-24: two rows of host_d3d_layout_tests.cpp swapped on purpose, then put back
+
+FAILED line 866: o.taken == (whole.taken && !read)
+FAILED line 866: o.taken == (whole.taken && !read)
+FAILED line 866: o.taken == (whole.taken && !read)
+control run: exit 1, host_d3d_layout_tests: 50794 checks, 256 failed
+restored build exit 0
+files changed after: ''
+control ok: the swapped rows fail 256 checks

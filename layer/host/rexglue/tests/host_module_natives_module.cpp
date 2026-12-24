@@ -16,11 +16,12 @@ uint64_t g_original_calls = 0;
 
 const bool g_layout_set = [] {
   any360::xdk::D3dLayout layout;
+  layout.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantBits;
   layout.blend_control = 11848, layout.blend_flags = 11852;
   layout.target_blend[0] = 10552, layout.target_blend[1] = 10584, layout.target_blend[2] = 10588;
   layout.target_blend[3] = 10592;
   layout.blend_extent = 11856;
-  any360::host::rexglue::xdk::SetD3dLayout(layout);
+  any360::host::rexglue::xdk::TakeD3dLayout(layout);
   return true;
 }();
 }  // namespace
@@ -41,6 +42,13 @@ extern "C" void __imp__sub_88000700(PPCContext& __restrict ctx, uint8_t*) {
   ++g_original_calls;
   ctx.r3.u64 = 1;
 }
+namespace {
+void OldLayout() {
+  any360::xdk::D3dLayout layout = any360::host::rexglue::xdk::g_d3d_layout;
+  layout.variant = 0;
+  any360::host::rexglue::xdk::TakeD3dLayout(layout);
+}
+}  // namespace
 
 // CrtMemset at 88000100 and D3dState<BlendEnable> at 88000400: host_module_natives_bench.cpp.
 extern "C" void sub_88000100(PPCContext& __restrict ctx, uint8_t* base);
@@ -124,6 +132,6 @@ extern "C" ANY360_MODULE_IMPORTS_EXPORT const ModuleNativesTest* test_module_nat
       &sub_88000100, &sub_88000200, &sub_88000300, &sub_88000400, &sub_88000500, &sub_88000600, &sub_88000700,
       &sub_88000800, &sub_88000F00, &g_original_calls, &any360::host::rexglue::xdk::g_d3d_layout,
       &any360::host::rexglue::xdk::g_mode, [] { return uint32_t(any360::host::rexglue::xdk::g_mode); },
-      &sub_88001200, &g_reverb_runs, &g_process_wrong};
+      &sub_88001200, &g_reverb_runs, &g_process_wrong, &OldLayout};
   return &test;
 }
