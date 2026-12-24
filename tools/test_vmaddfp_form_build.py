@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The vmaddfp form a build test takes from a title's generated code (layer/xdk/cmake/xaudio_vmaddfp_form.cmake), built
-for real: a stand-in generated folder holds a copy of a title's generated mix ramp (Fable II's 82CD8E38, fused; SvR
-2009's 82760860, split; renamed sub_82000000), and the project layer/xdk/tests/vmaddfp_form is configured once, then
-built after each change of the folder, never configured again by hand:
+for real: a stand-in generated folder holds a copy of a title's generated mix ramp (Fable II's 82CD8E38, SvR 2009's
+82760860, whichever form each is generated in now, the missing form written from the other; renamed sub_82000000), and
+the project layer/xdk/tests/vmaddfp_form is configured once, then built after each change of the folder, never configured
+again by hand:
   - the split copy: kSplit; the fused copy written over it (a regeneration): kFused at the next build; the function
     moved to a new file (a regeneration that adds one): still read;
   - a body with both forms, one with no vmaddfp, one whose vmaddfp is neither form: the build fails, naming the title.
@@ -52,6 +53,17 @@ def split_of(fused):
                   lambda m: 'simde_mm_add_ps(simde_mm_mul_ps(%s), %s));' % tuple(m.group(1).rsplit(', ', 1)), fused)
 
 
+def both_forms(bodies):
+    """(split, fused): the bodies of each form, the missing one written from the other."""
+    of = {xb.madd_of(body): body for body in bodies}
+    split, fused = of.get('split'), of.get('fused')
+    if not split:
+        split = split_of(fused)
+    if not fused:
+        fused = split.replace('simde_mm_add_ps(simde_mm_mul_ps(', 'rex::ppc::simde_mm_vmaddfp((')
+    return split, fused
+
+
 def main(argv):
     if len(argv) != 3:
         sys.exit(__doc__)
@@ -60,10 +72,7 @@ def main(argv):
     if not fused and not split:
         print('test_vmaddfp_form_build: no generated code of Fable II or SvR 2009 here, skipped')
         return 77
-    if not split:
-        split = split_of(fused)
-    if not fused:
-        fused = split.replace('simde_mm_add_ps(simde_mm_mul_ps(', 'rex::ppc::simde_mm_vmaddfp((')
+    split, fused = both_forms([body for body in (split, fused) if body])
     check(xb.madd_of(fused) == 'fused' and xb.madd_of(split) == 'split', 'the two copies\' forms')
     if work.exists():
         shutil.rmtree(work)
