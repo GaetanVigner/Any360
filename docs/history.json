@@ -989,10 +989,10 @@
  {
   "date": "2026-12-24",
   "system_calls": {
-   "native": 876,
+   "native": 872,
    "ported": 0,
-   "runnable": 876,
-   "total": 2914
+   "runnable": 896,
+   "total": 2947
   },
   "instructions": {
    "native": 0,

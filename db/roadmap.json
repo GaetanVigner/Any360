@@ -19807,6 +19807,527 @@
 "owner":"any360::sys",
 "units":[
 {
+"id":"XSessionJoin (0xB0012)",
+"family":"messages",
+"state":"reference",
+"uses":25,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":2,
+"codbo":1,
+"crackdown":2,
+"fable2":2,
+"farcry3":2,
+"forza2":2,
+"gta4":2,
+"mirrorsedge":2,
+"nfsmw":2,
+"simpsons":2,
+"splitsecond":2,
+"svr2009":2,
+"tdu":2
+},
+"evidence":""
+},
+{
+"id":"XSessionLeave (0xB0013)",
+"family":"messages",
+"state":"missing",
+"uses":20,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":2,
+"fable2":2,
+"farcry3":2,
+"forza2":1,
+"gta4":2,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":2,
+"svr2009":2,
+"tdu":2
+},
+"evidence":""
+},
+{
+"id":"XFriendsCreateEnumerator (0x58020)",
+"family":"messages",
+"state":"reference",
+"uses":13,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XInviteGetAcceptedInfo (0x58023)",
+"family":"messages",
+"state":"reference",
+"uses":13,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XLiveBase message (0x5800E)",
+"family":"messages",
+"state":"missing",
+"uses":13,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XLiveBaseGetLogonId (0x58004)",
+"family":"messages",
+"state":"reference",
+"uses":13,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionCreate (0xB0010)",
+"family":"messages",
+"state":"reference",
+"uses":13,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionDelete (0xB0011)",
+"family":"messages",
+"state":"reference",
+"uses":13,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"NetDll_XNetGetConnectStatus",
+"family":"net",
+"state":"stub",
+"uses":12,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":2,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"svr2009":1
+},
+"evidence":""
+},
+{
+"id":"XSessionEnd (0xB0015)",
+"family":"messages",
+"state":"reference",
+"uses":12,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionStart (0xB0014)",
+"family":"messages",
+"state":"reference",
+"uses":12,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionArbitrationRegister (0xB001A)",
+"family":"messages",
+"state":"reference",
+"uses":11,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"crackdown":1,
+"fable2":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionWriteStats (0xB0025)",
+"family":"messages",
+"state":"reference",
+"uses":11,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"crackdown":1,
+"fable2":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"NetDll_XNetRegisterKey",
+"family":"net",
+"state":"stub",
+"uses":10,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":2,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1
+},
+"evidence":""
+},
+{
+"id":"NetDll_XNetUnregisterKey",
+"family":"net",
+"state":"stub",
+"uses":10,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":2,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1
+},
+"evidence":""
+},
+{
+"id":"XOnlineGetNatType (0x58006)",
+"family":"messages",
+"state":"reference",
+"uses":10,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"farcry3":1,
+"forza2":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionModify (0xB0018)",
+"family":"messages",
+"state":"reference",
+"uses":10,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"fable2":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"simpsons":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionSearchByID (0xB001B)",
+"family":"messages",
+"state":"reference",
+"uses":9,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"mirrorsedge":1,
+"simpsons":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XLiveBase message (0x58035)",
+"family":"messages",
+"state":"missing",
+"uses":8,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"crackdown":2,
+"fable2":1,
+"forza2":1,
+"gta4":1,
+"svr2009":2
+},
+"evidence":""
+},
+{
+"id":"XOnlineGetServiceInfo (0x58007)",
+"family":"messages",
+"state":"reference",
+"uses":8,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XUserReadStats (0xB0021)",
+"family":"messages",
+"state":"reference",
+"uses":8,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"crackdown":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"splitsecond":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionFlushStats (0xB0026)",
+"family":"messages",
+"state":"reference",
+"uses":7,
+"source":"static call sites",
+"titles":{
+"crackdown":1,
+"fable2":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"splitsecond":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionSearch (0xB0016)",
+"family":"messages",
+"state":"reference",
+"uses":7,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionMigrateHost (0xB001E)",
+"family":"messages",
+"state":"reference",
+"uses":6,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"farcry3":1,
+"gta4":1,
+"splitsecond":1,
+"svr2009":1
+},
+"evidence":""
+},
+{
+"id":"XUserResetStatsView (0xB0020)",
+"family":"messages",
+"state":"reference",
+"uses":6,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"forza2":1,
+"nfsmw":1,
+"simpsons":1,
+"splitsecond":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XSessionSearchEx (0xB001C)",
+"family":"messages",
+"state":"reference",
+"uses":5,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"crackdown":1,
+"gta4":1,
+"splitsecond":1,
+"svr2009":1
+},
+"evidence":""
+},
+{
 "id":"XAudioGetDuckerThreshold",
 "family":"audio",
 "state":"stub",
@@ -19818,6 +20339,99 @@
 "evidence":"never-seen"
 },
 {
+"id":"XLiveBase message (0x58009)",
+"family":"messages",
+"state":"missing",
+"uses":4,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"crackdown":1,
+"mirrorsedge":1,
+"svr2009":1
+},
+"evidence":""
+},
+{
+"id":"XLiveBase message (0x58019)",
+"family":"messages",
+"state":"missing",
+"uses":4,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":1,
+"codbo":1,
+"crackdown":1,
+"simpsons":1
+},
+"evidence":""
+},
+{
+"id":"XLiveBase message (0x58032)",
+"family":"messages",
+"state":"missing",
+"uses":4,
+"source":"static call sites",
+"titles":{
+"forza2":1,
+"nfsmw":1,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
+"id":"XLiveBase message (0x5801E)",
+"family":"messages",
+"state":"missing",
+"uses":3,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"crackdown":1,
+"simpsons":1
+},
+"evidence":""
+},
+{
+"id":"XLiveBase message (0x58044)",
+"family":"messages",
+"state":"missing",
+"uses":3,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"crackdown":1,
+"simpsons":1
+},
+"evidence":""
+},
+{
+"id":"XPresenceInitialize (0x58037)",
+"family":"messages",
+"state":"reference",
+"uses":3,
+"source":"static call sites",
+"titles":{
+"crackdown":1,
+"forza2":1,
+"nfsmw":1
+},
+"evidence":""
+},
+{
+"id":"NetDll_XNetSetOpt",
+"family":"net",
+"state":"stub",
+"uses":2,
+"source":"static call sites",
+"titles":{
+"nfsmw":1,
+"simpsons":1
+},
+"evidence":""
+},
+{
 "id":"XAudioGetDuckerLevel",
 "family":"audio",
 "state":"stub",
@@ -19827,6 +20441,54 @@
 "farcry3":2
 },
 "evidence":"never-seen"
+},
+{
+"id":"XLiveBase message (0x58017)",
+"family":"messages",
+"state":"missing",
+"uses":2,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"farcry3":1
+},
+"evidence":""
+},
+{
+"id":"XLiveBase message (0x58046)",
+"family":"messages",
+"state":"reference",
+"uses":2,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"simpsons":1
+},
+"evidence":""
+},
+{
+"id":"XSessionGetDetails (0xB001D)",
+"family":"messages",
+"state":"reference",
+"uses":2,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"gta4":1
+},
+"evidence":""
+},
+{
+"id":"XSessionModifySkill (0xB001F)",
+"family":"messages",
+"state":"reference",
+"uses":2,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"mirrorsedge":1
+},
+"evidence":""
 },
 {
 "id":"NetDll_XnpCapture",

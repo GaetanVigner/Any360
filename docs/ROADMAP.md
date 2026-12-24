@@ -8,7 +8,7 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 
 | section | native | total | share (progress.json) |
 |---|---:|---:|---:|
-| System calls | 876 | 2,914 | 30.1% |
+| System calls | 872 | 2,947 | 29.6% |
 | CPU instructions | 0 | 1,842 | 0.0% |
 | XDK library functions | 297 | 339 | 87.6% |
 | GPU (Xenos) | 285 | 286 | 99.7% |
@@ -19,7 +19,7 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 | 2 | CPU instructions used by a known title | 399 / 399 | reference 399 | static (occurrences) | fn-handler (in-game proof: Ports handler) | our translation runs in a title, 0 different | docs/CPU.md |
 | 3 | GPU units | 1 / 286 | native 285, missing 1 | measured uses (captures) | fn-handler (in-game proof: Ports handler) | a native any360::gfx path with a unit test against the reference, 0 different, drawn in a title | docs/GFX.md |
 | 4 | System calls imported by a known title | 9 / 365 | native 356, stub 9 | static (imports) | fn-handler (in-game proof: Ports handler) | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 5 | Network layer: online play (sessions, matchmaking, QoS, presence) through Any360's own server; system link on a real local network | 248 / 348 | scoping, survey in progress: stub 248, native 100 | static (imports) | fn-handler (in-game proof: Ports handler) | online play tested with two clients and a loopback server; system link tested with two instances discovering and joining each other on one network; private console functions (Xnp...) of these groups: a correct local answer with a test | docs/SYS.md |
+| 5 | Network layer: online play (sessions, matchmaking, QoS, presence) through Any360's own server; system link on a real local network | 285 / 381 | scoping, survey in progress: stub 252, native 96, reference 24, missing 9 | static (imports) | fn-handler (in-game proof: Ports handler) | online play tested with two clients and a loopback server; system link tested with two instances discovering and joining each other on one network; private console functions (Xnp...) of these groups: a correct local answer with a test | docs/SYS.md |
 | 6 | System calls imported by no known title: xboxkrnl crypt | 97 / 132 | stub 97, native 35 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 7 | System calls imported by no known title: xboxkrnl threading | 68 / 82 | stub 68, native 14 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 8 | System calls imported by no known title: xboxkrnl hid | 51 / 55 | stub 51, native 4 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
@@ -84,7 +84,7 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 | CPU instructions | 1842 | 497 | 399 | 39,556,745 | this toolkit: an Any360 translator from the XEX's PowerPC words (layer/cpu) |
 | XDK library functions | 42 | 0 | 39 | 7,430 | the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository |
 | GPU units | 1 | 0 | 1 | 1,502 | the GPU sessions (any360::gfx) |
-| System calls | 2038 | 0 | 33 | 37 | any360::sys |
+| System calls | 2075 | 24 | 70 | 353 | any360::sys |
 
 ## Xbox platform functions by title
 
@@ -619,43 +619,80 @@ The full list is in db/roadmap.json.
 
 ## System calls
 
-2038 not native, 33 used by a known title. Owner: any360::sys.
+2075 not native, 70 used by a known title. Owner: any360::sys.
 
 | rank | unit | family | state | use | share | cumulative | source | by title |
 |---:|---|---|---|---:|---:|---:|---|---|
-| 1 | XAudioGetDuckerThreshold | audio | stub | 4 | 10.81% | 10.8% | static call sites | farcry3 4 |
-| 2 | XAudioGetDuckerLevel | audio | stub | 2 | 5.41% | 16.2% | static call sites | farcry3 2 |
-| 3 | NetDll_XnpCapture | net | stub | 1 | 2.70% | 18.9% | static call sites | nfsmw 1 |
-| 4 | NetDll_XnpConfig | net | stub | 1 | 2.70% | 21.6% | static call sites | nfsmw 1 |
-| 5 | NetDll_XnpConfigUPnP | net | stub | 1 | 2.70% | 24.3% | static call sites | nfsmw 1 |
-| 6 | NetDll_XnpEthernetInterceptRecv | net | stub | 1 | 2.70% | 27.0% | static call sites | nfsmw 1 |
-| 7 | NetDll_XnpEthernetInterceptSetCallbacks | net | stub | 1 | 2.70% | 29.7% | static call sites | nfsmw 1 |
-| 8 | NetDll_XnpEthernetInterceptXmit | net | stub | 1 | 2.70% | 32.4% | static call sites | nfsmw 1 |
-| 9 | NetDll_XnpGetActiveSocketList | net | stub | 1 | 2.70% | 35.1% | static call sites | nfsmw 1 |
-| 10 | NetDll_XnpGetConfigStatus | net | stub | 1 | 2.70% | 37.8% | static call sites | nfsmw 1 |
-| 11 | NetDll_XnpGetVlanXboxName | net | stub | 1 | 2.70% | 40.5% | static call sites | nfsmw 1 |
-| 12 | NetDll_XnpLoadConfigParams | net | stub | 1 | 2.70% | 43.2% | static call sites | nfsmw 1 |
-| 13 | NetDll_XnpLoadMachineAccount | net | stub | 1 | 2.70% | 45.9% | static call sites | nfsmw 1 |
-| 14 | NetDll_XnpLogonClearQEvent | net | stub | 1 | 2.70% | 48.6% | static call sites | nfsmw 1 |
-| 15 | NetDll_XnpLogonGetQFlags | net | stub | 1 | 2.70% | 51.4% | static call sites | nfsmw 1 |
-| 16 | NetDll_XnpLogonGetQVals | net | stub | 1 | 2.70% | 54.1% | static call sites | nfsmw 1 |
-| 17 | NetDll_XnpLogonSetPState | net | stub | 1 | 2.70% | 56.8% | static call sites | nfsmw 1 |
-| 18 | NetDll_XnpLogonSetQEvent | net | stub | 1 | 2.70% | 59.5% | static call sites | nfsmw 1 |
-| 19 | NetDll_XnpLogonSetQFlags | net | stub | 1 | 2.70% | 62.2% | static call sites | nfsmw 1 |
-| 20 | NetDll_XnpLogonSetQVals | net | stub | 1 | 2.70% | 64.9% | static call sites | nfsmw 1 |
-| 21 | NetDll_XnpNoteSystemTime | net | stub | 1 | 2.70% | 67.6% | static call sites | nfsmw 1 |
-| 22 | NetDll_XnpRegisterKeyForCallerType | net | stub | 1 | 2.70% | 70.3% | static call sites | nfsmw 1 |
-| 23 | NetDll_XnpSaveConfigParams | net | stub | 1 | 2.70% | 73.0% | static call sites | nfsmw 1 |
-| 24 | NetDll_XnpSaveMachineAccount | net | stub | 1 | 2.70% | 75.7% | static call sites | nfsmw 1 |
-| 25 | NetDll_XnpSetVlanXboxName | net | stub | 1 | 2.70% | 78.4% | static call sites | nfsmw 1 |
-| 26 | NetDll_XnpUnregisterKeyForCallerType | net | stub | 1 | 2.70% | 81.1% | static call sites | nfsmw 1 |
-| 27 | XAudioGetDuckerAttackTime | audio | stub | 1 | 2.70% | 83.8% | static call sites | farcry3 1 |
-| 28 | XAudioGetDuckerHoldTime | audio | stub | 1 | 2.70% | 86.5% | static call sites | farcry3 1 |
-| 29 | XAudioGetDuckerReleaseTime | audio | stub | 1 | 2.70% | 89.2% | static call sites | farcry3 1 |
-| 30 | XamUserCreatePlayerEnumerator | user | stub | 1 | 2.70% | 91.9% | static call sites | nfsmw 1 |
-| 31 | XeCryptBnQwNeRsaKeyGen | crypt | stub | 1 | 2.70% | 94.6% | static call sites | nfsmw 1 |
-| 32 | XeCryptBnQwNeRsaPrvCrypt | crypt | stub | 1 | 2.70% | 97.3% | static call sites | nfsmw 1 |
-| 33 | XeKeysQwNeRsaPrvCrypt | crypt | stub | 1 | 2.70% | 100.0% | static call sites | nfsmw 1 |
+| 1 | XSessionJoin (0xB0012) | messages | reference | 25 | 7.08% | 7.1% | static call sites | burnoutparadise 2, codbo 1, crackdown 2, fable2 2, farcry3 2, forza2 2, gta4 2, mirrorsedge 2, nfsmw 2, simpsons 2, splitsecond 2, svr2009 2, tdu 2 |
+| 2 | XSessionLeave (0xB0013) | messages | missing | 20 | 5.67% | 12.7% | static call sites | burnoutparadise 1, codbo 1, crackdown 2, fable2 2, farcry3 2, forza2 1, gta4 2, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 2, svr2009 2, tdu 2 |
+| 3 | XFriendsCreateEnumerator (0x58020) | messages | reference | 13 | 3.68% | 16.4% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 4 | XInviteGetAcceptedInfo (0x58023) | messages | reference | 13 | 3.68% | 20.1% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 5 | XLiveBase message (0x5800E) | messages | missing | 13 | 3.68% | 23.8% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 6 | XLiveBaseGetLogonId (0x58004) | messages | reference | 13 | 3.68% | 27.5% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 7 | XSessionCreate (0xB0010) | messages | reference | 13 | 3.68% | 31.2% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 8 | XSessionDelete (0xB0011) | messages | reference | 13 | 3.68% | 34.8% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 9 | NetDll_XNetGetConnectStatus | net | stub | 12 | 3.40% | 38.2% | static call sites | burnoutparadise 2, codbo 1, crackdown 1, fable2 1, farcry3 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, svr2009 1 |
+| 10 | XSessionEnd (0xB0015) | messages | reference | 12 | 3.40% | 41.6% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 11 | XSessionStart (0xB0014) | messages | reference | 12 | 3.40% | 45.0% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 12 | XSessionArbitrationRegister (0xB001A) | messages | reference | 11 | 3.12% | 48.2% | static call sites | burnoutparadise 1, crackdown 1, fable2 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 13 | XSessionWriteStats (0xB0025) | messages | reference | 11 | 3.12% | 51.3% | static call sites | burnoutparadise 1, crackdown 1, fable2 1, forza2 1, gta4 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 14 | NetDll_XNetRegisterKey | net | stub | 10 | 2.83% | 54.1% | static call sites | burnoutparadise 2, crackdown 1, fable2 1, farcry3 1, forza2 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1 |
+| 15 | NetDll_XNetUnregisterKey | net | stub | 10 | 2.83% | 56.9% | static call sites | burnoutparadise 2, crackdown 1, fable2 1, farcry3 1, forza2 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1 |
+| 16 | XOnlineGetNatType (0x58006) | messages | reference | 10 | 2.83% | 59.8% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, farcry3 1, forza2 1, mirrorsedge 1, nfsmw 1, simpsons 1, splitsecond 1, tdu 1 |
+| 17 | XSessionModify (0xB0018) | messages | reference | 10 | 2.83% | 62.6% | static call sites | burnoutparadise 1, codbo 1, fable2 1, forza2 1, gta4 1, mirrorsedge 1, simpsons 1, splitsecond 1, svr2009 1, tdu 1 |
+| 18 | XSessionSearchByID (0xB001B) | messages | reference | 9 | 2.55% | 65.2% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, fable2 1, farcry3 1, mirrorsedge 1, simpsons 1, svr2009 1, tdu 1 |
+| 19 | XLiveBase message (0x58035) | messages | missing | 8 | 2.27% | 67.4% | static call sites | codbo 1, crackdown 2, fable2 1, forza2 1, gta4 1, svr2009 2 |
+| 20 | XOnlineGetServiceInfo (0x58007) | messages | reference | 8 | 2.27% | 69.7% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, mirrorsedge 1, nfsmw 1, simpsons 1, svr2009 1, tdu 1 |
+| 21 | XUserReadStats (0xB0021) | messages | reference | 8 | 2.27% | 72.0% | static call sites | codbo 1, crackdown 1, forza2 1, gta4 1, mirrorsedge 1, splitsecond 1, svr2009 1, tdu 1 |
+| 22 | XSessionFlushStats (0xB0026) | messages | reference | 7 | 1.98% | 73.9% | static call sites | crackdown 1, fable2 1, forza2 1, gta4 1, mirrorsedge 1, splitsecond 1, tdu 1 |
+| 23 | XSessionSearch (0xB0016) | messages | reference | 7 | 1.98% | 75.9% | static call sites | burnoutparadise 1, fable2 1, farcry3 1, forza2 1, mirrorsedge 1, nfsmw 1, tdu 1 |
+| 24 | XSessionMigrateHost (0xB001E) | messages | reference | 6 | 1.70% | 77.6% | static call sites | burnoutparadise 1, codbo 1, farcry3 1, gta4 1, splitsecond 1, svr2009 1 |
+| 25 | XUserResetStatsView (0xB0020) | messages | reference | 6 | 1.70% | 79.3% | static call sites | codbo 1, forza2 1, nfsmw 1, simpsons 1, splitsecond 1, tdu 1 |
+| 26 | XSessionSearchEx (0xB001C) | messages | reference | 5 | 1.42% | 80.7% | static call sites | codbo 1, crackdown 1, gta4 1, splitsecond 1, svr2009 1 |
+| 27 | XAudioGetDuckerThreshold | audio | stub | 4 | 1.13% | 81.9% | static call sites | farcry3 4 |
+| 28 | XLiveBase message (0x58009) | messages | missing | 4 | 1.13% | 83.0% | static call sites | burnoutparadise 1, crackdown 1, mirrorsedge 1, svr2009 1 |
+| 29 | XLiveBase message (0x58019) | messages | missing | 4 | 1.13% | 84.1% | static call sites | burnoutparadise 1, codbo 1, crackdown 1, simpsons 1 |
+| 30 | XLiveBase message (0x58032) | messages | missing | 4 | 1.13% | 85.3% | static call sites | forza2 1, nfsmw 1, svr2009 1, tdu 1 |
+| 31 | XLiveBase message (0x5801E) | messages | missing | 3 | 0.85% | 86.1% | static call sites | codbo 1, crackdown 1, simpsons 1 |
+| 32 | XLiveBase message (0x58044) | messages | missing | 3 | 0.85% | 87.0% | static call sites | codbo 1, crackdown 1, simpsons 1 |
+| 33 | XPresenceInitialize (0x58037) | messages | reference | 3 | 0.85% | 87.8% | static call sites | crackdown 1, forza2 1, nfsmw 1 |
+| 34 | NetDll_XNetSetOpt | net | stub | 2 | 0.57% | 88.4% | static call sites | nfsmw 1, simpsons 1 |
+| 35 | XAudioGetDuckerLevel | audio | stub | 2 | 0.57% | 89.0% | static call sites | farcry3 2 |
+| 36 | XLiveBase message (0x58017) | messages | missing | 2 | 0.57% | 89.5% | static call sites | codbo 1, farcry3 1 |
+| 37 | XLiveBase message (0x58046) | messages | reference | 2 | 0.57% | 90.1% | static call sites | codbo 1, simpsons 1 |
+| 38 | XSessionGetDetails (0xB001D) | messages | reference | 2 | 0.57% | 90.7% | static call sites | codbo 1, gta4 1 |
+| 39 | XSessionModifySkill (0xB001F) | messages | reference | 2 | 0.57% | 91.2% | static call sites | codbo 1, mirrorsedge 1 |
+| 40 | NetDll_XnpCapture | net | stub | 1 | 0.28% | 91.5% | static call sites | nfsmw 1 |
+| 41 | NetDll_XnpConfig | net | stub | 1 | 0.28% | 91.8% | static call sites | nfsmw 1 |
+| 42 | NetDll_XnpConfigUPnP | net | stub | 1 | 0.28% | 92.1% | static call sites | nfsmw 1 |
+| 43 | NetDll_XnpEthernetInterceptRecv | net | stub | 1 | 0.28% | 92.4% | static call sites | nfsmw 1 |
+| 44 | NetDll_XnpEthernetInterceptSetCallbacks | net | stub | 1 | 0.28% | 92.6% | static call sites | nfsmw 1 |
+| 45 | NetDll_XnpEthernetInterceptXmit | net | stub | 1 | 0.28% | 92.9% | static call sites | nfsmw 1 |
+| 46 | NetDll_XnpGetActiveSocketList | net | stub | 1 | 0.28% | 93.2% | static call sites | nfsmw 1 |
+| 47 | NetDll_XnpGetConfigStatus | net | stub | 1 | 0.28% | 93.5% | static call sites | nfsmw 1 |
+| 48 | NetDll_XnpGetVlanXboxName | net | stub | 1 | 0.28% | 93.8% | static call sites | nfsmw 1 |
+| 49 | NetDll_XnpLoadConfigParams | net | stub | 1 | 0.28% | 94.1% | static call sites | nfsmw 1 |
+| 50 | NetDll_XnpLoadMachineAccount | net | stub | 1 | 0.28% | 94.3% | static call sites | nfsmw 1 |
+| 51 | NetDll_XnpLogonClearQEvent | net | stub | 1 | 0.28% | 94.6% | static call sites | nfsmw 1 |
+| 52 | NetDll_XnpLogonGetQFlags | net | stub | 1 | 0.28% | 94.9% | static call sites | nfsmw 1 |
+| 53 | NetDll_XnpLogonGetQVals | net | stub | 1 | 0.28% | 95.2% | static call sites | nfsmw 1 |
+| 54 | NetDll_XnpLogonSetPState | net | stub | 1 | 0.28% | 95.5% | static call sites | nfsmw 1 |
+| 55 | NetDll_XnpLogonSetQEvent | net | stub | 1 | 0.28% | 95.8% | static call sites | nfsmw 1 |
+| 56 | NetDll_XnpLogonSetQFlags | net | stub | 1 | 0.28% | 96.0% | static call sites | nfsmw 1 |
+| 57 | NetDll_XnpLogonSetQVals | net | stub | 1 | 0.28% | 96.3% | static call sites | nfsmw 1 |
+| 58 | NetDll_XnpNoteSystemTime | net | stub | 1 | 0.28% | 96.6% | static call sites | nfsmw 1 |
+| 59 | NetDll_XnpRegisterKeyForCallerType | net | stub | 1 | 0.28% | 96.9% | static call sites | nfsmw 1 |
+| 60 | NetDll_XnpSaveConfigParams | net | stub | 1 | 0.28% | 97.2% | static call sites | nfsmw 1 |
+| 61 | NetDll_XnpSaveMachineAccount | net | stub | 1 | 0.28% | 97.5% | static call sites | nfsmw 1 |
+| 62 | NetDll_XnpSetVlanXboxName | net | stub | 1 | 0.28% | 97.7% | static call sites | nfsmw 1 |
+| 63 | NetDll_XnpUnregisterKeyForCallerType | net | stub | 1 | 0.28% | 98.0% | static call sites | nfsmw 1 |
+| 64 | XAudioGetDuckerAttackTime | audio | stub | 1 | 0.28% | 98.3% | static call sites | farcry3 1 |
+| 65 | XAudioGetDuckerHoldTime | audio | stub | 1 | 0.28% | 98.6% | static call sites | farcry3 1 |
+| 66 | XAudioGetDuckerReleaseTime | audio | stub | 1 | 0.28% | 98.9% | static call sites | farcry3 1 |
+| 67 | XamUserCreatePlayerEnumerator | user | stub | 1 | 0.28% | 99.2% | static call sites | nfsmw 1 |
+| 68 | XeCryptBnQwNeRsaKeyGen | crypt | stub | 1 | 0.28% | 99.4% | static call sites | nfsmw 1 |
+| 69 | XeCryptBnQwNeRsaPrvCrypt | crypt | stub | 1 | 0.28% | 99.7% | static call sites | nfsmw 1 |
+| 70 | XeKeysQwNeRsaPrvCrypt | crypt | stub | 1 | 0.28% | 100.0% | static call sites | nfsmw 1 |
 
 Not used by any known title (2005), by family and state: ui (stub) 299, debug monitor (stub) 255, misc (stub) 181, net (stub) 168, crypt (stub) 103, info (stub) 94, module (stub) 73, graphics (stub) 69, threading (stub) 68, user (stub) 57, hid (stub) 51, rtl (stub) 50, content (stub) 48, media (stub) 44, win32 (stub) 40, usb (stub) 40, background download (stub) 34, debug (stub) 32, io (stub) 31, nui (stub) 30, party (stub) 25, input (stub) 24, hal (stub) 23, audio (stub) 22, fitness (stub) 22, memory (stub) 19, live (stub) 18, devices (stub) 16, voice (stub) 13, task (stub) 13, other (stub) 7, notify (stub) 6, file (stub) 6, ob (stub) 4, msg (stub) 3, content device (stub) 3, strings (stub) 3, hal (missing) 2, misc (missing) 2, video (missing) 2, debug (missing) 1, strings (missing) 1, locale (stub) 1, info (missing) 1, ui (missing) 1.
 The full list is in db/roadmap.json.
