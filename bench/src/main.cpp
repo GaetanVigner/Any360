@@ -16,6 +16,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "any360/sys/version.h"
@@ -545,7 +546,21 @@ int main(int argc, char** argv) {
   }
   const bool held = gpu_options.present_immediate && s.present_mode == "fifo";
   if (held) std::printf("any360_bench: FAILED: --present-immediate asked for, FIFO obtained: the frame rate is the display's\n");
-  if (check.empty()) return s.total_failed || held ? 1 : 0;
+  const std::pair<const char*, uint64_t> scene_checks[] = {
+      {"load calls answered wrong", result.load.wrong}, {"xdk natives answered wrong", result.xdk.wrong},
+      {"xdk natives declined", result.xdk.declined}, {"kernel calls answered wrong", result.kernel.wrong},
+      {"jobs failed", result.job_failures}, {"stream calls failed", result.stream_failures},
+      {"short XMA voice frames", result.xma_short_reads}, {"memexport elements wrong", result.memexport_wrong},
+      {"exports wrong", result.exports_wrong_a + result.exports_wrong_b + result.exports_wrong_c + result.exports_wrong_cpu},
+      {"stream exports wrong", result.xs_wrong + result.xs_wrong_guard + result.xs_wrong_drawn},
+      {"probe texels wrong", uint64_t(probe_total) + rt_total}};
+  bool scene_failed = false;
+  for (const auto& [what, count] : scene_checks) {
+    if (!count) continue;
+    scene_failed = true;
+    std::printf("any360_bench: FAILED: %llu %s\n", (unsigned long long)count, what);
+  }
+  if (check.empty()) return s.total_failed || held || scene_failed ? 1 : 0;
 
   int failures = held;
   auto expect = [&](bool ok, const std::string& what) {

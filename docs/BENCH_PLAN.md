@@ -1,12 +1,11 @@
 # The bench over every native: coverage and plan
 
 What `bench/` exercises of Any360's natives today, what an extensive run has to report, the scenes to add, and the
-command that runs it all. Read at commit `da53b53d` (2026-12-23). `docs/BENCH.md` describes the bench as it is.
+command that runs it all. Read at commit `da53b53d` (2026-12-23), the figures at `7b4dd9ea` (33 messages and 4 stubs in the database). `docs/BENCH.md` describes the bench as it is.
 
 Marks used below: **read** (in the code, the database or an archive), **inferred** (computed or estimated from what
 was read), **open** (not established). The coverage figures are those `tools/bench_coverage.py` printed on 2026-12-24 (its
-unit test: `tools/test_bench_coverage.py`, ctest `tools_bench_coverage_tests`, 22 tests passed). They cover what was
-derived by hand before the first run, unchanged. A unit the database gives as "stub" is listed apart and never counted; an
+unit test: `tools/test_bench_coverage.py`, ctest `tools_bench_coverage_tests`). A unit the database gives as "stub" is listed apart and never counted; an
 application message (kind "message") is a unit of its own, found by the number the bench sends.
 
 ## 1. Coverage
@@ -15,8 +14,8 @@ application message (kind "message") is a unit of its own, found by the number t
 |---|---:|---:|---|---:|---:|
 | GPU units | 285 | 41 | 21 by packet kind (`--packet-stats`), 20 by the frame only | 122 | 122 |
 | XDK library functions | 297 | 30 | 30 by group, 0 by call | 265 | 2 |
-| System calls | 876 | 142 | 142 by call (`--call-stats`; on by default in `jobs` only), 78 of them also by group | 734 | 0 |
-| System calls a known title imports | 447 | 137 | 137 by call | 310 (84 of them network) | 0 |
+| System calls | 872 | 142 | 142 by call (`--call-stats`; on by default in `jobs` only), 78 of them also by group | 730 | 0 |
+| System calls a known title imports | 443 | 137 | 137 by call | 306 (80 of them network) | 0 |
 | CPU instructions | 0 of 1,842 | - | - | - | - |
 
 "Not found" is certain only as far as the sources name what they use: see "What static reading cannot tell".
@@ -62,12 +61,12 @@ captures do not count shader opcodes, so the ALU and control flow units have no 
 
 ### System calls
 
-Imported by a known title, native, and exercised, by group: network 0 of 84, threading 40 of 64, io 9 of 28, video 10
+Imported by a known title, native, and exercised, by group: network 0 of 80, threading 40 of 64, io 9 of 28, video 10
 of 26, rtl 12 of 23, ui 0 of 21, memory 9 of 21, crypt 0 of 20, XMA 17 of 20, user 6 of 18, info 5 of 13, content 4 of
 13, objects 4 of 12, strings 2 of 9, audio 3 of 8, modules 1 of 8, messages 4 of 7, input 3 of 7, USB camera 0 of 6,
 voice 0 of 5, debug 0 of 4, notify 2 of 4, content device 1 of 4, io info 3 of 3, enumerators 1 of 3, tasks 0 of 3,
 media 0 of 3, devices 0 of 2, background download 0 of 2, xconfig 1 of 1, and 0 of 5 in five groups of one.
-`sys_abi_bench`'s archives have a measure for 124 of the 447, and for 313 of the 876.
+`sys_abi_bench`'s archives have a measure for 123 of the 443, and for 312 of the 872.
 
 ### What static reading cannot tell
 
@@ -160,8 +159,23 @@ Release.
 layout from `SetD3dLayout` and call the title's runtime through `g_runtime`, a table of guest functions. The scene
 defines a synthetic device in the default `D3dLayout`, fills the table with Any360's own natives and small guest
 functions of the bench, and generates its own shaders and tables. `host_d3d_ring_bench` already runs part of this on
-plain memory. **Open:** whether every entry of that table can be filled without a title's code; piece 2 starts by
-finding out.
+plain memory.
+
+**The table can be filled without a title's code (read, not yet linked or run).**
+- The state setters and getters, constants and binders (piece 1) do not go through the table. `D3dState<Kind>`, the
+  handler a title's binding runs, needs the guest memory, the native mode, the layout, the registers and an `original`.
+- The table's entries are plain `void(PPCContext&, uint8_t*)` pointers and guest addresses. The host layer's own tests
+  already fill 14 of them with stand-ins (`host_d3d_ring_tests`, `host_d3d_ring_bench`) and none checks where a pointer
+  comes from.
+- The tables and floats a title has in its image (the sampler filter table, the zero, the blend scales, the whole-screen
+  viewport and scissor, the resolve's and the clear's shaders) are layout fields or guest addresses: the bench writes
+  its own in its memory and points to them.
+
+So piece 1 calls the title's handlers, through a function pointer, on the PowerPC registers. It differs from a title in
+two ways the report must state: `original` is a function of the bench that counts the call as declined (never as
+exercised), and the constants a title reads from its image are the bench's. **Open:** the draws written as records.
+`DrawRecords()` asks `GraphicsBound()`, which only the host layer's own start sets, so through the handlers the bench
+gets PM4 unless it calls the natives with `records` itself. Linking `any360_host_rexglue` into the bench is untried.
 
 **Not in any scene:** calls that end or stop the title (KeBugCheck, HalReturnToFirmware, XamLoaderLaunchTitle,
 ExTerminateThread outside a thread's end), dialogs (the 21 ui calls), and devices the machine may not have (USB
