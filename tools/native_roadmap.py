@@ -152,7 +152,7 @@ def areas():
 
     units = []
     for x in load(DB / 'xdk.json', []):
-        if x['any360'] == 'native':
+        if x['any360'] in ('native', 'title_code'):
             continue
         measured, static, titles = 0.0, 0, {}
         for title, address in x['titles'].items():
@@ -226,7 +226,7 @@ def batch_kind(section, row, network=None):
     if section == 'system calls' and network and in_network(row, network):
         return 'network'
     if section == 'xdk':
-        return 'xdk'
+        return None if row['any360'] == 'title_code' else 'xdk'
     if section == 'gpu':
         return None if row['state'] == 'nosource' else 'gpu'
     if section == 'instructions':
@@ -268,7 +268,7 @@ def tracked_batches(db, owners, profiles=None, gpu_usage=None):
             state, is_done = progress_state(section, row)
             kind, sub = batch_key(section, row, owners.get('network'))
             if kind is None:
-                if section == 'gpu' and state == 'nosource':
+                if (section, state) in (('gpu', 'nosource'), ('xdk', 'title_code')):
                     continue
                 raise ValueError(f'{section} unit {row} falls in no batch')
             groups[(kind, sub)].append((section, row, state, is_done))

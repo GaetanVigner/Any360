@@ -121,32 +121,120 @@ def test_database():
               f'{title}: the bound list and the counts differ')
 
 
-def test_build_bindings():
+def test_bind_forms():
+    import inventory
+    files = [('a.cpp', 'CRACKDOWN_BIND(826BC568, SwapPacket)\n'
+                       'ANY360_XDK_BIND_XAUDIO_MIX(823F29A8, 0x829F102C, 0x82997D54, kFused)\n'
+                       'ANY360_ENGINE_BIND_LIONHEAD_HUFFMAN_DXT1(82B8C1C8, kHuffman)\n'
+                       'SIMPSONS_BIND_RING(824572F8, 2, SegmentSubmitOrOriginal)\n'
+                       'TDU_BIND_D3D_DRAW(82680758, DrawIndexed)\n'
+                       '#define ANY360_XDK_BIND_XAUDIO_MIX(address, voice, table, madd) \\\n'
+                       '// D3D_BlockOnFence 8868F568 (pending)\n')]
+    bound = inventory.bindings_in(files)
+    check(set(bound) == {0x826BC568, 0x823F29A8, 0x82B8C1C8, 0x824572F8, 0x82680758},
+          f'every bind form is read, and only those: {sorted(hex(a) for a in bound)}')
+    check(bound.get(0x826BC568, {}).get('handler') == 'SwapPacket', 'a handler argument names the handler')
+    check(bound.get(0x823F29A8, {}).get('handler') == 'ANY360_XDK_BIND_XAUDIO_MIX', 'a one-native macro names it')
+    check(bound.get(0x82B8C1C8, {}).get('handler') == 'ANY360_ENGINE_BIND_LIONHEAD_HUFFMAN_DXT1',
+          'a build constant is not a handler')
+    generated = lp.generated_lines('ANY360_XDK_BIND(82990830, CrtMemcpy)  // memcpy\n'
+                                   'ANY360_XDK_BIND_WITH(8298F378, CrtParseNative, &kParse_8298F378)\n'
+                                   '// ANY360_XDK_BIND(82000000, Example) in a comment\n', 't_xdk_crt.cpp')
+    check(generated.get(0x82990830, {}).get('name') == 'memcpy', 'a bind line\'s comment names it')
+    check(generated.get(0x8298F378, {}).get('name') == 'CrtParseNative', 'an unnamed bind is named by its handler')
+    check(set(generated) == {0x82990830, 0x8298F378}, 'a commented bind line is not a binding')
+    calls = lp.generator_calls([('CMakeLists.txt',
+                                 'any360_bind_xdk_crt(t "${CMAKE_CURRENT_SOURCE_DIR}/generated/default")\n'
+                                 'any360_bind_xdk_crt(t ${G} 82001000 82002000)\n'
+                                 '  any360_bind_d3d_textures(t "${G}")\n'
+                                 'any360_bind_xdk_crt(guest_dll "${D}" MODULE)\n'
+                                 '# any360_bind_xapi_fibers(t ${G}) is not called\n'
+                                 'any360_bind_d3d_gpu_wait(t ${G})\n')])
+    check(calls == [('any360_bind_xdk_crt', 'default', False, []), ('any360_bind_xdk_crt', '${G}', False, ['82001000', '82002000']),
+                    ('any360_bind_d3d_textures', '${G}', False, []), ('any360_bind_xdk_crt', '${D}', True, []),
+                    ('any360_bind_d3d_gpu_wait', '${G}', False, [])],
+          f'every generator call with its folder and MODULE, not a comment: {calls}')
+
+
+def test_pending_forms():
+    header = ('ANY360_XDK_CRT_HANDLER(CrtFloorNative, kFloor, crt::Floor, false)\n'
+              'ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp, true)\n'
+              'inline void CrtExpNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const B* build) {\n'
+              '  if (g_mode == Mode::kNative) [[likely]] {\n    if (g_unchecked && crt::Exp(ctx, *build)) return;\n'
+              '    original(ctx, base);\n    return;\n  }\n}\n'
+              'inline void CrtParseNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const P* build) {\n'
+              '  if ((!build->wide64 || g_unchecked) && crt::Parse(ctx, *build)) return;\n}\n'
+              'inline void CrtMemcpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {\n'
+              '  if (crt::Memcpy(ctx)) return;\n}\n')
+    source = ('void XMemDecompressStream(PPCContext& ctx, uint8_t* base, GuestFunction original) {\n'
+              '  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked)) {\n    original(ctx, base);\n  }\n}\n')
+    handlers = lp.pending_handlers([header, source])
+    check(handlers == {'CrtFloorNative': 'unchecked', 'CrtExpNative': 'unchecked', 'CrtParseNative': 'wide64',
+                       'XMemDecompressStream': 'unchecked'}, f'the handlers waiting for unchecked: {handlers}')
+    port = [('r.cpp', 'REXCVAR_DEFINE_BOOL(t_ready, false, "Any360", "x");\n'
+                      'REXCVAR_DEFINE_BOOL(t_ring, false, "Any360", "x");\n'
+                      'REXCVAR_DEFINE_BOOL(t_on, true, "Any360", "x");\n'
+                      'bool ReadyOn() {\n  static const bool on = REXCVAR_GET(t_ready);\n  return on;\n}\n'
+                      'bool RingOn() {\n  if (!ReadyOn() || !REXCVAR_GET(t_ring)) return false;\n  return true;\n}\n'
+                      'bool OnOn() {\n  return REXCVAR_GET(t_on);\n}\n'
+                      '#define T_BIND_READY(address, handler) \\\n  extern "C" void sub_##address(PPCContext& ctx, uint8_t* base) { \\\n'
+                      '    if (!ReadyOn()) return __imp__sub_##address(ctx, base); \\\n  }\n'
+                      '#define T_BIND_RING(address, index, handler) \\\n    if (!RingOn()) return __imp__sub_##address(ctx, base);\n'
+                      '#define T_BIND_ON(address, handler) \\\n    if (!OnOn()) return __imp__sub_##address(ctx, base);\n'
+                      '#define T_BIND_ODD(address, handler) \\\n    if (!Unknown()) return __imp__sub_##address(ctx, base);\n'
+                      '#define T_BIND_D3D(address, handler) \\\n    if (!REXCVAR_GET(t_ring)) return __imp__sub_##address(ctx, base);\n'
+                      '#define T_BIND_D3D_ON(address, handler) \\\n    if (!REXCVAR_GET(t_on)) return __imp__sub_##address(ctx, base);\n'
+                      '#define T_BIND(address, handler) handler(ctx, base)\n')]
+    gates = lp.port_gates(port)
+    check(gates == {'T_BIND_READY': 't_ready', 'T_BIND_RING': 't_ring', 'T_BIND_ODD': '?', 'T_BIND_D3D': 't_ring'},
+          f'the port macros behind a cvar off by default, or unread; not one on by default: {gates}')
+    reason = lambda e: lp.pending_reason(e, handlers, gates)  # noqa: E731
+    check(reason({'macro': 'T_BIND_ON', 'handler': 'CrtMemcpy'}) == '', 'a gate on by default runs')
+    check(reason({'macro': 'T_BIND_READY', 'handler': 'CrtMemcpy'}) == 't_ready', 'a port gate names its cvar')
+    check(reason({'macro': 'T_BIND_ODD', 'handler': 'CrtMemcpy'}) == '?', 'a gate that cannot be read is not in use')
+    check(reason({'macro': 'ANY360_XDK_BIND', 'handler': 'CrtFloorNative'}) == 'any360_xdk_unchecked',
+          'a CRT handler checked false waits')
+    check(reason({'handler': '::any360::host::rexglue::xdk::CrtExpNative'}) == 'any360_xdk_unchecked',
+          'a namespaced handler is read by its name')
+    check(reason({'handler': 'CrtParseNative', 'build': '0x82BA0000, true, 3, 4, 5, -1, 10, 1, 24'}) == 'any360_xdk_unchecked',
+          'a wide64 parse build waits')
+    check(reason({'handler': 'CrtParseNative', 'build': '0x82BA0000, false, 3, 4, 5, -1, 10, 1, 24'}) == '',
+          'a 32-bit parse build runs')
+    check(reason({'handler': 'CrtParseNative', 'build': ''}) == '?', 'a parse build that cannot be read is not in use')
+    check(reason({'handler': 'CrtMemcpy'}) == '', 'a handler with no switch runs')
+    check(lp.generated_lines('static const ::a::CrtParseBuild kParse_82000010{0x82BA0000, true, 3};\n'
+                             'CRACKDOWN_BIND_ANY360_WITH(82000020, CrtParseNative, &kParse_82000010)\n', 'src.cpp')
+          [0x82000020]['build'] == '0x82BA0000, true, 3', 'a port\'s own bind line finds its build constant too')
+    check(lp.generated_lines('static const ::a::CrtParseBuild kParse_82000010{0x82BA0000, true, 3};\n'
+                             'ANY360_XDK_BIND_WITH(82000010, CrtParseNative, &kParse_82000010)\n', 'x.cpp')
+          [0x82000010]['build'] == '0x82BA0000, true, 3', 'a generated bind keeps its build constant')
+
+
+def test_published_tree():
+    import subprocess
     import tempfile
     with tempfile.TemporaryDirectory(dir=ROOT / 'tools') as tmp:
         repo = Path(tmp)
+        run = lambda *a: subprocess.run(['git', '-C', str(repo), *a], capture_output=True, check=True)  # noqa: E731
+        run('init', '-q', '-b', 'main')
         (repo / 'src').mkdir()
-        build = repo / 'out' / 'build'
-        build.mkdir(parents=True)
-        (build / 't_xdk_crt.cpp').write_text(
-            'ANY360_XDK_BIND(82990830, CrtMemcpy)  // memcpy\n'
-            'ANY360_XDK_BIND_WITH(8298F378, CrtParseNative, &kParse_8298F378)\n'
-            '// ANY360_XDK_BIND is the macro\n', encoding='utf-8')
-        (build / 't_xapi_fibers.cpp').write_text('ANY360_XDK_BIND(82754CD0, XapiCreateFiber)  // CreateFiber\n',
-                                                  encoding='utf-8')
-        (build / 't_other.cpp').write_text('ANY360_XDK_BIND(82000000, NotScanned)\n', encoding='utf-8')
-        bound = lp.build_bindings({'port_src': [str(repo / 'src')]})
-        check(bound.get(0x82990830, {}).get('name') == 'memcpy', 'a bind line\'s comment names it')
-        check(bound.get(0x8298F378, {}).get('handler') == 'CrtParseNative', 'ANY360_XDK_BIND_WITH is counted')
-        check(bound.get(0x8298F378, {}).get('name') == 'CrtParseNative', 'an unnamed bind is named by its handler')
-        check(0x82754CD0 in bound, 'the xapi generator\'s file is scanned')
-        check(0x82000000 not in bound, 'only the generators\' files are scanned')
-        check(len(bound) == 3, f'3 generated bindings, not {len(bound)}')
-    for title in ('burnoutparadise', 'gta4', 'fable2', 'forza2', 'farcry3', 'sonic06'):
-        cfg = json.loads((ROOT / 'titles' / title / 'progress.json').read_text(encoding='utf-8'))
-        build = [Path(s).parent / 'out' / 'build' for s in cfg.get('port_src', [])]
-        if any(b.exists() and any(b.glob('*_xdk_crt.cpp')) for b in build):
-            check(lp.build_bindings(cfg), f'{title}: its build\'s xdk_crt bindings are not found')
+        (repo / 'src' / 'b.cpp').write_text('CRACKDOWN_BIND(82000100, A)\n', encoding='utf-8')
+        (repo / 'CMakeLists.txt').write_text('any360_bind_xdk_crt(t ${G})\n', encoding='utf-8')
+        run('add', '-A')
+        run('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'published')
+        run('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        run('checkout', '-q', '-b', 'work')
+        (repo / 'src' / 'b.cpp').write_text('CRACKDOWN_BIND(82000100, A)\nCRACKDOWN_BIND(82000200, B)\n', encoding='utf-8')
+        (repo / 'src' / 'c.cpp').write_text('CRACKDOWN_BIND(82000300, C)\n', encoding='utf-8')
+        tree = lp.published({'port_src': [str(repo / 'src')]})
+        import inventory
+        check(tree is not None and set(inventory.bindings_in(tree['src'])) == {0x82000100},
+              'the published branch is read, not the working tree nor a branch')
+        check(tree is not None and tree['ref'] == 'origin/main' and tree['commit'], 'the commit read is recorded')
+        check(tree is not None and lp.generator_calls(tree['cmake']) == [('any360_bind_xdk_crt', '${G}', False, [])],
+              'the published CMake files are read')
+        check(lp.published({'port_src': [str(repo / 'src')], 'port_ref': 'fork/main'}) is None,
+              'a ref that is not here gives no tree')
 
 
 def main():
@@ -154,7 +242,9 @@ def main():
     test_categories()
     test_modules_disjoint()
     test_perf_variants()
-    test_build_bindings()
+    test_bind_forms()
+    test_pending_forms()
+    test_published_tree()
     test_database()
     print('library_progress tests: ' + ('FAILED' if FAILURES else 'passed'))
     return 1 if FAILURES else 0

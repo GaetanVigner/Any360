@@ -20,6 +20,7 @@ DOCS = ROOT / 'docs'
 DB = ROOT / 'db'
 STATUS = ROOT / 'layer' / 'status.json'
 LIVE = 'https://gaetanvigner.github.io/Any360/progress.html'  # where the standalone SVG's blocks link to
+REPO_BLOB = 'https://github.com/GaetanVigner/Any360/tree/main/'
 REPOS = {'crackdown': 'https://github.com/GaetanVigner/CrackdownRewrite',
          'simpsons': 'https://github.com/GaetanVigner/TheSimpsonsGameRewrite'}
 
@@ -27,7 +28,8 @@ BG, TEXT, MUTED = '#0d1117', '#c9d1d9', '#8b949e'
 # Any360 states first (what this repository provides), then the reference runtime's states (what runs today).
 CALL_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('reference', '#8957e5'), ('stub', '#d29922'), ('missing', '#f85149')]
 INSTRUCTION_STATES = [('native', '#2ea043'), ('reference', '#8957e5'), ('missing', '#f85149')]
-XDK_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('reference', '#8957e5'), ('todo', '#f85149')]
+TITLE_CODE = '#4d6b55'
+XDK_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('reference', '#8957e5'), ('todo', '#f85149'), ('title_code', TITLE_CODE)]
 GREY = '#6e7681'
 GPU_STATES = [('native', '#2ea043'), ('reference', '#8957e5'), ('missing', '#f85149'), ('nosource', GREY)]
 
@@ -95,9 +97,10 @@ def squarify(items, x, y, w, h):
     return out
 
 
-def treemap(x0, y0, w, h, title, groups, states, done_states, href='#', subtitle='', excluded=()):
+def treemap(x0, y0, w, h, title, groups, states, done_states, href='#', subtitle='', excluded=(), units_of=None):
     """groups: [(name, {state: count})]. One unit square per item (merged when a block holds more than ~400); the
-    `excluded` states are drawn but left out of the share."""
+    `excluded` states are drawn but left out of the share. units_of: {(name, state): [(tip, link)]}, a square of its
+    own each (its tip and link) for the first squares of that state in that block."""
     total = sum(n for _, c in groups for state, n in c.items() if state not in excluded)
     done = sum(c.get(s, 0) for _, c in groups for s in done_states)
     out = [f'<text x="{x0}" y="{y0 - 9}" font-size="16" fill="{TEXT}" font-weight="600">{esc(title)}: '
@@ -123,9 +126,14 @@ def treemap(x0, y0, w, h, title, groups, states, done_states, href='#', subtitle
         detail = ', '.join(f'{cells[s]} {s}' for s, _ in states if cells.get(s))
         tip = f'{name}: {count:,} ({share:.0f}% ' + '/'.join(done_states) + f'; {detail})' + (f' [{per} per square]' if per > 1 else '')
         out.append(f'<a href="{href}"><g class="blk"><title>{esc(tip)}</title>')
+        own = {s: list((units_of or {}).get((name, s), [])) for s, _ in states} if per == 1 else {}
         for i, state in enumerate(units):
             cx, cy = bx + (i % cols) * cw, by + (i // cols) * ch
-            out.append(f'<rect x="{cx:.2f}" y="{cy:.2f}" width="{max(cw - .5, .3):.2f}" height="{max(ch - .5, .3):.2f}" fill="{color[state]}"/>')
+            rect = f'<rect x="{cx:.2f}" y="{cy:.2f}" width="{max(cw - .5, .3):.2f}" height="{max(ch - .5, .3):.2f}" fill="{color[state]}"/>'
+            if own.get(state):
+                tip_of, link = own[state].pop(0)
+                rect = f'<a href="{esc(link)}"><g><title>{esc(tip_of)}</title>{rect}</g></a>'
+            out.append(rect)
         out.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="none" stroke="{BG}" stroke-width="1.5"/>')
         if bw > 40 and bh > 14:
             label = name if bw > 7 * len(name) else name[:max(2, int(bw / 7))]
@@ -156,8 +164,15 @@ def overview_svg(calls, instructions, xdk, gpu, href_base):
     for r in instructions:
         by_family[r['family']][instruction_state(r)] += 1
     by_library = defaultdict(Counter)
+    xdk_units = defaultdict(list)
     for r in xdk:
         by_library[r['library']][r['any360']] += 1
+        if r['any360'] == 'title_code':
+            m = r['measured']
+            xdk_units[(r['library'], 'title_code')].append((
+                f"{r['name']}: native written, the title's code kept (measured faster): ours {m['ns']:.2f} ns a call, "
+                f"the title's {m['title_ns']:.2f} ns ({m['archive']})", f"{REPO_BLOB}docs/perf/archive/{m['archive']}"))
+    title_code = sum(1 for r in xdk if r['any360'] == 'title_code')
     runnable = sum(1 for r in calls if call_state(r) in ('native', 'ported', 'reference'))
     handled = sum(1 for r in instructions if instruction_state(r) != 'missing')
     y = header
@@ -173,8 +188,10 @@ def overview_svg(calls, instructions, xdk, gpu, href_base):
     y += 160 + gap
     xdk_h = 140
     out += treemap(0, y, width, xdk_h, 'XDK library functions native', sorted(by_library.items()), XDK_STATES, ['native', 'ported'],
-                   f'{href_base}#xdk', '· named by signature so far · one square per function')
-    out += legend(0, y + xdk_h + 6, [('native (Any360)', '#2ea043'), ('ported (in a title)', '#2f81f7'), ('reference (hooked by name)', '#8957e5'), ('to do', '#f85149')])
+                   f'{href_base}#xdk', f'· {title_code} title\'s code kept on purpose (not counted) · one square per function',
+                   excluded=('title_code',), units_of=xdk_units)
+    out += legend(0, y + xdk_h + 6, [('native (Any360)', '#2ea043'), ('ported (in a title)', '#2f81f7'), ('reference (hooked by name)', '#8957e5'), ('to do', '#f85149'),
+                                     ("title's code kept, measured faster (not counted)", TITLE_CODE)])
     y += xdk_h + gap
     by_gpu_family = defaultdict(Counter)
     for r in gpu:
@@ -233,10 +250,11 @@ def library_summary():
             if cat == 'system calls':
                 continue
             proofs = t.get('proofs', {}).get(cat, {})
-            cats[cat] = {'total': in_title, 'ported': ported, '100x': proofs.get('100x', 0), 'limit': proofs.get('limit', 0)}
-            total.update(cats[cat])
+            cats[cat] = {'total': in_title, 'ported': ported, '100x': proofs.get('100x', 0), 'limit': proofs.get('limit', 0),
+                         'waiting': t.get('waiting_for_check', {}).get(cat, 0), 'optional': t.get('optional_build', '')}
+            total.update({k: v for k, v in cats[cat].items() if k != 'optional'})
         by_title[title] = cats
-    return {'by_title': by_title, 'all': {k: total[k] for k in ('total', 'ported', '100x', 'limit')}}
+    return {'by_title': by_title, 'all': {k: total[k] for k in ('total', 'ported', '100x', 'limit', 'waiting')}}
 
 
 def main():
@@ -267,7 +285,8 @@ def main():
                          'reference': sum(1 for r in instructions if r['state'] == 'reference'),
                          'by_family': {f: dict(c) for f, c in sorted(
                              ((f, Counter(r['state'] for r in instructions if r['family'] == f)) for f in {r['family'] for r in instructions}))}},
-        'xdk': {'total': len(xdk), 'native': sum(1 for r in xdk if r['any360'] == 'native'),
+        'xdk': {'total': sum(1 for r in xdk if r['any360'] != 'title_code'), 'native': sum(1 for r in xdk if r['any360'] == 'native'),
+                'title_code': sum(1 for r in xdk if r['any360'] == 'title_code'),
                 'ported': sum(1 for r in xdk if r['any360'] == 'ported'), 'unnamed_by_title': db_summary.get('xdk', {}).get('unnamed_by_title', {})},
         'gpu': {'total': len(gpu), 'native': sum(1 for r in gpu if r['state'] == 'native'),
                 'reference': sum(1 for r in gpu if r['state'] == 'reference'),
@@ -362,9 +381,9 @@ label.t{color:var(--muted);font-size:12.5px;cursor:pointer}.muted{color:var(--mu
 
 <section class="panel" id="panel-xdk">
 <h2>XDK library functions</h2>
-<p>Statically linked library functions known by name, with the address each title has them at (<code>db/xdk_seed.json</code>). The unnamed library ranges of each title (below) are the pool signature matching will name.</p>
+<p>Statically linked library functions known by name, with the address each title has them at (<code>db/xdk_seed.json</code>). The unnamed library ranges of each title (below) are the pool signature matching will name. <b>title_code</b> (dark green, not counted in the share): a native is written and tested, but every title's binding runs the title's own code (<code>kTitleCode</code> in <code>any360/host/xdk_natives.h</code>), which measured faster; the note gives both times and the archive. <code>tools/build_db.py</code> reads the state from the code.</p>
 <div id="xdk"></div>
-<h3>Library functions per title</h3><p>Each title's functions in its library ranges, how many its port binds to a native of Any360 (ported), and how many of those are 100x their original or proved at their theoretical limit (<code>db/platform_functions.json</code>, <code>tools/library_progress.py</code>).</p><div id="xdk-titles"></div>
+<h3>Library functions per title</h3><p>Each title's functions in its library ranges, how many its published port binds to a native of Any360 that runs in its default Any360 build (ported; a bind whose native waits for its in-game check behind a switch off by default is counted apart, waiting), and how many of those are 100x their original or proved at their theoretical limit (<code>db/platform_functions.json</code>, <code>tools/library_progress.py</code>).</p><div id="xdk-titles"></div>
 <h3>Unnamed library functions per title</h3><div id="xdk-unnamed"></div>
 </section>
 
@@ -399,7 +418,7 @@ __HISTORY__
 <script type="application/json" id="data">__DATA__</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
-const CS = {native:'#2ea043',ported:'#2f81f7',reference:'#8957e5',stub:'#d29922',missing:'#f85149',todo:'#f85149',nosource:'#6e7681'};
+const CS = {native:'#2ea043',ported:'#2f81f7',reference:'#8957e5',stub:'#d29922',missing:'#f85149',todo:'#f85149',nosource:'#6e7681',title_code:'#4d6b55'};
 const SC = {done:'#2ea043','in progress':'#d29922',planned:'#6e7681','game-specific':'#8957e5'};
 const $ = (s, r=document) => r.querySelector(s);
 const h = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -439,7 +458,7 @@ $('#overview-cards').innerHTML = `
   ${(() => { const [n, t] = Object.entries(S.titles).sort((a, b) => (b[1].mvp_native / b[1].mvp_total) - (a[1].mvp_native / a[1].mvp_total))[0];
              return `<div class="card"><b>${t.mvp_native} / ${t.mvp_total}</b><span>MVP: system calls (graphics and audio aside) native for ${h(n)}, the closest title (${pct(t.mvp_native, t.mvp_total)})</span></div>`; })()}
   <div class="card"><b>${num(si.native)} / ${num(si.total)}</b><span>instruction ids with native rules; ${num(si.reference)} handled by the reference recompiler</span></div>
-  <div class="card"><b>${num(sx.native + sx.ported)} / ${num(sx.total)}</b><span>named XDK library functions native</span></div>
+  <div class="card"><b>${num(sx.native + sx.ported)} / ${num(sx.total)}</b><span>named XDK library functions native; ${num(sx.title_code || 0)} more written but kept as the title's code, measured faster (not counted)</span></div>
   <div class="card"><b>${num(sg.native)} / ${num(sg.counted)}</b><span>GPU units native and tested (of ${num(sg.counted)} with a source); ${num(sg.nosource)} without a source, not counted</span></div>
   <div class="card"><b>${S.toolkit.done} / ${S.toolkit.components}</b><span>toolkit components done (${S.toolkit.in_progress} in progress)</span></div>`;
 
@@ -487,8 +506,8 @@ $('#overview-cards').innerHTML = `
 // XDK.
 table('#xdk', [{k:'library',t:'Library'},{k:'name',t:'Function',f:v=>`<code>${h(v)}</code>`},{k:'any360',t:'State',f:v=>dot(CS[v], v)},
                {k:'titles',t:'Known at',f:v=>Object.entries(v).map(([t,a])=>`${h(t)} <code>${h(a)}</code>`).join(', ')},{k:'note',t:'Note',f:v=>`<span class="muted">${h(v||'')}</span>`}], D.xdk, {sort:'library', asc:true});
-table('#xdk-titles', [{k:'title',t:'Title'},{k:'category',t:'Category'},{k:'total',t:'In the title',n:1,f:num},{k:'ported',t:'Ported',n:1,f:num},{k:'x100',t:'100x',n:1,f:num},{k:'limit',t:'At limit',n:1,f:num}],
-      Object.entries(S.libraries.by_title).flatMap(([t,cs])=>Object.entries(cs).map(([c,v])=>({title:t,category:c,total:v.total,ported:v.ported,x100:v['100x'],limit:v.limit}))), {sort:'ported'});
+table('#xdk-titles', [{k:'title',t:'Title',f:(v,r)=>h(v)+(r.optional?` <span class="muted" title="${h(r.optional)}">(Any360 build is optional: ${h(r.optional)})</span>`:'')},{k:'category',t:'Category'},{k:'total',t:'In the title',n:1,f:num},{k:'ported',t:'Ported',n:1,f:num},{k:'x100',t:'100x',n:1,f:num},{k:'limit',t:'At limit',n:1,f:num},{k:'waiting',t:'Waiting for the in-game check',n:1,f:num}],
+      Object.entries(S.libraries.by_title).flatMap(([t,cs])=>Object.entries(cs).map(([c,v])=>({title:t,category:c,total:v.total,ported:v.ported,x100:v['100x'],limit:v.limit,waiting:v.waiting||0,optional:v.optional||''}))), {sort:'ported'});
 table('#xdk-unnamed', [{k:'title',t:'Title'},{k:'range',t:'Library range'},{k:'functions',t:'Functions',n:1,f:num}],
       Object.entries(sx.unnamed_by_title).flatMap(([title, ranges]) => Object.entries(ranges).map(([range, functions]) => ({title, range, functions}))), {sort:'functions'});
 // Sources.

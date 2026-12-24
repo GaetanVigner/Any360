@@ -248,6 +248,85 @@ def xdk_library(name):
     return 'XAudio' if name.startswith(('XMA', 'XAudio')) else 'XACT' if name.startswith('XACT') else         'XGraphics' if name.startswith('XG') else 'XUI' if name.startswith('Xui') else 'D3D'
 
 
+NATIVES_H = ROOT / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' / 'host' / 'xdk_natives.h'
+D3D_STATE_H = ROOT / 'layer' / 'xdk' / 'include' / 'any360' / 'xdk' / 'd3d_state.h'
+PERF_FUNCTIONS = ROOT / 'docs' / 'perf' / 'functions.json'
+
+
+def _title_code_of(natives_text, struct):
+    """The kTitleCode expression of a binding kind of xdk_natives.h (struct <name> {...}), '' when it has none."""
+    m = re.search(r'\bstruct ' + struct + r'\s*\{(.*?)\n\};', natives_text, re.S)
+    if not m:
+        raise ValueError(f'xdk_natives.h: no struct {struct}')
+    t = re.search(r'static constexpr bool kTitleCode\s*=\s*([^;]+);', m.group(1))
+    return t.group(1).strip() if t else ''
+
+
+def title_code_getters(natives_text=None, state_text=None):
+    """{Crackdown address: bench row name} of the D3D getters whose binding runs the title's own code: kTitleCode of
+    xdk_natives.h's Field (F.Reads(): the fields of d3d_state.h whose op reads) and GetRenderState (every
+    D3dRenderStateRead)."""
+    natives_text = natives_text if natives_text is not None else NATIVES_H.read_text(encoding='utf-8')
+    state_text = state_text if state_text is not None else D3D_STATE_H.read_text(encoding='utf-8')
+    out = {}
+    field = _title_code_of(natives_text, 'Field')
+    if field not in ('', 'false', 'true', 'F.Reads()'):
+        raise ValueError(f'xdk_natives.h Field: kTitleCode = {field}, which build_db.py cannot read')
+    if field in ('true', 'F.Reads()'):
+        ops = re.search(r'enum class Op : \w+ \{([^}]*)\}', state_text)
+        first = re.search(r'bool Reads\(\) const \{ return op >= Op::(k\w+); \}', state_text)
+        if not ops or not first:
+            raise ValueError('d3d_state.h: D3dField::Op or Reads() not found')
+        order = [o.strip() for o in ops.group(1).split(',')]
+        reading = set(order[order.index(first.group(1)):])
+        makers = {name: op for name, op in re.findall(
+            r'constexpr D3dField (\w+)\([^)]*\) \{\s*(?:const [^;]+;\s*)?return \{D3dField::Op::(k\w+)', state_text)}
+        for kind, maker, comment, address in re.findall(
+                r'inline constexpr D3dField (k\w+) = (\w+)\(.*?//\s*(\S+) \(sub_([0-9A-F]{8})\)', state_text):
+            if maker not in makers:
+                raise ValueError(f'd3d_state.h: {kind} made by {maker}, whose op build_db.py cannot read')
+            if field == 'true' or makers[maker] in reading:
+                out[int(address, 16)] = 'Field_' + comment
+    render = _title_code_of(natives_text, 'GetRenderState')
+    if render not in ('', 'false', 'true'):
+        raise ValueError(f'xdk_natives.h GetRenderState: kTitleCode = {render}, which build_db.py cannot read')
+    if render == 'true':
+        m = re.search(r'((?://[^\n]*\n)+)enum class D3dRenderStateRead : \w+ \{([^}]*)\}', state_text)
+        if not m:
+            raise ValueError('d3d_state.h: D3dRenderStateRead not found')
+        addresses = re.findall(r'sub_([0-9A-F]{8})', m.group(1))
+        members = [x.strip()[1:] for x in m.group(2).split(',') if x.strip()]
+        if len(addresses) != len(members):
+            raise ValueError('d3d_state.h: D3dRenderStateRead\'s comment names an address for each member, in order')
+        out.update({int(a, 16): 'GetRenderState_' + s for a, s in zip(addresses, members)})
+    return out
+
+
+def mark_title_code(rows, getters, perf):
+    """The rows of the getters of title_code_getters: any360 'title_code' (a native written, the title's code run), with
+    their measure (docs/perf/functions.json, "not bound") in 'measured' and the note. Raises when code, database and
+    measures disagree."""
+    by_address = {}
+    for r in rows:
+        if 'crackdown' in r['titles']:
+            by_address[int(r['titles']['crackdown'], 16)] = r
+    measures = {p['function']: p for p in perf if (p.get('versus') or '').endswith('not bound')}
+    for address, bench in sorted(getters.items()):
+        r = by_address.get(address)
+        if r is None:
+            raise ValueError(f'kTitleCode getter sub_{address:08X} ({bench}) has no row in db/xdk.json (titles.crackdown)')
+        if r['any360'] != 'native':
+            raise ValueError(f'kTitleCode getter {r["name"]} is {r["any360"]}, not native (layer/sys/native.json "xdk")')
+        p = measures.get(bench)
+        if p is None:
+            raise ValueError(f'kTitleCode getter {r["name"]}: no "not bound" measure {bench} in docs/perf/functions.json')
+        r['any360'] = 'title_code'
+        r['measured'] = {'ns': p['ns'], 'title_ns': p['versus_ns'], 'archive': p['archive']}
+        r['note'] = (f"native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): "
+                     f"ours {p['ns']:.2f} ns a call against the title's {p['versus_ns']:.2f} ns "
+                     f"(docs/perf/archive/{p['archive']}). " + r.get('note', '')).strip()
+
+
 def build_xdk(sdk, known, native):
     seed = load_json(DB / 'xdk_seed.json', {'functions': []})
     rows = []
@@ -261,6 +340,7 @@ def build_xdk(sdk, known, native):
         rows.append({'name': f['name'], 'library': f['library'], 'any360': 'native' if f['name'] in native.get('xdk', []) else
                      f.get('any360', 'todo'), 'titles': f.get('titles', {}), 'note': f.get('note', ''),
                      **({'engine': f['engine']} if 'engine' in f else {})})
+    mark_title_code(rows, title_code_getters(), json.loads(PERF_FUNCTIONS.read_text(encoding='utf-8')))
     rows.sort(key=lambda r: (r['library'], r['name']))
     unnamed = {}
     for t, k in known.items():

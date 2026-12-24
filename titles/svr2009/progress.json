@@ -8,6 +8,7 @@
  "port_src": [
   "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/src"
  ],
+ "port_ref": "master",
  "sys": {
   "groups": ["stateless", "files", "objects", "threads", "memory", "xam", "input", "audio"],
   "default": true,

@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FUNC = re.compile(r'DEFINE_REX_FUNC\(sub_([0-9A-Fa-f]{8})\)')
 MNEMONIC = re.compile(r'^[ \t]*// [a-z][a-z0-9_.]*[+-]?(?: [^\n]*)?\n(?![ \t]*//)', re.M)
-BIND = re.compile(r'(?P<macro>REX_HOOK(?:_RAW)?|REX_FUNC|[A-Z][A-Z0-9_]*_BIND(?:_[A-Z0-9]+)?)\(\s*(?:sub_|0x)?'
+BIND = re.compile(r'(?P<macro>REX_HOOK(?:_RAW)?|REX_FUNC|[A-Z][A-Z0-9_]*_BIND(?:_[A-Z0-9]+)*)\(\s*(?:sub_|0x)?'
                   r'(?P<address>[0-9A-Fa-f]{8})\b\s*(?:,\s*(?P<handler>[A-Za-z_][A-Za-z0-9_:]*))?')
 COMMENT = re.compile(r'(?:^[ \t]*//[^\n]*\n)+', re.M)
 
@@ -58,15 +58,30 @@ def functions(generated):
     return sizes
 
 
+def bind_handler(m):
+    """A binding's handler: its second argument when it names one, else the macro (a macro that binds one native,
+    ANY360_XDK_BIND_XAUDIO_MIX(address, 0x..., ...), ANY360_ENGINE_BIND_...(address, kBuild))."""
+    handler = m.group('handler')
+    if handler and not re.fullmatch(r'k[A-Z0-9]\w*', handler):
+        return handler
+    return m.group('macro') if m.group('macro') not in ('REX_HOOK', 'REX_HOOK_RAW', 'REX_FUNC') else handler or ''
+
+
+def source_files(port_src):
+    """[(path relative to port_src, text)] of the port's C++ sources on disk."""
+    return [(str(path.relative_to(port_src)).replace('\\', '/'), read(path)) for path in sorted(port_src.rglob('*'))
+            if path.suffix in ('.cpp', '.h', '.inc', '.hpp')]
+
+
 def bindings(port_src):
     """address -> {handler, file, purpose} for every function the port binds to native code."""
+    return bindings_in(source_files(port_src)) if port_src else {}
+
+
+def bindings_in(files):
+    """bindings() of sources given as [(relative path, text)] (a port's tree on disk or at a commit)."""
     bound = {}
-    if not port_src:
-        return bound
-    for path in sorted(port_src.rglob('*')):
-        if path.suffix not in ('.cpp', '.h', '.inc', '.hpp'):
-            continue
-        text = read(path)
+    for rel, text in files:
         # The file's leading comment block: the purpose of its bindings when none has a comment of its own.
         header = COMMENT.match(text.lstrip('﻿'))
         header = ' '.join(l.strip().lstrip('/').strip() for l in header.group().strip().splitlines())[:240] if header else ''
@@ -78,10 +93,10 @@ def bindings(port_src):
             cm = COMMENT.search(before[-1200:])
             if cm and before.endswith(cm.group().rstrip()):
                 purpose = ' '.join(l.strip().lstrip('/').strip() for l in cm.group().strip().splitlines())[:240]
-            entry = bound.setdefault(address, {'handler': '', 'file': str(path.relative_to(port_src)).replace('\\', '/'),
-                                               'purpose': '', 'impl': '', 'header': header})
-            if m.group('handler') and not entry['handler']:
-                entry['handler'] = m.group('handler')
+            entry = bound.setdefault(address, {'handler': '', 'file': rel, 'purpose': '', 'impl': '', 'header': header,
+                                               'macro': m.group('macro')})
+            if bind_handler(m) and not entry['handler']:
+                entry['handler'] = bind_handler(m)
             if purpose and not entry['purpose']:
                 entry['purpose'] = purpose
     # The handler's definition usually lives in another file, under the comment that says what the replacement does:
@@ -93,8 +108,9 @@ def bindings(port_src):
     if by_handler:
         pattern = re.compile(r'^[ \t]*(?:static\s+)?[A-Za-z_][\w:<>*& ]*?\b(' + '|'.join(map(re.escape, by_handler))
                              + r')\s*\([^;{]*\)\s*\{', re.M)
-        for path in sorted(port_src.rglob('*.cpp')):
-            text = read(path)
+        for rel, text in files:
+            if not rel.endswith('.cpp'):
+                continue
             for m in pattern.finditer(text):
                 before = text[:m.start()].rstrip()
                 cm = COMMENT.search(before[-1500:])
@@ -103,7 +119,7 @@ def bindings(port_src):
                     purpose = ' '.join(l.strip().lstrip('/').strip() for l in cm.group().strip().splitlines())[:240]
                 for entry in by_handler[m.group(1)]:
                     if not entry['impl']:
-                        entry['impl'] = str(path.relative_to(port_src)).replace('\\', '/')
+                        entry['impl'] = rel
                         if purpose:
                             entry['purpose'] = purpose
     for entry in bound.values():

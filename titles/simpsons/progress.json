@@ -5,6 +5,8 @@
  "out": "F:/The simpsons/recomp-sys/docs/progress",
  "generated": "F:/The simpsons/recomp-sys/simpsons/generated/default",
  "port_src": ["F:/The simpsons/recomp-sys/simpsons/src"],
+ "port_ref": "fork/main",
+ "any360_build_switch": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)",
  "sys": {
   "groups": ["stateless", "files", "objects", "threads", "memory", "xam", "input", "audio"],
   "default": false,

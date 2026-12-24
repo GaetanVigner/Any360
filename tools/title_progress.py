@@ -102,12 +102,15 @@ def system_calls(cfg):
     return calls
 
 
-def functions(cfg, title):
+def functions(cfg, title, bound=None):
+    """The title's functions and their states; bound: the port's bindings (inventory.bindings_in) when read
+    elsewhere than its sources on disk."""
     sizes = inventory.functions(cfg['generated'])
-    bound = {}
-    for src in cfg.get('port_src', []):
-        for address, entry in inventory.bindings(Path(src)).items():
-            bound.setdefault(address, entry)
+    if bound is None:
+        bound = {}
+        for src in cfg.get('port_src', []):
+            for address, entry in inventory.bindings(Path(src)).items():
+                bound.setdefault(address, entry)
     verified = inventory.goldens(Path(cfg['golden'])) if cfg.get('golden') else set()
     modules = inventory.load_modules(title)
     rows = []
