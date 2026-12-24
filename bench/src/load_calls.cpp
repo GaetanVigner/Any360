@@ -157,13 +157,13 @@ void LoadCalls::Run(sys::Guest g, const Call& call, uint32_t scratch) {
     }
     {
       Timed t{stats_, kMessages, made};
-      Check(c(kXMsgInProcessCall, {0xFE, 0x0002000B, out, 0}) == 0, "XMsgInProcessCall");
-      Check(c(kXMsgStartIORequest, {0xFE, 0x0002000B, 0, out, 4}) == 0, "XMsgStartIORequest");
+      Check(c(kXMsgInProcessCall, {0xFE, 0x0002000E, out, 0}) == 0, "XMsgInProcessCall");
+      Check(c(kXMsgStartIORequest, {0xFE, 0x0002000E, 0, out, 4}) == 0, "XMsgStartIORequest");
       std::memset(g.host(s + kOverlapped), 0xFF, 0x1C), g.Store32(s + kOverlapped + 0xC, 0);
-      Check(c(kXMsgStartIORequest, {0xFE, 0x0002000B, s + kOverlapped, out, 4}) == 0x3E5 && g.Load32(s + kOverlapped) == 0 &&
+      Check(c(kXMsgStartIORequest, {0xFE, 0x0002000E, s + kOverlapped, out, 4}) == 0x3E5 && g.Load32(s + kOverlapped) == 0 &&
                 g.Load32(s + kOverlapped + 0x18) == 0,
             "XMsgStartIORequest through an overlapped");
-      Check(c(kXMsgStartIORequestEx, {0xFE, 0x0002000B, s + kOverlapped, out, 4, 0}) == 0x3E5, "XMsgStartIORequestEx");
+      Check(c(kXMsgStartIORequestEx, {0xFE, 0x0002000E, s + kOverlapped, out, 4, 0}) == 0x3E5, "XMsgStartIORequestEx");
       Check(c(kXMsgCancelIORequest, {s + kOverlapped, 1}) == 0, "XMsgCancelIORequest");
       const uint32_t listener = c(kXamNotifyCreateListener, {1, 1});
       Check(listener != 0, "XamNotifyCreateListener");
