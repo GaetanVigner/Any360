@@ -4,9 +4,10 @@ What `bench/` exercises of Any360's natives today, what an extensive run has to 
 command that runs it all. Read at commit `da53b53d` (2026-12-23). `docs/BENCH.md` describes the bench as it is.
 
 Marks used below: **read** (in the code, the database or an archive), **inferred** (computed or estimated from what
-was read), **open** (not established). The coverage figures were derived with grep and awk from the same sources as
-`tools/bench_coverage.py`; the tool and its unit test (`tools/test_bench_coverage.py`, ctest
-`tools_bench_coverage_tests`) are written and **have not been run yet**. Its first run replaces the figures here.
+was read), **open** (not established). The coverage figures are those `tools/bench_coverage.py` printed on 2026-12-24 (its
+unit test: `tools/test_bench_coverage.py`, ctest `tools_bench_coverage_tests`, 22 tests passed). They cover what was
+derived by hand before the first run, unchanged. A unit the database gives as "stub" is listed apart and never counted; an
+application message (kind "message") is a unit of its own, found by the number the bench sends.
 
 ## 1. Coverage
 

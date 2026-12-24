@@ -123,6 +123,26 @@ class SystemCalls(unittest.TestCase):
         self.assertNotIn('command processor:SET_STATE', units)
         self.assertNotIn('add', units)
 
+    def test_a_message_sent_is_a_unit_of_its_own(self):
+        db = database()
+        db['system_calls'] = [dict(call(name), kind='message', ordinal=number, group='messages') for name, number in
+                              (('XOnlineGetNatType (0x58006)', 0x58006), ('Other (0x58007)', 0x58007))]
+        sent = 'void F() { c(kXMsgInProcessCall, {0xFC, 0x00058006, out, 0}); }'
+        states = {u['name']: (u['state'], u['scenes']) for u in bc.coverage({'load_calls.cpp': sent}, BUILDERS, db)[0]}
+        self.assertEqual(states['XOnlineGetNatType (0x58006)'], (bc.EXERCISED, ['load']))
+        self.assertEqual(states['Other (0x58007)'], (bc.NOT_FOUND, []))
+        states = {u['name']: u['state'] for u in
+                  bc.coverage({'load_calls.cpp': sent + 'void G() { c(kXMsgStartIORequest, {0xFC, message, 0}); }'}, BUILDERS, db)[0]}
+        self.assertEqual(states['Other (0x58007)'], bc.CANNOT_TELL)
+
+    def test_a_stub_is_listed_apart_and_never_counted(self):
+        db = database()
+        db['system_calls'] = [call('NtClose', 'stub'), call('NtSetEvent', 'stub')]
+        sources = {'title.cpp': TITLE}
+        self.assertFalse([u for u in bc.coverage(sources, BUILDERS, db)[0] if u['section'] == bc.SYSTEM])
+        self.assertEqual(bc.stubs(db, sources), ['system calls, stub: NtClose (called by city: not counted)',
+                                                 'system calls, stub: NtSetEvent'])
+
     def test_a_new_native_without_a_scene_shows_as_missing(self):
         db = database()
         db['system_calls'].append(call('NtNew', titles=('a', 'b')))

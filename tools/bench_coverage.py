@@ -8,10 +8,14 @@
 
 Sections and what they are read from:
 - system calls: the names of the kImportNames tables, each used through its enumerator;
+- application messages (the database's kind "message", a system call section of their own): the numbers given to the XMsg
+  calls;
 - library functions: the names of kNativeNames tables, and the xdk:: and lionhead:: functions called directly;
 - GPU units: the PM4 packets written, and the shader opcodes, control flow and vertex formats named by the sources or
   by the shader builders of layer/gfx/tests/ucode_encode.h they call;
 - CPU instructions: counted only, until one is native.
+
+A unit the database gives as "stub" answers without doing its work: listed apart, never counted as native or exercised.
 
 States: exercised (a call in the sources, or a count of a run), not found (the sources name every unit of this kind
 they use, and not this one), cannot tell (the sources give it as a number, or by a function several natives share).
@@ -72,6 +76,7 @@ FUNCTION = re.compile(r'^[A-Za-z_][^\n;=]*?\b(\w+)\([^\n;]*\)\s*(?:const\s*)?\{'
 LIBRARY_CALL = re.compile(r'(?<![\w:])(?:any360::)?(?:xdk|lionhead)::([A-Z]\w*)\s*(?:<[^;(){}]*>)?\(')
 WRITTEN_PACKET = re.compile(r'\bType3\(\s*(?:\w+::)*([A-Z][A-Z0-9_]+)')
 RAW_PACKET = re.compile(r'3u\s*<<\s*30[^\n;]*?\b0x([0-9A-Fa-f]{2})u?\s*<<\s*8')
+MESSAGE = re.compile(r'\bkXMsg(?:InProcessCall|StartIORequest|StartIORequestEx)\s*,\s*\{\s*[^,{}]+,\s*([^,{}]+?)\s*[,}]')
 
 
 def scene_of(stem, function, name=''):
@@ -119,6 +124,18 @@ def table_uses(sources, table):
             for m in re.finditer(rf'\b{re.escape(enumerator)}\b', body):
                 uses[name].add(scene_of(stem, at(m.start()), name))
     return dict(uses)
+
+
+def message_uses(sources):
+    """message number -> scenes, of the XMsg calls whose number is written there; and whether one is given another way."""
+    uses, unread = defaultdict(set), False
+    for path, raw in sources.items():
+        for m in MESSAGE.finditer(COMMENT.sub('', raw)):
+            if re.fullmatch(r'0[xX][0-9A-Fa-f]+[uU]?|\d+[uU]?', m.group(1)):
+                uses[int(m.group(1).rstrip('uU'), 0)].add(scene_of(Path(path).stem, ''))
+            else:
+                unread = True
+    return dict(uses), unread
 
 
 def library_calls(sources):
@@ -210,11 +227,14 @@ def coverage(sources, builders, db):
     units = []
     measured = {row['function'] for row in db['functions']}
     system_uses = table_uses(sources, 'kImportNames')
+    messages, unread = message_uses(sources)
     for row in db['system_calls']:
         if row['any360'] != 'native':
             continue
-        scenes = system_uses.get(row['name'], ())
-        units.append(unit(SYSTEM, row['group'], row['name'], EXERCISED if scenes else NOT_FOUND, scenes, 'call',
+        is_message = row.get('kind') == 'message'
+        scenes = messages.get(row['ordinal'], ()) if is_message else system_uses.get(row['name'], ())
+        state = EXERCISED if scenes else CANNOT_TELL if is_message and unread else NOT_FOUND
+        units.append(unit(SYSTEM, row['group'], row['name'], state, scenes, 'call',
                           (len(row['titles']), sum(row['sites'].values())), 'titles importing it, call sites',
                           row['name'] in measured))
 
@@ -286,6 +306,17 @@ def summary(units):
     return lines
 
 
+def stubs(db, sources):
+    """The units the database gives as stubs, by section, each with the scenes that call it all the same."""
+    uses, (messages, _) = table_uses(sources, 'kImportNames'), message_uses(sources)
+    rows = [(SYSTEM, r['name'], messages.get(r['ordinal'], ()) if r.get('kind') == 'message' else uses.get(r['name'], ()))
+            for r in db['system_calls'] if r['any360'] == 'stub']
+    rows += [(LIBRARY, r['name'], ()) for r in db['xdk'] if r['any360'] == 'stub']
+    rows += [(GPU, r['name'], ()) for r in db['gpu'] if r['state'] == 'stub']
+    return [f"{section}, stub: {name}" + (f" (called by {', '.join(sorted(scenes))}: not counted)" if scenes else '')
+            for section, name, scenes in rows]
+
+
 def missing(units, section=None):
     rows = [u for u in units if u['state'] != EXERCISED and section in (None, u['section'])]
     return sorted(rows, key=lambda u: (u['section'], [-r for r in u['rank']], u['name']))
@@ -321,7 +352,8 @@ def main():
     parser.add_argument('--json', type=Path)
     parser.add_argument('--counts', type=Path)
     args = parser.parse_args()
-    units, unattributed = coverage(*load())
+    sources, builders, db = load()
+    units, unattributed = coverage(sources, builders, db)
     if args.counts:
         unknown = apply_counts(units, json.loads(args.counts.read_text(encoding='utf-8-sig')))
         if unknown:
@@ -332,7 +364,7 @@ def main():
         for u in missing(units, None if args.missing == 'all' else args.missing):
             print(f"{u['section']}\t{u['group']}\t{u['name']}\t{u['state']}\t{u['rank'][0]:g}\t{u['rank'][1]:g}\t{u['rank_basis']}")
     else:
-        print('\n'.join(summary(units)))
+        print('\n'.join(summary(units) + stubs(db, sources)))
     if unattributed:
         print(f'library functions the bench calls that no native of the database is known by: {", ".join(unattributed)}')
     return 0
