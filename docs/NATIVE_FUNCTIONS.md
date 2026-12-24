@@ -89,8 +89,10 @@ per title, the native function is shared, and the check in game is run again for
 
 The build of a title that calls one of the `any360_bind_<library>` functions with its generated folder checks its
 `ANY360_XDK_BIND_XAUDIO_MIX`, `_MIX_RAMP` and `_I3DL2` lines: a `kFused` or `kSplit` that is not the generated code's
-stops it with the line to use (`any360_check_xaudio_binds(<target> <generated folder>)`, which a title that calls none
-of them adds itself).
+stops it with the line to use (`any360_check_binds(<target> <generated folder>)`, which a title that calls none
+of them adds itself). The same check covers D3D_TextureLevelBytes: `TextureLevelBytes`, or `TextureLevelBytes32` for the
+older runtimes, which align a line texture's height to 32 blocks too (`tools/d3d_level_bytes.py --list <title>` prints
+the form); a function of neither form is left unbound.
 
 ## In a guest DLL module
 

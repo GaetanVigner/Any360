@@ -1839,13 +1839,15 @@ struct TextureDimensions {
   }
 };
 // A texture level's bytes: r3, r4, r5 its width, height and depth words (aligned in place), r6 bits, r7 the format, r8
-// the dimension, r9 the fixed pitch -> r3 the bytes.
-struct TextureLevelBytes {
+// the dimension, r9 the fixed pitch -> r3 the bytes. A title binds the one of its own code's form (TextureLevelBytes or
+// TextureLevelBytes32, the older runtimes'): its build stops on the other (tools/d3d_level_bytes.py).
+template <any360::xdk::D3dLevelRows kRows>
+struct TextureLevelBytesOf {
   static constexpr Function kFunction = Function::kD3dTextureSize;
   static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
     uint64_t bytes;
-    if (!any360::xdk::D3dTextureLevelBytes(m, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32,
-                                           ctx.r9.u32, bytes))
+    if (!any360::xdk::D3dTextureLevelBytes<kRows>(m, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32,
+                                                  ctx.r8.u32, ctx.r9.u32, bytes))
       return false;
     ctx.r3.u64 = bytes;
     return true;
@@ -1861,6 +1863,8 @@ struct TextureLevelBytes {
     return ctx.r9.u32 || ((block_w * block_h * ctx.r6.u32) >> 3) != 0;
   }
 };
+struct TextureLevelBytes : TextureLevelBytesOf<any360::xdk::D3dLevelRows::kByKind> {};
+struct TextureLevelBytes32 : TextureLevelBytesOf<any360::xdk::D3dLevelRows::kAlways32> {};
 // DrawPrimitiveUP's body (Crackdown sub_826B9688): r3 the device, r4 the primitive type, r5 the vertex count, r6 the
 // vertices, r7 the stride -> r3 the block (0: none). BeginVertices (the title's entry, `g_begin_vertices`: its hooks
 // and bindings run) from its 128-byte frame with r6 the stride; when it gives a block, the vertices copied into it

@@ -61,13 +61,22 @@ ROOTS = {
     '10f73ba360a23bfc': dict(frame=304, alloc=[14, 43, 57], header=35, first=[49, 51], second=[63, 65], scope=144,
                              tags=[0, 0]),
 }
+# A level's bytes: how the height is aligned (any360::xdk::D3dLevelRows), in each shape xdk_d3d_level_builds_tests
+# proves on the titles that have it.
+LEVEL_ROWS = {
+    '2938ba98554a4e3c': 'kByKind',    # The Simpsons Game, GTA IV, Burnout Paradise.
+    '45cdc64e6d4e3614': 'kByKind',    # Crackdown, Forza Motorsport 2, Sonic the Hedgehog.
+    'a949aa41fc60f8bd': 'kByKind',    # Fable II, Mirror's Edge, SvR 2009.
+    'f3297863784b3db7': 'kByKind',    # Call of Duty: Black Ops, Split/Second, Far Cry 3.
+    'e02965f8d496ccd1': 'kAlways32',  # Test Drive Unlimited, Need for Speed: Most Wanted.
+}
 # The header function and its callees, in the order of their first call (levels, size, level bytes, format block):
 # every shape host_d3d_texture_tests checked against the native.
 CHAIN = {
     'header': {'2d9fe2b9b5742fff', '68e090fb6af9c113', 'a259a699caf3bd21', 'a8b158abdd588bca', 'dd581ffca7d74f9d', 'e135f1c8b44634d9'},
     'levels': {'6bc5dadee218e4a0', 'e5177aef65da610d'},
     'size': {'0ae44e3c68244e98', '349d3544c7bbefc2', '640dd1c651f8c259', '70c5d640ad2f2201', 'caeedb6366dd8f78'},
-    'level': {'2938ba98554a4e3c', '45cdc64e6d4e3614', 'a949aa41fc60f8bd', 'e02965f8d496ccd1', 'f3297863784b3db7'},
+    'level': set(LEVEL_ROWS),
     'block': {'623583c784755d9e'},
 }
 
@@ -220,6 +229,8 @@ def recognise(generated, learn=False):
         if bad and not learn:
             raise Unrecognised('sub_%08X: %s in a shape not checked against the native' % (
                 a, ', '.join('%s sub_%08X %s' % (r, roles[r], shapes[r]) for r in bad)))
+        if LEVEL_ROWS.get(shapes['level']) == 'kAlways32' and shapes['header'] not in LINE_AS_2D and not learn:
+            raise Unrecognised('sub_%08X: a level aligned to 32 rows in every dimension, line textures not declined' % a)
         first = [call_target(body, i) for i in form['first']]
         second = [call_target(body, i) for i in form['second']]
         if first != second:

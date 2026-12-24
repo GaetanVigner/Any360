@@ -46,7 +46,10 @@ inline uint32_t AlignAndc(uint32_t v, uint32_t unit) { return (v + unit - 1u) & 
 inline uint32_t Page(uint32_t v) { return (v + 4095u) & ~4095u; }
 
 // A level's bytes (d3d.h's D3dTextureLevelBytes on values; its width, height and depth aligned in place): 32 bits,
-// what the runtime keeps of its product.
+// what the runtime keeps of its product. Its callers here (the base level, each mip) take a line texture (kind 0) in the
+// kByKind runtimes only: D3dTextureLayoutOf declines it in the others (`line_as_2d`; tools/d3d_textures.py refuses a
+// build where the two do not go together), and the other dimensions' levels are the same in both forms.
+template <D3dLevelRows kRows = D3dLevelRows::kByKind>
 inline uint32_t TextureLevelBytes(uint32_t& w, uint32_t& h, uint32_t& d, uint32_t bits, uint32_t format, uint32_t kind,
                                   uint32_t fixed_pitch) {
   uint32_t bw, bh;
@@ -56,7 +59,7 @@ inline uint32_t TextureLevelBytes(uint32_t& w, uint32_t& h, uint32_t& d, uint32_
     if (const uint32_t fit = 256 / ((bw * bh * bits) >> 3); fit >= 32) pitch = fit;
   }
   w = AlignAndc(w, bw * pitch);
-  h = AlignAndc(h, bh * (kind ? 32u : 1u));
+  h = AlignAndc(h, bh * LevelRowBlocks<kRows>(kind));
   d = AlignAndc(d, kind == 2 ? 4u : 1u);
   const uint32_t slice = ((w * bits) >> 3) * h;
   return kind == 2 ? Page(d * slice) : Page(slice) * d;

@@ -5,7 +5,9 @@ after each change:
   - bindings that agree: the build passes, and the next one does not check again;
   - the generated code written in the other form: the build stops, naming the function, both forms and the line to use,
     and stops again when nothing changed; the line used: it passes;
-  - the same in a module's source and generated folder; no binding left: it passes.
+  - the same in a module's source and generated folder; no binding left: it passes;
+  - a D3D_TextureLevelBytes bound whose code is of no form read (tools/d3d_level_bytes.py): the build stops; unbound:
+    it passes.
 A target whose generated folder does not exist passes throughout.
 
   python -I tools/test_xaudio_check_build.py <cmake> <ninja> <work folder>
@@ -83,7 +85,7 @@ def main(argv):
         return 1
     out = passes('bindings that agree')
     for line in ('title9: 1 vmaddfp form checked', 'title9_module: 1 vmaddfp form checked',
-                 'title9_absent: 0 vmaddfp forms checked'):
+                 'title9_absent: 0 vmaddfp forms checked', 'title9: 0 D3D_TextureLevelBytes forms checked'):
         check(line in out, '%s: %s' % (line, out[-900:]))
     check('vmaddfp' not in passes('nothing changed'), 'nothing changed: checked again')
 
@@ -100,6 +102,14 @@ def main(argv):
           'ANY360_XDK_BIND_XAUDIO_I3DL2(88000000, kA, kFused)')
     write('module_natives.cpp', '// no binding\n')
     passes('no binding left')
+
+    code = body('82000000', 'kFused')
+    write('generated/default/t_recomp.0.cpp', code + 'DEFINE_REX_FUNC(sub_82000200) {\n\t// li r3,0\n\t// blr\n}\n')
+    write('natives.cpp', 'ANY360_XDK_BIND(82000200, D3dState<TextureLevelBytes>)\n')
+    stops('level bytes of no form read', 'natives.cpp:1: error: title9: sub_82000200 is bound TextureLevelBytes',
+          'leave it unbound')
+    write('natives.cpp', '// D3D_TextureLevelBytes 82000200 not bound\n')
+    passes('level bytes not bound')
     print('test_xaudio_check_build: %s' % ('FAIL (%d)' % failures if failures else 'ok'))
     return 1 if failures else 0
 

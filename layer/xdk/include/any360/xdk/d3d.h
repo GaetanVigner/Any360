@@ -477,16 +477,26 @@ inline bool D3dTextureDimensions(const Memory& m, uint32_t texture, uint32_t wid
   return true;
 }
 
+// How a runtime aligns a level's height, in blocks: to 1 for a line texture (`kind` 0) and 32 for the others, or to 32
+// for every dimension (the older runtimes: Test Drive Unlimited sub_826710D0, Need for Speed: Most Wanted
+// sub_82588068). A title's form is read from its function's code (tools/d3d_level_bytes.py).
+enum class D3dLevelRows : uint8_t { kByKind, kAlways32 };
+namespace detail {
+template <D3dLevelRows kRows>
+constexpr uint32_t LevelRowBlocks(uint32_t kind) { return kRows == D3dLevelRows::kAlways32 || kind ? 32 : 1; }
+}  // namespace detail
+
 // The bytes of a texture level (Crackdown sub_826AD108): r3, r4, r5 its width, height and depth in texels (in and
 // out: aligned up), r6 the bits per texel (`bits`), r7 the GPU format, r8 the
 // dimension (`kind`: 0, 1, 2 a volume), r9 `fixed_pitch`. The format's block (D3dFormatBlock) gives the units: the
 // width aligned to `pitch` blocks (32; without fixed_pitch, 256 bytes of blocks when that is more than 32 blocks), the
-// height to 1 block (kind 0) or 32, the depth to 4 for a volume. Then the size: (width x bits / 8) x height bytes,
-// rounded up to 4 KB, x depth (a signed 64-bit product, as the runtime's mullw leaves it in r3); a volume's whole
-// size rounded up instead (32 bits). Each value read, aligned and written back in
+// height to 1 block (kind 0) or 32 (kAlways32: 32 for every kind), the depth to 4 for a volume. Then the size:
+// (width x bits / 8) x height bytes, rounded up to 4 KB, x depth (a signed 64-bit product, as the runtime's mullw
+// leaves it in r3); a volume's whole size rounded up instead (32 bits). Each value read, aligned and written back in
 // turn (width, height, depth), the width and height read again after (the runtime's order, its pointers may meet).
 // Declined (false): an output word not plain memory, or a block of 0 bytes without fixed_pitch (the runtime traps on
 // its division by 0).
+template <D3dLevelRows kRows = D3dLevelRows::kByKind>
 inline bool D3dTextureLevelBytes(const Memory& m, uint32_t width_at, uint32_t height_at, uint32_t depth_at,
                                  uint32_t bits, uint32_t format, uint32_t kind, uint32_t fixed_pitch, uint64_t& bytes) {
   if (!IsPlainMemory(width_at, 4) || !IsPlainMemory(height_at, 4) || !IsPlainMemory(depth_at, 4)) [[unlikely]]
@@ -506,7 +516,7 @@ inline bool D3dTextureLevelBytes(const Memory& m, uint32_t width_at, uint32_t he
     return v;
   };
   align(width_at, block_w * pitch);
-  align(height_at, block_h * (kind ? 32 : 1));
+  align(height_at, block_h * detail::LevelRowBlocks<kRows>(kind));
   const uint32_t depth = align(depth_at, kind == 2 ? 4 : 1);
   const uint32_t slice = ((get(width_at) * bits) >> 3) * get(height_at);
   // The volume's size in 32 bits; the others' a signed 64-bit product (the runtime's mullw into r3).

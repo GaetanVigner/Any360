@@ -1,28 +1,44 @@
-# any360_check_xaudio_binds(<title target> <title's generated folder>): stops the build when an XAudio binding of the
-# target's sources (ANY360_XDK_BIND_XAUDIO_MIX, _MIX_RAMP, _I3DL2) names another vmaddfp form (kFused, kSplit) than its
-# function's in the generated code, with the line to use (tools/xaudio_bindings.py --check-binds). Checked again when a
-# source or a generated file changes. The any360_bind_<library> functions that take the generated folder call it; a
-# second call on a target does nothing.
-set(ANY360_XAUDIO_BINDINGS_TOOL "${CMAKE_CURRENT_LIST_DIR}/../../../../tools/xaudio_bindings.py" CACHE INTERNAL
-    "tools/xaudio_bindings.py")
-function(any360_check_xaudio_binds target generated)
-  get_target_property(_checked ${target} ANY360_XAUDIO_BINDS_CHECKED)
+# The checks of a title's own bindings against its generated code: a native with several forms bound as the one its
+# function has. Each runs in the title's build and again when a source or a generated file changes, and stops the build
+# with the line to use. any360_check_binds(<title target> <title's generated folder>) runs them all; the
+# any360_bind_<library> functions that take the generated folder call it. A second call on a target does nothing.
+#   any360_check_xaudio_binds: the vmaddfp form (kFused, kSplit) of ANY360_XDK_BIND_XAUDIO_MIX, _MIX_RAMP and _I3DL2
+#   (tools/xaudio_bindings.py --check-binds).
+#   any360_check_d3d_level_binds: TextureLevelBytes or TextureLevelBytes32 for D3D_TextureLevelBytes
+#   (tools/d3d_level_bytes.py --check-binds).
+get_filename_component(_any360_tools "${CMAKE_CURRENT_LIST_DIR}/../../../../tools" ABSOLUTE)
+set(ANY360_BINDS_TOOLS "${_any360_tools}" CACHE INTERNAL "tools")
+# _any360_check_binds(<target> <generated> <what> <comment> <tool> [<module it imports>...])
+function(_any360_check_binds target generated what comment tool)
+  get_target_property(_checked ${target} ANY360_BINDS_CHECKED_${what})
   if(_checked)
     return()
   endif()
-  set_target_properties(${target} PROPERTIES ANY360_XAUDIO_BINDS_CHECKED ON)
+  set_target_properties(${target} PROPERTIES ANY360_BINDS_CHECKED_${what} ON)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  get_filename_component(_tools "${ANY360_XAUDIO_BINDINGS_TOOL}" DIRECTORY)
+  list(TRANSFORM ARGN PREPEND "${ANY360_BINDS_TOOLS}/" OUTPUT_VARIABLE _imports)
   file(GLOB _generated CONFIGURE_DEPENDS "${generated}/*_recomp.*.cpp")
   # The target's own sources, without the generated code and the bindings written at build time.
   set(_own "$<FILTER:$<FILTER:$<TARGET_PROPERTY:${target},SOURCES>,INCLUDE,\\.(c|cc|cpp|cxx|h|hpp|inc|inl)$>,EXCLUDE,(_xdk_crt|_xapi_fibers|_d3d_textures|_d3d_gpu_wait|_recomp\\.[0-9]+)\\.cpp$>")
-  set(_list "${CMAKE_CURRENT_BINARY_DIR}/${target}_xaudio_vmaddfp_sources.txt")
-  set(_stamp "${CMAKE_CURRENT_BINARY_DIR}/${target}_xaudio_vmaddfp.stamp")
+  set(_list "${CMAKE_CURRENT_BINARY_DIR}/${target}_${what}_sources.txt")
+  set(_stamp "${CMAKE_CURRENT_BINARY_DIR}/${target}_${what}.stamp")
   file(GENERATE OUTPUT "${_list}" CONTENT "$<JOIN:${_own},\n>\n")
   add_custom_command(OUTPUT "${_stamp}"
-    COMMAND Python3::Interpreter -I "${ANY360_XAUDIO_BINDINGS_TOOL}" --check-binds ${target} "${generated}" "${_list}"
+    COMMAND Python3::Interpreter -I "${ANY360_BINDS_TOOLS}/${tool}" --check-binds ${target} "${generated}" "${_list}"
             "${CMAKE_CURRENT_SOURCE_DIR}" "${_stamp}"
-    DEPENDS "${ANY360_XAUDIO_BINDINGS_TOOL}" "${_tools}/ppc_model.py" ${_generated} "${_list}" "${_own}"
-    COMMENT "XAudio bindings' vmaddfp forms of ${target} (tools/xaudio_bindings.py)" VERBATIM)
+    DEPENDS "${ANY360_BINDS_TOOLS}/${tool}" ${_imports} ${_generated} "${_list}" "${_own}"
+    COMMENT "${comment} of ${target} (tools/${tool})" VERBATIM)
   target_sources(${target} PRIVATE "${_stamp}")
+endfunction()
+function(any360_check_xaudio_binds target generated)
+  _any360_check_binds(${target} "${generated}" xaudio_vmaddfp "XAudio bindings' vmaddfp forms" xaudio_bindings.py
+                      ppc_model.py)
+endfunction()
+function(any360_check_d3d_level_binds target generated)
+  _any360_check_binds(${target} "${generated}" d3d_level "D3D_TextureLevelBytes' form" d3d_level_bytes.py
+                      d3d_textures.py d3d_texture_models.py xaudio_bindings.py ppc_model.py)
+endfunction()
+function(any360_check_binds target generated)
+  any360_check_xaudio_binds(${target} "${generated}")
+  any360_check_d3d_level_binds(${target} "${generated}")
 endfunction()

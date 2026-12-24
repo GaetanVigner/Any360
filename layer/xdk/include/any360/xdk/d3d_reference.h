@@ -1465,6 +1465,45 @@ inline uint64_t TextureLevelBytes(const Memory& m, uint64_t r3, uint64_t r4, uin
   r10 = (r10 + 4095) & 0xFFFFF000u;                          // addi r10,r10,4095; rlwinm r10,r10,0,0,19
   return uint64_t(int64_t(int32_t(r10)) * int64_t(int32_t(r11)));  // mullw r3,r10,r11: the signed 64-bit product
 }
+// Test Drive Unlimited's sub_826710D0 (Need for Speed: Most Wanted's sub_82588068 the same instructions): the older
+// runtimes' level bytes, the height aligned to 32 blocks whatever the kind.
+inline uint64_t TextureLevelBytes32(const Memory& m, uint64_t r3, uint64_t r4, uint64_t r5, uint64_t r6, uint64_t r7,
+                                    uint64_t r8, uint64_t r9) {
+  const uint32_t r26 = uint32_t(r8), r31 = uint32_t(r3), r30 = uint32_t(r4), r29 = uint32_t(r5);
+  const uint32_t r27 = uint32_t(r6), r24 = uint32_t(r9);
+  uint32_t r25 = 32;                                         // li r25,32
+  const uint32_t r28 = r26 == 2 ? 4 : 1;                     // cmplwi cr6,r26,2; li r28,4; beq; li r28,1
+  uint8_t stack[8];                                          // the words at r1+80 (height) and r1+84 (width)
+  Memory s;
+  s.base = stack - 0x1000;
+  FormatBlock(s, r7, 0x1004, 0x1000);                        // addi r5,r1,80; addi r4,r1,84; mr r3,r7; bl
+  uint32_t r10 = lwz(s, 0x1000);                             // lwz r10,80(r1)
+  uint32_t r11 = lwz(s, 0x1004);                             // lwz r11,84(r1)
+  if (r24 == 0) {                                            // cmpwi cr6,r24,0; bne
+    uint32_t q = r11 * r10;                                  // mullw r9,r11,r10
+    q *= r27;                                                // mullw r9,r9,r27
+    q = std::rotl(q, 29) & 0x1FFFFFFFu;                      // rlwinm r9,r9,29,3,31
+    q = 256 / q;                                             // li r8,256; twllei r9,0; divwu r9,r8,r9 (q != 0 here)
+    if (q >= 32) r25 = q;                                    // cmplwi cr6,r9,32; blt; mr r25,r9
+  }
+  r11 *= r25;                                                // mullw r11,r11,r25
+  uint32_t v = lwz(m, r31) + r11 - 1;                        // lwz r9,0(r31); add r9,r9,r11; addi r9,r9,-1
+  r10 = std::rotl(r10, 5) & 0xFFFFFFE0u;                     // rlwinm r10,r10,5,0,26
+  stw(m, r31, v & ~(r11 - 1));                               // addi r11,r11,-1; andc r11,r9,r11; stw r11,0(r31)
+  v = lwz(m, r30) + r10 - 1;                                 // lwz r11,0(r30); add r11,r11,r10; addi r11,r11,-1
+  stw(m, r30, v & ~(r10 - 1));                               // addi r9,r10,-1; andc r11,r11,r9; stw r11,0(r30)
+  v = lwz(m, r29) + r28 - 1;                                 // lwz r11,0(r29); add r11,r11,r28; addi r11,r11,-1
+  r11 = v & ~(r28 - 1);                                      // addi r8,r28,-1; andc r11,r11,r8
+  stw(m, r29, r11);                                          // stw r11,0(r29)
+  r10 = lwz(m, r31);                                         // lwz r10,0(r31)
+  const uint32_t h = lwz(m, r30);                            // lwz r9,0(r30)
+  r10 *= r27;                                                // mullw r10,r10,r27
+  r10 = std::rotl(r10, 29) & 0x1FFFFFFFu;                    // rlwinm r10,r10,29,3,31
+  r10 *= h;                                                  // mullw r10,r10,r9
+  if (r26 == 2) return ((r11 * r10) + 4095) & 0xFFFFF000u;   // mullw r11,r11,r10; addi 4095; rlwinm r3,r11,0,0,19
+  r10 = (r10 + 4095) & 0xFFFFF000u;                          // addi r10,r10,4095; rlwinm r10,r10,0,0,19
+  return uint64_t(int64_t(int32_t(r10)) * int64_t(int32_t(r11)));  // mullw r3,r10,r11: the signed 64-bit product
+}
 }  // namespace resource
 
 // The state fields (d3d_state.h, d3d_fields): their code's shapes, read off the recompiled functions (the unit test

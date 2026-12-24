@@ -494,6 +494,45 @@ foreach(_build ${XDK_XMEM_BUILDS})
                          -Wno-deprecated-declarations)
   add_test(NAME ${_target} COMMAND ${_target} ${_image})
 endforeach()
+# D3D_TextureLevelBytes and its format block function of every module on this machine against the natives
+# (xdk_d3d_level_builds_tests), the form of each read from its code (tools/d3d_level_bytes.py).
+if(Python3_Interpreter_FOUND)
+  set(_level_inputs)
+  file(GLOB _level_titles LIST_DIRECTORIES true ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/*)
+  foreach(_t_dir ${_level_titles})
+    get_filename_component(_t ${_t_dir} NAME)
+    foreach(_index RANGE 7)
+      any360_xaudio_title_paths(${_t} _generated _image ${_index})
+      if(_generated STREQUAL "" OR NOT EXISTS "${_generated}")
+        break()
+      endif()
+      file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
+      list(APPEND _level_inputs ${_sources})
+    endforeach()
+    foreach(_config pipeline.json progress.json)
+      if(EXISTS ${_t_dir}/${_config})
+        list(APPEND _level_inputs ${_t_dir}/${_config})
+      endif()
+    endforeach()
+  endforeach()
+  list(REMOVE_DUPLICATES _level_inputs)
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/d3d_level_models)
+  set(_tools ${CMAKE_CURRENT_SOURCE_DIR}/../../tools)
+  add_custom_command(
+    OUTPUT ${_out}/d3d_level_models.h
+    COMMAND Python3::Interpreter -I ${_tools}/d3d_level_bytes.py --models ${_out}
+    DEPENDS ${_tools}/d3d_level_bytes.py ${_tools}/d3d_texture_models.py ${_tools}/d3d_textures.py
+            ${_tools}/xaudio_bindings.py ${_tools}/ppc_model.py ${_level_inputs}
+    COMMENT "The titles' D3D_TextureLevelBytes models (tools/d3d_level_bytes.py)" VERBATIM)
+  add_executable(xdk_d3d_level_builds_tests tests/xdk_d3d_level_builds_tests.cpp ${_out}/d3d_level_models.h)
+  target_include_directories(xdk_d3d_level_builds_tests PRIVATE ${_out})
+  target_link_libraries(xdk_d3d_level_builds_tests PRIVATE any360_xdk)
+  target_compile_options(xdk_d3d_level_builds_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function)
+  add_test(NAME xdk_d3d_level_builds_tests COMMAND xdk_d3d_level_builds_tests)
+  add_test(NAME tools_d3d_level_bytes_tests
+           COMMAND Python3::Interpreter -I ${_tools}/test_d3d_level_bytes.py)
+endif()
 if(Python3_Interpreter_FOUND)
   add_test(NAME tools_xaudio_bindings_tests
            COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xaudio_bindings.py --titles)
