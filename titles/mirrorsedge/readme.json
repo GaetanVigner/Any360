@@ -32,7 +32,7 @@
  "own_copy": "You need your own copy of the game (the USA disc, title 45410850); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
  "state": {
   "recompiled": "`default.xex` fully translated (the functions reached only through pointers are declared in [config/](config/))",
-  "library": "not started: the C runtime and XDK functions Any360 already has for the other titles are to be found in this executable and checked in game before they are bound",
+  "library": "bound on Any360 0.1.1204: the C runtime (memset, the copies, string compares, math through the generated binds), the D3D render state, blend, state field and texture size setters, the HiZ setters, and the XAudio mix and I3DL2 reverb; checked in game against the game's own code (45 M calls, 0 different, route2) and measured on and off on one executable with no measurable difference on route2 (5+5 launches, none disturbed, launch-means rank test z within ±0.73; [2026-12-24 A/B](docs/perf/2026-12-24-ready-natives/NOTES.md))",
   "game": "not started (the count is in the table above)"
  },
  "run": [
