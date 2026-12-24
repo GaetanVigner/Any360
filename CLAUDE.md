@@ -55,7 +55,8 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   bindings.
 - Frame-rate targets for every title (owner, 2026-12-24): at least 60 FPS on the Radeon at render scale x2 with
   MSAA 4x, and 500 FPS on the RTX at the same settings, both playable (a title whose simulation steps once per frame
-  is decoupled from rendering in the port). Every port measures both GPUs at those settings (FPS with its 1% / 10% lows,
+  is decoupled from rendering in the port). Both targets apply to the 1% low, not the average: 90 FPS with a 1% low
+  at 20 is stutter and unplayable, and frame stutters count against the target directly. Every port measures both GPUs at those settings (FPS with its 1% / 10% lows,
   archived as below). A title under target ships a measured proof that Any360 cannot go further, the same standard as
   a native's limit: only replacing Any360 with title-specific hand-written assembly would be faster. The way there:
   everything bound to Any360, then the bottlenecks found and rewritten in the title's own code (the port's work);
