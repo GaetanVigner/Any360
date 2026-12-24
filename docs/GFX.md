@@ -1141,7 +1141,8 @@ Test: `gfx_render_tests` (2x MSAA drawn as one sample).
 title's `GraphicsOptions::resolution_scale` and `msaa_samples`; 0 (the default) leaves the title's choice, and a value
 they do not take is logged and leaves it too. The log line "render targets at Nx the title's resolution, M sample(s) a
 pixel (host MSAA)" says what the renderer runs with. Host MSAA does not add to the passes of a title's own 2x MSAA:
-drawn as views, they keep the title's two samples.
+drawn as views, they keep the title's two samples. The period report's line "draws per frame in the title's own
+MSAA: A at 2x, B at 4x, of N" says how much of a frame that is.
 Tests: `host_system_tests` (the values), `host_rexglue_tests` (the settings reach the renderer).
 
 ### 2x depth layers loaded whole (2026-12-10)

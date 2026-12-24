@@ -75,6 +75,7 @@ enum GpuKind : uint8_t {
 
 struct RendererStats {
   uint32_t draws = 0;
+  uint32_t draws_guest_2x = 0, draws_guest_4x = 0;  // of those, into targets of the title's own 2x and 4x MSAA
   uint32_t skipped = 0;     // draws with nothing to draw (EDRAM mode ignore, empty scissor, no target)
   uint32_t failed = 0;      // draws not drawn (see last_error)
   uint32_t memexports = 0;  // draws whose shaders export to memory

@@ -4804,6 +4804,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     section = now;
   }
   ++stats_.draws;
+  stats_.draws_guest_2x += ((surface_info >> 16) & 3) == 1, stats_.draws_guest_4x += ((surface_info >> 16) & 3) == 2;
   if (!exports.empty()) {
     ++stats_.memexport_sync_drawn;
     if (ps && ps->shader->memexport_eM_written()) ++stats_.memexport_sync_drawn_pixel;

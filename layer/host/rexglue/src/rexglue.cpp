@@ -850,6 +850,11 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                   (s.ns_submit - last_.ns_submit) / ms, (s.ns_resolves - last_.ns_resolves) / ms,
                   (s.ns_swaps - last_.ns_swaps) / ms, guest_memory_in_place() ? "in place" : "copied");
     log_(std::string(line) + "; " + TakeFrameTimes() + "; " + SlowestFrame());
+    std::snprintf(line, sizeof(line),
+                  "Any360: draws per frame in the title's own MSAA: %.0f at 2x, %.0f at 4x, of %.0f; host MSAA %u, render scale %u",
+                  (s.draws_guest_2x - last_.draws_guest_2x) / n, (s.draws_guest_4x - last_.draws_guest_4x) / n,
+                  (s.draws - last_.draws) / n, msaa(), resolution_scale());
+    log_(line);
     {
       const double batches = double(s.gpu_batches - last_.gpu_batches);
       char gpu[256];

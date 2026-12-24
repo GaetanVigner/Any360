@@ -7433,6 +7433,7 @@ int main(int argc, char** argv) {
     // a batch (through the buffer, not a copy a row); the depth resolves read the sample's layer itself (nothing
     // copied back into the rows).
     CHECK(st.view_loads == 1 && st.view_resolves == 0 && st.view_copies_by_rows == 0);
+    CHECK(st.draws_guest_2x == 2 && st.draws_guest_4x == 0 && st.draws > st.draws_guest_2x);
     // The same 2x surface drawn at 1x in between, a pass that only tests its depth (no depth write, a colour target
     // written): its rows get the layers' depth first (it reads them), and the 2x pass after it loads nothing (nothing
     // was written in the rows); sample 0's depth resolved again is still the 1x pass's.
