@@ -54,11 +54,15 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   title needs, glyph pages, tokens or a declared prompt function), so the prompts follow the player's device and
   bindings.
 - Frame-rate targets for every title (owner, 2026-12-24): at least 60 FPS on the Radeon at render scale x2 with
-  MSAA 4x, and 500 FPS on the RTX. Every port measures both GPUs at those settings (FPS with its 1% / 10% lows,
+  MSAA 4x, and 500 FPS on the RTX at the same settings, both playable (a title whose simulation steps once per frame
+  is decoupled from rendering in the port). Every port measures both GPUs at those settings (FPS with its 1% / 10% lows,
   archived as below). A title under target ships a measured proof that Any360 cannot go further, the same standard as
   a native's limit: only replacing Any360 with title-specific hand-written assembly would be faster. The way there:
   everything bound to Any360, then the bottlenecks found and rewritten in the title's own code (the port's work);
   Any360 function and GPU work goes to the library owner.
+- Keep the tools current (owner, 2026-12-24): the latest Clang and toolchain, and the latest ReXGlue SDK base. The
+  library owner moves Any360 and the SDK series first and compares old and new side by side; once it is proven, the
+  ports handler rebuilds the titles on it one at a time, each with its verify.
 
 ## Doing the work
 
