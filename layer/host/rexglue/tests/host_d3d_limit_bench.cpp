@@ -20,7 +20,7 @@
 // the same result; and holds the bytes a call changes against the ranges the native lists (its Writes).
 // Each row's RESULT line: title, address, name, calls compared, different, and proven, different, not bound or not
 // reached (no call compared, or none that made the calls the row is for).
-// A row past 60 s of wall clock (check and timing) stops the run with exit code 4; runs are capped at 25.
+// A row past 60 s of the process's CPU time (check and timing) stops the run with exit code 4; runs are capped at 25.
 // Another title's bench (host_d3d_limit_bench_<title>) runs the rows tools/d3d_reference_models.py moved to the title's
 // own functions of the same names, on the title's layout (its binding's: unread fields 0xFFFFFFFF). A row is proven
 // when it is bound, some of its calls were taken by the native (not declined) and none differs. The rows of
@@ -191,21 +191,27 @@ constexpr uint32_t kOwnFrame = 0x4000;  // below r1: the callee's own frame, not
 
 uint64_t g_declined = 0;
 
-// Each row has kRowSeconds of wall clock for its check and its timing; past it the run stops with exit code 4, from
-// the row's loops or, for a call that does not return, from a watchdog thread.
+// Each row has kRowSeconds of the process's CPU time for its check and its timing; past it the run stops with exit code
+// 4, from the row's loops or, for a call that does not return, from a watchdog thread.
 constexpr int kRowSeconds = 60;
 std::atomic<const char*> g_row_name{""};
 std::atomic<int64_t> g_row_deadline{INT64_MAX / 2};
-int64_t Now() { return std::chrono::steady_clock::now().time_since_epoch().count(); }
+// The process's CPU time, in 100 ns: a suspended process spends none.
+constexpr int64_t kSecond = 10000000;
+int64_t Now() {
+  FILETIME created, exited, kernel, user;
+  GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user);
+  const auto ticks = [](const FILETIME& t) { return int64_t(t.dwHighDateTime) << 32 | t.dwLowDateTime; };
+  return ticks(kernel) + ticks(user);
+}
 [[noreturn]] void RowOverTime(const char* where) {
-  std::fprintf(stderr, "host_d3d_limit_bench: %s: over %d s (%s), stopped\n", g_row_name.load(), kRowSeconds, where);
-  std::printf("\nhost_d3d_limit_bench: %s: over %d s (%s), stopped\n", g_row_name.load(), kRowSeconds, where);
+  std::fprintf(stderr, "host_d3d_limit_bench: %s: over %d s of CPU time (%s), stopped\n", g_row_name.load(), kRowSeconds, where);
+  std::printf("\nhost_d3d_limit_bench: %s: over %d s of CPU time (%s), stopped\n", g_row_name.load(), kRowSeconds, where);
   std::_Exit(4);
 }
 void StartRow(const char* name) {
   g_row_name = name;
-  g_row_deadline = Now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                               std::chrono::seconds(kRowSeconds)).count();
+  g_row_deadline = Now() + kRowSeconds * kSecond;
 }
 void WithinRow(const char* where) {
   if (Now() >= g_row_deadline.load()) RowOverTime(where);
@@ -214,10 +220,7 @@ void StartWatchdog() {
   std::thread([] {
     for (;;) {
       std::this_thread::sleep_for(std::chrono::milliseconds(250));
-      if (Now() - std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::seconds(5)).count() >=
-          g_row_deadline.load()) {
-        RowOverTime("a call that does not return");
-      }
+      if (Now() - 5 * kSecond >= g_row_deadline.load()) RowOverTime("a call that does not return");
     }
   }).detach();
 }
@@ -379,10 +382,13 @@ struct Checked {
   uint64_t alloc_bytes = 0, alloc_count = 0;
 };
 
+uint32_t g_packets_r1 = kStack - kOwnFrame;
 #ifdef ANY360_D3D_REF_SCISSOR_PACKETS
 #define ANY360_D3D_REF_OF(address) ANY360_D3D_REF(address)
-// The title's own packets function under the native viewport and scissor, as in the title's code.
+// The title's own packets function under the native viewport and scissor, as in the title's code; its frame is below
+// the r1 it gets (g_packets_r1).
 void TitleScissorPackets(PPCContext& ctx, uint8_t*) {
+  g_packets_r1 = ctx.r1.u32;
   any360::xdk::ppc_model::Ctx own = ModelContext(ctx);
   ANY360_D3D_REF_OF(ANY360_D3D_REF_SCISSOR_PACKETS)(own, hx::g_memory);
 }
@@ -519,6 +525,7 @@ Unread CheckUnread(const Row& row) {
     PPCContext listed = call;
     const bool lists = row.writes && row.writes(listed, ranges);
     PutPages(start);
+    g_packets_r1 = kStack - kOwnFrame;
     const Left whole = RunLeft(row, call, start);
     if (whole.declined) continue;
     ++u.calls;
@@ -531,6 +538,7 @@ Unread CheckUnread(const Row& row) {
           const uint32_t at = page * kPage + k;
           bool in = false;
           for (const auto& r : ranges) in |= at - r.at < r.size;
+          in |= at >= kStack - kOwnFrame && at < g_packets_r1;  // the title's packets function's own frame
           if (in) continue;
           if (u.unlisted++ == 0) std::printf("NOT LISTED: %s writes %08X (device + %d)\n", row.name, at, int(at - g_device));
           break;
