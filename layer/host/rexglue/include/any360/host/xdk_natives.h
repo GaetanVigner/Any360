@@ -2465,11 +2465,38 @@ inline void D3dCreateTexture(PPCContext& ctx, uint8_t* base, GuestFunction origi
 // Calls verified against the functions' own code and found different, since the start (any360_xdk_verify).
 struct Counters {
   uint64_t verified = 0, different = 0;
-  // Calls whose sides differed while another thread rewrote their source (not in `different`).
-  uint64_t source_rewritten = 0;
+  // The sized copies whose sides still differed after their retries; of them, those whose sides were the same on a
+  // frozen copy of the source (not in `different`), and those that could not run on one (not settled, not in
+  // `different` either).
+  uint64_t differed_live = 0, frozen_same = 0, not_settled = 0;
+  // Of those copies' differing bytes, each side's that match neither the source's snapshot nor the source after the
+  // sides.
+  uint64_t own_neither = 0, native_neither = 0;
   uint64_t old_layouts = 0;  // the times OldD3dLayout's line was logged: 1 at most
 };
 Counters GetCounters();
+// Where the verify runs its frozen copies, for every thread: `size` bytes of guest memory at `at` (0: a buffer of
+// each thread's own from the system heap).
+void SetVerifyScratch(uint32_t at, uint32_t size);
+// A binding's guest address and the title's own code it passes its handler (ANY360_XDK_BIND's static initializer):
+// the verify counts the calls of each bound address apart.
+bool RegisterBound(uint32_t address, GuestFunction original, const char* handler);
+// The executable's list RegisterBound adds to: a guest DLL module's RegisterBound keeps its bindings until it has the
+// executable's table, then sends them here.
+bool RegisterBoundInHost(uint32_t address, GuestFunction original, const char* handler);
+// The verify's counts by bound address: every registered binding, called or not, and the functions no binding
+// registered that the verify counted. `addresses` has more than one address when they share one host function, and
+// none for a function no binding registered; `kind` is empty until a call is counted; `counted` is false for a
+// handler whose verify counts by kind only (the XMem decompression calls, the fiber calls, the D3D GPU wait step).
+struct BoundCounts {
+  std::vector<uint32_t> addresses;
+  std::string handler, kind;
+  bool counted = true;
+  uint64_t compared = 0, different = 0, not_settled = 0, not_compared = 0;
+};
+std::vector<BoundCounts> GetBoundCounts();
+// Under the verify, logs the counts of every bound address (once: at the runtime's stop, or at exit).
+void ReportVerifyByAddress();
 // What differs between the function's own bytes and the replacement's (`size` each): the offset of the first
 // different byte, how many differ, both sides' 8 bytes there and, when `source` is given, the source's 8 bytes at that
 // offset as they are now (a torn copy matches one side or the source; a wrong one matches neither).
@@ -2480,17 +2507,23 @@ ANY360_IMAGE_LOCAL_END
 
 // `sub_<address>` (the name the title's generated code calls) runs `handler`, with the function's own code
 // (`__imp__sub_<address>`, what the weak `sub_<address>` otherwise aliases) as its fallback.
+// Each binding registers its address and the title's own code it passes its handler, once, when its image loads.
+#define ANY360_XDK_BOUND(address, handler)                                                                 \
+  [[maybe_unused]] static const bool any360_xdk_bound_##address =                                          \
+      ::any360::host::rexglue::xdk::RegisterBound(0x##address##u, &__imp__sub_##address, #handler);
 #define ANY360_XDK_BIND(address, handler)                                                                  \
   extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::xdk::handler(ctx, base, &__imp__sub_##address);                               \
-  }
+  }                                                                                                        \
+  ANY360_XDK_BOUND(address, handler)
 // The same for a handler that takes a parameter of the title (XMemCpy: the address of its byte step).
 #define ANY360_XDK_BIND_WITH(address, handler, value)                                                      \
   extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::xdk::handler(ctx, base, &__imp__sub_##address, value);                        \
-  }
+  }                                                                                                        \
+  ANY360_XDK_BOUND(address, handler)
 // XAudio's mix (XAudioMix) with its build's lock, XMemSet's step global and vmaddfp (kFused or kSplit), and XAudio's
 // I3DL2 reverb (XAudioI3dl2Reverb) with its build (kA..kE) and vmaddfp; tools/xaudio_bindings.py writes these lines
 // from a title's recompiled code:
@@ -2501,7 +2534,8 @@ ANY360_IMAGE_LOCAL_END
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::xdk::XAudioMix(ctx, base, &__imp__sub_##address, lock, fill_step,             \
                                             ::any360::xdk::VectorMultiplyAdd::madd);                       \
-  }
+  }                                                                                                        \
+  ANY360_XDK_BOUND(address, XAudioMix)
 // XAudio's submit of its XMA contexts (XAudioXmaSubmit) with its build's stack slots (kNone, kFlushLocals, kSpills):
 //   ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(82CD42B8, kNone)
 #define ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(address, stack)                                                  \
@@ -2509,7 +2543,8 @@ ANY360_IMAGE_LOCAL_END
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::xdk::XAudioXmaSubmit(ctx, base, &__imp__sub_##address,                        \
                                                   ::any360::xdk::XAudioXmaSubmitStack::stack);             \
-  }
+  }                                                                                                        \
+  ANY360_XDK_BOUND(address, XAudioXmaSubmit)
 // XAudio's process of an I3DL2 effect (XAudioI3dl2Process) with its build's lock and the reverb's frame it calls (the
 // frame bound with ANY360_XDK_BIND_XAUDIO_I3DL2):
 //   ANY360_XDK_BIND_XAUDIO_I3DL2_PROCESS(82CD7788, 0x83337070, 82CD6010)
@@ -2518,7 +2553,8 @@ ANY360_IMAGE_LOCAL_END
   extern "C" void sub_##reverb(PPCContext& __restrict ctx, uint8_t* base);                                 \
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::xdk::XAudioI3dl2Process(ctx, base, &__imp__sub_##address, lock, &sub_##reverb); \
-  }
+  }                                                                                                        \
+  ANY360_XDK_BOUND(address, XAudioI3dl2Process)
 // XAudio's mix ramp (XAudioMixRamp) in its build's form (kA, kB) and vmaddfp:
 //   ANY360_XDK_BIND_XAUDIO_MIX_RAMP(82CD8E38, kB, kSplit)
 #define ANY360_XDK_BIND_XAUDIO_MIX_RAMP(address, form, madd)                                               \
@@ -2527,11 +2563,13 @@ ANY360_IMAGE_LOCAL_END
     ::any360::host::rexglue::xdk::XAudioMixRamp(ctx, base, &__imp__sub_##address,                          \
                                                 ::any360::xdk::VectorMultiplyAdd::madd,                    \
                                                 ::any360::xdk::XAudioMixRampForm::form);                   \
-  }
+  }                                                                                                        \
+  ANY360_XDK_BOUND(address, XAudioMixRamp)
 #define ANY360_XDK_BIND_XAUDIO_I3DL2(address, build, madd)                                                 \
   extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::xdk::XAudioI3dl2Reverb(ctx, base, &__imp__sub_##address,                      \
                                                     ::any360::xdk::XAudioI3dl2Build::build,                \
                                                     ::any360::xdk::VectorMultiplyAdd::madd);               \
-  }
+  }                                                                                                        \
+  ANY360_XDK_BOUND(address, XAudioI3dl2Reverb)

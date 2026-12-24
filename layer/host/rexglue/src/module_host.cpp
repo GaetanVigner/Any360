@@ -5,6 +5,8 @@
 #include "any360/host/module_host.h"
 
 #include <atomic>
+#include <mutex>
+#include <vector>
 
 #include <rex/assert.h>
 
@@ -61,12 +63,34 @@ constinit ModuleHost g_host = {
 #undef ANY360_HOST_RUN
 };
 
+// The module's bindings (ANY360_XDK_BIND's static initializers) until the executable's table is copied over: then
+// they go to the executable's list, as the later ones do at once.
+struct PendingBound {
+  uint32_t address;
+  GuestFunction original;
+  const char* handler;
+};
+std::mutex& PendingLock() {
+  static std::mutex lock;
+  return lock;
+}
+std::vector<PendingBound>& Pending() {
+  static std::vector<PendingBound> pending;
+  return pending;
+}
+void SendPending() {
+  std::lock_guard<std::mutex> hold(PendingLock());
+  for (const PendingBound& p : Pending()) g_host.RegisterBoundInHost(p.address, p.original, p.handler);
+  Pending().clear();
+}
+
 void AttachOrStop() {
   const ModuleHost* host = Find();
   if (const std::string problem = ModuleHostProblem(host); !problem.empty()) {
     rex::FatalError("Any360: a guest DLL module's natives: " + problem);
   }
   g_host = *host;
+  SendPending();
 }
 
 void Adopt(uint8_t* base) {
@@ -84,11 +108,25 @@ void Adopt(uint8_t* base) {
   const ModuleHost* host = Find();
   if (!ModuleHostProblem(host).empty()) return false;
   g_host = *host;
+  SendPending();
   Adopt(nullptr);
   return true;
 }();
 
 }  // namespace
+
+namespace xdk {
+bool RegisterBound(uint32_t address, GuestFunction original, const char* handler) {
+  {
+    std::lock_guard<std::mutex> hold(PendingLock());
+    if (!g_host.version) {
+      Pending().push_back({address, original, handler});
+      return true;
+    }
+  }
+  return g_host.RegisterBoundInHost(address, original, handler);
+}
+}  // namespace xdk
 
 namespace d3d {
 void FirstDevice(const PPCContext& ctx, uint8_t* base, uint32_t device) {

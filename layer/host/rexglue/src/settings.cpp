@@ -2,6 +2,7 @@
 #include "any360/host/players.h"
 #include "any360/host/keyboard_binds.h"
 #include "any360/host/usage.h"
+#include "any360/host/xdk_natives.h"
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
@@ -804,6 +805,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
 }
 
 void StopSystemFromSettings() {
+  xdk::ReportVerifyByAddress();
   if (!g_started_from_settings) return;
 #ifdef ANY360_REXGLUE_AUDIO
   StopAudio();

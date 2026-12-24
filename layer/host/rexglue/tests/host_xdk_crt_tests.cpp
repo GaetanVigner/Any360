@@ -5,6 +5,7 @@
 // (not _wcsicmp, the character classes or strtol), runs the title's own function (a stand-in here)
 // with nothing written. strtol's builds read their arguments from the registers or constants the recognizer gives.
 // Run: host_xdk_crt_tests
+#include <algorithm>
 #include <atomic>
 #include <bit>
 #include <cmath>
@@ -26,11 +27,16 @@ namespace {
 
 int g_failures = 0;
 long g_checks = 0;
+// The case a check belongs to, printed with its failure when set.
+const char* g_case = nullptr;
 #define CHECK(condition)                                          \
   do {                                                            \
     ++g_checks;                                                   \
     if (!(condition)) {                                           \
-      if (g_failures < 20) std::printf("FAILED line %d: %s\n", __LINE__, #condition); \
+      if (g_failures < 20) {                                      \
+        std::printf("FAILED line %d%s%s%s: %s\n", __LINE__, g_case ? " (" : "", g_case ? g_case : "", \
+                    g_case ? ")" : "", #condition);               \
+      }                                                           \
       ++g_failures;                                               \
     }                                                             \
   } while (0)
@@ -674,59 +680,269 @@ void PowHandler() {
 
 }  // namespace
 
-// memcpy's verify (any360_xdk_verify) with sides that differ: a wrong side and a source nobody rewrites counts as
-// different; a source rewritten between the sides, by a side here or by a second thread, counts apart.
-enum class CopySide { kRight, kWrong, kRewritesSource };
+// memcpy's verify (any360_xdk_verify) with sides that differ. A copy whose sides still differ after its retries
+// (differed live) runs both sides again on a frozen copy of the source: the same there counts apart, never as the
+// same and never as different; different there counts as different; a call that cannot run there (no scratch, a
+// source overlapping the destination) counts as not settled.
+enum class CopySide { kRight, kWrong, kRewritesSource, kUpAndDown };
 CopySide g_copy_side = CopySide::kRight;
+// What the title's side of the stand-in does before it copies, to the live source only (never to the frozen copy the
+// verify gives it): kRewritesSource adds 1 to every byte (a writer that only goes forward); kUpAndDown moves one byte
+// by +1, +1, -2 in turn (a count another thread raises and lowers), back where it started after three runs of both
+// sides.
+uint32_t g_live_source = 0, g_live_size = 0, g_moving_byte = 0;
+size_t g_moves = 0;
+// As memmove: a destination above the source is copied backwards, which leaves the doubleword below the stack pointer
+// alone (memmove's own code calls memcpy only for the other direction).
+bool g_stand_in_memmove = false;
 void CopyOriginal(PPCContext& ctx, uint8_t*) {
   const uint32_t dest = ctx.r3.u32, source = ctx.r4.u32, size = ctx.r5.u32;
   if (g_copy_side == CopySide::kRewritesSource) {
-    for (uint32_t k = 0; k < size; ++k) ++At(source + k)[0];
+    for (uint32_t k = 0; k < g_live_size; ++k) ++At(g_live_source + k)[0];
+  }
+  if (g_copy_side == CopySide::kUpAndDown) {
+    At(g_moving_byte)[0] += g_moves % 3 == 2 ? uint8_t(-2) : uint8_t(1);
+    ++g_moves;
   }
   std::memmove(At(dest), At(source), size);
   if (g_copy_side == CopySide::kWrong && size) At(dest)[0] ^= 1;
-  Put64(g_arena, ctx.r1.u32 - 8, ctx.r3.u64);
+  if (!g_stand_in_memmove || dest <= source) Put64(g_arena, ctx.r1.u32 - 8, ctx.r3.u64);
+}
+
+constexpr uint32_t kScratch = kArena + 0xC000, kScratchSize = 0x4000;
+bool SameBelowScratch(const std::vector<uint8_t>& expected) {
+  return std::memcmp(g_arena.data(), expected.data(), kScratch - kArena) == 0;
 }
 
 void SourceRewritten() {
   std::mt19937_64 rng(31);
   const uint32_t dest = kArena + 0x9000, source = kArena + 0xA000, size = 0x3A1;
   g_mode = Mode::kVerify;
-  const auto call = [&] {
+  g_live_source = source, g_live_size = size, g_moving_byte = source + 0x15B;
+  SetVerifyScratch(kScratch, kScratchSize);
+  const auto call = [&](uint32_t to, uint32_t from, uint32_t bytes, PPCContext* entry = nullptr) {
     PPCContext ctx = Entry(rng);
-    ctx.r3.u64 = dest, ctx.r4.u64 = source, ctx.r5.u64 = size;
+    ctx.r3.u64 = to, ctx.r4.u64 = from, ctx.r5.u64 = bytes;
+    if (entry) *entry = ctx;
     CrtMemcpy(ctx, g_memory.base, &CopyOriginal);
+    return ctx;
   };
-  for (CopySide side : {CopySide::kRight, CopySide::kWrong, CopySide::kRewritesSource}) {
-    g_copy_side = side;
+  const auto fill = [&] {
     for (uint32_t k = 0; k < size; ++k) At(source + k)[0] = uint8_t(rng());
+  };
+  // Each side alone, the source as the test sets it: the counts, and the memory and registers the call leaves, which
+  // are what the verify left before the frozen run existed: the function's own last live copy in the destination,
+  // r3 in the doubleword below the stack pointer, nothing else written but what the stand-in writer moved, every
+  // register as it came.
+  struct Expect {
+    CopySide side;
+    uint64_t different, differed_live, frozen_same, not_settled, own_neither, native_neither;
+    size_t moves;
+  };
+  const Expect cases[] = {{CopySide::kRight, 0, 0, 0, 0, 0, 0, 0},
+                          {CopySide::kWrong, 1, 1, 0, 0, 1, 0, 0},
+                          {CopySide::kRewritesSource, 0, 1, 1, 0, 0, size, 0},
+                          {CopySide::kUpAndDown, 0, 1, 1, 0, 0, 1, 4}};
+  for (const Expect& e : cases) {
+    g_copy_side = e.side;
+    g_moves = 0;
+    fill();
+    const std::vector<uint8_t> start(At(source), At(source) + size);
+    std::vector<uint8_t> expected = g_arena;
+    for (uint32_t k = 0; k < size; ++k) {
+      uint8_t* to = &expected[dest - kArena + k];
+      uint8_t* from = &expected[source - kArena + k];
+      *to = start[k];
+      if (e.side == CopySide::kRewritesSource) *to = uint8_t(start[k] + 3), *from = uint8_t(start[k] + 4);
+    }
+    if (e.side == CopySide::kWrong) expected[dest - kArena] ^= 1;
+    if (e.side == CopySide::kUpAndDown) ++expected[g_moving_byte - kArena];
+    Put64(expected, kStack - 8, dest);
     const Counters before = GetCounters();
-    call();
+    PPCContext entry;
+    const PPCContext left = call(dest, source, size, &entry);
     const Counters after = GetCounters();
     CHECK(after.verified == before.verified + 1);
-    CHECK(after.different == before.different + uint64_t(side == CopySide::kWrong));
-    CHECK(after.source_rewritten == before.source_rewritten + uint64_t(side == CopySide::kRewritesSource));
+    CHECK(after.different == before.different + e.different);
+    CHECK(after.differed_live == before.differed_live + e.differed_live);
+    CHECK(after.frozen_same == before.frozen_same + e.frozen_same);
+    CHECK(after.not_settled == before.not_settled + e.not_settled);
+    CHECK(after.own_neither == before.own_neither + e.own_neither);
+    CHECK(after.native_neither == before.native_neither + e.native_neither);
+    CHECK(g_moves == e.moves);
+    CHECK(SameBelowScratch(expected));
+    CHECK(std::memcmp(&left, &entry, sizeof(PPCContext)) == 0);
   }
-  // A second thread rewrites the source while the calls run: no call counts as different, and some count apart.
-  g_copy_side = CopySide::kRight;
-  std::atomic<bool> stop{false};
-  std::thread writer([&] {
-    volatile uint8_t* bytes = At(source);
-    for (uint8_t n = 0; !stop.load(std::memory_order_relaxed); ++n) {
-      for (uint32_t k = 0; k < size; ++k) bytes[k] = uint8_t(n + k);
+  // No frozen run possible (a scratch too small): not settled, never the same, never different; the memory as the
+  // live run left it.
+  {
+    g_copy_side = CopySide::kUpAndDown;
+    g_moves = 0;
+    SetVerifyScratch(kScratch, 1);
+    fill();
+    std::vector<uint8_t> expected = g_arena;
+    std::memcpy(&expected[dest - kArena], At(source), size);
+    Put64(expected, kStack - 8, dest);
+    const Counters before = GetCounters();
+    PPCContext entry;
+    const PPCContext left = call(dest, source, size, &entry);
+    const Counters after = GetCounters();
+    CHECK(after.differed_live == before.differed_live + 1);
+    CHECK(after.not_settled == before.not_settled + 1);
+    CHECK(after.frozen_same == before.frozen_same);
+    CHECK(after.different == before.different);
+    CHECK(g_moves == 3);
+    CHECK(SameBelowScratch(expected));
+    CHECK(std::memcmp(&left, &entry, sizeof(PPCContext)) == 0);
+    SetVerifyScratch(kScratch, kScratchSize);
+  }
+  // Overlapping copies, frozen with the whole span: memmove backwards (the destination 16 bytes above the source)
+  // and memcpy forwards (16 bytes below). A wrong side is different; a byte moving up and down is the same on the
+  // frozen span; the memory as the live run left it, the source's bytes outside the destination untouched.
+  const auto overlapping = [&](CopySide side, uint32_t to, bool backwards, const char* name) {
+    g_case = name;
+    g_stand_in_memmove = backwards;
+    g_copy_side = side;
+    g_moves = 0;
+    fill();
+    const std::vector<uint8_t> start(At(source), At(source) + size);
+    const Counters before = GetCounters();
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = to, ctx.r4.u64 = source, ctx.r5.u64 = size;
+    const PPCContext entry = ctx;
+    if (backwards) {
+      CrtMemmove(ctx, g_memory.base, &CopyOriginal);
+    } else {
+      CrtMemcpy(ctx, g_memory.base, &CopyOriginal);
     }
+    const Counters after = GetCounters();
+    CHECK(after.differed_live == before.differed_live + 1);
+    CHECK(after.not_settled == before.not_settled);
+    CHECK(after.different == before.different + uint64_t(side == CopySide::kWrong));
+    CHECK(after.frozen_same == before.frozen_same + uint64_t(side != CopySide::kWrong));
+    CHECK(std::memcmp(&ctx, &entry, sizeof(PPCContext)) == 0);
+    if (side == CopySide::kWrong) {
+      std::vector<uint8_t> copied = start;
+      copied[0] ^= 1;
+      CHECK(std::memcmp(At(to), copied.data(), size) == 0);
+    }
+    g_stand_in_memmove = false;
+    g_case = nullptr;
+  };
+  overlapping(CopySide::kWrong, source + 0x10, true, "overlapping memmove backwards, wrong side");
+  overlapping(CopySide::kWrong, source - 0x10, false, "overlapping memcpy forwards, wrong side");
+  overlapping(CopySide::kUpAndDown, source + 0x10, true, "overlapping memmove backwards, byte up and down");
+  overlapping(CopySide::kUpAndDown, source - 0x10, false, "overlapping memcpy forwards, byte up and down");
+  // Second threads writing the source while the calls run, with a right side: one rewriting every byte, then one
+  // moving a byte up and down. No call counts as different, and some are the same on a frozen copy.
+  std::atomic<bool> stop{false};
+  const auto run_until_frozen = [&] {
+    const Counters before = GetCounters();
+    Counters after = before;
+    for (size_t i = 0; i < 200000 && after.frozen_same == before.frozen_same; ++i) {
+      call(dest, source, size);
+      after = GetCounters();
+    }
+    CHECK(after.different == before.different);
+    CHECK(after.not_settled == before.not_settled);
+    CHECK(after.frozen_same > before.frozen_same);
+  };
+  g_copy_side = CopySide::kRight;
+  {
+    std::thread writer([&] {
+      volatile uint8_t* bytes = At(source);
+      for (uint8_t n = 0; !stop.load(std::memory_order_relaxed); ++n) {
+        for (uint32_t k = 0; k < size; ++k) bytes[k] = uint8_t(n + k);
+      }
+    });
+    run_until_frozen();
+    stop = true;
+    writer.join();
+  }
+  stop = false;
+  std::thread writer([&] {
+    volatile uint8_t* byte = At(g_moving_byte);
+    const uint8_t low = *byte;
+    for (size_t n = 0; !stop.load(std::memory_order_relaxed); ++n) *byte = uint8_t(low + (n & 1));
   });
-  const Counters before = GetCounters();
-  Counters after = before;
-  for (int i = 0; i < 200000 && after.source_rewritten == before.source_rewritten; ++i) {
-    call();
-    after = GetCounters();
+  run_until_frozen();
+  // A side that is wrong, while the byte keeps moving: every call counts as different.
+  g_copy_side = CopySide::kWrong;
+  {
+    const Counters before = GetCounters();
+    for (size_t i = 0; i < 1000; ++i) call(dest, source, size);
+    const Counters after = GetCounters();
+    CHECK(after.different == before.different + 1000);
+    CHECK(after.differed_live == before.differed_live + 1000);
+    CHECK(after.frozen_same == before.frozen_same);
+    CHECK(after.own_neither >= before.own_neither + 1000);
   }
   stop = true;
   writer.join();
-  CHECK(after.different == before.different);
-  CHECK(after.source_rewritten > before.source_rewritten);
+  g_copy_side = CopySide::kRight;
+  SetVerifyScratch(0, 0);
   g_mode = Mode::kNative;
+}
+
+// The verify's counts by bound address: two addresses bound to one kind (floor), each with its own title code, one
+// called with a planted difference and one not; and two addresses sharing one host function.
+size_t g_second_floor_calls = 0;
+extern "C" void __imp__sub_82641378(PPCContext& __restrict ctx, uint8_t* base) { FloorOriginal(ctx, base); }
+extern "C" void __imp__sub_82641280(PPCContext& __restrict ctx, uint8_t* base) {
+  ++g_second_floor_calls;
+  FloorOriginal(ctx, base);
+}
+ANY360_XDK_BIND(82641378, CrtFloorNative)
+ANY360_XDK_BIND(82641280, CrtFloorNative)
+void SharedOriginal(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 0; }
+void ByKindOnlyOriginal(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 1; }
+
+void ByAddress() {
+  std::mt19937_64 rng(41);
+  const auto find = [](uint32_t address) {
+    for (const BoundCounts& b : GetBoundCounts()) {
+      if (std::find(b.addresses.begin(), b.addresses.end(), address) != b.addresses.end()) return b;
+    }
+    return BoundCounts{};
+  };
+  const BoundCounts called_before = find(0x82641378), other_before = find(0x82641280);
+  CHECK(called_before.addresses == std::vector<uint32_t>{0x82641378u});
+  CHECK(other_before.addresses == std::vector<uint32_t>{0x82641280u});
+  CHECK(called_before.handler == "CrtFloorNative" && other_before.handler == "CrtFloorNative");
+  g_mode = Mode::kVerify;
+  for (size_t i = 0; i < 4; ++i) {
+    g_flip = i == 0;
+    PPCContext ctx = Entry(rng);
+    ctx.f1.f64 = -2.5 + double(i);
+    sub_82641378(ctx, g_memory.base);
+  }
+  g_flip = 0;
+  g_mode = Mode::kNative;
+  const BoundCounts called = find(0x82641378), other = find(0x82641280);
+  CHECK(called.compared == called_before.compared + 4);
+  CHECK(called.different == called_before.different + 1);
+  CHECK(called.kind == "floor");
+  CHECK(other.compared == 0 && other.different == 0 && other.not_settled == 0 && other.not_compared == 0);
+  CHECK(other.kind.empty());
+  CHECK(g_second_floor_calls == 0);
+  RegisterBound(0x82000010, &SharedOriginal, "CrtFloorNative");
+  RegisterBound(0x82000020, &SharedOriginal, "CrtFloorNative");
+  CHECK(find(0x82000010).addresses == (std::vector<uint32_t>{0x82000010u, 0x82000020u}));
+  // A handler whose verify counts by kind only is listed as not counted, never as not called.
+  RegisterBound(0x82000030, &ByKindOnlyOriginal, "XMemDecompressStream");
+  CHECK(!find(0x82000030).counted);
+  CHECK(other.counted);
+  // A function no binding registered gets its own entry at its first counted call.
+  g_mode = Mode::kVerify;
+  {
+    PPCContext ctx = Entry(rng);
+    ctx.f1.f64 = 3.25;
+    CrtFloorNative(ctx, g_memory.base, &FloorOriginal);
+  }
+  g_mode = Mode::kNative;
+  size_t unregistered = 0;
+  for (const BoundCounts& b : GetBoundCounts()) unregistered += b.addresses.empty() && b.kind == "floor" && b.compared >= 1;
+  CHECK(unregistered >= 1);
 }
 
 // The error line's bytes: where the sides first differ, how many bytes differ, each side's 8 bytes there and the
@@ -758,6 +974,7 @@ int main() {
   PowHandler();
   VerifyAndBench();
   SourceRewritten();
+  ByAddress();
   DifferenceText();
   std::printf("host_xdk_crt_tests: %ld checks, %d failing\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
