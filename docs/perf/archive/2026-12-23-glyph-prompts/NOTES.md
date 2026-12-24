@@ -67,5 +67,6 @@ FC3's call rate is not measured.
 
 Suite (`layer\sys\test.ps1 -Gpus NVIDIA`): both new tests pass. 4 of 116 ctest tests fail, all Sonic 06 XAudio
 (`xdk_xaudio_{mix,i3dl2,effect}_builds_tests_sonic06`, `tools_xaudio_bindings_tests`'s Sonic 06 mix and reverb rows).
-They read Sonic 06's generated code, which its port was rebuilding in the same slot just before this run. The
-change touches no XAudio code.
+The change touches no XAudio code. The failures were real on main: Sonic 06's code had been generated again with the
+fused vmaddfp (09:39-09:59, before this run's build at 10:03) and its rows still said kSplit. The rows were corrected
+afterwards; the suite on 0.1.1140 passes 126 of 126.
