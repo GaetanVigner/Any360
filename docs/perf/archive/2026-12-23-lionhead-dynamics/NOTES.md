@@ -1,6 +1,6 @@
 # Lionhead lhaudio dynamics processor: envelope follower and clamp (Fable II) — step 1 of the whole block
 
-Status: written, not compiled yet. Figures and test outputs come from the slot.
+Status: on main since 0.1.1324, tests on Fable II's own code 0 failing; the in-game verify is still to run.
 
 ## What the functions are (read from Fable II's decomp and generated code)
 
@@ -181,3 +181,24 @@ consumes.
      82C5F810 (ns, bytes and allocations a call).
 - **Order.** Step 1's bench first (envelope and clamp, in its slot). Then read the 50 functions' state layout and
   settle the non-finite bound, then write the block, its reference and its tests.
+
+## Bench on 0.1.1324 (2026-12-24, 9 alternating runs, cores 4-7)
+
+Every row: `bench-0.1.1324.txt`. 0 bytes and 0 allocations a call on both sides. An untimed game held the Radeon
+meanwhile.
+
+| Function (channels x samples) | Original (ns) | Any360 (ns) | Speed |
+|---|---|---|---|
+| Envelope mode 0 6x1 | 64.8 | 67.2 | 0.96x |
+| Envelope mode 0 6x3 | 128.8 | 136.7 | 0.94x |
+| Envelope mode 0 6x4 | 166.2 | 116.6 | 1.43x |
+| Envelope mode 1 6x8 | 311.9 | 155.1 | 2.01x |
+| Envelope mode 0 6x64 | 2206.1 | 446.1 | 4.95x |
+| Envelope mode 0 6x256 | 8688.2 | 1503.4 | 5.78x |
+| Clamp 6x1 | 68.0 | 69.6 | 0.98x |
+| Clamp 6x8 | 253.8 | 94.8 | 2.68x |
+| Clamp 6x64 | 1576.3 | 191.9 | 8.21x |
+| Clamp 6x256 | 6074.6 | 481.0 | 12.63x |
+
+15 of the 72 rows are at 0.94-0.99x, all at 1 to 3 samples a call: the envelope is bound only if the real calls are
+larger, which the verify's report line gives.
