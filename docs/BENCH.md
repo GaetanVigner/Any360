@@ -4,6 +4,9 @@
 game code and no game data: geometry, textures, sounds and files are generated from seeds. It exists to measure and
 optimise Any360's generic subsystems on a workload that repeats exactly, without launching a game.
 
+What it covers of the natives, and the plan to cover the rest: [BENCH_PLAN.md](BENCH_PLAN.md)
+(`python -I tools/bench_coverage.py`).
+
 ## How it binds
 
 - It is its own host on `any360::sys`; no ReXGlue runtime runs. Its guest address space is laid out as a title's
