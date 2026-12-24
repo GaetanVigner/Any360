@@ -24172,7 +24172,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24188,7 +24188,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"The reference writes 1; Fable II's sub_82CF9D38 puts the word into the header of the Live request it builds",
+"note":"Any360: writes 1, as the reference (the word goes into the Live request header); lacks a logon id from a real sign-in (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24213,7 +24213,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24226,7 +24226,7 @@
 "splitsecond",
 "tdu"
 ],
-"note":"The reference writes 1 (open), the XDK wrapper's own value on failure; callers map 1/2/3 to their NAT enums before any sign-in test",
+"note":"Any360: writes 1 (open), as the reference and the XDK wrapper's own failure value; lacks the real NAT type (N1)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24248,7 +24248,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24259,7 +24259,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"The reference answers 0x80151802; the XDK wrapper maps it to 1229 and callers take their no-service path",
+"note":"Any360: 0x80151802, as the reference (the wrapper's 1229, callers take their no-service path); lacks the service address (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24279,14 +24279,14 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "crackdown",
 "mirrorsedge",
 "svr2009"
 ],
-"note":"An id the reference does not know (fails); the wrapper returns 1627 or 997 and callers take their failure path",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
 "sites":{
 "burnoutparadise":1,
 "crackdown":1,
@@ -24302,7 +24302,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24318,7 +24318,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"An id the reference does not know (fails); argument shape (user, XUID, BOOL*) suggests XUserMuteListQuery; the wrapper ignores the result and the caller's BOOL is left unwritten (N3: write FALSE)",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper ignores it and the caller's BOOL stays unwritten; shape (user, XUID, BOOL*) suggests XUserMuteListQuery (N3: write FALSE)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24343,12 +24343,12 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "farcry3"
 ],
-"note":"An id the reference does not know (fails); the wrapper returns 1627 or 997",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
 "sites":{
 "codbo":1,
 "farcry3":1
@@ -24362,14 +24362,14 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
 "crackdown",
 "simpsons"
 ],
-"note":"An id the reference does not know (fails); the wrapper returns 1627 or 997",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24385,13 +24385,13 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "crackdown",
 "simpsons"
 ],
-"note":"An id the reference does not know (fails); the wrapper returns 1627 or 997",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -24406,7 +24406,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24422,7 +24422,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"The reference fails it (no friends offline); the wrapper closes its handle and returns 1627",
+"note":"Any360: E_FAIL, as the reference (no friends offline; the wrapper closes its handle, 1627); lacks a friends list (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24447,7 +24447,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24463,7 +24463,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"The reference fails it (no invite accepted); success sends callers into their invited-launch path",
+"note":"Any360: E_FAIL, as the reference (no invite accepted); lacks invites (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24488,14 +24488,14 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "forza2",
 "nfsmw",
 "svr2009",
 "tdu"
 ],
-"note":"An id the reference does not know (fails); the wrapper returns 1627 or 997",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
 "sites":{
 "forza2":1,
 "nfsmw":1,
@@ -24511,7 +24511,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "crackdown",
@@ -24520,7 +24520,7 @@
 "gta4",
 "svr2009"
 ],
-"note":"An id the reference does not know (fails); a storage path request: 0x80070057 -> 87, 0x8007007A -> 122, else 1627, and callers stop the storage operation",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); a storage path request, callers stop the storage operation; lacks Live storage (N3)",
 "sites":{
 "codbo":1,
 "crackdown":2,
@@ -24538,13 +24538,13 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"native",
 "titles":[
 "crackdown",
 "forza2",
 "nfsmw"
 ],
-"note":"Input only: success, as the reference",
+"note":"Any360: success, as the reference; input only",
 "sites":{
 "crackdown":1,
 "forza2":1,
@@ -24559,13 +24559,13 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "crackdown",
 "simpsons"
 ],
-"note":"An id the reference does not know (fails); the wrapper returns 1627 or 997",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -24580,12 +24580,12 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"native",
 "titles":[
 "codbo",
 "simpsons"
 ],
-"note":"Success, as the reference",
+"note":"Any360: success, as the reference; input only",
 "sites":{
 "codbo":1,
 "simpsons":1
@@ -24599,7 +24599,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24615,7 +24615,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Success, writes nothing (the reference the same): XSESSION_INFO and the nonce left unwritten; needs a session table (N3)",
+"note":"Any360 (xam_messages.h): success, nothing written, as the reference; lacks XSESSION_INFO, the nonce and a session table (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24640,7 +24640,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24656,7 +24656,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Input only; success is right once a session table exists (N3)",
+"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24681,7 +24681,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24697,7 +24697,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Local and remote join; input only; success is right once a session table exists (N3)",
+"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -24722,7 +24722,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"missing",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24738,7 +24738,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"The reference has no case for it and fails it; input only, success once a session table exists (N3)",
+"note":"Any360: success, as XSessionJoin (the reference fails it: no case); input only, right once a session table exists (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24763,7 +24763,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24778,7 +24778,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Input only; success is right once a session table exists (N3)",
+"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24802,7 +24802,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24817,7 +24817,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Input only; success is right once a session table exists (N3)",
+"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24841,7 +24841,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "fable2",
@@ -24851,7 +24851,7 @@
 "nfsmw",
 "tdu"
 ],
-"note":"Success with no result written; the title's XDK wrapper zeroes the results header first, so 0 sessions; a search fills 1326 bytes a result (N3)",
+"note":"Any360: success with no result written, as the reference; the title's XDK wrapper zeroes the results header first (0 sessions); lacks the search (1326 bytes a result, N3)",
 "sites":{
 "burnoutparadise":1,
 "fable2":1,
@@ -24870,7 +24870,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24883,7 +24883,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Input only; success is right once a session table exists (N3)",
+"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24905,7 +24905,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "crackdown",
@@ -24919,7 +24919,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Output-bearing, left unwritten (N3)",
+"note":"Any360: success, as the reference; output-bearing, left unwritten (N3)",
 "sites":{
 "burnoutparadise":1,
 "crackdown":1,
@@ -24942,7 +24942,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -24954,7 +24954,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Output-bearing, left unwritten (N3)",
+"note":"Any360: success, as the reference; output-bearing, left unwritten (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24975,7 +24975,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "crackdown",
@@ -24983,7 +24983,7 @@
 "splitsecond",
 "svr2009"
 ],
-"note":"Output-bearing, left unwritten (N3)",
+"note":"Any360: success, as the reference; output-bearing, left unwritten (N3)",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -25000,12 +25000,12 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "gta4"
 ],
-"note":"Output-bearing, left unwritten (N3)",
+"note":"Any360: success, as the reference; output-bearing, left unwritten (N3)",
 "sites":{
 "codbo":1,
 "gta4":1
@@ -25019,7 +25019,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -25028,7 +25028,7 @@
 "splitsecond",
 "svr2009"
 ],
-"note":"Output-bearing, left unwritten (N3)",
+"note":"Any360: success, as the reference; output-bearing, left unwritten (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25046,12 +25046,12 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "mirrorsedge"
 ],
-"note":"Input only; success is right once a session table exists (N3)",
+"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
 "sites":{
 "codbo":1,
 "mirrorsedge":1
@@ -25065,7 +25065,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "forza2",
@@ -25074,7 +25074,7 @@
 "splitsecond",
 "tdu"
 ],
-"note":"Input only (N3)",
+"note":"Any360: success, as the reference; input only, lacks a stats store (N3)",
 "sites":{
 "codbo":1,
 "forza2":1,
@@ -25092,7 +25092,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "codbo",
 "crackdown",
@@ -25103,7 +25103,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Output-bearing, left unwritten (N3)",
+"note":"Any360: success, as the reference; output-bearing, left unwritten; lacks a stats store (N3)",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -25123,7 +25123,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "burnoutparadise",
 "crackdown",
@@ -25137,7 +25137,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Input only (N3)",
+"note":"Any360: success, as the reference; input only, lacks a stats store (N3)",
 "sites":{
 "burnoutparadise":1,
 "crackdown":1,
@@ -25160,7 +25160,7 @@
 "kind":"message",
 "group":"messages",
 "reference":"implemented",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "crackdown",
 "fable2",
@@ -25170,7 +25170,7 @@
 "splitsecond",
 "tdu"
 ],
-"note":"Input only (N3)",
+"note":"Any360: success, as the reference; input only, lacks a stats store (N3)",
 "sites":{
 "crackdown":1,
 "fable2":1,
