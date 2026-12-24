@@ -1029,9 +1029,9 @@ ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp, true)
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpUncheckedNative, kWcsicmp, crt::Wcsicmp, false)
 ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS, true)
 ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS, true)
-ANY360_XDK_CRT_HANDLER(CrtStrlenWordsNative, kStrlenWords, crt::StrlenWords, false)
-ANY360_XDK_CRT_HANDLER(CrtWcschrNative, kWcschr, crt::Wcschr, false)
-ANY360_XDK_CRT_HANDLER(CrtWcsstrNative, kWcsstr, crt::Wcsstr, false)
+ANY360_XDK_CRT_HANDLER(CrtStrlenWordsNative, kStrlenWords, crt::StrlenWords, true)
+ANY360_XDK_CRT_HANDLER(CrtWcschrNative, kWcschr, crt::Wcschr, true)
+ANY360_XDK_CRT_HANDLER(CrtWcsstrNative, kWcsstr, crt::Wcsstr, true)
 #undef ANY360_XDK_CRT_HANDLER
 #define ANY360_XDK_CRT_BUILD_HANDLER(Name, function, Build, step, checked)               \
   inline void Name(PPCContext& ctx, uint8_t* base, GuestFunction original, const Build* build) { \
