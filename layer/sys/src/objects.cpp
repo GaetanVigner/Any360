@@ -359,7 +359,8 @@ uint32_t ObjectManager::SetTimer(Guest g, uint32_t timer, int64_t due_time, uint
   std::lock_guard lock(dispatcher_mutex_);
   const bool was_armed = std::find(timers_.begin(), timers_.end(), timer) != timers_.end();
   const uint64_t now = SystemTime(), ahead = uint64_t(0) - uint64_t(due_time);
-  const uint64_t due = due_time >= 0 ? uint64_t(due_time) : ahead > ~now ? ~0ull : now + ahead;
+  uint64_t due = due_time >= 0 ? uint64_t(due_time) : ahead > ~now ? ~0ull : now + ahead;
+  if (period_ms) due = std::max(due, now);
   StoreHeader<uint64_t>(g, timer + kTimerDueTime, due);
   StoreHeader<uint32_t>(g, timer + kTimerPeriod, period_ms);
   StoreHeader<uint32_t>(g, timer + kHeaderSignalState, 0);
@@ -401,7 +402,8 @@ void ObjectManager::Poll(Guest g) {
     }
     const uint32_t period = g.Load32(timer + kTimerPeriod);
     if (period) {
-      StoreHeader<uint64_t>(g, timer + kTimerDueTime, now + uint64_t(period) * 10'000);
+      StoreHeader<uint64_t>(g, timer + kTimerDueTime,
+                            NextTimerDue(g.Load64(timer + kTimerDueTime), uint64_t(period) * 10'000, now));
       ++i;
     } else {
       StoreHeader<uint8_t>(g, timer + 3, 0);

@@ -41,6 +41,11 @@ constexpr uint32_t kEventSize = 16;
 constexpr uint32_t kSemaphoreLimit = 16, kSemaphoreSize = 20;
 constexpr uint32_t kMutantOwner = 24, kMutantAbandoned = 28, kMutantSize = 32;
 constexpr uint32_t kTimerDueTime = 16, kTimerPeriod = 36, kTimerSize = 40;
+// The next due time of a periodic timer that was due at `due` and is seen at `now` (no earlier): the first whole number
+// of periods after `due` that is later than `now`. All in 100 ns units.
+constexpr uint64_t NextTimerDue(uint64_t due, uint64_t period, uint64_t now) {
+  return due + ((now - due) / period + 1) * period;
+}
 constexpr uint32_t kWaitAll = 0, kWaitAny = 1;
 
 // The guest clock: 100 ns units since 1601-01-01 (FILETIME), from the host clock.
@@ -64,7 +69,9 @@ class ObjectManager {
   void InitializeSemaphore(Guest g, uint32_t semaphore, uint32_t count, uint32_t limit);
   // The previous count, or kStatusSemaphoreLimitExceeded in `status` when the release would pass the limit.
   uint32_t ReleaseSemaphore(Guest g, uint32_t semaphore, uint32_t adjustment, uint32_t& status);
-  // Timers: a due time that is negative is relative (100 ns), positive absolute (system time); `period` in ms re-arms.
+  // Timers: a due time that is negative is relative (100 ns), positive absolute (system time); `period` in ms re-arms:
+  // every period from the first due time, however late each expiry is noticed (one passed whole is skipped); from the call
+  // when that due time is already past.
   // SetTimer returns whether the timer was already armed; expiry is noticed when the objects are polled (waits, Poll).
   void InitializeTimer(Guest g, uint32_t timer, uint32_t type, uint32_t process_type);
   uint32_t SetTimer(Guest g, uint32_t timer, int64_t due_time, uint32_t period_ms);

@@ -683,6 +683,31 @@ void Timers() {
   CHECK(Objects().WaitForHandle(g, hs, kMainThread, &half_second) == 0 && g.Load32(sync + 4) == 0 && g.Load8(sync + 3) == 1);
   CHECK(Objects().WaitForHandle(g, hs, kMainThread, &half_second) == 0);
   CHECK(Objects().NtCancelTimer(g, hs, 0) == 0);
+  // A periodic timer seen late keeps its due times: a whole number of periods after the first, the next one to come.
+  // Set with a due time already past, its periods start at the call.
+  {
+    constexpr uint64_t kPeriod = 16 * 10'000;
+    CHECK(NextTimerDue(1000, 160, 1000) == 1160 && NextTimerDue(1000, 160, 1159) == 1160 && NextTimerDue(1000, 160, 1160) == 1320);
+    uint64_t due = 1'000'000, seen = 0;
+    for (uint32_t i = 0; i < 1000; ++i) {
+      seen = due + 5'000 + i * 7919 % 15'000;  // 0.5 to 2 ms late
+      due = NextTimerDue(due, kPeriod, seen);
+    }
+    CHECK(due == 1'000'000 + 1000 * kPeriod);
+    CHECK(Objects().NtSetTimerEx(g, hs, out + 8, 0, 0, 0, 16, 0) == 0);
+    for (const uint64_t late : {uint64_t(20'000), kPeriod * 7 / 2}) {
+      const uint64_t first = SystemTime() - late;
+      g.Store64(sync + kTimerDueTime, first);
+      Objects().Poll(g);
+      const uint64_t now = SystemTime(), next = g.Load64(sync + kTimerDueTime);
+      CHECK(g.Load32(sync + 4) == 1 && (next - first) % kPeriod == 0 && next > first + late && next <= now + kPeriod);
+      CHECK(Objects().WaitForHandle(g, hs, kMainThread, &zero) == 0);
+    }
+    CHECK(Objects().NtCancelTimer(g, hs, 0) == 0);
+    const uint64_t before = SystemTime();
+    CHECK(Objects().SetTimer(g, sync, 0, 16) == 0 && g.Load64(sync + kTimerDueTime) >= before);
+    CHECK(Objects().CancelTimer(g, sync) == 1);
+  }
   // An absolute due time in the past is due at once; KeInitializeTimerEx on a guest structure.
   const uint32_t kt = kScratch;
   Objects().InitializeTimer(g, kt, 0, 2);
