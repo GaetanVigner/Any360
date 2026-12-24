@@ -1549,8 +1549,18 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   binding->capture_kicks = std::max(1u, options.capture_kicks);
   binding->log = options.log;
   step("with the device");
+  bool scale_known = true, msaa_known = true;
+  const uint32_t resolution_scale = RenderScaleOver(RenderScaleSetting(), options.resolution_scale, scale_known);
+  const uint32_t msaa_samples = MsaaSamplesOver(MsaaSamplesSetting(), options.msaa_samples, msaa_known);
+  if (!scale_known && options.log) {
+    options.log("Any360: any360_render_scale=" + std::to_string(RenderScaleSetting()) + " is not 0 to 4: left as the title sets it");
+  }
+  if (!msaa_known && options.log) {
+    options.log("Any360: any360_msaa_samples=" + std::to_string(MsaaSamplesSetting()) +
+                " is not 0, 1, 2, 4 or 8: left as the title sets it");
+  }
   binding->renderer = std::make_unique<PresentingRenderer>(binding->device, physical, binding->window, title_window,
-                                                          options.log, options.stats_seconds, options.resolution_scale);
+                                                          options.log, options.stats_seconds, resolution_scale);
   step("with the device and the renderer");
   binding->renderer->SetPipelineCache(options.pipeline_cache_path);
   binding->renderer->SetScreenshotPath(options.screenshot_path);
@@ -1567,7 +1577,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
                                                        options.log);
   }
   binding->renderer->SetAsyncPipelines(options.async_pipelines);
-  binding->renderer->SetMsaa(options.msaa_samples);
+  binding->renderer->SetMsaa(msaa_samples);
   {
     bool known = true;
     const std::string setting = GuestMsaaOneSampleSetting();

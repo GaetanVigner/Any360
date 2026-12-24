@@ -7,6 +7,7 @@
 // back, and the title's callback (a guest function) must run on the runtime's thread for the ring's INTERRUPT
 // (source 1) and for vertical blanks (source 0).
 // Run: host_rexglue_tests [--gpu NAME]
+#include <rex/cvar.h>
 #include <rex/ppc.h>
 #include <rex/runtime.h>
 #include <rex/system/function_dispatcher.h>
@@ -105,6 +106,7 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     std::lock_guard lock(g_log_mutex);
     g_log += line + "\n";
   };
+  CHECK(rex::cvar::SetFlagByName("any360_render_scale", "2") && rex::cvar::SetFlagByName("any360_msaa_samples", "4"));
   std::string error;
   if (!StartGraphics(options, error)) {
     std::printf("host_rexglue_tests: StartGraphics: %s\n", error.c_str());
@@ -117,6 +119,8 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   {
     std::lock_guard lock(g_log_mutex);
     CHECK(g_log.find("no display window; frames are rendered, not presented") != std::string::npos);
+    // The scale and MSAA settings reach the renderer over the title's 1 and 1.
+    CHECK(g_log.find("render targets at 2x the title's resolution, 4 sample(s) a pixel") != std::string::npos);
     // The upscale option reaches the renderer (unless ANY360_UPSCALE overrides it).
     const char* upscale_env = std::getenv("ANY360_UPSCALE");
     if (!upscale_env || !*upscale_env) {

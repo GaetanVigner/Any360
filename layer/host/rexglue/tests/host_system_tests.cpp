@@ -102,6 +102,20 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     CHECK(OnOffSetting("yes", true, known) && !known && !OnOffSetting("yes", false, known) && !known);
     CHECK(GuestMsaaOneSampleSetting().empty());
   }
+  {  // the scale and MSAA settings over the title's choice: 0 and a value they do not take leave it
+    bool known = false;
+    for (uint32_t title : {1u, 3u}) {
+      CHECK(RenderScaleOver(0, title, known) == title && known);
+      for (int32_t scale = 1; scale <= 4; ++scale) CHECK(RenderScaleOver(scale, title, known) == uint32_t(scale) && known);
+      for (int32_t scale : {-1, 5}) CHECK(RenderScaleOver(scale, title, known) == title && !known);
+    }
+    for (uint32_t title : {1u, 2u}) {
+      CHECK(MsaaSamplesOver(0, title, known) == title && known);
+      for (int32_t samples : {1, 2, 4, 8}) CHECK(MsaaSamplesOver(samples, title, known) == uint32_t(samples) && known);
+      for (int32_t samples : {-1, 3, 6, 16}) CHECK(MsaaSamplesOver(samples, title, known) == title && !known);
+    }
+    CHECK(RenderScaleSetting() == 0 && MsaaSamplesSetting() == 0);
+  }
   const uint32_t buffer = g_runtime->memory()->SystemHeapAlloc(64);
   PPCContext call = ctx;
   // Left off: the runtime's exports.

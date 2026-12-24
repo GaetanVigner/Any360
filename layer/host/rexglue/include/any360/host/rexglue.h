@@ -38,6 +38,8 @@ struct GlyphPage;  // any360/gfx/glyph_pages.h (SetGlyphPages's callers include 
 #define ANY360_REXGLUE_PIPELINE_CACHE 1
 // GraphicsOptions has msaa_samples.
 #define ANY360_REXGLUE_MSAA 1
+// The player sets resolution_scale and msaa_samples with --any360_render_scale=1..4 and --any360_msaa_samples=1|2|4|8.
+#define ANY360_REXGLUE_SCALE_MSAA_SETTINGS 1
 // GraphicsOptions has guest_msaa_one_sample.
 #define ANY360_REXGLUE_GUEST_MSAA_ONE_SAMPLE 1
 // The player sets it with --any360_guest_msaa_one_sample=on|off.
@@ -53,9 +55,11 @@ struct GraphicsOptions {
   // Vertical blanks a second; 0: as the runtime's own GPU does (60 with its vsync setting on, else 1000: titles pace
   // their presents on vertical blanks, and the runtime runs them uncapped that way).
   double vblank_hz = 0.0;
-  // Host pixels a guest pixel along each axis (1-4): the title draws at its resolution times this.
+  // Host pixels a guest pixel along each axis (1-4): the title draws at its resolution times this. The
+  // setting --any360_render_scale=1..4 (settings.h) overrides it.
   uint32_t resolution_scale = 1;
-  // Host MSAA: samples a host pixel (1, 2, 4, 8), apart from the resolution scale (supersampling).
+  // Host MSAA: samples a host pixel (1, 2, 4, 8), apart from the resolution scale (supersampling). The
+  // setting --any360_msaa_samples=1|2|4|8 (settings.h) overrides it.
   uint32_t msaa_samples = 1;
   // The title's own 2x MSAA drawn as one sample (sample 0; a resolve averaging the two gives it): half the pixels its
   // 2x passes shade, its edges not smoothed. The setting --any360_guest_msaa_one_sample=on|off (settings.h) overrides it; also on

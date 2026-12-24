@@ -1135,6 +1135,15 @@ the samples gives sample 0 and the edges are not smoothed. Off by default; the p
 city on the Radeon iGPU at 720p on 2 cores 47.0 -> 35.7 ms a frame (docs/perf/archive/2026-12-09-n100-guest-msaa-one-sample).
 Test: `gfx_render_tests` (2x MSAA drawn as one sample).
 
+### Render scale and host MSAA, one setting for every title (2026-12-24)
+
+`--any360_render_scale=1..4` and `--any360_msaa_samples=1|2|4|8` set the resolution scale and the host MSAA over the
+title's `GraphicsOptions::resolution_scale` and `msaa_samples`; 0 (the default) leaves the title's choice, and a value
+they do not take is logged and leaves it too. The log line "render targets at Nx the title's resolution, M sample(s) a
+pixel (host MSAA)" says what the renderer runs with. Host MSAA does not add to the passes of a title's own 2x MSAA:
+drawn as views, they keep the title's two samples.
+Tests: `host_system_tests` (the values), `host_rexglue_tests` (the settings reach the renderer).
+
 ### 2x depth layers loaded whole (2026-12-10)
 
 When rows written outside a 2x surface's layers are loaded into them again, a depth surface's layers take all its

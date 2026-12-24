@@ -71,6 +71,20 @@ bool FpsOverlay();
 // GraphicsOptions::fsr_sharpness). ANY360_UPSCALE and ANY360_FSR_SHARPNESS override both.
 std::string UpscaleSetting();
 double FsrSharpnessSetting();
+// Host pixels a guest pixel along each axis (any360_render_scale: 1 to 4) and host MSAA samples a host pixel
+// (any360_msaa_samples: 1, 2, 4 or 8), for every title; 0 for the title's GraphicsOptions::resolution_scale and
+// GraphicsOptions::msaa_samples.
+int32_t RenderScaleSetting();
+int32_t MsaaSamplesSetting();
+// What each gives over the title's choice; `known` is false for a value it does not take, which leaves the title's.
+inline uint32_t RenderScaleOver(int32_t setting, uint32_t title, bool& known) {
+  known = setting >= 0 && setting <= 4;
+  return known && setting ? uint32_t(setting) : title;
+}
+inline uint32_t MsaaSamplesOver(int32_t setting, uint32_t title, bool& known) {
+  known = setting == 0 || setting == 1 || setting == 2 || setting == 4 || setting == 8;
+  return known && setting ? uint32_t(setting) : title;
+}
 // The title's own 2x MSAA drawn as one sample, its edges not smoothed (any360_guest_msaa_one_sample: "on", "off", or
 // empty for the title's GraphicsOptions::guest_msaa_one_sample).
 std::string GuestMsaaOneSampleSetting();
