@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "call_table.h"
 #include "city.h"
 #include "kernel_calls.h"
 #include "xdk_calls.h"
@@ -39,6 +40,7 @@ struct TitleOptions {
   bool kernel = false;  // the kernel scene (bench v2): the titles' kernel calls the city never makes (kernel_calls.h)
   uint32_t job_workers = 4;
   std::string cache;
+  std::function<void()> configure;  // any360::sys's switches, once it is reset and before the title starts
   std::function<void()> on_measure;
   std::function<void(const std::string&)> log;
 };
@@ -89,11 +91,7 @@ struct TitleResult {
   // that found its section owned, the timer's expiries seen.
   uint64_t jobs_hash = 0, jobs_reference = 0, jobs_done = 0, jobs_per_frame = 0, job_failures = 0, job_spin_misses = 0;
   uint64_t job_try_misses = 0, timer_ticks = 0;
-  struct CallStat {
-    const char* name;
-    uint64_t count, ns;
-  };
-  std::vector<CallStat> calls;  // call_stats: every system call made, its count and ns in all
+  std::vector<CallFigures> calls;  // call_stats: every system call made: its count, ns, and the calling thread's allocations
   LoadCalls::Stats load;        // the load scene: its calls and their time by group, its checks
   XdkCalls::Stats xdk;          // the xdk scene: its calls and their time by group, its checks
   KernelCalls::Stats kernel;    // the kernel scene: its calls and their time by group, its checks

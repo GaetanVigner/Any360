@@ -330,14 +330,18 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   return true;
 }
 
+const char* Presenter::mode_name() const {
+  if (!swapchain_) return "none";
+  return mode_ == VK_PRESENT_MODE_MAILBOX_KHR     ? "mailbox"
+         : mode_ == VK_PRESENT_MODE_IMMEDIATE_KHR ? "immediate"
+         : mode_ == VK_PRESENT_MODE_FIFO_KHR      ? "fifo"
+                                                  : "other";
+}
+
 std::string Presenter::Describe() const {
   if (!swapchain_) return extent_.width && extent_.height ? "no swapchain: " + error_ : "no swapchain (window minimized)";
-  const char* mode = mode_ == VK_PRESENT_MODE_MAILBOX_KHR     ? "mailbox"
-                     : mode_ == VK_PRESENT_MODE_IMMEDIATE_KHR ? "immediate"
-                     : mode_ == VK_PRESENT_MODE_FIFO_KHR      ? "fifo"
-                                                              : "other";
   return std::to_string(extent_.width) + "x" + std::to_string(extent_.height) + ", format " +
-         std::to_string(int(format_)) + ", " + mode + ", " + std::to_string(images_.size()) + " images";
+         std::to_string(int(format_)) + ", " + mode_name() + ", " + std::to_string(images_.size()) + " images";
 }
 
 }  // namespace any360::gfx::vk

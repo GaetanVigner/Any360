@@ -1,5 +1,7 @@
 #include "kernel_calls.h"
 
+#include "call_table.h"
+
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -24,7 +26,6 @@ const char* const KernelCalls::kGroupNames[kGroupCount] = {
 
 namespace {
 
-using Clock = std::chrono::steady_clock;
 
 // The scratch block's layout.
 enum : uint32_t {
@@ -51,9 +52,10 @@ struct Timed {
   KernelCalls::Stats& s;
   KernelCalls::Group group;
   uint64_t calls;
-  Clock::time_point start = Clock::now();
+  CallMeter meter{};
   ~Timed() {
-    s.ns[group] += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count());
+    const CallMeter::Spent spent = meter.Stop();
+    s.ns[group] += spent.ns, s.bytes[group] += spent.bytes, s.allocations[group] += spent.allocations;
     s.calls[group] += calls;
   }
 };

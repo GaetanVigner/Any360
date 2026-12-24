@@ -4,6 +4,7 @@
 //   any360_bench [--scene city|msaa|xma|stream|jobs|hdr|records] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
 //                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--call-stats] [--packet-stats] [--preconverted] [--stream-uncompressed] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
+//                [--size WxH] [--vblank-hz N] [--set SWITCH=VALUE]... [--as-titles] [--list-switches] [--unit-counts FILE]
 //                [--check FILE | --write-expected FILE]
 #include <algorithm>
 #include <cmath>
@@ -21,7 +22,9 @@
 #include "bench_version.h"
 #include "gpu.h"
 #include "guest_space.h"
+#include "json_text.h"
 #include "stream.h"
+#include "switches.h"
 #include "title.h"
 #include "xma_voices.h"
 
@@ -64,13 +67,45 @@ std::string Hex(uint64_t v) {
   return text;
 }
 
+// The ANY360_* variables of the process: the renderer's and the layer's switches read from the environment.
+std::map<std::string, std::string> Environment() {
+  std::map<std::string, std::string> values;
+  for (char** v = _environ; v && *v; ++v) {
+    const std::string text = *v;
+    const size_t equals = text.find('=');
+    if (text.rfind("ANY360_", 0) == 0 && equals != std::string::npos) values[text.substr(0, equals)] = text.substr(equals + 1);
+  }
+  return values;
+}
+
+// "1920x1080" as a guest frame's size.
+bool ParseSize(const std::string& text, uint32_t& width, uint32_t& height) {
+  const size_t x = text.find('x');
+  if (x == std::string::npos || text.find_first_not_of("0123456789x") != std::string::npos) return false;
+  width = uint32_t(std::strtoul(text.c_str(), nullptr, 10)), height = uint32_t(std::strtoul(text.c_str() + x + 1, nullptr, 10));
+  return width && height;
+}
+
+// The run's counts for tools/bench_coverage.py --counts.
+bool WriteUnitCounts(const std::string& path, const std::string& scene, const RunSummary& s, const std::vector<CallFigures>& calls) {
+  std::map<std::string, uint64_t> counts = s.unit_counts;
+  for (const CallFigures& c : calls) counts[c.name] += c.count;
+  std::ofstream out(path);
+  out << "{\n  \"scene\": " << JsonString(scene) << ",\n  \"families\": [";
+  for (size_t i = 0; i < s.counted_families.size(); ++i) out << (i ? ", " : "") << JsonString(s.counted_families[i]);
+  out << "],\n  \"counts\": " << JsonMap(counts) << "\n}\n";
+  return bool(out);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   bool call_stats = false;
   TitleOptions title;
   GpuOptions gpu_options;
-  std::string scene = "city", json, check, write_expected, screenshot, hdr_format = "7e3";
+  std::string scene = "city", json, check, write_expected, screenshot, hdr_format = "7e3", unit_counts;
+  Switches switches;
+  std::string bad_switch;
   int bench_version = 1;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
@@ -118,7 +153,27 @@ int main(int argc, char** argv) {
     else if (a == "--memexport") title.city.memexport = true;
     else if (a == "--json") json = next();
     else if (a == "--cache") title.cache = next();
-    else if (a == "--sync-io") title.sync_io = true;
+    else if (a == "--sync-io") title.sync_io = true, switches.Set("sys_async_io=0", bad_switch);
+    else if (a == "--as-titles") switches.AsTitles();
+    else if (a == "--set") {
+      if (!switches.Set(next(), bad_switch)) {
+        std::printf("any360_bench: --set: %s\n", bad_switch.c_str());
+        return 2;
+      }
+    }
+    else if (a == "--list-switches") {
+      for (const Switch& s : Switches::All()) std::printf("%s bench=%d titles=%d\n", s.name, s.bench_value, s.title_value);
+      return 0;
+    }
+    else if (a == "--size") {
+      const std::string size = next();
+      if (!ParseSize(size, title.city.width, title.city.height)) {
+        std::printf("any360_bench: --size %s: WIDTHxHEIGHT expected\n", size.c_str());
+        return 2;
+      }
+    }
+    else if (a == "--vblank-hz") title.vblank_hz = std::strtod(next(), nullptr);
+    else if (a == "--unit-counts") unit_counts = next();
     else if (a == "--job-workers") title.job_workers = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--timeout") title.timeout_seconds = std::strtod(next(), nullptr);
     else if (a == "--screenshot") screenshot = next();
@@ -188,7 +243,20 @@ int main(int argc, char** argv) {
     gpu_options.async_pipelines = false;  // every frame drawn whole
     if (title.xma) _putenv_s("ANY360_XMA_NO_SIMD", "1");  // FFmpeg's C paths: the audio hash whatever its build
   }
-  title.call_stats = call_stats || title.jobs;
+  if (!City::Fits(title.city)) {
+    std::printf("any360_bench: scene %s has no %ux%u frame: a size other than 1280x720 (a width multiple of 32 from 640 to "
+                "2560, a height multiple of 8 from 360 to 1440) is for the scenes drawing the plain city\n", scene.c_str(),
+                title.city.width, title.city.height);
+    return 2;
+  }
+  if (!(title.vblank_hz >= 1 && title.vblank_hz <= 1000)) {
+    std::printf("any360_bench: --vblank-hz: 1 to 1000\n");
+    return 2;
+  }
+  const bool counting = !unit_counts.empty();
+  gpu_options.unit_counts = counting;
+  title.configure = [&switches] { switches.Apply(); };
+  title.call_stats = call_stats || title.jobs || counting;
   title.warmup = std::min(title.warmup, title.frames / 2);
   gpu_options.width = title.city.width, gpu_options.height = title.city.height;
   auto log = [](const std::string& line) {
@@ -242,6 +310,15 @@ int main(int argc, char** argv) {
   std::printf("any360_bench: bench v%d on Any360 %s\n", bench_version, any360::sys::VersionText().c_str());
   std::printf("any360_bench: scene %s, %u frames (%u warm-up), %u objects, %u workers, %s, %s\n", scene.c_str(), result.frames,
               title.warmup, title.city.objects, title.workers, s.device.c_str(), gpu_options.window ? "windowed" : "headless");
+  const uint32_t frame_bands = City(title.city).Bands();
+  std::printf("any360_bench: guest frame %ux%u at scale %u (%ux%u shown), vblank %.0f Hz (the title does not wait for it), present mode %s\n",
+              title.city.width, title.city.height, frame_scale, title.city.width * frame_scale, title.city.height * frame_scale,
+              title.vblank_hz, s.present_mode.c_str());
+  if (title.city.width != 1280 || title.city.height != 720) {
+    std::printf("any360_bench: this frame's command stream is its own (%u predicated band%s): not to be compared with a 1280x720 "
+                "frame's at any scale, as if the scene had only changed size\n", frame_bands, frame_bands == 1 ? "" : "s");
+  }
+  std::printf("any360_bench: switches: %s%s\n", JsonMap(switches.values()).c_str(), counting ? "; units counted: not a timed run" : "");
   std::printf("any360_bench: %.1f FPS, median %.2f ms, 10%% low %.1f FPS, 1%% low %.1f FPS, slowest %.1f ms, %u over 16.7 ms\n",
               s.fps, s.median_ms, s.p10_fps, s.p1_fps, s.slowest_ms, s.over_16ms);
   std::printf("any360_bench: %s; %.2f FPS per CPU%%, %.2f FPS per GPU%%; private %.0f MB (peak %.0f, %.0f before the title)\n",
@@ -337,12 +414,13 @@ int main(int argc, char** argv) {
                 result.jobs_hash == result.jobs_reference ? "the same as without the job system" : "DIFFERENT");
   }
   if (!result.calls.empty()) {
-    std::vector<TitleResult::CallStat> calls = result.calls;
+    std::vector<CallFigures> calls = result.calls;
     std::sort(calls.begin(), calls.end(), [](const auto& a, const auto& b) { return a.ns > b.ns; });
-    std::printf("any360_bench: system calls by their time (all frames): calls a frame, ns a call, ms a frame\n");
+    std::printf("any360_bench: system calls by their time (all frames): calls a frame, ns a call, ms a frame, bytes and allocations a call\n");
     for (const auto& c : calls) {
-      std::printf("any360_bench:   %-40s %10.1f %9.0f %8.3f\n", c.name, double(c.count) / n, double(c.ns) / double(c.count),
-                  double(c.ns) / 1e6 / n);
+      std::printf("any360_bench:   %-40s %10.1f %9.0f %8.3f %8.1f %6.2f\n", c.name.c_str(), double(c.count) / n,
+                  double(c.ns) / double(c.count), double(c.ns) / 1e6 / n, double(c.bytes) / double(c.count),
+                  double(c.allocations) / double(c.count));
     }
   }
   if (title.city.exports || title.city.exports_stream) {
@@ -378,10 +456,17 @@ int main(int argc, char** argv) {
   if (!json.empty()) {
     std::ofstream out(json);
     out << "{\n  \"bench\": \"v" << bench_version << "\", \"any360\": \"" << any360::sys::VersionText() << "\",\n  \"scene\": \"" << scene
-        << "\", \"device\": \"" << s.device << "\", \"frames\": " << result.frames
+        << "\", \"device\": " << JsonString(s.device) << ", \"frames\": " << result.frames
+        << ", \"guest_size\": \"" << title.city.width << 'x' << title.city.height << "\", \"bands\": " << frame_bands
+        << ", \"scale\": " << frame_scale << ", \"shown_size\": \"" << title.city.width * frame_scale << 'x' << title.city.height * frame_scale
+        << "\",\n  \"window\": " << (gpu_options.window ? "true" : "false") << ", \"present_mode\": " << JsonString(s.present_mode)
+        << ", \"vblank_hz\": " << title.vblank_hz << ", \"frame_limiter\": false, \"counted\": " << (counting ? "true" : "false")
+        << ", \"call_stats\": " << (title.call_stats ? "true" : "false")
+        << ",\n  \"switches\": " << JsonMap(switches.values()) << ", \"environment\": " << JsonMap(Environment())
         << ", \"objects\": " << title.city.objects << ",\n  \"fps\": " << s.fps << ", \"median_ms\": " << s.median_ms
         << ", \"p10_fps\": " << s.p10_fps << ", \"p1_fps\": " << s.p1_fps << ", \"slowest_ms\": " << s.slowest_ms
-        << ",\n  \"cpu_pct\": " << s.cpu_pct << ", \"cpu_allowed_pct\": " << s.cpu_allowed_pct << ", \"cores\": " << s.cores
+        << ",\n  \"cpu_pct\": " << s.cpu_pct << ", \"cpu_allowed_pct\": " << s.cpu_allowed_pct << ", \"cores\": " << s.cores << ", \"mask\": \"0x" << std::hex << std::uppercase << s.mask << std::nouppercase << std::dec << "\""
+        << ", \"fps_per_cpu_pct\": " << (s.cpu_pct > 0 ? s.fps / s.cpu_pct : 0) << ", \"fps_per_gpu_pct\": " << (s.gpu_pct > 0 ? s.fps / s.gpu_pct : 0)
         << ", \"gpu_pct\": " << s.gpu_pct << ", \"gpu_batches_pct\": " << s.gpu_own_pct << ", \"private_mb\": " << s.private_mb
         << ", \"peak_private_mb\": " << s.peak_private_mb << ",\n  \"ms\": {\"title_main\": " << result.main_ms
         << ", \"title_render\": " << result.render_ms << ", \"command_processor\": " << s.cp_ms << ", \"packets\": \"" << s.packets << "\""
@@ -398,6 +483,18 @@ int main(int argc, char** argv) {
         << result.queries_next_frame << "},\n  \"occlusion_query_latency_ms\": {\"median\": " << s.query_latency_median_ms
         << ", \"max\": " << s.query_latency_max_ms << "},\n  \"pm4_hash\": \"" << Hex(result.pm4_hash)
         << "\", \"audio_hash\": \"" << Hex(result.audio_hash) << "\"";
+    if (!result.calls.empty()) out << ",\n  \"system_calls\": " << JsonCalls(result.calls, result.frames);
+    if (title.kernel) out << ",\n  \"kernel_groups\": " << JsonCalls(GroupTable(result.kernel, KernelCalls::kGroupNames), result.kernel.frames);
+    if (title.load) out << ",\n  \"load_groups\": " << JsonCalls(GroupTable(result.load, LoadCalls::kGroupNames), result.load.rounds);
+    if (title.xdk) out << ",\n  \"xdk_groups\": " << JsonCalls(GroupTable(result.xdk, XdkCalls::kGroupNames), result.xdk.frames);
+    if (!s.packet_table.empty()) {
+      out << ",\n  \"packet_table\": [";
+      for (size_t i = 0; i < s.packet_table.size(); ++i) {
+        const RunSummary::Packet& p = s.packet_table[i];
+        out << (i ? ", " : "") << "{\"name\": " << JsonString(p.name) << ", \"ms\": " << p.ms << ", \"count\": " << p.count << "}";
+      }
+      out << "]";
+    }
     if (title.stream) {
       out << ",\n  \"stream\": {\"mb_per_s\": " << stream_mb_s << ", \"kb_a_frame\": " << double(result.stream_bytes) / 1024 / sf
           << ", \"reads_a_frame\": " << double(result.stream_reads) / sf << ", \"pending_a_frame\": " << double(result.stream_pending) / sf << ", \"in_flight_at_wait\": " << double(result.stream_in_flight) / sf
@@ -428,6 +525,7 @@ int main(int argc, char** argv) {
     if (scene != "city") out << "scene " << scene << "\nsamples " << title.city.samples << "\n";
     if (title.city.hdr) out << "hdr " << title.city.hdr << "\n";
     if (title.city.memexport) out << "memexport 1\n";
+    if (title.city.width != 1280 || title.city.height != 720) out << "size " << title.city.width << 'x' << title.city.height << "\n";
     out << "frames " << title.frames << "\nobjects " << title.city.objects << "\npm4_hash " << Hex(result.pm4_hash)
         << "\naudio_hash " << Hex(result.audio_hash);
     if (title.stream) out << "\nstream_hash " << Hex(result.stream_hash);
@@ -441,9 +539,15 @@ int main(int argc, char** argv) {
     std::printf("any360_bench: expected values written to %s\n", write_expected.c_str());
   }
   if (s.total_failed) std::printf("any360_bench: the renderer's last error: %s\n", s.last_error.c_str());
-  if (check.empty()) return s.total_failed ? 1 : 0;
+  if (counting && !WriteUnitCounts(unit_counts, scene, s, result.calls)) {
+    std::printf("any360_bench: %s not written\n", unit_counts.c_str());
+    return 1;
+  }
+  const bool held = gpu_options.present_immediate && s.present_mode == "fifo";
+  if (held) std::printf("any360_bench: FAILED: --present-immediate asked for, FIFO obtained: the frame rate is the display's\n");
+  if (check.empty()) return s.total_failed || held ? 1 : 0;
 
-  int failures = 0;
+  int failures = held;
   auto expect = [&](bool ok, const std::string& what) {
     if (!ok) ++failures;
     std::printf("any360_bench: check %s: %s\n", what.c_str(), ok ? "ok" : "FAILED");
@@ -457,7 +561,9 @@ int main(int argc, char** argv) {
   const std::string expected_samples = value("samples").empty() ? "1" : value("samples");
   const std::string expected_hdr = value("hdr").empty() ? "0" : value("hdr");
   const bool expected_memexport = value("memexport") == "1";
-  expect(expected_scene == scene && expected_samples == std::to_string(title.city.samples) &&
+  const std::string size = std::to_string(title.city.width) + "x" + std::to_string(title.city.height);
+  const std::string expected_size = value("size").empty() ? "1280x720" : value("size");
+  expect(expected_scene == scene && expected_size == size && expected_samples == std::to_string(title.city.samples) &&
              expected_hdr == std::to_string(title.city.hdr) && expected_memexport == title.city.memexport &&
              value("frames") == std::to_string(title.frames) && value("objects") == std::to_string(title.city.objects),
          "the expected file's run (" + expected_scene + " " + expected_samples + "x, " + value("frames") + " frames, " +
@@ -558,8 +664,8 @@ int main(int argc, char** argv) {
                           "k_16_16_16_16_FLOAT and k_32_FLOAT targets, the last fetched as a texture; D24S8 read as "
                           "k_8_8_8_8; texels wrong: " + rt_cells + ")");
   }
-  if (title.city.records || title.city.gpu) {
-    // The same frame as the city's PM4: its expected picture, beside this file.
+  if (title.city.records || title.city.gpu || size != "1280x720") {
+    // The same picture as the city's 1280x720 PM4: its expected picture, beside this file.
     const auto city = ReadExpected((std::filesystem::path(check).parent_path() / "city.txt").string());
     const auto it = city.find("thumbnail");
     const uint32_t against_city = worst_against(it == city.end() ? std::string() : it->second);

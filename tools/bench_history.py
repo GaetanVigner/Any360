@@ -11,10 +11,14 @@ archives are not: each was measured on a machine in its own state).
                                        [--lane a|small] [--label TEXT]
       Runs every built commit --runs times, round-robin (commit 1, 2, ..., n, then again), with --json, and appends
       one line a run to docs/perf/bench-history/results.jsonl. Lane a: cores 0-7 + the NVIDIA GPU; lane small:
-      cores 0-1 + the Radeon. Take the lane's lock first (the machine rules) and run only when no build runs.
+      processors 12 and 14 (0x5000, two cores of the Radeon's lane) + the Radeon. Take the lane's lock first (the machine rules) and run only when no build runs.
   python -I tools/bench_history.py chart
       Writes docs/perf/bench-history/<scene>-<lane>.svg and docs/perf/bench-history/README.md from results.jsonl:
       per commit the median over its runs of FPS, the 1% low and the median frame time, with every run as a dot.
+      A chart holds the runs of one processor mask: those of another go in <scene>-<lane>-<mask>.svg.
+
+Each result has the mask it ran on. Results written before it was recorded ran on their lane's mask of then
+(MASKS_BEFORE: the small lane was 0x3). Results on different masks are never put together.
 
 commits.txt: one commit a line, "<sha> <label>" (# starts a comment), oldest first.
 """
@@ -34,7 +38,8 @@ RESULTS = HISTORY / 'results.jsonl'
 WORKTREE = Path('F:/Any360/any360-bench-history')
 BUILD_DIR = WORKTREE / 'out' / 'bench'
 STORE = ROOT / 'out' / 'history'
-LANES = {'a': ('0xFF', 'NVIDIA'), 'small': ('0x3', 'Radeon')}
+LANES = {'a': ('0xFF', 'NVIDIA'), 'small': ('0x5000', 'Radeon')}
+MASKS_BEFORE = {'a': '0xFF', 'small': '0x3'}
 FIGURES = (('fps', 'FPS'), ('p1_fps', '1% low FPS'), ('median_ms', 'median frame ms'))
 
 
@@ -74,6 +79,22 @@ def build(args):
             if f.suffix.lower() in ('.exe', '.dll'):
                 shutil.copy2(f, target / f.name)
         print(f'{sha} {label}: built')
+
+
+def mask_of(record):
+    return f"0x{int(record.get('mask') or MASKS_BEFORE[record['lane']], 16):X}"
+
+
+def same_conditions(rows):
+    """`rows`, refused when they ran on different processors."""
+    masks = sorted({mask_of(r) for r in rows})
+    if len(masks) > 1:
+        raise ValueError(f'results on different processor masks are not comparable: {", ".join(masks)}')
+    return rows
+
+
+def chart_name(scene, lane, mask):
+    return f'{scene}-{lane}' + ('' if mask == MASKS_BEFORE[lane] else f'-{mask}')
 
 
 def supports(exe, option):
@@ -117,9 +138,13 @@ def run(args):
                 print(f'run {r + 1} {sha}: failed ({bench.returncode})')
                 continue
             data = json.loads(out.read_text(encoding='utf-8'))
+            ran_on = data.get('mask', mask)
+            if int(ran_on, 16) != int(mask, 16):
+                print(f'run {r + 1} {sha}: failed (ran on {ran_on}, not {mask})')
+                continue
             # The bench version and the Any360 version the run reports (builds before versions: v1, unknown).
             record = {'bench': data.get('bench', 'v1'), 'any360': data.get('any360', ''),
-                      'sha': sha, 'label': label, 'scene': args.scene, 'lane': args.lane, 'run': r + 1,
+                      'sha': sha, 'label': label, 'scene': args.scene, 'lane': args.lane, 'mask': mask, 'run': r + 1,
                       'frames': args.frames, 'when': datetime.now().isoformat(timespec='seconds'),
                       'session': args.label, **{k: data.get(k) for k in
                                                 ('fps', 'median_ms', 'p10_fps', 'p1_fps', 'slowest_ms', 'cpu_pct',
@@ -177,15 +202,15 @@ def chart(args):
              'every run as a dot.', '']
     if (HISTORY / 'conditions.md').exists():
         lines += (HISTORY / 'conditions.md').read_text(encoding='utf-8').strip().splitlines() + ['']
-    for scene, lane in sorted({(r['scene'], r['lane']) for r in records}):
-        rows = [r for r in records if r['scene'] == scene and r['lane'] == lane]
+    for scene, lane, mask in sorted({(r['scene'], r['lane'], mask_of(r)) for r in records}):
+        rows = same_conditions([r for r in records if (r['scene'], r['lane'], mask_of(r)) == (scene, lane, mask)])
         shas = [s for s in order if any(r['sha'] == s for r in rows)]
         labels = [f'{s} {next(r["label"] for r in rows if r["sha"] == s)}' for s in shas]
         series = [(name, [[r[key] for r in rows if r['sha'] == s and r.get(key) is not None] for s in shas])
                   for key, name in FIGURES]
-        name = f'{scene}-{lane}'
-        (HISTORY / f'{name}.svg').write_text(svg_chart(f'{scene}, lane {lane}', labels, series), encoding='utf-8')
-        lines += [f'## {scene}, lane {lane}', '', f'![{name}]({name}.svg)', '',
+        name = chart_name(scene, lane, mask)
+        (HISTORY / f'{name}.svg').write_text(svg_chart(f'{scene}, lane {lane}, processors {mask}', labels, series), encoding='utf-8')
+        lines += [f'## {scene}, lane {lane}, processors {mask}', '', f'![{name}]({name}.svg)', '',
                   '| commit | runs | FPS | 1% low | 10% low | median ms | CPU % | private MB |', '|---|---|---|---|---|---|---|---|']
         for s, label in zip(shas, labels):
             rs = [r for r in rows if r['sha'] == s]

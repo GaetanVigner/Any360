@@ -47,7 +47,8 @@ bench\build.ps1                       # out\bench\bench\any360_bench.exe
 any360_bench --frames 1200            # headless, uncapped
 any360_bench --window --frames 0      # in a window (frames 0: until closed)
 any360_bench --gpu Radeon --objects 4000 --workers 4 --json run.json
-any360_bench --any360_cpu_affinity=0x3 --any360_gpu_device=Radeon   # the small configuration
+any360_bench --any360_cpu_affinity=0x5000 --any360_gpu_device=Radeon   # the small configuration
+any360_bench --size 1920x1080 --as-titles --json run.json   # a 1920x1080 guest frame, the titles' switches
 any360_bench --scene msaa --samples 2  # the city at 2x MSAA in 2 predicated tiles
 any360_bench --scene xma               # the city with 32 XMA voices in its audio
 ```
@@ -112,6 +113,31 @@ encoder's streams decoded frame by frame and through a context: SNR bounds for t
 to zeros, packet headers, a frame spanning two input buffers, a loop played three more times) and
 `bench_xma_voices_tests` (the sound engine through any360::sys's exports for 600 audio frames: no voice short, every
 voice within an SNR bound of its clip at the decoder's delay, two runs mixing the same frames).
+
+## Sizes, switches and counts
+
+**The small configuration is `0x5000`** (processors 12 and 14, two cores of the Radeon's lane) since 2026-12-24. Results
+before that ran on `0x3` and are not comparable with it. `tools/bench_history.py` records each run's mask, keeps the old
+results as they are (no mask recorded: `0x3` on the small lane) and never puts two masks on one chart.
+
+| Option | Effect |
+|---|---|
+| `--size WxH` | The guest frame's size (1280x720). 1920x1080 needs 15.8 MB of EDRAM's 10 MB, so it is drawn in 2 predicated bands of 544 and 536 rows, each cleared, drawn and resolved in turn. For the scenes that draw the plain city: city, jobs, xma, stream, kernel, xdk, load. The others refuse it |
+| `--scale N` | The renderer's resolution scale: `--scale 2` shows the 1280x720 frame at 2560x1440 |
+| `--vblank-hz N` | The vertical blank's rate (60). The title counts the interrupts and never waits for one: the frame rate does not follow it |
+| `--window --present-immediate` | A swapchain that does not wait. The report gives the present mode obtained; the run fails when it is FIFO |
+| `--set SWITCH=VALUE` | One switch of any360::sys, under its option's name without `any360_`; `--list-switches` prints them with the bench's value and the titles' |
+| `--as-titles` | Every switch as a title runs with it. Without it the bench keeps any360::sys's own defaults: spin pacing, idle backoff and yield pacing off, waits looking every millisecond, where the titles' options turn them on and look every 16 |
+| `--unit-counts FILE` | The GPU units and system calls the run used, for `tools/bench_coverage.py --counts FILE...`. A diagnostic: the run is not a timed one |
+
+**The 1920x1080 frame is not the 1280x720 frame at another size.** Its command stream differs: two bands, predicated
+draws, some of them in both bands. Compare 1920x1080 with 1920x1080 and 2560x1440 (720p at scale 2) with itself. The
+bench prints it with every such run.
+
+The JSON holds, besides the figures printed: the guest and shown sizes, the bands, the present mode, the processor mask,
+FPS per CPU% and per GPU%, every switch and `ANY360_*` variable, and the tables of calls (`system_calls`,
+`kernel_groups`, `load_groups`, `xdk_groups`: count, ns, bytes and allocations of the calling thread) and of packets.
+`bench_report_tests` checks these pieces without a GPU.
 
 ## Progress across commits
 

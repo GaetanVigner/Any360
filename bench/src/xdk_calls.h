@@ -18,7 +18,7 @@ class XdkCalls {
   enum Group : uint32_t { kMemory, kXMem, kStrings, kWide, kDoubles, kLastError, kRefCounts, kResources, kGroupCount };
   static const char* const kGroupNames[kGroupCount];
   struct Stats {
-    uint64_t calls[kGroupCount] = {}, ns[kGroupCount] = {};
+    uint64_t calls[kGroupCount] = {}, ns[kGroupCount] = {}, bytes[kGroupCount] = {}, allocations[kGroupCount] = {};
     uint64_t frames = 0, checks = 0, wrong = 0, declined = 0, check_ns = 0;
     std::string first_wrong;  // the first check that failed, with the frame, then the other checks that failed
   };

@@ -1,5 +1,7 @@
 #include "load_calls.h"
 
+#include "call_table.h"
+
 #include <chrono>
 #include <cstring>
 #include <string_view>
@@ -23,7 +25,6 @@ const char* const LoadCalls::kGroupNames[kGroupCount] = {
 
 namespace {
 
-using Clock = std::chrono::steady_clock;
 
 // The scratch block's layout.
 enum : uint32_t {
@@ -54,9 +55,10 @@ struct Timed {
   LoadCalls::Group group;
   const uint32_t& made;
   uint32_t first = made;
-  Clock::time_point start = Clock::now();
+  CallMeter meter{};
   ~Timed() {
-    s.ns[group] += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count());
+    const CallMeter::Spent spent = meter.Stop();
+    s.ns[group] += spent.ns, s.bytes[group] += spent.bytes, s.allocations[group] += spent.allocations;
     s.calls[group] += made - first;
   }
 };

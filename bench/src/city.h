@@ -52,6 +52,8 @@ constexpr uint32_t kRectBytes = 64;
 
 struct CityOptions {
   uint32_t objects = 2000;
+  // The guest frame. One larger than EDRAM (1920x1080) is drawn in predicated bands: another command stream than the
+  // 1280x720 frame's, whatever the resolution scale of either.
   uint32_t width = 1280, height = 720;
   // 1: the city scene. 2 or 4: the msaa scene, the main pass at that MSAA in predicated tiles (Bands).
   uint32_t samples = 1;
@@ -160,9 +162,14 @@ class City {
   // An upper bound of WriteFrame's dwords.
   uint32_t MaxFrameDwords() const;
   // The msaa scene's predicated tiles: how many, and band `k`'s first row and rows (32-row aligned, each colour and
-  // depth band within EDRAM's 10 MB: 2 bands at 2x, 3 at 4x). One band of the whole height at 1x.
+  // depth band within EDRAM's 10 MB: 2 bands at 2x, 3 at 4x). At 1x one band of the whole height, or as many as the
+  // size needs (2 at 1920x1080).
   uint32_t Bands() const;
   void Band(uint32_t k, uint32_t& top, uint32_t& rows) const;
+  // Whether the scene of `options` can be drawn at their size: any at 1280x720, those of the plain city at others.
+  static bool Fits(const CityOptions& options);
+  // The front buffer's bytes (its tiled rows padded to 32 in bands).
+  uint32_t FrontBytes() const;
   // The physical address of query `group`'s block for band `band` in the set of `frame` (end: its end block).
   static uint32_t QueryBlock(const CityMemory& m, uint32_t frame, uint32_t band, uint32_t group, bool end);
   // Polls `frame`'s queries as D3D's GetData does: the end blocks the GPU has written and their counts.
@@ -187,6 +194,7 @@ class City {
  private:
   CityOptions options_;
   uint32_t grid_ = 0;
+  uint32_t band_rows_ = 0;  // at 1x, a frame larger than EDRAM: the rows of a band
   std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_, vs_memexport_, vs_points_;
   std::vector<uint32_t> vs_gpu_[kGpuBoxVariants];  // gpu: each box variant's vertex shader (its vertex formats)
   std::vector<uint32_t> ps_probe_[3];  // gpu: the probe's pixel shaders, 2D, cube and 3D fetches

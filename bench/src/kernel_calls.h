@@ -32,7 +32,7 @@ class KernelCalls {
   enum Group : uint32_t { kIrql, kSpin, kXamHeap, kObjects, kStrings, kFormat, kTime, kSync, kMemory, kInput, kGroupCount };
   static const char* const kGroupNames[kGroupCount];
   struct Stats {
-    uint64_t calls[kGroupCount] = {}, ns[kGroupCount] = {};
+    uint64_t calls[kGroupCount] = {}, ns[kGroupCount] = {}, bytes[kGroupCount] = {}, allocations[kGroupCount] = {};
     uint64_t frames = 0, checks = 0, wrong = 0;
     std::string first_wrong;  // the first check that failed, with the frame, then the other checks that failed
   };

@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -32,6 +33,7 @@ struct GpuOptions {
   bool present_immediate = false;
   // The command processor's time by packet (RunSummary::packets), from the ticks it counts while diagnosing.
   bool packet_stats = false;
+  bool unit_counts = false;  // the GPU units the run uses counted (RunSummary::unit_counts); a diagnostic
   bool minimized = false;  // --window: the window minimized 300 ms after it is made (a swapchain up), for the rest of the run  // --window: the swapchain presents without waiting for vblank
   std::function<void(const std::string&)> log;
 };
@@ -68,6 +70,15 @@ struct RunSummary {
   std::string shader_times;  // ANY360_DRAW_TIMING: the GPU's time by pixel shader, the costliest first
   // packet_stats: the command processor's ms a frame by packet (and packets a frame), the costliest first.
   std::string packets;
+  struct Packet {
+    std::string name;
+    double ms = 0, count = 0;  // a frame
+  };
+  std::vector<Packet> packet_table;
+  // unit_counts: every unit used since the start (unit_counts.h), and the families counted whole.
+  std::map<std::string, uint64_t> unit_counts;
+  std::vector<std::string> counted_families;
+  std::string present_mode = "none";  // of the swapchain: "fifo", "mailbox", "immediate"; "none" headless or minimized
   // Occlusion queries timed a frame, from their end (EVENT_WRITE_ZPD) to their counts written: median and max.
   double queries_timed = 0, query_latency_median_ms = 0, query_latency_max_ms = 0;
   uint64_t total_failed = 0;

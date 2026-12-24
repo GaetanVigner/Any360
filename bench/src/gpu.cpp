@@ -17,6 +17,7 @@
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/host/usage.h"
 #include "any360/sys/alloc_meter.h"
+#include "unit_counts.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -80,6 +81,7 @@ struct BenchGpu::State {
   std::unique_ptr<BenchRenderer> renderer;
   std::unique_ptr<gfx::CommandProcessor> cp;
   std::unique_ptr<gfx::AsyncRenderer> async;
+  std::unique_ptr<UnitCounter> counter;
   std::unique_ptr<vk::Presenter> presenter;
 #if ANY360_BENCH_WINDOW
   SDL_Window* window = nullptr;
@@ -337,6 +339,10 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
   } else {
     s.cp->SetRenderer(s.renderer.get());
   }
+  if (options.unit_counts) {
+    s.counter = std::make_unique<UnitCounter>(s.async ? static_cast<gfx::Renderer&>(*s.async) : *s.renderer);
+    s.cp->SetRenderer(s.counter.get());
+  }
   s.cp->SetDisplaySize(options.width, options.height);
   s.cp->SetMemoryWrittenHook([renderer = s.renderer.get()](uint32_t begin, uint32_t end) { renderer->GuestMemoryWritten(begin, end); });
   s.cp->Start();
@@ -414,6 +420,17 @@ RunSummary BenchGpu::Summary() {
   if (s.async) s.async->Drain();
   RunSummary r;
   r.device = s.device.properties().deviceName;
+  if (s.presenter) r.present_mode = s.presenter->mode_name();
+  if (s.counter) {
+    r.unit_counts = s.counter->Take();
+    r.counted_families = CountedFamilies();
+    const std::array<uint64_t, 128>& packets = s.cp->opcode_counts();
+    for (uint32_t op = 0; op < packets.size(); ++op) {
+      if (packets[op]) r.unit_counts["command processor#" + std::to_string(op)] = packets[op];
+    }
+    if (const uint64_t bins = std::min(packets[gfx::pm4::SET_BIN_MASK], packets[gfx::pm4::SET_BIN_SELECT])) r.unit_counts["render features:predication (bins)"] = bins;
+    if (const uint64_t back = s.renderer->stats().resolves_read_back) r.unit_counts["render features:resolve to guest memory"] = back;
+  }
   if (!s.measuring || s.run_ms.empty()) return r;
   const vk::RendererStats& a = s.run_stats;
   const vk::RendererStats& b = s.renderer->stats();
@@ -491,6 +508,7 @@ RunSummary BenchGpu::Summary() {
                       ticks / ticks_per_ms / n, count);
       }
       r.packets += item;
+      r.packet_table.push_back({name ? name : hex, ticks / ticks_per_ms / n, count});
     }
   }
   r.renderer_thread_ms = s.async ? double(s.async->busy_ns() - s.run_async_busy) / ms : 0;
@@ -581,6 +599,7 @@ bool BenchGpu::ReadFrame(std::vector<uint32_t>& pixels, uint32_t& width, uint32_
 void BenchGpu::Stop() {
   State& s = *s_;
   if (s.cp) s.cp->Stop();
+  s.counter.reset();
   s.async.reset();
   if (s.renderer) s.renderer->WaitIdle();
   s.presenter.reset();

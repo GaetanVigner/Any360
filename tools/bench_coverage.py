@@ -4,7 +4,7 @@
   python -I tools/bench_coverage.py                      figures per section
   python -I tools/bench_coverage.py --missing [SECTION]  the natives no scene calls, what titles use most first
   python -I tools/bench_coverage.py --json FILE          every unit: state, scenes, timing, unit bench
-  python -I tools/bench_coverage.py --counts FILE        with the counts of a run (a JSON object: unit id -> scene -> count)
+  python -I tools/bench_coverage.py --counts FILE...     with the counts of runs (any360_bench --unit-counts FILE, one a scene)
 
 Sections and what they are read from:
 - system calls: the names of the kImportNames tables, each used through its enumerator;
@@ -57,6 +57,7 @@ LIBRARY_SYMBOLS = {
     'strlen (loop of bytes)': 'CrtStrlen',
     'strcmp (loop of bytes)': 'CrtStrcmp',
 }
+OBSERVERS = {'unit_counts'}  # sources that name units to count them, not to use them
 GENERIC_HANDLERS = {'', 'D3dState', 'KIND', 'FIELD'}
 # The packets a system call writes for the title.
 PACKETS_OF_CALLS = {'VdSwap': ('XE_SWAP', 'type 2 (no-op)')}
@@ -77,6 +78,8 @@ LIBRARY_CALL = re.compile(r'(?<![\w:])(?:any360::)?(?:xdk|lionhead)::([A-Z]\w*)\
 WRITTEN_PACKET = re.compile(r'\bType3\(\s*(?:\w+::)*([A-Z][A-Z0-9_]+)')
 RAW_PACKET = re.compile(r'3u\s*<<\s*30[^\n;]*?\b0x([0-9A-Fa-f]{2})u?\s*<<\s*8')
 MESSAGE = re.compile(r'\bkXMsg(?:InProcessCall|StartIORequest|StartIORequestEx)\s*,\s*\{\s*[^,{}]+,\s*([^,{}]+?)\s*[,}]')
+
+MESSAGE_NAME = re.compile(r'\(0x[0-9A-Fa-f]+\)$')
 
 
 def scene_of(stem, function, name=''):
@@ -273,19 +276,33 @@ def coverage(sources, builders, db):
     return units, unattributed
 
 
-def apply_counts(units, counts):
-    """The units a run counted: exercised in the scenes that counted them; those it says it made 0 times: not found."""
-    known = {u['id'] for u in units}
+def bench_scenes(source):
+    """Every scene of bench_version.h, whatever the version that brought it."""
+    return {name for table in re.findall(r'kV\d+Scenes\s*=\s*\{([^}]*)\}', source) for name in re.findall(r'"([^"]+)"', table)}
+
+
+def apply_counts(units, runs, gpu_rows, scenes):
+    """The counts of `runs` ({scene, families, counts}) over the static reading. A counted unit is exercised by the scenes
+    that counted it. In the families a run counts whole, and for system calls, one it did not count is not exercised by its
+    scene; a unit the sources cannot tell is not found once every scene of `scenes` ran. Returns the unknown names."""
+    ids = {f"{r['family']}#{r['value']}": r['id'] for r in gpu_rows if r.get('value') is not None and r['name'] not in ('kD24S8', 'kD24FS8')}
+    counted, ran, whole = defaultdict(set), set(), set()
+    for run in runs:
+        ran.add(run['scene'])
+        whole |= set(run['families'])
+        for name, n in run['counts'].items():
+            if n:
+                counted[ids.get(name, name)].add(run['scene'])
     for u in units:
-        if u['id'] not in counts:
+        # The type 0 and 2 packets and the messages have no counter of their own.
+        if u['name'].startswith('type ') or MESSAGE_NAME.search(u['name']) or (u['section'] != SYSTEM and u['group'] not in whole):
             continue
-        scenes = sorted(scene for scene, n in counts[u['id']].items() if n)
-        u['state'], u['scenes'] = (EXERCISED if scenes else NOT_FOUND), scenes
-        if not scenes:
-            u['timing'] = ''
-        elif not u['timing']:
-            u['timing'] = 'frame'
-    return sorted(set(counts) - known)
+        made = counted.get(u['id'], set()) | (set(u['scenes']) - ran)
+        if not made and u['state'] == CANNOT_TELL and scenes - ran:
+            continue
+        u['state'], u['scenes'] = (EXERCISED if made else NOT_FOUND), sorted(made)
+        u['timing'] = (u['timing'] or 'frame') if made else ''
+    return sorted(set(counted) - {u['id'] for u in units})
 
 
 def summary(units):
@@ -341,7 +358,7 @@ def load(root=ROOT):
     db['functions'] = read('docs/perf/functions.json')
     db['call_rates'] = call_rates(root / 'titles')
     sources = {p.name: p.read_text(encoding='utf-8-sig') for p in sorted((root / 'bench' / 'src').iterdir())
-               if p.suffix in ('.cpp', '.h')}
+               if p.suffix in ('.cpp', '.h') and p.stem not in OBSERVERS}
     builders = (root / 'layer/gfx/tests/ucode_encode.h').read_text(encoding='utf-8-sig')
     return sources, builders, db
 
@@ -350,12 +367,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--missing', nargs='?', const='all', choices=('all', SYSTEM, LIBRARY, GPU, CPU))
     parser.add_argument('--json', type=Path)
-    parser.add_argument('--counts', type=Path)
+    parser.add_argument('--counts', type=Path, nargs='+')
     args = parser.parse_args()
     sources, builders, db = load()
     units, unattributed = coverage(sources, builders, db)
     if args.counts:
-        unknown = apply_counts(units, json.loads(args.counts.read_text(encoding='utf-8-sig')))
+        runs = [json.loads(path.read_text(encoding='utf-8-sig')) for path in args.counts]
+        unknown = apply_counts(units, runs, db['gpu'], bench_scenes(sources['bench_version.h']))
         if unknown:
             print(f'counted, not a native unit of the database: {", ".join(unknown)}')
     if args.json:

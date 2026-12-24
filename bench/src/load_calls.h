@@ -30,7 +30,7 @@ class LoadCalls {
   enum Group : uint32_t { kConfig, kVideo, kUser, kMessages, kContent, kFiles, kGroupCount };
   static const char* const kGroupNames[kGroupCount];
   struct Stats {
-    uint64_t calls[kGroupCount] = {}, ns[kGroupCount] = {};
+    uint64_t calls[kGroupCount] = {}, ns[kGroupCount] = {}, bytes[kGroupCount] = {}, allocations[kGroupCount] = {};
     uint64_t rounds = 0, checks = 0, wrong = 0;
     std::string first_wrong;  // the first check that failed, with the round, then the other checks that failed
   };

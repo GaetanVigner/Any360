@@ -87,7 +87,10 @@ scenes name system calls in `kImportNames`. The tool joins on it, so a new nativ
 
 ## 2. What an extensive run reports
 
-| Figure | Today | To do |
+Piece 0 writes the options and JSON fields named below (`docs/BENCH.md`, "Sizes, switches and counts"); it is not
+built yet. "Before" is the bench before it.
+
+| Figure | Before | Piece 0 |
 |---|---|---|
 | Average, median, 10% and 1% lows, slowest frame | printed and in the JSON | - |
 | CPU% (of a core, of the allowed ones), GPU% (system, batches) | printed and in the JSON | - |
@@ -95,7 +98,7 @@ scenes name system calls in `kImportNames`. The tool joins on it, so a new nativ
 | Private and peak memory | printed and in the JSON | - |
 | Host allocations and bytes a frame | printed and in the JSON | - |
 | ns a system call | `--call-stats` prints it | on in a separate, untimed-FPS run; in the JSON |
-| ns a call of a library function | by group in `xdk`, `kernel`, `load` | by function; in the JSON |
+| ns a call of a library function | by group in `xdk`, `kernel`, `load` | by group in the JSON; by function in the scenes to come |
 | Bytes and allocations a call | missing in every scene | `ThreadAllocations()` around each batch, as the unit benches do |
 | 1440p | `--scale 2` (the 1280x720 guest frame at twice its size) | - |
 | 1080p | **missing**: the guest size is fixed and the scale is a whole number | `--size 1920x1080` |
@@ -107,14 +110,19 @@ scenes name system calls in `kImportNames`. The tool joins on it, so a new nativ
 | Switches in force | missing | every `ANY360_*` variable set and every switch's value, in the JSON |
 | Steam Deck | later | the same JSON |
 
-**1080p is a decision to take.** A 1920x1080 guest frame at 32-bit colour and depth needs 15.8 MB of EDRAM's 10 MB, so
+**1080p is drawn in bands (decided 2026-12-24).** A 1920x1080 guest frame at 32-bit colour and depth needs 15.8 MB of EDRAM's 10 MB, so
 it renders in 2 predicated bands, as `msaa` does at 2x: a real 1080p frame, but not the same command stream as the
 1440p one. A/Bs at one resolution stay valid; the two resolutions are not one curve. The alternative, a 720p frame
-presented at 1080p, measures 720p rendering. This plan takes the banded frame.
+presented at 1080p, measures 720p rendering. Every report says that the two resolutions are not the same scene at
+another size. The hdr, gpu, exports, records and msaa scenes have no 1080p frame yet.
 
-**The small configuration's mask.** `docs/BENCH.md` and `tools/bench_history.py` say `0x3`; the machine's lock file
-says `0x5000` (two physical cores of the Radeon's lane). This plan follows the lock file. Results under `0x3` are not
-comparable with it and are not mixed on one chart.
+**The small configuration's mask** is the lock file's `0x5000` (two physical cores of the Radeon's lane), where
+`docs/BENCH.md` and `tools/bench_history.py` said `0x3`. Results under `0x3` are kept, not comparable, and
+`bench_history.py` refuses to put them on one chart with the new ones.
+
+**The bench's switches are not the titles' (read).** `any360_bench` keeps any360::sys's own defaults. The titles' options
+(`layer/host/rexglue/src/settings.cpp`) turn spin pacing, idle backoff and yield pacing on and look at a sleeping wait
+every 16 ms instead of every 1. The extensive run passes `--as-titles`; v1 and v2 results keep the bench's.
 
 ## 3. Scenes
 

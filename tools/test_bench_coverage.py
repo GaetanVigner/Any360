@@ -208,10 +208,31 @@ class GpuUnits(unittest.TestCase):
     def test_units_given_as_numbers_cannot_be_told_until_counted(self):
         units, _ = run()
         self.assertEqual(units['render features:blending']['state'], bc.CANNOT_TELL)
-        unknown = bc.apply_counts(units.values(), {'render features:blending': {'hdr': 4, 'city': 0}, 'nothing': {'hdr': 1}})
+        db, scenes = database(), {'city', 'hdr', 'stream'}
+        families = ['command processor', 'shader ALU vector', 'render features']
+        hdr = {'scene': 'hdr', 'families': families, 'counts': {'render features:blending': 4, 'nothing': 1, 'NtClose': 0}}
+        city = {'scene': 'city', 'families': families, 'counts': {'NtClose': 9, 'command processor#45': 3}}
+        unknown = bc.apply_counts(units.values(), [hdr, city], db['gpu'], scenes)
         self.assertEqual(units['render features:blending']['scenes'], ['hdr'])
         self.assertEqual(units['render features:blending']['timing'], 'frame')
         self.assertEqual(unknown, ['nothing'])
+        self.assertEqual(units['NtClose']['scenes'], ['city'])
+        self.assertEqual(units['command processor:SET_CONSTANT']['scenes'], ['city'])
+        self.assertEqual(units['VdSwap']['state'], bc.NOT_FOUND)
+        self.assertEqual(units['NtReadFile']['state'], bc.EXERCISED)
+        self.assertEqual(units['command processor:type 0 (register writes)']['state'], bc.EXERCISED)
+        self.assertEqual(units['memcpy']['state'], bc.EXERCISED)
+
+    def test_what_cannot_be_told_is_settled_by_every_scene(self):
+        run_of = {'families': ['render features'], 'counts': {}}
+        for ran, state in ((['city'], bc.CANNOT_TELL), (['city', 'hdr'], bc.NOT_FOUND)):
+            units, _ = run()
+            bc.apply_counts(units.values(), [{**run_of, 'scene': s} for s in ran], database()['gpu'], {'city', 'hdr'})
+            self.assertEqual(units['render features:blending']['state'], state)
+
+    def test_the_scenes_of_every_version(self):
+        self.assertEqual(bc.bench_scenes('std::array<std::string_view, 2> kV1Scenes = {"city", "hdr"};\n'
+                                         'constexpr std::array<std::string_view, 1> kV2Scenes = {"gpu"};  // more'), {'city', 'hdr', 'gpu'})
 
 
 class CallRates(unittest.TestCase):
@@ -253,6 +274,11 @@ class Repository(unittest.TestCase):
         written = {(bc.PACKET, p) for packets in bc.PACKETS_OF_CALLS.values() for p in packets}
         self.assertEqual((set(bc.GPU_SCENES) | written) - names, set())
         self.assertEqual(set(bc.NAMED_FAMILIES) - {family for family, _ in names}, set())
+
+    def test_naming_a_unit_to_count_it_does_not_exercise_it(self):
+        states = {u['id']: u['state'] for u in self.units}
+        self.assertEqual(states['shader ALU vector:kSetpEqPush'], bc.NOT_FOUND)
+        self.assertNotIn('unit_counts.cpp', self.sources)
 
     def test_the_city_draws(self):
         states = {u['id']: u['state'] for u in self.units}

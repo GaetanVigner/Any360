@@ -140,8 +140,8 @@ struct Title {
   std::atomic<bool> jobs_stop{false};
   std::atomic<uint64_t> jobs_done{0}, job_failures{0}, job_spin_misses{0}, job_try_misses{0}, timer_ticks{0};
   uint64_t jobs_hash = 0xCBF29CE484222325ull;
-  // Every system call's count and ns (call_stats).
-  std::atomic<uint64_t> call_count[kMaxImports] = {}, call_ns[kMaxImports] = {};
+  // Every system call's count, ns and allocations (call_stats).
+  std::atomic<uint64_t> call_count[kMaxImports] = {}, call_ns[kMaxImports] = {}, call_bytes[kMaxImports] = {}, call_allocations[kMaxImports] = {};
   std::string error;
 };
 Title* g_title = nullptr;
@@ -209,6 +209,22 @@ const char* ImportName(uint32_t i) {
 
 sys::Guest G() { return sys::Guest{g_title->base}; }
 
+// The export of import `index`, with call_stats counted and measured.
+void Run(PPCContext& ctx, uint32_t index) {
+  Title& t = *g_title;
+  if (!t.o.call_stats) {
+    t.imports[index](ctx, t.base);
+    return;
+  }
+  const CallMeter meter;
+  t.imports[index](ctx, t.base);
+  const CallMeter::Spent spent = meter.Stop();
+  t.call_ns[index].fetch_add(spent.ns, std::memory_order_relaxed);
+  t.call_bytes[index].fetch_add(spent.bytes, std::memory_order_relaxed);
+  t.call_allocations[index].fetch_add(spent.allocations, std::memory_order_relaxed);
+  t.call_count[index].fetch_add(1, std::memory_order_relaxed);
+}
+
 // A system call as an import thunk makes it: the arguments in r3 onwards (the 9th and 10th in the caller's frame),
 // the export run on the caller's context, r3 returned.
 uint64_t Call(PPCContext& ctx, Import import, std::initializer_list<uint64_t> args, std::initializer_list<uint32_t> stack = {}) {
@@ -219,14 +235,7 @@ uint64_t Call(PPCContext& ctx, Import import, std::initializer_list<uint64_t> ar
   ctx.r1.u32 -= frame;
   i = 0;
   for (uint32_t v : stack) G().Store32(ctx.r1.u32 + 0x54 + 8 * i++, v);
-  if (g_title->o.call_stats) {
-    const auto start = std::chrono::steady_clock::now();
-    g_title->imports[import](ctx, g_title->base);
-    g_title->call_ns[import].fetch_add(uint64_t((std::chrono::steady_clock::now() - start).count()), std::memory_order_relaxed);
-    g_title->call_count[import].fetch_add(1, std::memory_order_relaxed);
-  } else {
-    g_title->imports[import](ctx, g_title->base);
-  }
+  Run(ctx, import);
   ctx.r1.u32 += frame;
   g_title->calls.fetch_add(1, std::memory_order_relaxed);
   return ctx.r3.u64;
@@ -238,14 +247,7 @@ uint32_t XmaCall(PPCContext& ctx, XmaVoices::Import import, std::initializer_lis
   uint32_t i = 0;
   for (uint32_t v : args) r[i++]->u64 = v;
   const uint32_t index = uint32_t(kXmaFirst) + uint32_t(import);
-  if (g_title->o.call_stats) {
-    const auto start = std::chrono::steady_clock::now();
-    g_title->imports[index](ctx, g_title->base);
-    g_title->call_ns[index].fetch_add(uint64_t((std::chrono::steady_clock::now() - start).count()), std::memory_order_relaxed);
-    g_title->call_count[index].fetch_add(1, std::memory_order_relaxed);
-  } else {
-    g_title->imports[index](ctx, g_title->base);
-  }
+  Run(ctx, index);
   g_title->calls.fetch_add(1, std::memory_order_relaxed);
   return ctx.r3.u32;
 }
@@ -259,14 +261,7 @@ LoadCalls::Call LoadCallsOf(PPCContext& ctx) {
     i = 0;
     for (uint32_t v : stack) G().Store32(ctx.r1.u32 + 0x54 + 8 * i++, v);
     const uint32_t index = uint32_t(kLoadFirst) + uint32_t(import);
-    if (g_title->o.call_stats) {
-      const auto start = std::chrono::steady_clock::now();
-      g_title->imports[index](ctx, g_title->base);
-      g_title->call_ns[index].fetch_add(uint64_t((std::chrono::steady_clock::now() - start).count()), std::memory_order_relaxed);
-      g_title->call_count[index].fetch_add(1, std::memory_order_relaxed);
-    } else {
-      g_title->imports[index](ctx, g_title->base);
-    }
+    Run(ctx, index);
     ctx.r1.u32 += frame;
     g_title->calls.fetch_add(1, std::memory_order_relaxed);
     return ctx.r3.u32;
@@ -278,14 +273,7 @@ KernelCalls::Call KernelCallsOf(PPCContext& ctx) {
     uint32_t i = 0;
     for (uint32_t v : args) r[i++]->u64 = v;
     const uint32_t index = uint32_t(kKernelFirst) + uint32_t(import);
-    if (g_title->o.call_stats) {
-      const auto start = std::chrono::steady_clock::now();
-      g_title->imports[index](ctx, g_title->base);
-      g_title->call_ns[index].fetch_add(uint64_t((std::chrono::steady_clock::now() - start).count()), std::memory_order_relaxed);
-      g_title->call_count[index].fetch_add(1, std::memory_order_relaxed);
-    } else {
-      g_title->imports[index](ctx, g_title->base);
-    }
+    Run(ctx, index);
     g_title->calls.fetch_add(1, std::memory_order_relaxed);
     return ctx.r3.u32;
   };
@@ -966,7 +954,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     t.mem.textures[i] = Physical(ctx, t.texture_virtual[i]);
   }
   t.mem.minimap = Physical(ctx, AllocatePhysical(ctx, kMinimapSize * kMinimapSize * 4));
-  t.front = AllocatePhysical(ctx, c.width * c.height * 4);
+  t.front = AllocatePhysical(ctx, t.city.FrontBytes());
   t.mem.front = Physical(ctx, t.front);
   t.mem.rects = Physical(ctx, rects);
   for (uint32_t& slots : t.slots) {
@@ -1261,6 +1249,7 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
     static_cast<GuestSpace*>(user)->BeforeLayerWrite(address, length);
   }, &space);
   sys::Files().SetAsyncIo(!options.sync_io);
+  if (options.configure) options.configure();
   if (options.stream || options.load) {
     std::error_code made;
     std::filesystem::create_directories(options.cache, made);
@@ -1349,12 +1338,10 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
       const uint64_t n = title.call_count[i].load();
       if (!n) continue;
       auto same = std::find_if(result.calls.begin(), result.calls.end(),
-                               [&](const TitleResult::CallStat& c) { return !std::strcmp(c.name, ImportName(i)); });
-      if (same != result.calls.end()) {
-        same->count += n, same->ns += title.call_ns[i].load();
-      } else {
-        result.calls.push_back({ImportName(i), n, title.call_ns[i].load()});
-      }
+                               [&](const CallFigures& c) { return c.name == ImportName(i); });
+      if (same == result.calls.end()) same = result.calls.insert(same, CallFigures{ImportName(i)});
+      same->count += n, same->ns += title.call_ns[i].load();
+      same->bytes += title.call_bytes[i].load(), same->allocations += title.call_allocations[i].load();
     }
   }
   if (options.stream) {

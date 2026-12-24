@@ -1,5 +1,7 @@
 #include "xdk_calls.h"
 
+#include "call_table.h"
+
 #include <bit>
 #include <chrono>
 #include <cstring>
@@ -301,9 +303,10 @@ constexpr uint32_t kCalls[XdkCalls::kGroupCount] = {20, 15, 49, 10, 24, 16, 10, 
 struct Timed {
   XdkCalls::Stats& s;
   XdkCalls::Group group;
-  Clock::time_point start = Clock::now();
+  CallMeter meter{};
   ~Timed() {
-    s.ns[group] += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count());
+    const CallMeter::Spent spent = meter.Stop();
+    s.ns[group] += spent.ns, s.bytes[group] += spent.bytes, s.allocations[group] += spent.allocations;
     s.calls[group] += kCalls[group];
   }
 };

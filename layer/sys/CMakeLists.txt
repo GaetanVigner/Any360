@@ -153,6 +153,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_library_inventory_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_inventory.py)
   # The native units the bench title exercises, read from its sources and the database (tools/bench_coverage.py).
   add_test(NAME tools_bench_coverage_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_bench_coverage.py)
+  # The bench's history: results on different processor masks are never put together (tools/bench_history.py).
+  add_test(NAME tools_bench_history_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_bench_history.py)
 endif()
 # The input bindings (docs/GLYPHS.md): the JSON reader, the launcher's file, layer 1's mapper; --bench times a sample.
 add_executable(sys_input_tests tests/sys_input_tests.cpp)

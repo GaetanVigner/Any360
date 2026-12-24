@@ -74,6 +74,8 @@ class Presenter {
   // The first of `modes` the surface has (FIFO when none): PresentModeOrder's list.
   void PreferPresentModes(std::vector<VkPresentModeKHR> modes) { wanted_ = std::move(modes); }
   VkFormat format() const { return format_; }
+  // The present mode of the last swapchain made ("fifo", "mailbox", "immediate", "other"); "none" without one.
+  const char* mode_name() const;
   const std::string& error() const { return error_; }
   // The swapchain as made by the last Resize ("1280x720, format 44, mailbox, 3 images"), or why there is none.
   std::string Describe() const;
