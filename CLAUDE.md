@@ -65,7 +65,8 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   the tracking list (below) until it is at least 1x there.
 - What proves a bind in a title, and only on that title's own code: its in-game verify with the native called and 0
   different; a D3D self-test case of its own at 0 different in that title (`--any360_d3d_selftest`); or the library
-  owner's automatic test or full reading of that title's copy. A bind the routes never call is not proven, and
+  owner's automatic test on that title's copy. Reading the code is not proof (owner, 2026-12-24). A bind the routes
+  never call is not proven, and
   matching another title's instructions proves nothing. A D3D handler bind needs its own self-test case; a verify
   count proves a bind only when exactly one bound address sits under that count in the title.
 - A bind not proven yet lives on the port's work branch, marked unverified, and reaches the port's main once proven.
