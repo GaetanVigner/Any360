@@ -601,6 +601,9 @@
        l.float_constant_base[1] = 376u;
        l.shader_flags = 11070u;
        l.shader_flag_mask = 128u;
+       l.color_control = 10556u;
+       l.stencil_ref_mask = 10496u;
+       l.stencil_ref_mask_back = 10492u;
        l.blend_extent = 12288u;
        l.bool_constants[0] = 10112u;
        l.bool_constants[1] = 10128u;
@@ -627,7 +630,6 @@
        l.command_end = 56u;
        l.begin_end = 13732u;
        l.segment = 13796u;
-       l.color_control = 10556u;
        l.blend_color = 10464u;
        l.clip_planes = 10272u;
        l.clip_plane_flag = 10420u;
@@ -638,7 +640,6 @@
        l.tile_rects = 13128u;
        l.tile_offsets = 13368u;
        l.sample_control = 10684u;
-       l.stencil_ref_mask_back = 10492u;
        l.query_block_count = 152u;
        l.query_bytes = 156u;
        l.query_flags = 11069u;

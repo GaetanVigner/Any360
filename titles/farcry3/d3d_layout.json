@@ -814,6 +814,37 @@
    ],
    "reference": 1
   },
+  "color_control": {
+   "value": 10556,
+   "evidence": "read in the title's code: SetRenderState AlphaTestEnable (bit 3), AlphaFunc (bits 0-2), AlphaToMaskEnable (bit 4) and AlphaToMaskOffsets (bits 24-31): lwz/stw 10556(r3) (Crackdown: 10428)",
+   "functions": [
+    "sub_8365EE50",
+    "sub_8365F310",
+    "sub_83660408",
+    "sub_83660438"
+   ],
+   "reference": 10428
+  },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "read in the title's code: SetRenderState StencilRef, StencilMask and StencilWriteMask: stb r4 at 10499, 10498 and 10497(r3), the word's bytes 3, 2 and 1 (Crackdown: 10368)",
+   "functions": [
+    "sub_8365F7D8",
+    "sub_8365F7F8",
+    "sub_8365F818"
+   ],
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "read in the title's code: SetRenderState CCW_StencilRef, CCW_StencilMask and CCW_StencilWriteMask: stb r4 at 10495, 10494 and 10493(r3), the word's bytes 3, 2 and 1 (Crackdown: 10364)",
+   "functions": [
+    "sub_8365F838",
+    "sub_8365F858",
+    "sub_8365F878"
+   ],
+   "reference": 10364
+  },
   "blend_extent": {
    "value": 12288,
    "reference": 11576,
@@ -860,7 +891,6 @@
   "command_end",
   "begin_end",
   "segment",
-  "color_control",
   "blend_color",
   "clip_planes",
   "clip_plane_flag",
@@ -875,8 +905,6 @@
   "tile_rects",
   "tile_offsets",
   "sample_control",
-  "stencil_ref_mask",
-  "stencil_ref_mask_back",
   "surface_viewport",
   "surface_scissor",
   "query_block_count",
@@ -967,7 +995,6 @@
   "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
-  "color_control": 10428,
   "blend_color": 10336,
   "clip_planes": 10144,
   "clip_plane_flag": 10292,
@@ -982,8 +1009,6 @@
   "tile_rects": 12472,
   "tile_offsets": 12712,
   "sample_control": 10556,
-  "stencil_ref_mask": 10368,
-  "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
   "query_block_count": 144,
@@ -1067,10 +1092,6 @@
    "value": 56,
    "evidence": "7 of 9 pairings"
   },
-  "color_control": {
-   "value": 10556,
-   "evidence": "segment +128 (fields 10424 and 10432 of the reference)"
-  },
   "blend_color": {
    "value": 10464,
    "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
@@ -1098,14 +1119,6 @@
   "sample_control": {
    "value": 10684,
    "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
-  },
-  "stencil_ref_mask": {
-   "value": 10496,
-   "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
-  },
-  "stencil_ref_mask_back": {
-   "value": 10492,
-   "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
   },
   "query_flags": {
    "value": 11069,
@@ -1198,11 +1211,19 @@
   "sub_8365E360": "7dc440e72f1b279a",
   "sub_8365E578": "2e8a27290ed10192",
   "sub_8365EB08": "133d14ed0f488ab3",
+  "sub_8365EE50": "f9d4696f8d263618",
   "sub_8365EE88": "7301007b220e601e",
   "sub_8365F038": "aee7b1e4f39009ca",
   "sub_8365F1A8": "22ca7f2ff1e9a24c",
   "sub_8365F218": "8b153c22d68d1178",
+  "sub_8365F310": "39f16d608df2b2a8",
   "sub_8365F770": "227010d8f6ac642c",
+  "sub_8365F7D8": "e76fe36adc6b0c1d",
+  "sub_8365F7F8": "a3db2bd61622e145",
+  "sub_8365F818": "dc63b37c97437071",
+  "sub_8365F838": "83be888b027f04f7",
+  "sub_8365F858": "d83cbd3450c17a80",
+  "sub_8365F878": "c7973e88763e5dde",
   "sub_8365F8F8": "a2fd996431277c3f",
   "sub_8365FA98": "89af5a688e2dc80c",
   "sub_8365FDF0": "c25761c7548dd16c",
@@ -1210,6 +1231,8 @@
   "sub_83660020": "4a24977db966155e",
   "sub_83660378": "df04499e65be6595",
   "sub_836603E0": "807a8d0c8895dbff",
+  "sub_83660408": "064f52ae49909817",
+  "sub_83660438": "7761b297f48ee5f7",
   "sub_83660518": "9e387e5cca19b5e9",
   "sub_83660610": "5033aebd43fe4640",
   "sub_83660690": "b71328fde19534f9",
