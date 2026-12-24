@@ -292,8 +292,7 @@ uint32_t ObjectManager::SetEvent(Guest g, uint32_t event) {
   const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(event + kHeaderSignalState);
-  StoreHeader<uint32_t>(g, event + kHeaderSignalState, 1);  // a waiter consumes a synchronization event
-  Wake(event);
+  StoreHeader<uint32_t>(g, event + kHeaderSignalState, SignalEvent(g, event) ? 0 : 1);
   return previous;
 }
 
@@ -309,7 +308,12 @@ uint32_t ObjectManager::PulseEvent(Guest g, uint32_t event) {
   const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(event + kHeaderSignalState);
-  StoreHeader<uint32_t>(g, event + kHeaderSignalState, 0);  // waiters are released, the event ends unsignalled
+  if (previous) {
+    TakeStates(g, event);
+  } else {
+    SignalEvent(g, event);
+  }
+  StoreHeader<uint32_t>(g, event + kHeaderSignalState, 0);
   return previous;
 }
 
@@ -769,8 +773,16 @@ bool ObjectManager::IsSatisfiable(Guest g, uint32_t object, uint32_t thread) con
 // A wait's place on its objects' lists while it sleeps (under dispatcher_mutex_): the thread's own condition.
 class ObjectManager::WaitRegistration {
  public:
-  WaitRegistration(ObjectManager& manager, const uint32_t* objects, uint32_t count, uint32_t thread)
+  WaitRegistration(ObjectManager& manager, const uint32_t* objects, uint32_t count, uint32_t wait_type, uint32_t thread,
+                   bool alertable)
       : manager_(manager), objects_(objects), count_(count), thread_(thread) {
+    waiter_.alertable = alertable;
+    waiter_.objects = objects;
+    waiter_.count = count;
+    waiter_.wait_type = wait_type;
+    waiter_.thread = thread;
+    waiter_.released = -1;
+    waiter_.order = manager.next_wait_++;
     for (uint32_t i = 0; i < count; ++i) manager.waiters_.emplace(objects[i], &waiter_);
     if (thread) manager.thread_waits_[thread] = &waiter_;
   }
@@ -801,6 +813,9 @@ class ObjectManager::WaitRegistration {
   }
   // Whether a signal came since the sleep began (a timer the wait's own look found due is one).
   bool woken() const { return waiter_.woken; }
+  // The index of the object an event's signal ended the wait with (0 for a wait on all), its objects already taken;
+  // -1 while none has.
+  int32_t released() const { return waiter_.released; }
 
  private:
   ObjectManager& manager_;
@@ -817,6 +832,63 @@ void ObjectManager::Wake(uint32_t object) {
     it->second->woken = true;
     it->second->ready.notify_one();
   }
+}
+
+bool ObjectManager::Waiting(Guest g, const Waiter& waiter) const {
+  if (waiter.released >= 0) return false;
+  if (!waiter.thread) return true;
+  return !Threads().Suspended(g, waiter.thread) && !(waiter.alertable && Threads().PendingApcs(waiter.thread));
+}
+
+int32_t ObjectManager::Satisfied(Guest g, const Waiter& waiter, uint32_t signalled) const {
+  const bool any = waiter.wait_type == kWaitAny;
+  for (uint32_t i = 0; i < waiter.count; ++i) {
+    const uint32_t object = waiter.objects[i];
+    if ((object == signalled || IsSatisfiable(g, object, waiter.thread)) == any) return any ? int32_t(i) : -1;
+  }
+  return any ? -1 : 0;
+}
+
+bool ObjectManager::Release(Guest g, Waiter& waiter, uint32_t signalled) {
+  const int32_t index = Satisfied(g, waiter, signalled);
+  if (index < 0) return false;
+  const bool any = waiter.wait_type == kWaitAny;
+  const uint32_t first = any ? uint32_t(index) : 0, last = any ? first + 1 : waiter.count;
+  for (uint32_t i = first; i < last; ++i) {
+    if (waiter.objects[i] != signalled) TrySatisfy(g, waiter.objects[i], waiter.thread);
+  }
+  waiter.released = index;
+  waiter.woken = true;
+  waiter.ready.notify_one();
+  return true;
+}
+
+void ObjectManager::TakeStates(Guest g, uint32_t object) {
+  auto [first, last] = waiters_.equal_range(object);
+  for (auto it = first; it != last; ++it) {
+    if (Waiting(g, *it->second)) Release(g, *it->second, 0);
+  }
+}
+
+bool ObjectManager::SignalEvent(Guest g, uint32_t event) {
+  auto [first, last] = waiters_.equal_range(event);
+  if (first == last) return false;
+  TakeStates(g, event);
+  const bool every = g.Load8(event + kHeaderType) == kNotificationEvent;
+  Waiter* oldest = nullptr;
+  for (auto it = first; it != last; ++it) {
+    Waiter& waiter = *it->second;
+    if (waiter.released >= 0) continue;
+    if (!Waiting(g, waiter)) {
+      waiter.woken = true;
+      waiter.ready.notify_one();
+    } else if (every) {
+      Release(g, waiter, event);
+    } else if ((!oldest || waiter.order < oldest->order) && Satisfied(g, waiter, event) >= 0) {
+      oldest = &waiter;
+    }
+  }
+  return oldest && Release(g, *oldest, event);
 }
 
 void ObjectManager::AlertThread(uint32_t kthread) {
@@ -905,7 +977,6 @@ void ObjectManager::SignalChanged(uint32_t object) {
 uint32_t ObjectManager::WaitForObjects(Guest g, uint32_t count, const uint32_t* objects, uint32_t wait_type, uint32_t thread,
                                        const int64_t* timeout, bool alertable) {
   auto attempt = [&]() -> int32_t {
-    Poll(g);
     if (wait_type == kWaitAny) {
       for (uint32_t i = 0; i < count; ++i) {
         if (TrySatisfy(g, objects[i], thread)) return int32_t(i);
@@ -922,6 +993,7 @@ uint32_t ObjectManager::WaitForObjects(Guest g, uint32_t count, const uint32_t* 
   const HeaderScope headers;
   std::unique_lock lock(dispatcher_mutex_);
   ReportWaits();
+  Poll(g);
   int32_t taken = attempt();
   if (taken >= 0) {
     ++wait_counts_.immediate;
@@ -934,10 +1006,15 @@ uint32_t ObjectManager::WaitForObjects(Guest g, uint32_t count, const uint32_t* 
   const auto deadline = bounded ? start + limit : std::chrono::steady_clock::time_point::max();
   ++wait_counts_.slept;
   SysActivity().waits_slept.fetch_add(1, std::memory_order_relaxed);
-  const WaitRegistration registration(*this, objects, count, thread);
+  const WaitRegistration registration(*this, objects, count, wait_type, thread, alertable);
   auto look = first_look_;
   for (;;) {
     SleepInWait(g, lock, registration, look, bounded ? &deadline : nullptr);
+    Poll(g);
+    if (registration.released() >= 0) {
+      ++wait_counts_.on_signal;
+      return uint32_t(registration.released());
+    }
     taken = attempt();
     if (taken >= 0) {
       CountWait(g, registration.woken(), objects[wait_type == kWaitAny ? uint32_t(taken) : 0]);
@@ -984,11 +1061,15 @@ uint32_t ObjectManager::WaitForObject(Guest g, uint32_t object, uint32_t thread,
   const auto deadline = bounded ? start + limit : std::chrono::steady_clock::time_point::max();
   ++wait_counts_.slept;
   SysActivity().waits_slept.fetch_add(1, std::memory_order_relaxed);
-  const WaitRegistration registration(*this, &object, 1, thread);
+  const WaitRegistration registration(*this, &object, 1, kWaitAny, thread, alertable);
   auto look = first_look_;
   for (;;) {
     SleepInWait(g, lock, registration, look, bounded ? &deadline : nullptr);
     Poll(g);
+    if (registration.released() >= 0) {
+      ++wait_counts_.on_signal;
+      return kStatusSuccess;
+    }
     if (TrySatisfy(g, object, thread)) {
       CountWait(g, registration.woken(), object);
       return kStatusSuccess;

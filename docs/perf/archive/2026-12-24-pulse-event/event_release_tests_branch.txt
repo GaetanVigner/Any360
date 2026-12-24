@@ -1,0 +1,20 @@
+control: a pulse that only clears releases no wait             5 rounds, 0 failure(s), 0.2 s
+pulse, notification event: every waiter                      500 rounds, 0 failure(s), 0.0 s
+pulse, synchronization event: one waiter, the oldest         500 rounds, 0 failure(s), 0.0 s
+pulse with no waiter: a reset, nothing for a later wait      100 rounds, 0 failure(s), 1.6 s
+pulse and a wait on all: only with the others signalled      500 rounds, 0 failure(s), 0.0 s
+pulse and a wait on any: the event's index                   500 rounds, 0 failure(s), 0.0 s
+a wait another object ended does not take the pulse          500 rounds, 0 failure(s), 0.0 s
+one event twice in a wait: one signal, one release           600 rounds, 0 failure(s), 0.0 s
+pulse around a time-out: one wait released, never none       300 rounds, 0 failure(s), 2.9 s
+  the short wait was released 134 times and timed out 166 times
+pulse and alertable waits: an APC first ends its wait        500 rounds, 0 failure(s), 0.0 s
+pulse, then an APC: the wait still succeeds                  500 rounds, 0 failure(s), 0.0 s
+a suspended thread is not waiting: the pulse is another's    500 rounds, 0 failure(s), 0.0 s
+set then reset, notification event: every waiter            1000 rounds, 0 failure(s), 0.0 s
+set twice, synchronization event: two waiters               1000 rounds, 0 failure(s), 0.0 s
+storm of pulses                                                1 rounds, 0 failure(s), 0.1 s
+  10410 waits released by 20000 signals
+storm of sets                                                  1 rounds, 0 failure(s), 0.1 s
+  13099 waits released by 20000 signals
+event releases: all passed

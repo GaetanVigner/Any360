@@ -171,6 +171,8 @@ class Scheduler {
   void QueueIoApc(uint32_t kthread, uint32_t routine, uint32_t context, uint32_t io_status, uint32_t returned);
   // User-mode APCs queued on a thread (the ones an alertable wait runs).
   size_t PendingApcs(uint32_t kthread) const;
+  // Whether a KTHREAD's suspend count is not 0. Takes no lock.
+  static bool Suspended(Guest g, uint32_t kthread);
 
   // KAPC (40 bytes): type 18, mode (0 kernel, 1 user), enqueued flag, thread, list entry, kernel, rundown and normal
   // routines, normal context, two arguments. Initialize lays it out as the reference (no normal routine: kernel mode,

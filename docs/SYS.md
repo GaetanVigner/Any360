@@ -47,7 +47,8 @@ to the reference, or, where the reference is not faithful, when the scenario tes
 - **The object manager** (`objects.h`, scenario tests): the handle table (handles from 0xF8000000 by four, slots
   reused, duplicates, `DUPLICATE_CLOSE_SOURCE`, the current-thread pseudo handle, Ob references apart from handles),
   events (`KeInitializeEvent`, `KeSetEvent`, `KeResetEvent`, `KePulseEvent` returning the previous state, the Nt*
-  forms with their previous-state outputs, `NtQueryEvent`, named events), semaphores (count and limit, the limit
+  forms with their previous-state outputs, `NtQueryEvent`, named events; a set or a pulse itself ends the waits it
+  satisfies, so a reset right after takes nothing back), semaphores (count and limit, the limit
   error), mutants (owner, recursion, `STATUS_MUTANT_NOT_OWNED`), `NtClose`, `NtDuplicateObject`,
   `ObReferenceObjectByHandle`, `ObDereferenceObject`, and the single-object waits (`KeWaitForSingleObject`,
   `NtWaitForSingleObjectEx`: a signalled object is consumed at once, a relative timeout polls, an absolute one (a system time) polls until

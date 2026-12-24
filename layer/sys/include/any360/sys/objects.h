@@ -54,6 +54,10 @@ class ObjectManager {
 
   // Dispatcher routines on guest objects (Ke*). They return the previous signal state.
   void InitializeEvent(Guest g, uint32_t event, uint32_t type, uint32_t initial_state);
+  // SetEvent and PulseEvent release the waits on the event at that moment, whatever its state becomes before their
+  // threads run: every one it satisfies for a notification event, the oldest for a synchronization event, which is then
+  // left unsignalled. A wait on all its objects is released only if the others are signalled, and takes them. A pulse
+  // leaves the event unsignalled; on one already signalled it is only a reset.
   uint32_t SetEvent(Guest g, uint32_t event);
   uint32_t ResetEvent(Guest g, uint32_t event);
   uint32_t PulseEvent(Guest g, uint32_t event);
@@ -249,10 +253,28 @@ class ObjectManager {
   struct Waiter {
     std::condition_variable_any ready;
     bool woken = false;  // a signal or an APC came while it slept (under dispatcher_mutex_)
+    // The wait its thread sleeps in: an event's signal ends it from the signalling thread.
+    bool alertable = false;
+    const uint32_t* objects = nullptr;
+    uint32_t count = 0, wait_type = 0, thread = 0;
+    int32_t released = -1;  // the index the wait ended with
+    uint64_t order = 0;     // smaller: waiting for longer
   };
   std::unordered_multimap<uint32_t, Waiter*> waiters_;  // object -> the waits on it
   std::unordered_map<uint32_t, Waiter*> thread_waits_;  // thread -> the wait it sleeps in
   void Wake(uint32_t object);                           // under dispatcher_mutex_
+  uint64_t next_wait_ = 0;                              // the next wait's order
+  // The rest under dispatcher_mutex_ too. Whether the kernel would have this wait on its objects' lists: not released
+  // yet, its thread not suspended, no user APC there to end it.
+  bool Waiting(Guest g, const Waiter& waiter) const;
+  // What the wait would end with were `signalled` signalled besides what the states say (0: the states alone), or -1.
+  int32_t Satisfied(Guest g, const Waiter& waiter, uint32_t signalled) const;
+  // Ends the wait if it is satisfied, taking its objects but `signalled`, whose state its signaller writes.
+  bool Release(Guest g, Waiter& waiter, uint32_t signalled);
+  // Ends the waits on `object` that the states satisfy already and whose threads have not looked yet.
+  void TakeStates(Guest g, uint32_t object);
+  // Ends the waits an event's signal satisfies. True when one took a synchronization event.
+  bool SignalEvent(Guest g, uint32_t event);
   class WaitRegistration;
   // One sleep of a wait: until a signal or an APC wakes it, a timer comes due, `deadline` or the next look. Says
   // whether it was woken, and makes the next look later when it was not.

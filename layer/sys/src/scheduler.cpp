@@ -177,6 +177,8 @@ void Scheduler::QueueApcTo(uint32_t kthread, uint32_t routine, uint32_t context,
   Objects().AlertThread(kthread);  // its wait, if it sleeps in one, looks now
 }
 
+bool Scheduler::Suspended(Guest g, uint32_t kthread) { return g.Load8(kthread + kSuspendCount) != 0; }
+
 size_t Scheduler::PendingApcs(uint32_t kthread) const {
   if (apc_count_.load(std::memory_order_acquire) == 0) return 0;  // none queued for any thread: no lock
   std::lock_guard lock(apc_mutex_);

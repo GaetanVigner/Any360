@@ -1,0 +1,65 @@
+control: a pulse that only clears releases no wait             5 rounds, 0 failure(s), 0.2 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:152: released == 4
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:152: released == 4
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:152: released == 4
+pulse, notification event: every waiter                        3 rounds, 3 failure(s), 3.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:164: waiters.Result(i) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:165: !waiters.Done(later)
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:164: waiters.Result(i) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:165: !waiters.Done(later)
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:165: !waiters.Done(later)
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:164: waiters.Result(i) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:165: !waiters.Done(later)
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:164: waiters.Result(i) == kStatusSuccess
+pulse, synchronization event: one waiter, the oldest           1 rounds, 8 failure(s), 1.0 s
+pulse with no waiter: a reset, nothing for a later wait      100 rounds, 0 failure(s), 1.6 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:200: waiters.Result(0) == 0
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:201: State(kSemaphoreA) == 0 && State(kSemaphoreB) == 1
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:200: waiters.Result(0) == 0
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:201: State(kSemaphoreA) == 0 && State(kSemaphoreB) == 1
+pulse and a wait on all: only with the others signalled        2 rounds, 4 failure(s), 2.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:219: waiters.Result(0) == index
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:219: waiters.Result(0) == index
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:219: waiters.Result(0) == index
+pulse and a wait on any: the event's index                     3 rounds, 3 failure(s), 3.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:229: waiters.Result(1) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:229: waiters.Result(1) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:229: waiters.Result(1) == kStatusSuccess
+a wait another object ended does not take the pulse            3 rounds, 3 failure(s), 3.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:252: waiters.Result(0) == index
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:253: !waiters.Done(1)
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:255: waiters.Result(1) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:260: waiters.Result(0) == index && waiters.Result(1) == kStatusSuccess
+one event twice in a wait: one signal, one release             1 rounds, 4 failure(s), 2.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:287: waiters.Result(1) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:287: waiters.Result(1) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:287: waiters.Result(1) == kStatusSuccess
+pulse around a time-out: one wait released, never none         3 rounds, 3 failure(s), 3.0 s
+  the short wait was released 0 times and timed out 3 times
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:308: waiters.Result(1) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:301: waiters.Result(0) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:308: waiters.Result(1) == kStatusSuccess
+pulse and alertable waits: an APC first ends its wait          3 rounds, 3 failure(s), 3.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:316: waiters.Result(0) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:316: waiters.Result(0) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:316: waiters.Result(0) == kStatusSuccess
+pulse, then an APC: the wait still succeeds                    3 rounds, 3 failure(s), 0.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:330: waiters.Result(1) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:331: !waiters.Done(0)
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:334: waiters.Result(0) == kStatusSuccess
+a suspended thread is not waiting: the pulse is another's      1 rounds, 3 failure(s), 1.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:357: released == 4
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:357: released == 4
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:357: released == 4
+set then reset, notification event: every waiter               3 rounds, 3 failure(s), 3.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:369: Objects().SetEvent(g, kEvent) == 0
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:371: waiters.Result(0) == kStatusSuccess && waiters.Result(1) == kStatusSuccess
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:369: Objects().SetEvent(g, kEvent) == 0
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:371: waiters.Result(0) == kStatusSuccess && waiters.Result(1) == kStatusSuccess
+set twice, synchronization event: two waiters                  2 rounds, 4 failure(s), 2.0 s
+F:/Any360/any360-fn-pulse-base/layer/sys/tests/sys_event_release_tests.cpp:401: taken > 0 && taken <= signals
+storm of pulses                                                1 rounds, 1 failure(s), 1.0 s
+  0 waits released by 18189465 signals
+storm of sets                                                  1 rounds, 0 failure(s), 0.1 s
+  7277 waits released by 20000 signals
+45 failure(s)

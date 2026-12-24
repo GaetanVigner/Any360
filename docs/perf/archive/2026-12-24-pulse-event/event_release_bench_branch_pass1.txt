@@ -1,0 +1,6 @@
+SetEvent + ResetEvent, no waiter                                 32.5 ns     0.00 allocations      0.0 bytes
+PulseEvent, no waiter                                            24.7 ns     0.00 allocations      0.0 bytes
+wait that times out at once                                      46.5 ns     0.00 allocations      0.0 bytes
+SetEvent + wait taken at once                                    64.8 ns     0.00 allocations      0.0 bytes
+SetEvent + ResetEvent, 4 waits it does not satisfy               84.9 ns     0.00 allocations      0.0 bytes
+round trip between two threads, a wait and a set each          1784.3 ns     2.00 allocations     64.0 bytes
