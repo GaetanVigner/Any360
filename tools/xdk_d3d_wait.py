@@ -49,6 +49,8 @@ import sys
 from pathlib import Path
 
 DEFINE = re.compile(r'^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL|REX_FUNC)\((?:__imp__)?sub_([0-9A-F]{8})\)')
+# Any function's definition, a guest function's or a register save helper's (__savevmx_98...): it ends the one before.
+ANY_DEFINE = re.compile(r'^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL|REX_FUNC)\(')
 ASM = re.compile(r'^\s*// ([a-z].*?)\s*$')
 LOAD = re.compile(r'^(lwz|lbz) (r\d+),(-?\d+)\((r\d+)\)$')
 STORE = re.compile(r'^stw (r\d+),(-?\d+)\((r\d+)\)$')
@@ -77,11 +79,11 @@ def functions(generated, keys=KEYS):
         address, body = None, []
         with open(path, encoding='utf-8', errors='replace') as f:
             for line in f:
-                m = DEFINE.match(line)
-                if m:
+                if ANY_DEFINE.match(line):
                     if address is not None and all(k in ''.join(body) for k in keys):
                         yield address, body
-                    address, body = int(m.group(1), 16), []
+                    m = DEFINE.match(line)
+                    address, body = int(m.group(1), 16) if m else None, []
                     continue
                 if address is None:
                     continue

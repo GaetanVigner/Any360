@@ -44,9 +44,12 @@ import sys
 from pathlib import Path
 
 SIGNATURES = Path(__file__).resolve().parent / 'xdk_crt_signatures.json'
+DATABASE = Path(__file__).resolve().parent.parent / 'db' / 'xdk.json'
 # The macros that define a guest function, in generated code (DEFINE) and in a title's own sources (DEFINED).
 DEFINITION_MACROS = ('DEFINE_REX_FUNC', 'PPC_FUNC_IMPL', 'REX_FUNC')
 DEFINE = re.compile(r'^(?:%s)\((?:__imp__)?sub_([0-9A-F]{8})\)' % '|'.join(DEFINITION_MACROS))
+# Any function's definition, a guest function's or a register save helper's (__savevmx_98...): it ends the one before.
+ANY_DEFINE = re.compile(r'^(?:%s)\(' % '|'.join(DEFINITION_MACROS))
 ASM = re.compile(r'^\s*// ([a-z].*?)\s*$')
 HELPER = re.compile(r'\b(__(?:save|rest)(?:gpr|fpr|vmx)\w*?_\d+)\(ctx, base\)')
 LIS = re.compile(r'^lis (r\d+),(-?\d+)$')
@@ -100,11 +103,11 @@ def functions(generated):
         address, body = None, []
         with open(path, encoding='utf-8', errors='replace') as f:
             for line in f:
-                m = DEFINE.match(line)
-                if m:
+                if ANY_DEFINE.match(line):
                     if address is not None:
                         yield address, body
-                    address, body = int(m.group(1), 16), []
+                    m = DEFINE.match(line)
+                    address, body = int(m.group(1), 16) if m else None, []
                     continue
                 if address is None:
                     continue
@@ -339,7 +342,8 @@ def closed_prefix(address, body, norm, length):
     return cut
 
 
-def recognise(generated, signatures=None):
+def recognise(generated, signatures=None, seen=None):
+    """The functions found; `seen`, when given, receives the address of every function of the generated code."""
     signatures = signatures or load_signatures()
     by_hash = {s['sha256']: s for s in signatures['functions']}
     lengths = sorted({s['length'] for s in signatures['functions'] if s.get('length')})
@@ -349,6 +353,8 @@ def recognise(generated, signatures=None):
     wrappers = {}
     logs, pow_calls = {}, {}  # pow's logs by address; each pow's callees
     for address, body in functions(generated):
+        if seen is not None:
+            seen.add(address)
         if not body:
             continue
         text = ' '.join(i for i, _ in body)
@@ -435,6 +441,29 @@ def recognise(generated, signatures=None):
     if step is not None:
         found.append((step, 'd3d_wait_step', {}))
     return sorted(found)
+
+
+def known_missing(found, seen, database=None):
+    """[(address, name)] of the functions db/xdk.json has in this title for this tool to bind, in the generated code
+    and not found there. The title is the one with the most of the found addresses."""
+    if database is None:
+        database = json.loads(DATABASE.read_text(encoding='utf-8'))
+    titles = {}
+    for entry in database:
+        if entry.get('any360') != 'native' or not (entry['name'] in HANDLERS or 'xdk_crt.py' in entry.get('note', '')):
+            continue
+        for title, addresses in entry['titles'].items():
+            for address in [addresses] if isinstance(addresses, str) else addresses:
+                titles.setdefault(title, {})[int(address, 16)] = entry['name']
+    bound = {f[0] for f in found}
+    title = max(titles, key=lambda t: len(bound & set(titles[t])), default=None)
+    if title is None or not bound & set(titles[title]):
+        return []
+    return sorted((a, n) for a, n in titles[title].items() if a in seen and a not in bound)
+
+
+def bound_addresses(text):
+    return {int(a, 16) for a in re.findall(r'^ANY360_XDK_BIND(?:_WITH)?\(([0-9A-F]{8}),', text, re.M)}
 
 
 def render(found):
@@ -553,7 +582,9 @@ def main(argv=None):
     try:
         if args.learn:
             return learn(args.generated, args.learn)
-        found = recognise(args.generated)
+        seen = set()
+        found = recognise(args.generated, seen=seen)
+        missing = known_missing(found, seen)
         excluded = {int(a, 16) for a in args.excluded.replace(';', ',').split(',') if a.strip()}
         if args.sources:
             excluded |= bound_in(args.sources, args.source_dir, args.generated)
@@ -561,9 +592,18 @@ def main(argv=None):
     except Unrecognised as e:
         print('xdk_crt: ' + str(e), file=sys.stderr)
         return 1
+    missing = [(a, n) for a, n in missing if a not in excluded]
+    if missing:
+        print('xdk_crt: NOT BOUND, in db/xdk.json for this title but no known build here: '
+              + ', '.join('%s 0x%08X' % (n, a) for a, n in missing), file=sys.stderr)
     if args.out:
         text = render(found)
         out = Path(args.out)
+        if out.exists():
+            lost = bound_addresses(out.read_text(encoding='utf-8')) - {f[0] for f in found} - excluded
+            if lost:
+                print('xdk_crt: LOST, bound by the last run and not by this one: '
+                      + ', '.join('0x%08X' % a for a in sorted(lost)), file=sys.stderr)
         if not out.exists() or out.read_text(encoding='utf-8') != text:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(text, encoding='utf-8')

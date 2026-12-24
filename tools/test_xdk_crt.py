@@ -2,6 +2,8 @@
 class functions of both mask shapes, a strtol core with its locale word and saved registers, entries resolved
 through chains of moves to the core, the entries refused, the bindings written, --except, and the signatures file."""
 
+import contextlib
+import io
 import json
 import pathlib
 import sys
@@ -76,6 +78,41 @@ class XdkCrtTests(unittest.TestCase):
         self.assertEqual(found[ISDIGIT], ('ctype', {'locale': 0x82BA43E8, 'mask': 4}))
         self.assertEqual(found[ISSPACE], ('ctype', {'locale': 0x82BA43E8, 'mask': 8}))
         self.assertNotIn(NOT_CTYPE, found)
+
+    def test_helper_after_function(self):
+        helper = '\n'.join(['DEFINE_REX_FUNC(__savevmx_98) {', '\tREX_FUNC_PROLOGUE();', '\t// li r11,-480',
+                            '\tctx.r11.s64 = -480;', '\t// stvx128 v98,r11,r12', '}', ''])
+        (self.dir / 'title_recomp.0.cpp').write_text(function(ISDIGIT, ISDIGIT_ASM) + helper +
+                                                     function(ISSPACE, ISSPACE_ASM))
+        bodies = {a: [i for i, _ in b] for a, b in xdk_crt.functions(str(self.dir))}
+        self.assertEqual(sorted(bodies), [ISDIGIT, ISSPACE])
+        self.assertEqual(bodies[ISDIGIT], ISDIGIT_ASM)
+        found = self.found()
+        self.assertEqual(found[ISDIGIT], ('ctype', {'locale': 0x82BA43E8, 'mask': 4}))
+
+    def test_known_missing(self):
+        database = [{'name': 'isdigit', 'any360': 'native', 'note': 'bound by tools/xdk_crt.py',
+                     'titles': {'one': '0x%08X' % ISDIGIT, 'two': '0x82000000'}},
+                    {'name': 'atoi', 'any360': 'native', 'note': 'bound by tools/xdk_crt.py',
+                     'titles': {'one': '0x82F00100', 'two': '0x82F00200'}},
+                    {'name': 'sqrt', 'any360': 'native', 'note': 'bound by hand', 'titles': {'one': '0x82F00300'}}]
+        found = [(ISDIGIT, 'ctype', {})]
+        seen = {ISDIGIT, 0x82F00100, 0x82F00200, 0x82F00300}
+        self.assertEqual(xdk_crt.known_missing(found, seen, database), [(0x82F00100, 'atoi')])
+        self.assertEqual(xdk_crt.known_missing(found, {ISDIGIT}, database), [])
+        self.assertEqual(xdk_crt.known_missing([], seen, database), [])
+
+    def test_lost_since_last_run(self):
+        out = self.dir / 'out' / 'crt.cpp'
+        source = self.dir / 'title_recomp.0.cpp'
+        for text, lost in ((function(ISDIGIT, ISDIGIT_ASM) + function(ISSPACE, ISSPACE_ASM), False),
+                           (function(ISDIGIT, ISDIGIT_ASM), True)):
+            source.write_text(text)
+            error = io.StringIO()
+            with contextlib.redirect_stderr(error), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(xdk_crt.main(['--generated', str(self.dir), '--out', str(out)]), 0)
+            self.assertEqual('LOST' in error.getvalue(), lost)
+            self.assertEqual('0x%08X' % ISSPACE in error.getvalue(), lost)
 
     def test_core(self):
         self.write(self.family())
