@@ -2328,11 +2328,10 @@ inline bool ConvertThreadToFiber(PPCContext& ctx, uint8_t* base, const XapiFiber
 }
 }  // namespace fiber
 
-// The handlers a title's fiber bindings use (tools/xapi_fibers.py). Bound while their in-game check is pending: they
-// run as host routines with any360_xdk_unchecked, their own code otherwise.
+// The handlers a title's fiber bindings use (tools/xapi_fibers.py).
 inline void XapiCreateFiber(PPCContext& ctx, uint8_t* base, GuestFunction original, const XapiFiberBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && fiber::CreateFiber(ctx, base, *build)) [[likely]] return;
+    if (fiber::CreateFiber(ctx, base, *build)) [[likely]] return;
     original(ctx, base);
     return;
   }
@@ -2341,7 +2340,7 @@ inline void XapiCreateFiber(PPCContext& ctx, uint8_t* base, GuestFunction origin
 inline void XapiConvertThreadToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original,
                                      const XapiFiberBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && fiber::ConvertThreadToFiber(ctx, base, *build)) [[likely]] return;
+    if (fiber::ConvertThreadToFiber(ctx, base, *build)) [[likely]] return;
     original(ctx, base);
     return;
   }

@@ -514,7 +514,8 @@ void VerifyAndBench() {
 }
 
 // strlen (words), wcschr, wcsstr, the asin / acos core and exp through their registers against their models; with
-// any360_xdk_unchecked off each runs the title's own code with nothing written.
+// any360_xdk_unchecked off the first three run natively, and the merged asin / acos and the unchecked _wcsicmp run the
+// title's own code with nothing written.
 void PutDouble(uint32_t address, double v) { Put64(g_arena, address, std::bit_cast<uint64_t>(v)); }
 void PutSingle(uint32_t address, float v) { Put32(g_arena, address, std::bit_cast<uint32_t>(v)); }
 void Batch2() {
@@ -609,14 +610,25 @@ void Batch2() {
     PPCContext ctx = Entry(rng);
     ctx.r3.u64 = kStrings;
     CrtStrlenWordsNative(ctx, g_memory.base, &Original);
+    CHECK(ctx.r3.u64 == ax::reference::StrlenWords(memory, kStrings));
+    ctx = Entry(rng);
+    ctx.r3.u64 = kStrings + 0x400;
+    ctx.r4.u64 = 'a';
     CrtWcschrNative(ctx, g_memory.base, &Original);
+    CHECK(ctx.r3.u64 == ax::reference::Wcschr(memory, kStrings + 0x400, 'a'));
+    ctx = Entry(rng);
+    ctx.r3.u64 = kStrings + 0x400;
+    ctx.r4.u64 = kStrings + 0x800;
     CrtWcsstrNative(ctx, g_memory.base, &Original);
+    CHECK(ctx.r3.u64 == ax::reference::Wcsstr(memory, kStrings + 0x400, kStrings + 0x800));
+    CHECK(g_original_calls == 0 && g_arena == before);
+    ctx = Entry(rng);
     ctx.f1.f64 = 0.25;
     CrtAsinAcosMergedNative(ctx, g_memory.base, &Original, &asin);
-    CHECK(ctx.f1.f64 == 0.25 && ctx.r3.u64 == kSentinel && g_original_calls == 4 && g_arena == before);
+    CHECK(ctx.f1.f64 == 0.25 && ctx.r3.u64 == kSentinel && g_original_calls == 1 && g_arena == before);
     ctx.r4.u64 = kStrings;
     CrtWcsicmpUncheckedNative(ctx, g_memory.base, &Original);
-    CHECK(ctx.r3.u64 == kSentinel && g_original_calls == 5 && g_arena == before);
+    CHECK(ctx.r3.u64 == kSentinel && g_original_calls == 2 && g_arena == before);
   }
   g_unchecked = true;
 }

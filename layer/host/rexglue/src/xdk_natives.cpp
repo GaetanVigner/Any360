@@ -2629,7 +2629,7 @@ void RunFiberSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFuncti
   const auto native = [&](PPCContext& c) {
     return create ? fiber::CreateFiber(c, base, b) : fiber::ConvertThreadToFiber(c, base, b);
   };
-  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked)) {
+  if (mode == Mode::kOriginal) {
     original(ctx, base);
     return;
   }

@@ -7,7 +7,7 @@
 // MmCreateKernelStack). Compared: every byte of the arena, r3, r12, lr, r1, r13, r27-r31, and every call with its
 // arguments and return address. Inputs: stack sizes around every rounding edge and random ones, 0 (the process's
 // default, small and large), allocation and kernel stack failures, a thread that already has a fiber. Then the
-// handlers: native with any360_xdk_unchecked, the title's own code without, and the verify mode (0 different on the
+// handlers: native whatever any360_xdk_unchecked says, and the verify mode (0 different on the
 // title's code, 1 on a wrong one, the second fiber freed with its stack).
 // Run: host_xapi_fiber_create_tests [--bench [calls]]: then the time a call of the title's code, the native and the
 // bound (the stand-ins' calls alone), best of 5, and the host allocations a call.
@@ -284,7 +284,7 @@ void Handlers(const XapiFiberModel& m) {
   const XapiFiberBuild b = BuildOf(m);
   std::mt19937_64 rng(7);
   for (Side& s : g_sides) s.fail_alloc = s.fail_stack = false;
-  // Native with any360_xdk_unchecked; the title's own code without.
+  // Native whatever any360_xdk_unchecked says.
   for (const bool unchecked : {true, false}) {
     Setup(1, 0x10000, 0);
     g_side = &g_sides[0];
@@ -297,11 +297,9 @@ void Handlers(const XapiFiberModel& m) {
     XapiCreateFiber(ctx, nullptr, &Unused, &b);
     PPCContext convert = Entry(rng);
     XapiConvertThreadToFiber(convert, nullptr, &Unused, &b);
-    CHECK(g_unused_calls == (unchecked ? 0 : 2));
-    if (unchecked) {
-      CHECK(ctx.r3.u32 == kHeap && convert.r3.u32 == kHeap + 0xA60);
-      CHECK(Get32(g_sides[0], kThread + 356) == kHeap + 0xA60);
-    }
+    CHECK(g_unused_calls == 0);
+    CHECK(ctx.r3.u32 == kHeap && convert.r3.u32 == kHeap + 0xA60);
+    CHECK(Get32(g_sides[0], kThread + 356) == kHeap + 0xA60);
   }
   // Verify: the title's own result stands, the native's structure and stack freed; a wrong own result is counted.
   g_mode = Mode::kVerify;
