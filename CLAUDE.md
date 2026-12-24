@@ -40,6 +40,14 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   engines...) is ported in Any360 too, kept apart from the XDK and the shared middleware: `layer/engines/<engine>/`,
   keyed by the engine and its version, never by a title, under the same native rules and database. A title binds it
   like any other native.
+- One migration at a time, but no idle port: while the active port waits on Any360 work (a native, a fix, a proof),
+  the ports handler gives the static part of the next ports (decompilation, library recognition, inventory, input and
+  glyph study) to their sessions, and their builds and runs fill the machine's free slots behind the active port.
+- Ports migrated before this rule (Crackdown, The Simpsons Game, Test Drive Unlimited, Call of Duty: Black Ops,
+  Mirror's Edge, Split/Second, SmackDown vs. Raw 2009...) get the same treatment: bind every native Any360 already
+  has, and a new REA/Ghidra pass to find the library functions the first port missed, which go into the database.
+- Each port's README carries its status (non-functional, alpha, beta) and its session moves it, with the evidence
+  (route reached, verify and self-test results, Any360 version). A release only with the owner's OK.
 - Input and glyphs are part of every port's migration: the title reads its controllers, keyboard and mouse through
   `any360::sys`'s input (the bindings file and `InputMapper`, device detection, nothing hard-wired to a physical
   control), and its button prompts go through Any360's glyphs (`docs/GLYPHS.md`: a title adapter on the mechanism its
@@ -53,6 +61,22 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   unit tests against it, a benchmark, the in-game check (0 different) and the in-game measure before it is bound;
   optimizations are kept only when the benchmark confirms them and the tests still pass.
 - Every native must be at least as fast as the title's original (1x or better) and allocate as little as possible.
+- A native slower than a title's code is a native to speed up in Any360, not one to leave unbound: it gets a row in
+  the tracking list (below) until it is at least 1x there.
+- What proves a bind in a title, and only on that title's own code: its in-game verify with the native called and 0
+  different; a D3D self-test case of its own at 0 different in that title (`--any360_d3d_selftest`); or the library
+  owner's automatic test or full reading of that title's copy. A bind the routes never call is not proven, and
+  matching another title's instructions proves nothing. A D3D handler bind needs its own self-test case; a verify
+  count proves a bind only when exactly one bound address sits under that count in the title.
+- A bind not proven yet lives on the port's work branch, marked unverified, and reaches the port's main once proven.
+- No bind is removed and forgotten (owner, 2026-12-24). A native found wrong is fixed in Any360 while the port keeps it
+  bound on its work branch and waits for the fix; a native no route calls is proven another way (a self-test case, a
+  test on the title's copy), not dropped; a bind already on a port's main stays there while its proof is pending.
+  Every Any360 native a title does not run (not bound, bound but unproven, behind a switch off by default, wrong for
+  that title's XDK, slower than its code) has a row in `docs/NATIVES_TRACKING.md`: title, address, function, reason,
+  who fixes or proves it, the Any360 version that brings it back, status. A native bound behind a switch that is off
+  by default counts as not bound. When a version brings a native back, every title on its rows binds it in its next
+  build and closes the row with the version and the verify or self-test result.
 - Every block checked in game gets an automatic unit test registered with the suite (behaviour, memory, CPU/GPU,
   leaks) in the same change.
 - Every function ported to Any360 (a native of a title's code, a system call of `any360::sys`, a D3D or library
@@ -90,6 +114,9 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   memory. Never trade 1% lows for the average: lows are stutter.
 - A/B in game with enough launches (5 or more a variant, alternating, same route), on the report's periods without
   diagnostics (`tools/frame_lows.py`), with a rank test before calling a difference real.
+- Timed series run one at a time, in an exclusive window of the machine lock (`F:\Crackdown\tools\machine-lock.ps1`,
+  a lane held with no cores so title builds pause), with the other sessions warned ahead; the busiest processes are
+  logged every 10 s and a launch with more than one core of outside load is marked DISTURBED and not counted.
 - Benchmarks run with the frame rate uncapped on every variant, lifted the same way on each: the game's own limiter,
   the vblank rate the title waits on, and the present vsync. A capped run (30/30, 60/60) compares nothing. Check in
   the logs that no variant sits on a cap.
@@ -106,7 +133,8 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   `origin/main`, tags the commit with its version and pushes the commit and the tag together (never a plain
   `git push`). Never stash, commit or revert files another session left (for example
   `docs/GLYPHS.md` while it is untracked). Commit only your own files.
-- Commit messages end with the co-author line the session's instructions give.
+- Commit messages carry no "Co-Authored-By: Claude" line and no "Generated with Claude Code" line (owner,
+  2026-12-15), in Any360 and in every port.
 - Versions: every push is a version, `MAJOR.MINOR.N` with `MAJOR.MINOR` from `VERSION` and `N` the number of
   commits (`python -I tools/any360_version.py`), tagged `vMAJOR.MINOR.N`. A build reports it
   (`any360::sys::Version()`, the "Any360 <version> (<commit>)" log line, the window title; a port that sets its
@@ -127,6 +155,10 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   launches with `tools/any360-ab.ps1 -Affinity <mask> -Device <name>`, and its own worktree and build folders so
   that builds, executables and logs never collide.
 - Delete captures, dumps and replay outputs once they are no longer needed; keep only reference captures.
+- Shared machine limits: at most 3 game runs at once; one Ghidra at a time (`F:\Crackdown\scratch\ghidra.lock`) and
+  only with more than 14 GB of free RAM; keep more than 30 GB free on F:; ad-hoc scripts stay under 4 GB of memory;
+  scratch files under `F:\Crackdown\scratch\<session>`, never in %TEMP%. The disc images (M:\ISO) and game data are
+  never moved, changed or deleted, and no game data goes into any repository.
 - For rendering decisions, show side-by-side images (original | before | after, same crop), not only percentages.
 
 ## Game launches
