@@ -16,7 +16,7 @@ the title, with its state and the known titles that use it. Three tables, writte
 
 Inputs: the SDK of the first title whose pipeline.json names one (tools/coverage.py reads its tables), the per-title
 coverage reports docs/coverage/<title>.json, each title's port sources (for the imports it already provides natively),
-db/xdk_seed.json (hand-kept names), layer/sys/ppc/*.cpp (the system calls the layer provides) and layer/sys/native.json. Standard library only.
+db/xdk_seed.json (hand-kept names), db/xmsg_seed.json (the XMsg messages, units of their own), layer/sys/ppc/*.cpp (the system calls the layer provides) and layer/sys/native.json. Standard library only.
 
   python tools/build_db.py
 """
@@ -174,22 +174,39 @@ def port_imports(port_src):
     return names
 
 
+def message_rows(known):
+    """The XMsg messages of db/xmsg_seed.json as units of their own: kind message, ordinal the message id, the titles
+    and call sites of the known titles that send them."""
+    rows = []
+    for m in load_json(DB / 'xmsg_seed.json', {'messages': []})['messages']:
+        titles_using = sorted(t for t in m['titles'] if t in known)
+        rows.append({'name': m['name'], 'library': 'xam', 'ordinal': int(m['id'], 16), 'kind': 'message',
+                     'group': 'messages', 'reference': m['reference'], 'any360': m.get('any360', 'todo'),
+                     'titles': titles_using, 'message_sites': {t: n for t, n in m['sites'].items() if t in known},
+                     'note': m['note']})
+    return rows
+
+
 def build_system_calls(sdk, known, native):
     exports = coverage.sdk_exports(sdk)
     files = sdk_export_files(sdk)
     used = {t: {i['name'] for i in k['coverage'].get('imports', [])} for t, k in known.items()}
     ported = {t: port_imports(Path(k['config']['port_src'])) & used[t] if k['config'].get('port_src') else set() for t, k in known.items()}
+    stub = native.get('stub', {})
     rows = []
     for name, e in exports.items():
         if e['ordinal'] is None and name.startswith(XDK_PREFIXES):
             continue  # a statically linked library function the reference hooks by name: db/xdk.json
         titles_using = sorted(t for t in known if name in used[t])
-        state = 'native' if name in native.get('system_calls', []) else \
+        state = 'stub' if name in stub else 'native' if name in native.get('system_calls', []) else \
             'ported' if any(name in ported[t] for t in titles_using) else 'todo'
-        rows.append({'name': name, 'library': e['library'], 'ordinal': e['ordinal'], 'kind': e['kind'],
-                     'group': group_of(name, e['library'], files.get(name) if e['state'] in ('implemented', 'variable') else None),
-                     'reference': 'implemented' if e['state'] in ('implemented', 'variable') else e['state'],
-                     'any360': state, 'titles': titles_using})
+        row = {'name': name, 'library': e['library'], 'ordinal': e['ordinal'], 'kind': e['kind'],
+               'group': group_of(name, e['library'], files.get(name) if e['state'] in ('implemented', 'variable') else None),
+               'reference': 'implemented' if e['state'] in ('implemented', 'variable') else e['state'],
+               'any360': state, 'titles': titles_using}
+        if name in stub:
+            row['note'] = stub[name]
+        rows.append(row)
     # Imports of a known title the reference does not know at all.
     for t in known:
         for name in used[t] - set(exports):
@@ -201,6 +218,7 @@ def build_system_calls(sdk, known, native):
                 rows.append({'name': name, 'library': library, 'ordinal': None, 'kind': 'function',
                              'group': group_of(name, library, None), 'reference': 'missing',
                              'any360': 'ported' if name in ported[t] else 'todo', 'titles': [t]})
+    rows.extend(message_rows(known))
     rows.sort(key=lambda r: (r['library'], r['ordinal'] if r['ordinal'] is not None else 1 << 30, r['name']))
     return rows
 
@@ -266,10 +284,10 @@ def title_summary(t, k, calls, sites, unnamed):
            'sdk': k['coverage'].get('sdk', {}).get('version', ''), 'unnamed_library_functions': sum(unnamed.get(t, {}).values()),
            'source': k['config'].get('source', ''), 'description': k['config'].get('description', '')}
     if t in sites:
-        out['sites'] = sum(r['sites'].get(t, 0) for r in mine)
-        out['sites_native'] = sum(r['sites'].get(t, 0) for r in mine if done(r))
-        out['mvp_sites'] = sum(r['sites'].get(t, 0) for r in sys_calls)
-        out['mvp_sites_native'] = sum(r['sites'].get(t, 0) for r in sys_calls if done(r))
+        out['sites'] = sum(r['sites'].get(t, 0) for r in mine if r['kind'] != 'message')
+        out['sites_native'] = sum(r['sites'].get(t, 0) for r in mine if r['kind'] != 'message' and done(r))
+        out['mvp_sites'] = sum(r['sites'].get(t, 0) for r in sys_calls if r['kind'] != 'message')
+        out['mvp_sites_native'] = sum(r['sites'].get(t, 0) for r in sys_calls if r['kind'] != 'message' and done(r))
     return out
 
 
@@ -286,7 +304,7 @@ def main():
     calls = build_system_calls(sdk, known, native)
     sites = call_sites(known)
     for r in calls:
-        r['sites'] = {t: sites[t][r['name']] for t in sites if sites[t][r['name']]}
+        r['sites'] = r.pop('message_sites') if r['kind'] == 'message' else {t: sites[t][r['name']] for t in sites if sites[t][r['name']]}
         r['gfx_audio'] = is_gfx_audio(r)
     instructions = build_instructions(sdk, known, native)
     xdk, unnamed = build_xdk(sdk, known, native)

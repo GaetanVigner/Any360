@@ -65,6 +65,18 @@ class TrackedList(unittest.TestCase):
         self.assertEqual(rows['network']['note'], owners()['batches']['network']['state'])
         self.assertFalse(any(b['kind'] == 'syscalls-unused' and b['batch'].endswith(': xam live') for b in self.batches))
 
+    def test_messages_and_stubs_count_in_the_network_batch(self):
+        network = owners()['network']
+        messages = [r for r in self.db['system calls'] if r['kind'] == 'message']
+        seed = json.loads((ROOT / 'db' / 'xmsg_seed.json').read_text(encoding='utf-8'))['messages']
+        self.assertEqual(len(messages), len(seed))
+        self.assertTrue(all(native_roadmap.in_network(r, network) for r in messages))
+        stubs = [r for r in self.db['system calls'] if r['any360'] == 'stub']
+        self.assertTrue(stubs)
+        for r in stubs:
+            self.assertEqual(native_roadmap.progress_state('system calls', r), ('stub', False))
+            self.assertTrue(r['note'])
+
     def test_a_unit_in_no_batch_fails(self):
         db = {k: list(v) for k, v in self.db.items()}
         db['gpu'] = db['gpu'] + [{'id': 'x', 'name': 'x', 'family': 'f', 'state': 'odd'}]

@@ -49,13 +49,14 @@
   "done_when": "a documented offline answer with a test, never a silent stub"
  },
  "network": {
-  "_comment": "System calls of the network layer (online play through Any360's own server: sessions, matchmaking, QoS, presence; system link on a real local network, no internet tunnelling), whether a known title imports them or not: these groups, and the functions of other groups whose name starts with one of the prefixes (the session part of xam user).",
+  "_comment": "System calls of the network layer (online play through Any360's own server: sessions, matchmaking, QoS, presence; system link on a real local network, no internet tunnelling), whether a known title imports them or not: these groups, and the functions of other groups whose name starts with one of the prefixes (the session part of xam user), and the XMsg messages (xam messages, db/xmsg_seed.json).",
   "groups": [
    "xam net",
    "xboxkrnl net",
    "xam live",
    "xam party",
-   "xam voice"
+   "xam voice",
+   "xam messages"
   ],
   "name_prefixes": [
    "XamSession"

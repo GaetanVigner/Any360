@@ -183,7 +183,7 @@ def areas():
         if s['any360'] == 'native':
             continue
         uses = sum(s['sites'].values()) if s['sites'] else 0
-        state = 'reference' if s['reference'] == 'implemented' else s['reference']
+        state = 'stub' if s['any360'] == 'stub' else 'reference' if s['reference'] == 'implemented' else s['reference']
         units.append({'id': s['name'], 'family': s['group'], 'state': state, 'uses': uses,
                       'source': 'static call sites' if uses else 'imported by no known title',
                       'titles': s['sites'] or {}, 'evidence': sort.get(s['name'], '')})

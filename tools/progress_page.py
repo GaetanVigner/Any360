@@ -46,7 +46,7 @@ def load_json(path, default=None):
 
 def call_state(row):
     """The one state a system call is drawn with: Any360's when it has one, else the reference's."""
-    if row['any360'] in ('native', 'ported'):
+    if row['any360'] in ('native', 'ported', 'stub'):
         return row['any360']
     return 'reference' if row['reference'] == 'implemented' else row['reference']
 
@@ -298,7 +298,7 @@ def main():
     page_data = {
         'date': today, 'summary': summary, 'components': comps, 'patches': {k: v['areas'] for k, v in patches.items()},
         'calls': [{**{k: r[k] for k in ('name', 'library', 'ordinal', 'group', 'reference', 'any360', 'state', 'titles')},
-                   'sites': sum(r.get('sites', {}).values()), 'gfx': r.get('gfx_audio', False)} for r in calls],
+                   'sites': sum(r.get('sites', {}).values()), 'gfx': r.get('gfx_audio', False), 'note': r.get('note', '')} for r in calls],
         'instructions': [{k: r[k] for k in ('id', 'mnemonic', 'family', 'reference', 'any360', 'state', 'used', 'titles')} for r in instructions],
         'xdk': xdk, 'gpu': gpu, 'repos': REPOS,
     }
@@ -447,7 +447,7 @@ $('#overview-cards').innerHTML = `
 {
   const cols = [{k:'library',t:'Library'},{k:'name',t:'Export',f:v=>`<code>${h(v)}</code>`},{k:'ordinal',t:'Ordinal',n:1,f:v=>v==null?'':'0x'+v.toString(16).toUpperCase()},{k:'group',t:'Area'},
                 {k:'state',t:'State',f:v=>dot(CS[v], v)},{k:'reference',t:'Reference'},{k:'n',t:'Titles',n:1,f:(v,r)=>v ? `${v} <span class="muted">(${r.titles.join(', ')})</span>` : '<span class="muted">0</span>'},
-                {k:'sites',t:'Call sites',n:1,f:v=>v ? num(v) : ''},{k:'priority',t:'Priority',n:1,f:v=>`<span class="muted">${num(v)}</span>`},{k:'mvp',t:'MVP',f:(v,r)=>r.gfx ? '<span class="muted">gfx / audio</span>' : (r.n ? 'yes' : '')}];
+                {k:'sites',t:'Call sites',n:1,f:v=>v ? num(v) : ''},{k:'priority',t:'Priority',n:1,f:v=>`<span class="muted">${num(v)}</span>`},{k:'mvp',t:'MVP',f:(v,r)=>r.gfx ? '<span class="muted">gfx / audio</span>' : (r.n ? 'yes' : '')},{k:'note',t:'Note',f:v=>v ? `<span class="muted">${h(v)}</span>` : ''}];
   const rows = D.calls.map(r => ({...r, n: r.titles.length, priority: r.titles.length * 100000 + r.sites}));
   let t = null;
   const on = chips('#calls-chips', ['native','ported','reference','stub','missing'], apply);

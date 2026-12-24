@@ -2,6 +2,13 @@
  "_comment": "What Any360 provides itself, by name: system calls implemented in any360::sys, instruction ids whose semantics the decompilation rules cover, XDK functions implemented in any360::gfx or as native replacements of the CRT (layer/xdk, docs/NATIVE_FUNCTIONS.md). Hand-kept until the layer's sources carry the names; tools/build_db.py counts these as 'native'.",
  "system_calls": [],
  "instructions": [],
+ "stub_comment": "System calls any360::sys exports but only stubs: drawn as stub (to redo), not native, with what each lacks.",
+ "stub": {
+  "NetDll_XNetRegisterKey": "success, nothing stored: no XNKID -> XNKEY table (N1)",
+  "NetDll_XNetUnregisterKey": "success, nothing removed: no XNKID -> XNKEY table (N1)",
+  "NetDll_XNetGetConnectStatus": "answers connected (2) for any address, with no peer behind it (N1: the connection's real state)",
+  "NetDll_XNetSetOpt": "accepted, nothing stored; XNetGetOpt answers its own values, not what was set (N1)"
+ },
  "xdk": [
   "memcpy",
   "memcpy (plain forward copy)",
