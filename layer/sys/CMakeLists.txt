@@ -142,6 +142,7 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_inventory_modules_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_inventory_modules.py)
   # Any360's version: VERSION + one number a commit (tools/any360_version.py).
   add_test(NAME tools_any360_version_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_any360_version.py)
+  add_test(NAME tools_push_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_push.py)
   set_tests_properties(tools_any360_version_tests PROPERTIES ENVIRONMENT "ANY360_CMAKE=${CMAKE_COMMAND}")
   # XAPI's fiber functions found in a title's generated code, their bindings written (tools/xapi_fibers.py).
   add_test(NAME tools_xapi_fibers_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xapi_fibers.py)

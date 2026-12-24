@@ -2,6 +2,7 @@
 
 The commit and its tag go in one atomic push, so main never has a commit without its version. When another session
 pushed in between, the push is refused, the local tag is dropped and the whole step runs again on the new main.
+A push that turns a file's line endings from LF to CRLF is refused.
 
     python -I tools/push.py            run layer/sys/test.ps1 yourself before; this script does not build or test
     python -I tools/push.py --dry-run  print the version the push would get, change nothing
@@ -22,11 +23,28 @@ def run(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
 
 
+def turned_to_crlf(base, head, root=ROOT):
+    """The files without a carriage return in `base` that have one in `head`."""
+    def with_cr(tree):
+        out = subprocess.run(["git", "-C", str(root), "grep", "-lIz", "\r", tree, "--"], capture_output=True)
+        if out.returncode > 1:
+            sys.exit("push: git grep failed: " + out.stderr.decode(errors="replace"))
+        return {p.split(b":", 1)[1].decode() for p in out.stdout.split(b"\0") if p}
+    changed = subprocess.run(["git", "-C", str(root), "diff", "--no-renames", "--diff-filter=M", "--name-only", "-z",
+                              base, head], capture_output=True, check=True).stdout
+    changed = {p.decode() for p in changed.split(b"\0") if p}
+    return sorted((with_cr(head) - with_cr(base)) & changed) if changed else []
+
+
 def push_once(dry_run):
     git("fetch", "--quiet", "origin")
     if run("rebase", "--quiet", "origin/main").returncode:
         run("rebase", "--abort")
         sys.exit("push: the rebase on origin/main has conflicts; rebase by hand, then run this again")
+    crlf = turned_to_crlf("origin/main", "HEAD")
+    if crlf:
+        sys.exit(f"push: {len(crlf)} file(s) went from LF to CRLF line endings ({', '.join(crlf[:5])}...); "
+                 "commit them again in LF")
     version = version_of("HEAD")
     tag = tag_of(version)
     if dry_run:
