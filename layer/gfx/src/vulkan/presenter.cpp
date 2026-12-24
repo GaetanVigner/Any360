@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <cstring>
+#include <optional>
 
 #include "any360/gfx/frame_counter.h"
+#include "any360/sys/wait_lanes.h"
 
 namespace any360::gfx::vk {
 
@@ -225,11 +227,13 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
 
   const uint32_t slot = slot_;
   // This slot's last present has run; a CPU frame rewrites the shared frame image and staging: all of them.
+  std::optional<sys::WaitScope> waits(std::in_place, sys::WaitCause::kPresent);
   if (rgba) {
     NoteGpuFailure("vkWaitForFences", f.vkWaitForFences(d, kFrames, fences_, VK_TRUE, UINT64_MAX));
   } else {
     NoteGpuFailure("vkWaitForFences", f.vkWaitForFences(d, 1, &fences_[slot], VK_TRUE, UINT64_MAX));
   }
+  waits.reset();
   const VkCommandBuffer cb = cbs_[slot];
   // The frame image (RGBA8, the front buffer's size) and its staging memory, for CPU frames.
   if (rgba && (frame_.width != width || frame_.height != height)) {
@@ -245,6 +249,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
 
   uint32_t index = 0;
   // The acquired image is waited for on the CPU; the present submit waits on nothing on the queue.
+  waits.emplace(sys::WaitCause::kPresent);
   const VkResult acquired = f.vkAcquireNextImageKHR(d, swapchain_, UINT64_MAX, VK_NULL_HANDLE, acquired_[slot], &index);
   if (acquired == VK_ERROR_OUT_OF_DATE_KHR) return OutOfDate();
   if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR) {
@@ -252,6 +257,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
     return Fail("vkAcquireNextImageKHR failed", acquired);
   }
   NoteGpuFailure("vkWaitForFences", f.vkWaitForFences(d, 1, &acquired_[slot], VK_TRUE, UINT64_MAX));
+  waits.reset();
   f.vkResetFences(d, 1, &acquired_[slot]);
   f.vkResetFences(d, 1, &fences_[slot]);
 
@@ -308,6 +314,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   submit.pCommandBuffers = &cb;
   submit.signalSemaphoreCount = 1;
   submit.pSignalSemaphores = &rendered_[index];
+  waits.emplace(sys::WaitCause::kPresent);
   std::unique_lock queue_lock(device_.queue_mutex());  // the submit and the present, as one use of the queue
   if (const VkResult submitted = f.vkQueueSubmit(device_.queue(), 1, &submit, fences_[slot]); submitted != VK_SUCCESS) {
     NoteGpuFailure("vkQueueSubmit", submitted);
@@ -323,6 +330,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   const VkResult presented = f.vkQueuePresentKHR(device_.queue(), &present);
   NoteGpuFailure("vkQueuePresentKHR", presented);
   queue_lock.unlock();
+  waits.reset();
   if (presented != VK_SUCCESS && presented != VK_SUBOPTIMAL_KHR) {
     return presented == VK_ERROR_OUT_OF_DATE_KHR ? OutOfDate() : Fail("vkQueuePresentKHR failed", presented);
   }

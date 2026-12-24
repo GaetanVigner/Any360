@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cstring>
 
+#include "any360/sys/wait_lanes.h"
+
 namespace any360::gfx {
 
 namespace {
@@ -273,6 +275,7 @@ void AsyncRenderer::GammaRamp(const uint32_t* table, const uint32_t* pwl) {
 void AsyncRenderer::Run() {
   const size_t size = queue_.size();
   size_t position = 0;
+  std::chrono::steady_clock::time_point idle_since{};
   for (;;) {
     if (published_.load(std::memory_order_acquire) == position) {
       // Nothing queued: a short spin (the next call usually follows soon), then sleep until published.
@@ -297,6 +300,9 @@ void AsyncRenderer::Run() {
     }
     // Everything published, at once.
     const auto start = std::chrono::steady_clock::now();
+    if (sys::WaitLane* waits = sys::MyWaits(); waits && idle_since.time_since_epoch().count()) {
+      waits->Add(sys::WaitCause::kIdle, sys::WaitClock(idle_since), sys::WaitClock(start));
+    }
     for (const size_t end = published_.load(std::memory_order_acquire); position != end;) {
       Header header;
       const uint8_t* at = queue_.data() + position % size;
@@ -309,7 +315,8 @@ void AsyncRenderer::Run() {
     }
     std::atomic_thread_fence(std::memory_order_seq_cst);
     if (room_wanted_.load(std::memory_order_relaxed)) WakeProducer();
-    busy_ns_.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count()),
+    idle_since = std::chrono::steady_clock::now();
+    busy_ns_.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(idle_since - start).count()),
                        std::memory_order_relaxed);
   }
 }

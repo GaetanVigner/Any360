@@ -54,6 +54,7 @@
 
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/flat_key_map.h"
+#include "any360/gfx/slow_frames.h"
 #include "any360/gfx/vulkan/recipe_store.h"
 #include "device.h"
 #include "textures.h"
@@ -423,7 +424,9 @@ class VulkanRenderer : public gfx::Renderer {
   void Flush() override;
   void WhenDone(std::function<void()> action) override;
   // Waits until every batch submitted so far has run and what follows each is done (guest memory up to date).
-  void WaitIdle();
+  void WaitIdle(sys::WaitCause cause = sys::WaitCause::kReadBack);
+  // The card's time by frame, for the host's report, which closes each frame.
+  CardFrames& card_frames() { return card_frames_; }
   // A resolve: the EDRAM surface RB_COPY_CONTROL selects, over the rectangle of the copy draw's vertices, converted to
   // RB_COPY_DEST_INFO's format and written tiled to guest memory at RB_COPY_DEST_BASE; then the cleared targets.
   void Copy(const uint32_t* registers) override;
@@ -972,8 +975,11 @@ class VulkanRenderer : public gfx::Renderer {
     VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
     std::chrono::steady_clock::time_point since{};  // in the pool since
   };
+  CardFrames card_frames_;
+  static_assert(size_t(kGpuKinds) == kCardKinds);
   struct Batch {
     VkCommandBuffer cb = VK_NULL_HANDLE;
+    uint64_t frame = 0;  // of card_frames_, that submitted it
     std::atomic<uint32_t> marks{0};          // GpuMark time stamps written (recording and submitting threads)
     std::vector<std::pair<uint64_t, uint64_t>> timing_keys;  // ANY360_DRAW_TIMING: each draw's pixel / vertex hash
     std::vector<uint32_t> timing_indices;                     // and its index count
@@ -1093,7 +1099,7 @@ class VulkanRenderer : public gfx::Renderer {
 
  private:
   int32_t submitted_unlisted_ = -1;  // the batch handed to the submission thread before Flush listed it in flight
-  void WaitBatch(uint32_t index);
+  void WaitBatch(uint32_t index, sys::WaitCause cause = sys::WaitCause::kReadBack);
   void Complete();  // the completion thread
   std::mutex done_mutex_;
   mutable std::mutex checkpoints_mutex_;  // the batches' checkpoint lists (draws on the renderer thread, marks on the submitter)

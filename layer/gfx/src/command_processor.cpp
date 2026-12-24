@@ -18,6 +18,7 @@
 #include <cstring>
 #include <future>
 
+#include "any360/sys/wait_lanes.h"
 #include "any360/sys/objects.h"
 
 #if defined(_WIN32)
@@ -197,6 +198,7 @@ void CommandProcessor::WriteRegister(uint32_t index, uint32_t value) {
   NotifyProgress();
   if (index == reg::CP_RB_WPTR) {
     ring_writes_.fetch_add(1, std::memory_order_relaxed);
+    sys::NoteKick();
     {
       std::lock_guard<std::mutex> lock(mutex_);
       write_index_ = ring_dwords_ ? value % ring_dwords_ : value;
@@ -214,6 +216,7 @@ bool CommandProcessor::SubmitDirect(const Direct& d) {
       return false;
     direct_.push_back(d);
     direct_.back().position %= ring_dwords_;
+    sys::NoteKick();
     has_direct_.store(true, std::memory_order_release);
   }
   NotifyProgress();
@@ -414,10 +417,14 @@ bool CommandProcessor::Wait(uint32_t wait_info, uint32_t poll, uint32_t referenc
   struct WaitTime {
     std::atomic<uint64_t>& total;
     std::chrono::steady_clock::time_point start;
+    sys::WaitLane* waits;
     ~WaitTime() {
-      total += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+      const auto end = std::chrono::steady_clock::now();
+      total += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count());
+      if (waits) waits->End(sys::WaitClock(end));
     }
-  } wait_time{ns_waiting_, wait_start};
+  } wait_time{ns_waiting_, wait_start, sys::MyWaits()};
+  if (wait_time.waits && !wait_time.waits->Begin(sys::WaitCause::kRegister, sys::WaitClock(wait_start))) wait_time.waits = nullptr;
   // For diagnostics, by site: held how long, and whether a queued write met it.
   struct Site {
     CommandProcessor* cp;
@@ -1302,7 +1309,14 @@ void CommandProcessor::Start() {
   worker_ = std::thread([this] {
     std::unique_lock<std::mutex> lock(mutex_);
     while (!stopping_) {
-      kicked_.wait(lock, [this] { return stopping_ || write_index_ != read_index_ || DirectAt(read_index_); });
+      const auto ready = [this] { return stopping_ || write_index_ != read_index_ || DirectAt(read_index_); };
+      if (!ready()) {
+        sys::WaitLane* waits = sys::MyWaits();
+        if (waits) sys::g_wait_lanes.SetProcessor(sys::MyWaitLane());
+        if (waits && !waits->Begin(sys::WaitCause::kIdle, sys::WaitClock())) waits = nullptr;
+        kicked_.wait(lock, ready);
+        if (waits) waits->End(sys::WaitClock(), sys::g_wait_lanes.kicker());
+      }
       if (stopping_) break;
       lock.unlock();
       Execute();

@@ -1,6 +1,7 @@
 #include "any360/sys/memory.h"
 
 #include "any360/sys/activity.h"
+#include "any360/sys/wait_lanes.h"
 #include "any360/sys/pool.h"
 
 #include <algorithm>
@@ -507,6 +508,7 @@ uint32_t MemoryManager::AllocatePhysical(Guest g, uint32_t, uint32_t size, uint3
   Activity& activity = SysActivity();
   activity.memory_allocs.fetch_add(1, std::memory_order_relaxed);
   const ActivityTimer timer(activity.memory_ns);
+  const WaitScope waits(WaitCause::kAllocation);
   std::lock_guard lock(mutex_);
   if (!(protect & (kPageReadOnly | kPageReadWrite))) return 0;
   const uint32_t page_size = (protect & kMemLargePages) ? 0x10000 : (protect & kMem16MbPages) ? 0x1000000 : 0x1000;

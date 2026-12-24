@@ -76,6 +76,9 @@ REXCVAR_DEFINE_INT32(any360_stop_signal_seconds, 15, "Kernel",
 REXCVAR_DEFINE_INT32(any360_hitch_trace_ms, 0, "GPU",
                      "Any360: a frame of play longer than this many milliseconds has every thread's stack sampled until "
                      "it ends, and hitch_<n>.txt says what each thread did meanwhile (any360/host/hitch_tracer.h); 0: off");
+REXCVAR_DEFINE_BOOL(any360_slow_frames, false, "GPU",
+                    "Any360: each frame report also splits its three slowest frames by cause: the threads' work and waits, "
+                    "the card's time for that frame, our own screenshots apart (any360/gfx/slow_frames.h)");
 REXCVAR_DEFINE_BOOL(any360_fps_overlay, false, "GPU",
                     "Any360: a frame counter drawn by Any360 over the title's picture, top left (frames per second, frame "
                     "time and its slowest, median and 10% / 1% lows, GPU time a frame, command processor idle share); "
@@ -839,6 +842,7 @@ int32_t RenderScaleSetting() { return REXCVAR_GET(any360_render_scale); }
 int32_t MsaaSamplesSetting() { return REXCVAR_GET(any360_msaa_samples); }
 
 std::string GuestMsaaOneSampleSetting() { return REXCVAR_GET(any360_guest_msaa_one_sample); }
+bool SlowFramesSetting() { return REXCVAR_GET(any360_slow_frames); }
 int HitchTraceMs() { return REXCVAR_GET(any360_hitch_trace_ms); }
 std::string HitchTraceFolder() { return REXCVAR_GET(any360_hitch_trace_folder); }
 int ProfileSeconds() { return REXCVAR_GET(any360_profile_seconds); }

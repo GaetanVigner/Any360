@@ -1,0 +1,10 @@
+a wait, recording off: 2.5 ns
+a kick, recording off: 0.2 ns
+a wait, its two times read: 35.3 ns
+a kick: 0.5 ns
+a wait kept, its times given: 0.6 ns
+a frame split and kept,   4 idle spells: 87 ns, 0.004% of 2 ms
+a frame split and kept,  32 idle spells: 366 ns, 0.018% of 2 ms
+a frame split and kept, 128 idle spells: 1315 ns, 0.066% of 2 ms
+a frame split and kept, 500 idle spells: 4985 ns, 0.249% of 2 ms
+60358 checks, 0 failures

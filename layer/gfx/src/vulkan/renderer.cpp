@@ -3023,6 +3023,7 @@ VkShaderModule VulkanRenderer::GetModule(TranslatedShader& shader, uint64_t modi
   auto it = shader.modules.find(modification);
   if (it != shader.modules.end()) return it->second;
   Timer shader_timer(stats_.ns_shaders);
+  const sys::WaitScope waits(sys::WaitCause::kPipeline);
   VkShaderModule& module = shader.modules[modification];
   rg::Shader::Translation& translation = *shader.shader->GetOrCreateTranslation(modification);
   if (!translator_->TranslateAnalyzedShader(translation) || !translation.is_valid()) return module = VK_NULL_HANDLE;
@@ -3103,6 +3104,7 @@ VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
   }
   RecordRecipe(key);
   if (compilers_.empty()) {
+    const sys::WaitScope waits(sys::WaitCause::kPipeline);
     const VkPipeline pipeline = CreatePipeline(key);
     if (pipeline) {
       ++stats_.pipelines;
@@ -3121,6 +3123,7 @@ VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
     compile_cv_.notify_one();
     if (pipeline_waits_this_frame_ < 2) {
       ++pipeline_waits_this_frame_;
+      const sys::WaitScope waits(sys::WaitCause::kPipeline);
       compiled_cv_.wait_for(lock, std::chrono::milliseconds(1), [&] {
         return std::any_of(compiled_.begin(), compiled_.end(), [&](const auto& c) { return c.first == key; });
       });
@@ -5079,7 +5082,7 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
   for (MemExport& e : exports) e.readback = readback_bytes, readback_bytes += (e.bytes + 15) & ~15u;
   stats_.memexport_bytes += 2ull * readback_bytes;
   if (vram_guest_on_ && memexport_readback_.size < readback_bytes) {
-    WaitIdle();  // the buffer may still be read by an earlier batch's completion
+    WaitIdle(sys::WaitCause::kMemExport);  // the buffer may still be read by an earlier batch's completion
     DestroyBuffer(device_, memexport_readback_);
     if (!CreateBuffer(device_, std::max<VkDeviceSize>(readback_bytes, 1u << 20), VK_BUFFER_USAGE_TRANSFER_DST_BIT, true,
                       memexport_readback_)) {
@@ -5096,7 +5099,7 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
   phase_done(stats_.ns_memexport_sync_prepare);
   Flush();  // the batch with the draw and the ranges' upload, submitted
   phase_done(stats_.ns_memexport_sync_flush);
-  WaitIdle();
+  WaitIdle(sys::WaitCause::kMemExport);
   phase_done(stats_.ns_memexport_sync_wait);
   WritingGuestMemoryScope writing;
   for (size_t i = 0; i < exports.size(); ++i) {
@@ -5630,7 +5633,10 @@ void VulkanRenderer::SubmitLoop() {
 void VulkanRenderer::WaitSubmitted() {
   if (!submitter_.joinable()) return;
   std::unique_lock lock(submit_mutex_);
-  submitted_cv_.wait(lock, [&] { return to_submit_.empty() && !submitting_; });
+  const auto submitted = [&] { return to_submit_.empty() && !submitting_; };
+  if (submitted()) return;
+  const sys::WaitScope waits(sys::WaitCause::kSubmit);
+  submitted_cv_.wait(lock, submitted);
 }
 
 void VulkanRenderer::Submit(uint32_t index) {
@@ -6091,6 +6097,7 @@ void VulkanRenderer::Flush() {
   if (textures_) textures_->TakeStaging(b.staging);  // the batch's uploads read them
   b.uploaded = upload;
   submission.upload = upload;
+  b.frame = card_frames_.Submitted();
   {
     // Not done from its last use: the submission thread may look at it (TakeReleased) before it is listed below.
     std::lock_guard lock(done_mutex_);
@@ -6120,7 +6127,7 @@ void VulkanRenderer::Flush() {
   current_ = (current_ + 1) % kBatches;
   {
     Timer wait_timer(stats_.ns_flush_wait);
-    WaitBatch(current_);
+    WaitBatch(current_, sys::WaitCause::kFreeBatch);
   }
   Batch& next = batch();
   Timer reset_timer(stats_.ns_flush_reset);
@@ -6173,8 +6180,11 @@ void VulkanRenderer::WhenDone(std::function<void()> action) {
   RunActions(false);
 }
 
-void VulkanRenderer::WaitBatch(uint32_t index) {
+void VulkanRenderer::WaitBatch(uint32_t index, sys::WaitCause cause) {
   std::unique_lock lock(done_mutex_);
+  if (batches_[index].done) return;
+  const uint64_t ago = card_frames_.current() - batches_[index].frame;
+  const sys::WaitScope waits(cause, uint8_t(std::min<uint64_t>(ago, sys::WaitLane::kNoTag)));
   // A wait of more than 5 s is a stall: where the renderer's threads are is reported once (StallLog).
   bool reported = false;
   while (!done_cv_.wait_for(lock, std::chrono::seconds(5), [&] { return batches_[index].done; })) {
@@ -6198,10 +6208,10 @@ void VulkanRenderer::WaitBatch(uint32_t index) {
   }
 }
 
-void VulkanRenderer::WaitIdle() {
+void VulkanRenderer::WaitIdle(sys::WaitCause cause) {
   ++stats_.idle_waits;
   const uint64_t start = Diagnosing() ? ClockNow() : 0;
-  for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+  for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i, cause);
   if (start) {
     FlushSite& site = idle_wait_sites_[reinterpret_cast<uintptr_t>(__builtin_return_address(0))];
     ++site.count, site.ns += ClockNs(ClockNow() - start);
@@ -6408,12 +6418,15 @@ void VulkanRenderer::FinishBatch(Batch& b) {
   b.queries.clear();
   stats_.ns_gpu_latency += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                         std::chrono::steady_clock::now() - submitted_at_[index]).count());
+  CardFrames::Times card;
+  bool timed = false;
   if (timestamps_) {
     const double period = device_.properties().limits.timestampPeriod;
     uint64_t stamps[4] = {};
     if (device_.fn().vkGetQueryPoolResults(device_.device(), timestamps_, 4 * index, 2, 16, stamps, 8,
                                            VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && stamps[1] > stamps[0]) {
-      stats_.ns_gpu += uint64_t(double(stamps[1] - stamps[0]) * period);
+      card.total = int64_t(double(stamps[1] - stamps[0]) * period), timed = true;
+      stats_.ns_gpu += uint64_t(card.total);
     }
     // The batch's time by kind: its marks in the order they ran (by time stamp), each interval to the kind that
     // started it, the last until the batch's end.
@@ -6431,7 +6444,10 @@ void VulkanRenderer::FinishBatch(Batch& b) {
         std::sort(order.begin(), order.end());
         for (uint32_t i = 0; i < marks; ++i) {
           const uint64_t end = i + 1 < marks ? order[i + 1].first : stamps[1];
-          if (end > order[i].first) stats_.ns_gpu_kind[order[i].second] += uint64_t(double(end - order[i].first) * period);
+          if (end <= order[i].first) continue;
+          const uint64_t ns = uint64_t(double(end - order[i].first) * period);
+          stats_.ns_gpu_kind[order[i].second] += ns;
+          card.kind[order[i].second] += int64_t(ns);
         }
         if (!tagged.empty()) {
           std::sort(tagged.begin(), tagged.end());
@@ -6476,12 +6492,14 @@ void VulkanRenderer::FinishBatch(Batch& b) {
       if (device_.fn().vkGetQueryPoolResults(device_.device(), timestamps_, 4 * index + 2, 2, 16, stamps + 2, 8,
                                              VK_QUERY_RESULT_64_BIT) == VK_SUCCESS &&
           stamps[2] && stamps[3] > stamps[2] && stamps[3] <= stamps[0]) {
-        stats_.ns_gpu_upload += uint64_t(double(stamps[3] - stamps[2]) * period);
+        card.upload = int64_t(double(stamps[3] - stamps[2]) * period);
+        stats_.ns_gpu_upload += uint64_t(card.upload);
       } else {
         ++stats_.gpu_uploads_untimed;
       }
     }
   }
+  card_frames_.Finished(b.frame, timed ? &card : nullptr);
   ++stats_.gpu_batches;
   FinishMemExportLogs(b);
   FinishWriteBacks(b);
@@ -7911,7 +7929,7 @@ void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
     const uint32_t index = current_;
     ++stats_.memexport_waits;
     Flush();
-    WaitBatch(index);
+    WaitBatch(index, sys::WaitCause::kMemExport);
   }
   for (;;) {
     int32_t wait = -1;
@@ -7926,7 +7944,7 @@ void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
     }
     if (wait < 0) return;
     ++stats_.memexport_waits;
-    WaitBatch(uint32_t(wait));
+    WaitBatch(uint32_t(wait), sys::WaitCause::kMemExport);
   }
 }
 
@@ -8173,7 +8191,10 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
   pipeline_waits_this_frame_ = 0;
   // The recipes of earlier runs, a little each frame until all are queued (2 ms here: menus and loading screens
   // swap too).
-  if (warm_next_ < recipes_loaded_) WarmUpPipelines(std::chrono::microseconds(2000));
+  if (warm_next_ < recipes_loaded_) {
+    const sys::WaitScope waits(sys::WaitCause::kPipeline);
+    WarmUpPipelines(std::chrono::microseconds(2000));
+  }
   if (samples_ > VK_SAMPLE_COUNT_1_BIT) {
     for (auto& [key, s] : surfaces_) {
       if (s->unpaired_this_frame && !s->paired && s->ms.image) DropSamples(*s);
@@ -8401,7 +8422,7 @@ bool VulkanRenderer::GrowMemExportLog(uint64_t dwords) {
   const uint32_t before = memexport_log_batch_dwords_;
   const uint32_t want = std::min(std::max(AlignUp(uint32_t(dwords), kStep), before * 2), kMemExportLogMostDwords);
   if (batch_open_) Flush();
-  for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+  for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i, sys::WaitCause::kMemExport);
   if (CreateMemExportLog(want)) {
     ++stats_.memexport_log_grows;
     return true;

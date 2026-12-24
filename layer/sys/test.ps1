@@ -235,6 +235,9 @@ try {
     if ($LASTEXITCODE) { throw "gfx_render_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_replay.exe') $capture | Out-Host
     if ($LASTEXITCODE) { throw "gfx_replay failed ($LASTEXITCODE)" }
+    # The slow frames' causes over the same capture, a frame held up on purpose for each.
+    & (Join-Path $BuildDir 'gfx/gfx_slow_frames_hook_tests.exe') $capture | Select-String 'checks,|\.cpp:[0-9]+:|skipped' | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_slow_frames_hook_tests failed ($LASTEXITCODE)" }
     # Two replays of each capture give the same frames on each GPU asked for (gfx_replay_determinism): the synthetic
     # capture above, and the title captures in ANY360_REPLAY_CAPTURES when it is set (never committed: title data).
     $env:ANY360_REPLAY_GPUS = (@($Gpus | Where-Object { $_ }) -join ';')

@@ -20,6 +20,7 @@
 #include "any360/sys/spin_pacer.h"
 #include "any360/sys/threading.h"
 #include "any360/sys/variables.h"
+#include "any360/sys/wait_lanes.h"
 
 #if defined(_WIN32)
 extern "C" __declspec(dllimport) int __stdcall SwitchToThread();
@@ -648,19 +649,23 @@ bool Scheduler::ZeroDelay(Guest g, uint32_t kthread, uint32_t place) {
   static thread_local Local local;
   const auto start = SpinPacer::Clock::now();
   if (start - local.last_back > SpinPacer::kStreakGap) local.streak_start = start;
-  bool ran = true;
+  bool ran = true, paced = false;
   if (local.no_timer) {
     ran = HostYield();
   } else {
     local.pacer.set_idle_backoff(idle_backoff_.load(std::memory_order_relaxed));
     const std::chrono::nanoseconds sleep = local.pacer.Delay(start, place);
     if (sleep > std::chrono::nanoseconds::zero()) {
+      paced = true;
       if (!PreciseSleep(sleep)) local.no_timer = true;  // this thread yields from now on
     } else {
       ran = HostYield();
     }
   }
   const auto back = SpinPacer::Clock::now();
+  if (paced) {
+    if (WaitLane* waits = MyWaits()) waits->Add(WaitCause::kPacer, WaitClock(start), WaitClock(back));
+  }
   if (!local.no_timer) local.pacer.Returned(back);
   local.inside_ns += uint64_t((back - start).count());
   ++local.calls;
@@ -752,8 +757,10 @@ uint32_t Scheduler::Delay(Guest g, uint32_t pcr, int64_t interval, bool alertabl
       ZeroDelay(g, kthread, place);
     }
   } else if (!alertable) {
+    const WaitScope waits(WaitCause::kDelay);
     std::this_thread::sleep_for(duration);
   } else {
+    const WaitScope waits(WaitCause::kDelay);
     // Sleeps in slices short enough for a queued APC to end the delay.
     const auto end = std::chrono::steady_clock::now() + duration;
     for (auto now = std::chrono::steady_clock::now(); now < end; now = std::chrono::steady_clock::now()) {

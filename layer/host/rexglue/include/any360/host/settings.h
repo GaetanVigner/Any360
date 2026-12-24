@@ -62,6 +62,8 @@ void StopSystemFromSettings();
 // The hitch tracer's settings (any360/host/hitch_tracer.h): the frame time past which a frame's threads are sampled
 // (any360_hitch_trace_ms, 0: off) and the folder its reports go to (any360_hitch_trace_folder).
 int HitchTraceMs();
+// The report's slowest frames split by cause (any360_slow_frames).
+bool SlowFramesSetting();
 std::string HitchTraceFolder();
 // The frame counter Any360 draws over every title's picture (any360_fps_overlay, gfx/frame_counter.h), on top of a
 // title's own GraphicsOptions::show_fps.

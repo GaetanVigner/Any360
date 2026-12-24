@@ -1,7 +1,7 @@
 # any360::gfx: the GPU side of stage 1 (docs/DESIGN.md). `any360_gfx` is portable C++23 over any360_sys: the command
 # processor (PM4 execution behind sys::GpuBackend) and the Renderer interface the native Vulkan renderer implements.
 # Built from layer/sys/CMakeLists.txt, which adds this directory; `gfx_cp_tests` needs no reference runtime.
-add_library(any360_gfx STATIC src/watch_spans.cpp src/command_processor.cpp src/capture.cpp src/async_renderer.cpp src/frame_counter.cpp src/texture_patches.cpp src/glyph_pages.cpp)
+add_library(any360_gfx STATIC src/watch_spans.cpp src/command_processor.cpp src/capture.cpp src/async_renderer.cpp src/frame_counter.cpp src/slow_frames.cpp src/texture_patches.cpp src/glyph_pages.cpp)
 target_include_directories(any360_gfx PUBLIC include)
 target_link_libraries(any360_gfx PUBLIC any360_sys any360_xdk)  # any360_xdk: the D3D records' format (d3d_records.h)
 target_compile_options(any360_gfx PRIVATE -Wall -Wextra)
@@ -58,6 +58,13 @@ target_link_libraries(gfx_overlay_tests PRIVATE any360_gfx_vulkan $<$<BOOL:${WIN
 target_compile_options(gfx_overlay_tests PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_overlay_tests PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 add_test(NAME gfx_overlay_tests COMMAND gfx_overlay_tests)
+
+# Slow frames split by cause (sys/wait_lanes.h, gfx/slow_frames.h): made-up frames, one a cause; --bench times a wait
+# recorded and a frame split.
+add_executable(gfx_slow_frames_tests tests/gfx_slow_frames_tests.cpp)
+target_link_libraries(gfx_slow_frames_tests PRIVATE any360_gfx)
+target_compile_options(gfx_slow_frames_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_slow_frames_tests COMMAND gfx_slow_frames_tests)
 
 # NoteGpuFailure: which Vulkan results it notes, once per call and result, and the line the exit trace gets.
 add_executable(gfx_gpu_failure_tests tests/gfx_gpu_failure_tests.cpp)
@@ -256,6 +263,14 @@ add_test(NAME gfx_replay_determinism
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_determinism.cmake)
 set_tests_properties(gfx_replay_determinism PROPERTIES SKIP_REGULAR_EXPRESSION "gfx_replay_determinism: no capture found, skipped"
                      TIMEOUT 1800)
+
+# The hooks that feed the slow frames' causes, through the real threads: a frame held up on purpose for each cause, over
+# a renderer that draws nothing, then over a replayed capture on the GPU (skipped without a device or a capture).
+add_executable(gfx_slow_frames_hook_tests tests/gfx_slow_frames_hook_tests.cpp)
+target_link_libraries(gfx_slow_frames_hook_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_slow_frames_hook_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_slow_frames_hook_tests
+         COMMAND gfx_slow_frames_hook_tests ${CMAKE_CURRENT_BINARY_DIR}/gfx_render_tests.a360cap)
 
 # A window showing the whole chain every frame (PM4 -> command processor -> renderer -> resolve -> swap -> present).
 # The window comes from SDL3 (the platform layer's choice); until SDL3 is vendored, its headers and static library

@@ -61,11 +61,13 @@
 
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/frame_counter.h"
+#include "any360/gfx/slow_frames.h"
 #include "any360/gfx/vulkan/presenter.h"
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/sys/graphics.h"
 #include "any360/sys/guest_writes.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/wait_lanes.h"
 #include "any360/sys/xam.h"
 
 #ifdef _WIN32
@@ -463,6 +465,11 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     Report();
   }
 
+  void SetSlowFrames(bool on) {
+    slow_frames_on_ = on && log_;
+    sys::g_wait_lanes.SetOn(slow_frames_on_);
+  }
+  bool slow_frames_on_ = false;
   void SetScreenshotPath(std::string path) { screenshot_path_ = std::move(path); }
   ~PresentingRenderer() override {
     {
@@ -541,6 +548,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     if (screenshot_path_.empty()) return;
     if (burst_left_) BurstFrame();
     if (++screenshot_poll_ % 15) return;
+    const sys::WaitScope waits(sys::WaitCause::kScreenshot);
     std::error_code error;
     const std::filesystem::path burst_trigger = screenshot_path_ + ".burst";
     if (!burst_left_ && std::filesystem::exists(burst_trigger, error)) {
@@ -566,6 +574,8 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
   // flag or its key) shows it: the presenter draws it on the swapchain image, not on this frame; a title's own
   // show_fps leaves its screenshots as they were.
   void WriteScreenshot(const std::string& path) {
+    const sys::WaitScope waits(sys::WaitCause::kScreenshot);
+    recorder_.Picture();
     std::vector<uint32_t> pixels;
     bool ok = ReadFrame(pixels) && pixels.size() == size_t(frame().width) * frame().height;
     if (ok && composite_fps_.load(std::memory_order_relaxed) && show_fps_.load(std::memory_order_relaxed)) {
@@ -581,6 +591,8 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
 
   // One frame of a burst: read back, halved (2x2 averaged), queued for the writer thread.
   void BurstFrame() {
+    const sys::WaitScope waits(sys::WaitCause::kScreenshot);
+    recorder_.Picture();
     std::vector<uint32_t> pixels;
     const uint32_t w = frame().width, h = frame().height;
     if (!ReadFrame(pixels) || pixels.size() != size_t(w) * h || w < 2 || h < 2) return;
@@ -703,6 +715,29 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     return text;
   }
 
+  // The frame that ends now: its split by cause (gfx/slow_frames.h).
+  void CountSlowFrame(std::chrono::steady_clock::time_point now, const FrameMarks& marks) {
+    const FrameMarks& l = last_marks_;
+    gfx::FrameCost counts;
+    counts.uploads = marks.uploads - l.uploads, counts.images = marks.images - l.images;
+    counts.staging = marks.staging - l.staging, counts.staging_bytes = marks.staging_bytes - l.staging_bytes;
+    counts.pipelines = marks.pipelines - l.pipelines, counts.allocations = marks.memory_allocs - l.memory_allocs;
+    counts.file_reads = marks.file_reads - l.file_reads;
+    recorder_.Close(sys::WaitClock(now), card_frames(),
+                    {int64_t(marks.ns_load - l.ns_load), int64_t(marks.ns_create - l.ns_create),
+                     int64_t(marks.ns_staging - l.ns_staging)},
+                    counts, slowest_);
+  }
+  void LogSlowFrames() {
+    constexpr uint32_t kShown = 3;
+    char text[1536];
+    if (slowest_.FormatPeriod(text, sizeof text)) log_(text);
+    for (uint32_t i = 0; i < kShown; ++i) {
+      if (slowest_.FormatFrame(i, text, sizeof text)) log_(text);
+    }
+    slowest_.Reset();
+  }
+
   // Frames per second and the renderer's cost per frame since the last report.
   void Report() {
     if (hitch_) hitch_->Frame();
@@ -727,6 +762,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
       slow_frames_ += interval > 1000.0 / 60.0;
       very_slow_frames_ += interval > 1000.0 / 20.0;
     }
+    if (slow_frames_on_) CountSlowFrame(now, marks);
     last_frame_ = now;
     last_marks_ = marks;
     if (show_fps_.load(std::memory_order_relaxed)) {
@@ -742,6 +778,8 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     }
     const double seconds = std::chrono::duration<double>(now - since_).count();
     if (seconds < stats_seconds_) return;
+    const sys::WaitScope waits(sys::WaitCause::kReport);
+    if (slow_frames_on_) LogSlowFrames();
     LogPeriodTotals(marks, seconds);
     const gfx::vk::RendererStats& s = stats();
     const double n = double(frames_ - 1), ms = 1e6 * n;
@@ -1172,6 +1210,8 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     return 0;
   }
   double worst_ms_ = 0;
+  gfx::SlowFrames slowest_;     // any360_slow_frames
+  gfx::FrameRecorder recorder_;
   FrameMarks last_marks_, worst_cost_;  // the last frame's counters; the cost of the period's slowest frame
   FrameMarks period_marks_;             // the counters at the last report (zero before the first)
   bool period_marks_whole_ = false;     // a report was made: the next period starts at it
@@ -1569,6 +1609,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   step("with the device and the renderer");
   binding->renderer->SetPipelineCache(options.pipeline_cache_path);
   binding->renderer->SetScreenshotPath(options.screenshot_path);
+  binding->renderer->SetSlowFrames(SlowFramesSetting());
   // The frame counter: the title's own setting (GraphicsOptions::show_fps) or --any360_fps_overlay, for every title.
   binding->renderer->composite_fps_ = FpsOverlay();
   binding->renderer->show_fps_ = options.show_fps || binding->renderer->composite_fps_.load();
@@ -1783,6 +1824,7 @@ void SetVblankHz(double hz) {
 uint64_t GpuProgress() { return g_binding ? g_binding->cp->Progress() : 0; }
 
 void WaitGpuProgress(uint64_t seen, uint32_t timeout_us) {
+  const sys::WaitScope waits(sys::WaitCause::kCardStep);
   if (g_binding) g_binding->cp->WaitProgress(seen, std::chrono::microseconds(timeout_us));
 }
 
