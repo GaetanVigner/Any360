@@ -181,20 +181,20 @@ D3D_UpdateShaderControl): their bound parents run them natively.
 | D3DQuery_GetData | 0x826C0D38 | behind a switch (`--crackdown_d3d_query_get_data`, off) | waits on frame pacing (Any360 ROADMAP) | GetData A/B (records on, 5+ launches a variant): on by default if the 10% and 1% lows hold | 2026-12-24 |
 | D3D GPU wait step (Any360 D3dGpuWaitStep) | 0x826BBEE0 | not bound (Crackdown's own GpuPoll hook runs) | waits on frame pacing, owner refresh-codbo | frame pacing owner's go | 2026-12-24 |
 | D3DVertexBuffer_Lock | 0x826ACE40 | not bound | D3D handler binds frozen: the verify does not cover them | a verify route covering the D3D handlers | 2026-12-24 |
-| D3D buffer append | 0x826B3F30 | not bound | no call on the city route | a run that calls it, then its verify | 2026-12-24 |
-| _strtoi64 | 0x82AC48F0 | not bound | no call on the city route | a run that calls it | 2026-12-24 |
-| _strtoi64 core | 0x82AC4618 | not bound | no call on the city route | a run that calls it | 2026-12-24 |
-| _atoi64 | 0x82AB5EB8 | not bound | no call on the city route | a run that calls it | 2026-12-24 |
-| _finite | 0x82AB9C18 | not bound | no call on the city route (TDU: 0.67x, self-test) | a run that calls it and a gain | 2026-12-24 |
-| _sptype | 0x82AC44A8 | not bound | no call on the city route | a run that calls it | 2026-12-24 |
+| D3D buffer append | 0x826B3F30 | not bound | no call on the city route | proven another way (CLAUDE.md: a D3D self-test case of its own in Crackdown), then bound | 2026-12-24 |
+| _strtoi64 | 0x82AC48F0 | not bound | no call on the city route | proven another way (fn-handler: a test on Crackdown's copy), then bound | 2026-12-24 |
+| _strtoi64 core | 0x82AC4618 | not bound | no call on the city route | proven another way (fn-handler: a test on Crackdown's copy), then bound | 2026-12-24 |
+| _atoi64 | 0x82AB5EB8 | not bound | no call on the city route | proven another way (fn-handler: a test on Crackdown's copy), then bound | 2026-12-24 |
+| _finite | 0x82AB9C18 | not bound | no call on the city route (TDU: 0.67x, self-test) | proven another way (fn-handler: a test on Crackdown's copy) and the native at least 1x, then bound | 2026-12-24 |
+| _sptype | 0x82AC44A8 | not bound | no call on the city route | proven another way (fn-handler: a test on Crackdown's copy), then bound | 2026-12-24 |
 | ceil | 0x82AB5FD0 | not bound (decomp::Sub_82AB5FD0 runs) | already on a decompiled replacement | A/B native vs decomp copy | 2026-12-24 |
 | _add_exp | 0x82AC4470 | not bound (decomp::Sub_82AC4470 runs) | already on a decompiled replacement (TDU: 0.86x) | A/B native vs decomp copy | 2026-12-24 |
 | GetLastError | 0x82746048 | not bound | not worth binding: 1.0x (73,195 calls compared, 0 different) | a native with a gain | 2026-12-24 |
 | SetLastError | 0x82745FF8 | not bound | not worth binding: 0.9-1.0x (70,297 calls compared, 0 different) | a native with a gain | 2026-12-24 |
 | strlen (loop of bytes) | 0x8294DFF8 | not bound | Havok's own copy: middleware stays as it is | middleware rule changes | 2026-12-24 |
 | strcmp (loop of bytes) | 0x8294DFC8 | not bound | Havok's own copy: middleware stays as it is | middleware rule changes | 2026-12-24 |
-| zlib inflate_fast, D3DX's copy | 0x8281BE00 | not bound (PNG loader's copy 0x82A88378 is) | no run has called it | a run that calls it | 2026-12-24 |
-| png_read_filter_row, D3DX's copy | 0x8280F5C8 | not bound (PNG loader's copy 0x82A7F5D0 is) | no run checked it | a run that calls it | 2026-12-24 |
+| zlib inflate_fast, D3DX's copy | 0x8281BE00 | not bound (PNG loader's copy 0x82A88378 is) | no run has called it | proven another way (fn-handler: a test on Crackdown's copy), then bound | 2026-12-24 |
+| png_read_filter_row, D3DX's copy | 0x8280F5C8 | not bound (PNG loader's copy 0x82A7F5D0 is) | no run checked it | proven another way (fn-handler: a test on Crackdown's copy), then bound | 2026-12-24 |
 | D3DDevice_CreateTexture | 0x826AEC58 | behind a switch (`--any360_xdk_unchecked`, off) | Any360 counts it "waiting for the in-game check"; verified in game 2026-12-24 on 0.1.1204, 0 different | stays off (fn-handler 2026-12-24): the verify compares the texture description, not the native's own allocations; needs a test covering them. Bind kept (title code runs while off) | 2026-12-24 |
 | mbtowc | 0x82AB5268 | behind a switch (`--any360_xdk_unchecked`, off) | Any360 counts it "waiting for the in-game check"; verified in game 2026-12-24 on 0.1.1204, 0 different | stays off (fn-handler 2026-12-24): 50,756 calls 0 different, but measured slower than the title's code in Fable II; needs a faster native first. Bind kept | 2026-12-24 |
 | floor | 0x82AB5EC8 | behind a switch (`--any360_xdk_unchecked`, off) | Any360 counts it "waiting for the in-game check"; verified in game 2026-12-24 on 0.1.1204, 0 different | on by default in fn-handler's landing 2 (version written here when published) | 2026-12-24 |
