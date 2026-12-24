@@ -30,7 +30,7 @@
  "own_copy": "You need your own copy of the game (European disc, title 494707D4); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
  "state": {
   "recompiled": "`default.xex` fully translated (45,102 functions; 53 the analyzer misses are declared in [config/](config/)); boots to the title, plays its intro videos and drives on the island, with sound and gamepad",
-  "library": "five memory functions (`memcpy`, its forward copy, `memmove`, `memset`, the vector copy), compared with the game's own code on every call in game (14 M calls past the title screen for the first three)",
+  "library": "C runtime (memory copies, string, character class, `strtol`, `pow`, `atan2`, `asin`/`acos`, 64-bit to double), XAudio (mix, mix ramp, fills) and the D3D runtime's state functions (render states, blend, stencil, Hi-Z, fields, vertex declaration, texture size, shader constants and dirty uploads, command buffer, CPU range flush, resource references), on by default: in game, 235 M calls compared with the game's own code, 0 different, and each D3D function's self-test case at 0 different (48 cases), Any360 0.1.1224 (2026-12-24). Not bound yet, with the reason of each: Any360's docs/NATIVES_TRACKING.md",
   "game": "not started (the count is in the table above)"
  },
  "run": [
