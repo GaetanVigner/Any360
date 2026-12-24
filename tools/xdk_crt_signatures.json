@@ -1,5 +1,5 @@
 {
- "note": "Builds of the C runtime functions Any360 binds (tools/xdk_crt.py): the SHA-256 of each build's normalized instructions, read by hand from the title named, and what its native needs to know about it (registers: where the strtol core takes the string, the end pointer, the base and the flags)",
+ "note": "Builds of the C runtime functions Any360 binds (tools/xdk_crt.py): the SHA-256 of each build's normalized instructions, read by hand from the title named, and what its native needs to know about it (registers: where the strtol core takes the string, the end pointer, the base and the flags); merged_handler: the handler a merged form of the build (closed_prefix) is bound to, when that form has no in-game check yet",
  "functions": [
   {"kind": "floor", "sha256": "690d9bccb6839ae6a1008dbf1e1e993d188df4d5c7ff8225bdc94b148d5b29fd", "length": 15, "from": "crackdown 0x82AB5EC8"},
   {"kind": "ceil", "sha256": "9bd564fe4fc59f37c81f207a8c72eef5d77d22cf9a2763147a5b2bb1c60c8f2a", "length": 15, "from": "crackdown 0x82AB5FD0"},
@@ -27,7 +27,7 @@
   {"kind": "wcschr", "sha256": "2436b5aa046fe46d44ff6604a43398f4df6b1ef83286f6f859c68fccc53fc11f", "length": 16, "from": "crackdown 0x82AB9D58"},
   {"kind": "wcsstr", "sha256": "ea846f6966fc7b577a1831a67224190143d3bbc0b6c4b6a13a4f8b7f1e12ebbe", "length": 30, "from": "crackdown 0x82ABCFB8"},
   {"kind": "asin_acos", "sha256": "0d6459e55481980f60a4918b634111d0060cd01765f4cc8d75fd29be4689fc77", "length": 61, "from": "crackdown 0x82AB65F0"},
-  {"kind": "asin_acos", "sha256": "6543f2dc742c8368bbefbc5858627e22b37a6007e3ab6a41054165473fef36e8", "length": 62, "from": "mirrorsedge 0x829E5F50"},
+  {"kind": "asin_acos", "sha256": "6543f2dc742c8368bbefbc5858627e22b37a6007e3ab6a41054165473fef36e8", "length": 62, "from": "mirrorsedge 0x829E5F50", "merged_handler": "CrtAsinAcosMergedNative"},
   {"kind": "exp", "sha256": "26250898eaccc528843f2ae0b189f83843058379461087f2534e4e09a76bc411", "length": 55, "from": "mirrorsedge 0x829E5BA8"},
   {"kind": "pow", "sha256": "6109780f27f15e775b5d49f2de795bbe85728b92a25e4640c70254131cd0e0a3", "length": 320, "from": "crackdown 0x82AB57F8"},
   {"kind": "pow", "sha256": "f69e03da9fd517d8c94dce364b8b5e6f5169974d601be20b03e9d25f13dbfbf2", "length": 315, "from": "fable2 0x821FE378"},

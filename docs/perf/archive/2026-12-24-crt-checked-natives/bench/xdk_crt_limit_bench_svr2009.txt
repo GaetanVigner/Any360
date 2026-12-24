@@ -1,0 +1,238 @@
+xdk_crt_limit_bench: svr2009's recompiled functions against the natives, fastest of 7 runs
+[case] memcpy (plain forward copy) (SvR 2009)
+memcpy (plain forward copy) (SvR 2009) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       5.50 ->      5.07 (   1.09x) |    1.41 |      3.86 |      3.86 |    76% |     1.43x
+    reference: avg 9.70, median 5.76, 10% low 11.04, 1% low 13.38 ns over 13895 passes, cpu 67.9%
+    native   : avg 7.42, median 8.11, 10% low 9.57, 1% low 12.21 ns over 13895 passes, cpu 118.4%
+         4 |       8.88 ->      5.35 (   1.66x) |    1.43 |      3.81 |      3.81 |    71% |     2.33x
+    reference: avg 13.17, median 8.40, 10% low 16.60, 1% low 20.12 ns over 12740 passes, cpu 81.9%
+    native   : avg 7.32, median 5.18, 10% low 9.38, 1% low 11.33 ns over 12740 passes, cpu 98.1%
+         8 |      11.60 ->      5.40 (   2.15x) |    1.45 |      4.02 |      4.02 |    74% |     2.88x
+    reference: avg 16.74, median 11.13, 10% low 21.09, 1% low 25.88 ns over 11466 passes, cpu 79.5%
+    native   : avg 8.24, median 5.47, 10% low 10.06, 1% low 12.30 ns over 11466 passes, cpu 113.1%
+        16 |      17.04 ->      5.84 (   2.92x) |    1.42 |      4.18 |      4.18 |    72% |     4.07x
+    reference: avg 23.73, median 15.92, 10% low 29.30, 1% low 35.35 ns over 9555 passes, cpu 87.5%
+    native   : avg 9.00, median 5.76, 10% low 10.16, 1% low 13.87 ns over 9555 passes, cpu 53.2%
+        32 |      22.71 ->      6.84 (   3.32x) |    2.13 |      4.37 |      4.37 |    64% |     5.19x
+    reference: avg 28.68, median 22.17, 10% low 42.87, 1% low 49.90 ns over 7168 passes, cpu 74.2%
+    native   : avg 8.37, median 6.64, 10% low 11.52, 1% low 15.14 ns over 7168 passes, cpu 152.7%
+        64 |      39.42 ->      7.49 (   5.26x) |    1.42 |      4.97 |      4.97 |    66% |     7.94x
+    reference: avg 43.28, median 37.11, 10% low 57.71, 1% low 86.23 ns over 4774 passes, cpu 96.0%
+    native   : avg 8.60, median 7.03, 10% low 12.50, 1% low 14.06 ns over 4774 passes, cpu 74.4%
+       128 |      74.07 ->      7.68 (   9.64x) |    1.41 |      5.76 |      5.76 |    75% |    12.86x
+    reference: avg 93.06, median 71.39, 10% low 134.28, 1% low 166.89 ns over 2863 passes, cpu 91.6%
+    native   : avg 9.21, median 8.59, 10% low 10.16, 1% low 16.89 ns over 2863 passes, cpu 57.9%
+       256 |     126.01 ->     10.66 (  11.82x) |    2.02 |      7.21 |      7.21 |    68% |    17.48x
+    reference: avg 185.29, median 133.89, 10% low 254.98, 1% low 515.43 ns over 1589 passes, cpu 98.5%
+    native   : avg 15.75, median 16.70, 10% low 21.19, 1% low 25.98 ns over 1589 passes, cpu 61.0%
+      1024 |     582.19 ->     26.00 (  22.39x) |    2.06 |     20.01 |     20.01 |    77% |    29.10x
+    reference: avg 733.76, median 687.21, 10% low 961.91, 1% low 1387.21 ns over 434 passes, cpu 91.0%
+    native   : avg 76.56, median 38.87, 10% low 42.97, 1% low 53.61 ns over 434 passes, cpu 45.9%
+      4096 |    2544.32 ->     82.57 (  30.81x) |    1.44 |     56.46 |     56.46 |    68% |    45.06x
+    reference: avg 2864.97, median 2607.13, 10% low 3944.63, 1% low 4311.52 ns over 105 passes, cpu 91.3%
+    native   : avg 104.25, median 92.29, 10% low 125.39, 1% low 150.39 ns over 105 passes, cpu 0.0%
+     16384 |    9104.04 ->    475.52 (  19.15x) |    1.43 |    351.56 |    351.56 |    74% |    25.90x
+    reference: avg 12432.81, median 10204.10, 10% low 19375.59, 1% low 31705.37 ns over 21 passes, cpu 93.5%
+    native   : avg 1292.40, median 623.73, 10% low 1441.99, 1% low 12902.34 ns over 21 passes, cpu 0.0%
+     65536 |   33619.04 ->   2094.34 (  16.05x) |    1.37 |   1318.55 |   1318.55 |    63% |    25.50x
+    reference: avg 40912.72, median 40954.69, 10% low 43739.16, 1% low 49203.71 ns over 7 passes, cpu 106.6%
+    native   : avg 2503.43, median 2428.22, 10% low 2892.38, 1% low 3066.89 ns over 7 passes, cpu 0.0%
+    262144 |  159849.32 ->   7780.47 (  20.54x) |    1.95 |   5659.47 |   5659.47 |    73% |    28.24x
+    reference: avg 188858.90, median 180005.96, 10% low 211205.76, 1% low 228051.27 ns over 7 passes, cpu 90.0%
+    native   : avg 8320.02, median 8113.77, 10% low 8488.48, 1% low 9711.23 ns over 7 passes, cpu 131.0%
+   1048576 |  695272.07 ->  30046.88 (  23.14x) |    1.76 |  22264.26 |  22264.26 |    74% |    31.23x
+    reference: avg 763372.43, median 753076.07, 10% low 802692.68, 1% low 823914.94 ns over 7 passes, cpu 89.1%
+    native   : avg 45548.86, median 31109.57, 10% low 68909.38, 1% low 96285.45 ns over 7 passes, cpu 76.6%
+[case] memmove (destination above) (SvR 2009)
+memmove (destination above) (SvR 2009) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      13.03 ->      5.50 (   2.37x) |    1.41 |      4.06 |      4.06 |    74% |     3.21x
+    reference: avg 13.77, median 12.99, 10% low 14.55, 1% low 20.31 ns over 13895 passes, cpu 103.7%
+    native   : avg 7.20, median 5.57, 10% low 9.67, 1% low 12.70 ns over 13895 passes, cpu 91.5%
+         4 |      15.06 ->      5.70 (   2.64x) |    1.44 |      3.75 |      3.75 |    66% |     4.02x
+    reference: avg 16.22, median 14.06, 10% low 20.61, 1% low 26.66 ns over 12740 passes, cpu 103.4%
+    native   : avg 7.39, median 6.15, 10% low 10.94, 1% low 12.89 ns over 12740 passes, cpu 81.0%
+         8 |      16.33 ->      6.25 (   2.61x) |    1.42 |      3.69 |      3.69 |    59% |     4.43x
+    reference: avg 17.90, median 15.82, 10% low 23.34, 1% low 29.59 ns over 11466 passes, cpu 96.6%
+    native   : avg 10.99, median 6.35, 10% low 11.52, 1% low 13.77 ns over 11466 passes, cpu 84.8%
+        16 |      19.62 ->      6.45 (   3.04x) |    1.42 |      3.94 |      3.94 |    61% |     4.98x
+    reference: avg 20.07, median 18.26, 10% low 25.39, 1% low 33.20 ns over 9555 passes, cpu 95.5%
+    native   : avg 7.85, median 6.54, 10% low 11.43, 1% low 14.45 ns over 9555 passes, cpu 101.7%
+        32 |      25.02 ->      7.35 (   3.40x) |    1.41 |      3.85 |      3.85 |    52% |     6.50x
+    reference: avg 26.15, median 24.32, 10% low 33.01, 1% low 43.26 ns over 7168 passes, cpu 105.8%
+    native   : avg 8.37, median 7.32, 10% low 12.01, 1% low 18.07 ns over 7168 passes, cpu 76.3%
+        64 |      37.35 ->      8.48 (   4.40x) |    2.14 |      5.40 |      5.40 |    64% |     6.92x
+    reference: avg 49.29, median 38.28, 10% low 54.30, 1% low 64.84 ns over 4774 passes, cpu 84.3%
+    native   : avg 15.72, median 8.89, 10% low 16.11, 1% low 20.80 ns over 4774 passes, cpu 81.4%
+       128 |      56.39 ->      9.45 (   5.97x) |    1.41 |      5.29 |      5.29 |    56% |    10.65x
+    reference: avg 84.64, median 54.88, 10% low 85.64, 1% low 104.00 ns over 2863 passes, cpu 81.9%
+    native   : avg 13.16, median 9.77, 10% low 18.36, 1% low 22.66 ns over 2863 passes, cpu 81.0%
+       256 |      93.60 ->     12.54 (   7.46x) |    1.42 |      8.35 |      8.35 |    67% |    11.21x
+    reference: avg 111.16, median 90.14, 10% low 154.59, 1% low 192.87 ns over 1589 passes, cpu 95.0%
+    native   : avg 16.20, median 12.79, 10% low 22.46, 1% low 29.20 ns over 1589 passes, cpu 59.3%
+      1024 |     312.36 ->     34.80 (   8.98x) |    1.41 |     23.17 |     23.17 |    67% |    13.48x
+    reference: avg 380.28, median 304.20, 10% low 527.54, 1% low 862.60 ns over 434 passes, cpu 92.5%
+    native   : avg 42.78, median 36.52, 10% low 56.15, 1% low 73.73 ns over 434 passes, cpu 164.4%
+      4096 |    1316.83 ->    148.42 (   8.87x) |    2.07 |     85.91 |     85.91 |    58% |    15.33x
+    reference: avg 2127.95, median 1563.28, 10% low 2006.35, 1% low 19185.84 ns over 105 passes, cpu 75.1%
+    native   : avg 188.65, median 189.36, 10% low 213.57, 1% low 339.36 ns over 105 passes, cpu 77.0%
+     16384 |    4634.34 ->    555.60 (   8.34x) |    1.40 |    378.74 |    378.74 |    68% |    12.24x
+    reference: avg 5435.59, median 4974.32, 10% low 7494.34, 1% low 7947.75 ns over 21 passes, cpu 93.6%
+    native   : avg 614.24, median 580.37, 10% low 642.68, 1% low 953.71 ns over 21 passes, cpu 0.0%
+     65536 |   19977.93 ->   2163.18 (   9.24x) |    1.37 |   1307.42 |   1307.42 |    60% |    15.28x
+    reference: avg 36561.64, median 28920.61, 10% low 56568.07, 1% low 63587.21 ns over 7 passes, cpu 59.6%
+    native   : avg 2853.49, median 2640.82, 10% low 2954.39, 1% low 4210.45 ns over 7 passes, cpu 305.6%
+    262144 |   87844.34 ->   8818.65 (   9.96x) |    1.37 |   3662.21 |   3662.21 |    42% |    23.99x
+    reference: avg 115893.36, median 119001.46, 10% low 124073.24, 1% low 168423.24 ns over 7 passes, cpu 86.5%
+    native   : avg 17330.43, median 10570.51, 10% low 13834.77, 1% low 57403.81 ns over 7 passes, cpu 37.7%
+   1048576 |  302356.93 ->  34293.16 (   8.82x) |    2.25 |  15275.88 |  15275.88 |    45% |    19.79x
+    reference: avg 378950.99, median 398635.16, 10% low 400064.94, 1% low 415578.52 ns over 7 passes, cpu 89.2%
+    native   : avg 37724.48, median 37621.58, 10% low 39594.73, 1% low 43743.07 ns over 7 passes, cpu 104.0%
+[case] XMemCpy (SvR 2009)
+XMemCpy (SvR 2009) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+        16 |      33.00 ->      6.42 (   5.14x) |    1.43 |      4.17 |      4.17 |    65% |     7.91x
+    reference: avg 51.66, median 32.23, 10% low 62.99, 1% low 74.90 ns over 9555 passes, cpu 80.4%
+    native   : avg 7.43, median 6.05, 10% low 11.62, 1% low 13.48 ns over 9555 passes, cpu 107.5%
+        32 |      36.79 ->      6.77 (   5.43x) |    1.43 |      4.18 |      4.18 |    62% |     8.80x
+    reference: avg 43.54, median 33.69, 10% low 62.99, 1% low 75.39 ns over 7168 passes, cpu 88.0%
+    native   : avg 14.97, median 6.93, 10% low 12.79, 1% low 16.21 ns over 7168 passes, cpu 42.7%
+        64 |      39.97 ->      8.22 (   4.86x) |    1.42 |      5.01 |      5.01 |    61% |     7.98x
+    reference: avg 69.96, median 41.21, 10% low 78.03, 1% low 93.07 ns over 4774 passes, cpu 64.0%
+    native   : avg 10.32, median 8.20, 10% low 15.23, 1% low 18.55 ns over 4774 passes, cpu 154.8%
+       128 |      53.11 ->      9.75 (   5.44x) |    1.42 |      5.53 |      5.53 |    57% |     9.60x
+    reference: avg 58.72, median 49.12, 10% low 89.26, 1% low 109.28 ns over 2863 passes, cpu 99.8%
+    native   : avg 10.02, median 9.38, 10% low 10.16, 1% low 16.31 ns over 2863 passes, cpu 106.4%
+       256 |      65.24 ->     12.09 (   5.40x) |    1.43 |      7.94 |      7.94 |    66% |     8.22x
+    reference: avg 71.50, median 63.18, 10% low 100.78, 1% low 135.35 ns over 1589 passes, cpu 94.0%
+    native   : avg 14.73, median 13.18, 10% low 21.68, 1% low 25.20 ns over 1589 passes, cpu 65.2%
+      1024 |     129.55 ->     33.83 (   3.83x) |    1.41 |     16.34 |     16.34 |    48% |     7.93x
+    reference: avg 152.18, median 130.76, 10% low 232.62, 1% low 263.09 ns over 434 passes, cpu 69.3%
+    native   : avg 37.64, median 33.98, 10% low 49.61, 1% low 65.04 ns over 434 passes, cpu 186.8%
+      1440 |     165.39 ->     46.92 (   3.53x) |    1.42 |     21.53 |     21.53 |    46% |     7.68x
+    reference: avg 187.91, median 168.07, 10% low 252.83, 1% low 327.44 ns over 308 passes, cpu 131.8%
+    native   : avg 53.20, median 47.66, 10% low 71.00, 1% low 88.28 ns over 308 passes, cpu 0.0%
+      4096 |     422.40 ->    127.99 (   3.30x) |    1.98 |     65.70 |     65.70 |    51% |     6.43x
+    reference: avg 492.83, median 411.82, 10% low 583.69, 1% low 1491.70 ns over 105 passes, cpu 59.0%
+    native   : avg 148.11, median 129.00, 10% low 177.64, 1% low 526.27 ns over 105 passes, cpu 196.2%
+     16384 |    2160.61 ->    694.76 (   3.11x) |    2.02 |    404.98 |    404.98 |    58% |     5.34x
+    reference: avg 5083.24, median 2902.15, 10% low 3242.09, 1% low 35733.98 ns over 21 passes, cpu 57.2%
+    native   : avg 876.95, median 856.15, 10% low 1143.16, 1% low 1322.56 ns over 21 passes, cpu 82.9%
+     65536 |    6392.77 ->   2005.57 (   3.19x) |    1.37 |   1232.13 |   1232.13 |    61% |     5.19x
+    reference: avg 7079.66, median 6531.64, 10% low 7640.92, 1% low 9270.02 ns over 7 passes, cpu 61.6%
+    native   : avg 2308.54, median 2279.49, 10% low 2468.65, 1% low 2830.66 ns over 7 passes, cpu 283.3%
+    262144 |   24629.98 ->   8386.13 (   2.94x) |    1.76 |   5058.59 |   5058.59 |    60% |     4.87x
+    reference: avg 30826.42, median 30352.05, 10% low 37880.27, 1% low 39248.54 ns over 7 passes, cpu 84.9%
+    native   : avg 9444.06, median 9107.62, 10% low 10080.96, 1% low 11937.70 ns over 7 passes, cpu 92.3%
+   1048576 |  103160.94 ->  33341.50 (   3.09x) |    1.37 |  20275.98 |  20275.98 |    61% |     5.09x
+    reference: avg 128415.61, median 113506.84, 10% low 164716.50, 1% low 186687.99 ns over 7 passes, cpu 84.9%
+    native   : avg 42814.10, median 37699.80, 10% low 51573.05, 1% low 71373.93 ns over 7 passes, cpu 86.6%
+[case] XMemSet (SvR 2009)
+XMemSet (SvR 2009) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       8.15 ->      3.50 (   2.33x) |    1.41 |      3.95 |      3.95 |   113% |     2.06x
+    reference: avg 10.54, median 7.62, 10% low 15.04, 1% low 18.46 ns over 13895 passes, cpu 104.2%
+    native   : avg 4.21, median 3.32, 10% low 5.66, 1% low 8.50 ns over 13895 passes, cpu 52.2%
+         3 |       9.28 ->      3.42 (   2.71x) |    1.42 |      4.49 |      4.49 |   131% |     2.07x
+    reference: avg 10.77, median 8.98, 10% low 16.80, 1% low 21.88 ns over 13104 passes, cpu 86.5%
+    native   : avg 3.77, median 3.42, 10% low 4.88, 1% low 7.52 ns over 13104 passes, cpu 154.4%
+         8 |      13.59 ->      3.41 (   3.98x) |    1.43 |      4.38 |      4.38 |   129% |     3.10x
+    reference: avg 16.26, median 12.89, 10% low 23.73, 1% low 29.59 ns over 11466 passes, cpu 81.8%
+    native   : avg 4.38, median 3.61, 10% low 6.05, 1% low 6.93 ns over 11466 passes, cpu 121.6%
+        16 |      19.83 ->      3.34 (   5.93x) |    1.43 |      3.94 |      3.94 |   118% |     5.03x
+    reference: avg 30.74, median 20.31, 10% low 37.79, 1% low 45.51 ns over 9555 passes, cpu 88.3%
+    native   : avg 4.22, median 3.42, 10% low 6.15, 1% low 8.01 ns over 9555 passes, cpu 113.6%
+        64 |      26.14 ->      4.47 (   5.85x) |    1.42 |      6.05 |      6.05 |   135% |     4.32x
+    reference: avg 41.77, median 25.88, 10% low 43.65, 1% low 53.61 ns over 4774 passes, cpu 68.9%
+    native   : avg 11.62, median 5.47, 10% low 8.89, 1% low 11.33 ns over 4774 passes, cpu 55.0%
+       128 |      36.66 ->      5.03 (   7.29x) |    1.43 |      6.04 |      6.04 |   120% |     6.07x
+    reference: avg 37.79, median 35.45, 10% low 43.75, 1% low 68.46 ns over 2863 passes, cpu 84.6%
+    native   : avg 5.33, median 5.08, 10% low 5.76, 1% low 7.52 ns over 2863 passes, cpu 100.1%
+       256 |      42.58 ->      6.43 (   6.63x) |    2.09 |      6.92 |      6.92 |   108% |     6.15x
+    reference: avg 66.28, median 60.45, 10% low 72.27, 1% low 91.50 ns over 1589 passes, cpu 72.4%
+    native   : avg 8.76, median 9.18, 10% low 10.64, 1% low 13.38 ns over 1589 passes, cpu 219.3%
+      1024 |      91.74 ->      9.95 (   9.22x) |    1.43 |     10.71 |     10.71 |   108% |     8.57x
+    reference: avg 95.11, median 89.55, 10% low 112.11, 1% low 163.57 ns over 434 passes, cpu 110.9%
+    native   : avg 10.88, median 10.64, 10% low 12.21, 1% low 21.68 ns over 434 passes, cpu 0.0%
+      1440 |     116.08 ->     11.73 (   9.90x) |    1.44 |     12.85 |     12.85 |   110% |     9.03x
+    reference: avg 120.36, median 114.06, 10% low 140.53, 1% low 207.42 ns over 308 passes, cpu 41.2%
+    native   : avg 13.05, median 13.09, 10% low 13.77, 1% low 16.21 ns over 308 passes, cpu 379.6%
+      4096 |     270.78 ->     29.49 (   9.18x) |    1.46 |     29.89 |     29.89 |   101% |     9.06x
+    reference: avg 290.72, median 270.80, 10% low 329.20, 1% low 666.60 ns over 105 passes, cpu 100.0%
+    native   : avg 32.87, median 30.18, 10% low 42.87, 1% low 60.16 ns over 105 passes, cpu 442.1%
+     16384 |    1043.39 ->    199.74 (   5.22x) |    1.40 |    197.56 |    197.56 |    99% |     5.28x
+    reference: avg 1083.80, median 1043.36, 10% low 1235.06, 1% low 1448.93 ns over 21 passes, cpu 134.1%
+    native   : avg 242.50, median 200.78, 10% low 457.03, 1% low 492.58 ns over 21 passes, cpu 0.0%
+     65536 |    3925.29 ->    605.86 (   6.48x) |    1.37 |    605.08 |    605.08 |   100% |     6.49x
+    reference: avg 4239.29, median 4233.79, 10% low 4456.25, 1% low 4690.04 ns over 7 passes, cpu 102.8%
+    native   : avg 639.41, median 637.50, 10% low 646.58, 1% low 708.40 ns over 7 passes, cpu 0.0%
+    262144 |   16259.57 ->   2361.23 (   6.89x) |    2.25 |   2230.57 |   2230.57 |    94% |     7.29x
+    reference: avg 19133.65, median 18325.88, 10% low 21289.55, 1% low 22506.35 ns over 7 passes, cpu 91.1%
+    native   : avg 2764.98, median 2614.84, 10% low 3195.02, 1% low 3347.85 ns over 7 passes, cpu 236.5%
+   1048576 |   64209.38 ->   9312.70 (   6.89x) |    1.37 |   9392.77 |   9392.77 |   101% |     6.84x
+    reference: avg 77616.34, median 77378.03, 10% low 85560.45, 1% low 93313.67 ns over 7 passes, cpu 89.9%
+    native   : avg 12970.42, median 9693.46, 10% low 11470.80, 1% low 30221.68 ns over 7 passes, cpu 100.8%
+[case] tolower (SvR 2009)
+tolower (SvR 2009) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.50 ->      1.25 (   2.01x) |    1.42 |      0.00 |      1.42 |   114% |     1.75x
+    reference: avg 3.11, median 2.44, 10% low 4.79, 1% low 4.98 ns over 13895 passes, cpu 70.7%
+    native   : avg 1.45, median 1.27, 10% low 2.05, 1% low 2.15 ns over 13895 passes, cpu 151.9%
+[case] XMemCpy (edge sizes) (SvR 2009)
+[case] XMemSet (edge sizes) (SvR 2009)
+[case] tolower (whole register) (SvR 2009)
+[case] memcpy (plain forward copy, edge sizes) (SvR 2009)
+[case] memmove (both directions, edge sizes) (SvR 2009)
+[case] character class 0x103 at 8257E508 (every character) (SvR 2009)
+[case] character class 0x2 at 8257E548 (every character) (SvR 2009)
+[case] character class 0x4 at 8257E568 (every character) (SvR 2009)
+[case] character class 0x80 at 8257E588 (every character) (SvR 2009)
+[case] character class 0x8 at 8257E5A8 (every character) (SvR 2009)
+[case] character class 0x10 at 8257E5C8 (every character) (SvR 2009)
+[case] character class 0x107 at 8257E5E8 (every character) (SvR 2009)
+[case] character class 0x20 at 8257E608 (every character) (SvR 2009)
+[case] host C library
+host C library, ns a call (bytes, allocations a call)
+  atoi                                1 |     8.07 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       1 |     9.78 | 0.00 B | 0.0000
+  atoi                                2 |     9.12 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       2 |    11.30 | 0.00 B | 0.0000
+  atoi                                4 |    11.53 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       4 |    13.12 | 0.00 B | 0.0000
+  atoi                                6 |    13.25 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       6 |    14.59 | 0.00 B | 0.0000
+  atoi                                9 |    19.06 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       9 |    18.07 | 0.00 B | 0.0000
+  isdigit                             1 |     0.24 | 0.00 B | 0.0000
+  strlen                             16 |     4.01 | 0.00 B | 0.0000
+  wcschr (not found)                 16 |     3.55 | 0.00 B | 0.0000
+  wcsstr (not found)                 16 |     3.40 | 0.00 B | 0.0000
+  strlen                            256 |    14.50 | 0.00 B | 0.0000
+  wcschr (not found)                256 |    20.73 | 0.00 B | 0.0000
+  wcsstr (not found)                256 |    23.30 | 0.00 B | 0.0000
+  strlen                           2048 |   105.97 | 0.00 B | 0.0000
+  wcschr (not found)               2048 |   140.72 | 0.00 B | 0.0000
+  wcsstr (not found)               2048 |   215.62 | 0.00 B | 0.0000
+  acos                                1 |     3.83 | 0.00 B | 0.0000
+  exp                                 1 |     3.65 | 0.00 B | 0.0000
+[case] operation latencies
+operation latencies, ns: fma 0.807, mul 0.600, add 0.598, div 2.584, sqrt 4.330, convert (to integer and back) 2.391, bit operation 0.249
+[case] check sin, edges
+[case] check cos, edges
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math sin, |x| below the reduction's limit
+  sin    |x| below the reduction's limit, svr2009's build     |   22.75 ->   18.34 ( 1.24x) |  1.21 |  13.36 |  14.57 |   79% |   1.56x
+[case] math cos, |x| below the reduction's limit
+  cos    |x| below the reduction's limit, svr2009's build     |   24.10 ->   18.64 ( 1.29x) |  1.21 |  13.96 |  15.17 |   81% |   1.59x
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2), svr2009's build |  105.90 ->   61.22 ( 1.73x) |  1.21 |  34.23 |  35.45 |   58% |   2.99x
+  pow                                                         | host C library   23.21 ns ( 2.64x the native), 29.9% of its results not the title's
+[case] math pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+  pow    x in [0.9, 1.1], y in [-4, 4] (x near 1: its log), svr2009's build |  126.66 ->   59.72 ( 2.12x) |  1.21 |  34.23 |  35.45 |   59% |   3.57x
+  pow                                                         | host C library   23.22 ns ( 2.57x the native), 28.3% of its results not the title's
+[case] math pow, x in [-999, 1000], y in 1..8 (integer powers)
+  pow    x in [-999, 1000], y in 1..8 (integer powers), svr2009's build |   94.85 ->   41.25 ( 2.30x) |  1.21 |   9.38 |  10.60 |   26% |   8.95x
+  pow                                                         | host C library   21.40 ns ( 1.93x the native), 13.0% of its results not the title's
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 1582895104 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8733 declined as documented

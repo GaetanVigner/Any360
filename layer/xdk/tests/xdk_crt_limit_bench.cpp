@@ -49,6 +49,10 @@
 #include "any360/xdk/xapi.h"
 // A trap of a recompiled function (strtol's divide by a zero base) stops the bench.
 #define ANY360_CPU_TRAP(ctx, base, type) std::abort()
+#include "any360/xdk/ppc_model.h"
+// memmove_s's reports (its model's external calls, tools/crt_reference_models.py): counted, not run.
+static void CrtReport(any360::xdk::ppc_model::Ctx& ctx, uint32_t address);
+#define ANY360_PPC_MODEL_EXTERNAL(ctx, base, address) CrtReport(ctx, address)
 #include "crt_reference_models.h"
 
 namespace {
@@ -678,6 +682,21 @@ Ctx& Fresh() {
   return ctx;
 }
 
+#ifdef ANY360_CRT_REF_ERRNO
+// The two reports of a title's checked copies, for its model: _errno gives a word of the arena, _invalid_parameter
+// returns, as a title's own handler may.
+constexpr uint32_t kErrno = 0x800;
+struct Reports {
+  uint32_t errno_calls, invalid_calls;
+} g_reports;
+}  // namespace
+static void CrtReport(Ctx& ctx, uint32_t address) {
+  if (address == ANY360_CRT_REF_ERRNO) ++g_reports.errno_calls, ctx.r3.u64 = kErrno;
+  else ++g_reports.invalid_calls;
+}
+namespace {
+#endif
+
 // Crackdown's C runtime: the word holding the current locale's info (strtol's; another title's from its strtol core,
 // ANY360_CRT_REF_LOCALE_POINTER) and the static locale info with isdigit's bits (read from their code).
 #ifdef ANY360_CRT_REF_LOCALE_POINTER
@@ -904,6 +923,17 @@ std::vector<Case> Cases() {
                      return calls;
                    },
                    nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.size, x.r5.u64 = c.source, x.r6.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMMOVE_S, x);
+                   },
+                   [](const Call& c) {
+                     MemmoveSFrame();
+                     return Returned([&](uint64_t& r3) { return xdk::CrtMemmoveS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); });
+                   },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, false, 128});
+  cases.push_back({"memmove_s (separate buffers)", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
                      x.r3.u64 = c.dest, x.r4.u64 = c.size, x.r5.u64 = c.source, x.r6.u64 = c.size;
@@ -1404,6 +1434,86 @@ std::vector<Case> Cases() {
                    [](const Call& c) -> uint64_t { return xdk::CrtStrncpy(g_memory, c.dest, c.source, c.size >> 16) ? c.dest : ~0ull; },
                    nullptr, nullptr, 400});
 #endif
+#if defined(ANY360_CRT_REF_XMEMCPY) && defined(ANY360_CRT_REF_XMEMSET)
+  // The vector copy and fill on every size from 0 to 639 at random alignments (then random sizes to 8 KB): the 256
+  // bytes on each side of the destination compared too (the call's dest is 256 below the one the function gets, its
+  // size in the high half). The fill's value 0 (the code's zeroing path) one call in three.
+  {
+    auto edge_calls = [](uint32_t seed) {
+      std::vector<Call> calls(64);
+      xdk_bench::Random random(seed * 4241u + 11);
+      for (uint32_t i = 0; i < 64; ++i) {
+        const uint32_t size = seed <= 40 ? (seed - 1) * 16 + i % 16 : random.Next() % 8192;
+        calls[i] = {0x100000 + random.Next() % 1024, 0x200000 + random.Next() % 1024, size};
+      }
+      return calls;
+    };
+    auto put = [](const Call& c) {
+      for (uint32_t i = 0; i < 8192 + 512; ++i) *H(c.dest + i) = uint8_t(i * 7 + 1);
+      for (uint32_t i = 0; i < c.size; ++i) *H(c.source + i) = uint8_t(i * 31 + (i >> 8) + c.size);
+    };
+    auto value = [](const Call& c) -> uint32_t { return c.source % 3 ? 0xFFFFFF00u | (c.source & 0xFF) : 0; };
+    // A call XMemCpyAccepts declines runs the title's code, as its binding does (from 16 bytes, a destination and a
+    // source 1 to 3 apart mod 4).
+    const auto own_xmemcpy = [](const Call& c) {
+      Ctx& x = Fresh();
+      x.r3.u64 = c.dest + 256, x.r4.u64 = c.source, x.r5.u64 = c.size;
+      return RunReference(ANY360_CRT_REF_XMEMCPY, x);
+    };
+    cases.push_back({"XMemCpy (edge sizes)", edge_seeds, "check", edge_calls, put, own_xmemcpy,
+                     [=](const Call& c) -> uint64_t {
+                       if (!xdk::XMemCpyAccepts(c.dest + 256, c.source, c.size, true)) return own_xmemcpy(c);
+                       return xdk::XMemCpy(g_memory, c.dest + 256, c.source, c.size, true) ? c.dest + 256 : ~0ull;
+                     },
+                     nullptr, nullptr, 8192 + 448, true});
+    cases.push_back({"XMemSet (edge sizes)", edge_seeds, "check", edge_calls, put,
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.dest + 256, x.r4.u64 = value(c), x.r5.u64 = c.size;
+                       return RunReference(ANY360_CRT_REF_XMEMSET, x);
+                     },
+                     [=](const Call& c) -> uint64_t {
+                       return xdk::XMemSet(g_memory, c.dest + 256, value(c), c.size, true) ? c.dest + 256 : ~0ull;
+                     },
+                     nullptr, nullptr, 8192 + 448, true});
+  }
+#endif
+#if defined(ANY360_CRT_REF_TOLOWER)
+  // tolower on the whole register: every byte value, the same negative, with the upper half set, random bits.
+  {
+    auto argument = [](const Call& c) -> uint64_t {
+      const uint64_t low = c.source & 0xFF;
+      switch (c.source >> 8 & 3) {
+        case 0: return low;
+        case 1: return uint64_t(int64_t(int8_t(low)));
+        case 2: return low | uint64_t(c.size) << 32;
+        default: return uint64_t(c.size) << 32 | c.source;
+      }
+    };
+    const auto tolower_edges = [&](const char* name, void (*reference)(Ctx&, const Memory&)) {
+      cases.push_back({name, edge_seeds, "check",
+                       [](uint32_t seed) {
+                         std::vector<Call> calls(64);
+                         xdk_bench::Random random(seed * 131u + 17);
+                         // The first sixteen seeds: every byte value of each of the first four kinds in turn.
+                         for (uint32_t i = 0; i < 64; ++i)
+                           calls[i] = {0x1000, seed <= 16 ? (seed - 1) * 64 + i : random.Next(), random.Next()};
+                         return calls;
+                       },
+                       nothing,
+                       [=](const Call& c) {
+                         Ctx& x = Fresh();
+                         x.r3.u64 = argument(c);
+                         return RunReference(reference, x);
+                       },
+                       [=](const Call& c) { return xdk::CrtTolower(argument(c)); }, nullptr, nullptr, 16});
+    };
+    tolower_edges("tolower (whole register)", ANY360_CRT_REF_TOLOWER);
+#if defined(ANY360_CRT_REF_TOLOWER_SECOND)
+    tolower_edges("tolower (whole register, the title's second copy)", ANY360_CRT_REF_TOLOWER_SECOND);
+#endif
+  }
+#endif
 #if defined(ANY360_CRT_REF_GET_LAST_ERROR) || defined(ANY360_CRT_REF_SET_LAST_ERROR)
   // XAPI's last error: each call its own control region (r13, at the call's destination) naming its own thread 512
   // bytes on, the error at the thread's +352; a call of size 1 finds the region's +336 set (a DPC runs: GetLastError
@@ -1641,6 +1751,381 @@ std::vector<Case> Cases() {
                    [=](const Call& c) { return Returned([&](uint64_t& f1) { return xdk::CrtUint64ToDouble(g_memory, kStack, wide_value(c), f1); }); },
                    nullptr, nullptr, 16});
 #endif
+  // The copies on every size from 0 to 639 (then random sizes to 8 KB), each size with the ranges apart, the destination
+  // below the source and overlapping it, at the source, and (`above`) above the source and overlapping it: the call's
+  // dest is 256 below the one the function gets, so the bytes on each side of it are compared too. One destination
+  // register in two has an upper half.
+  const auto move_calls = [](bool above) {
+    return [above](uint32_t seed) {
+      std::vector<Call> calls(64);
+      xdk_bench::Random random(seed * 5113u + 29);
+      for (uint32_t i = 0; i < 64; ++i) {
+        const uint32_t size = seed <= 40 ? (seed - 1) * 16 + i % 16 : random.Next() % 8192;
+        const uint32_t source = 0x200000 + random.Next() % 1024, apart = 0x100000 + random.Next() % 1024;
+        const uint32_t most = std::max(random.Next() & 1 ? size : std::min(size, 19u), 1u);
+        const uint32_t shift = 1 + random.Next() % most;
+        const uint32_t dest[4] = {apart, source - shift, source, above ? source + shift : apart};
+        calls[i] = {dest[i / 16] - 256, source, size};
+      }
+      return calls;
+    };
+  };
+  const auto put_move = [](const Call& c) {
+    for (uint32_t i = 0; i < 8192 + 512; ++i) *H(c.dest + i) = uint8_t(i * 7 + 1);
+    for (uint32_t i = 0; i < c.size; ++i) *H(c.source + i) = uint8_t(i * 31 + (i >> 8) + c.size);
+  };
+  const auto move_register = [](const Call& c) -> uint64_t {
+    return (c.source & 4 ? 0x1234567800000000ull : 0) | (c.dest + 256);
+  };
+  (void)move_calls, (void)put_move, (void)move_register;
+#if defined(ANY360_CRT_REF_MEMCPY)
+  // The long copy on the same sizes, then on long ones at any alignment: random to 300,000 bytes, 14,864 and 262,160 (the
+  // copies onto a stack that --any360_xdk_verify found different in two titles) among them.
+  {
+    const auto long_calls = [](uint32_t seed) {
+      std::vector<Call> calls(16);
+      xdk_bench::Random random(seed * 2711u + 37);
+      for (uint32_t i = 0; i < 16; ++i) {
+        const uint32_t size = i < 4 ? 14864 : i < 8 ? 262160 : 8192 + random.Next() % 291808;
+        calls[i] = {0x100000 + random.Next() % 1024, 0x200000 + random.Next() % 1024, size};
+      }
+      return calls;
+    };
+    const auto put_long = [](const Call& c) {
+      std::memset(H(c.dest), 0xCC, size_t(c.size) + 64);
+      for (uint32_t i = 0; i < c.size; ++i) *H(c.source + i) = uint8_t(i * 31 + (i >> 8) + (i >> 16) + c.size);
+    };
+    cases.push_back({"memcpy (edge sizes)", edge_seeds, "check", move_calls(false), put_move,
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = move_register(c), x.r4.u64 = c.source, x.r5.u64 = c.size;
+                       return RunReference(ANY360_CRT_REF_MEMCPY, x);
+                     },
+                     [=](const Call& c) -> uint64_t {
+                       return xdk::CrtMemcpy(g_memory, move_register(c), c.source, c.size, kStack) ? move_register(c) : ~0ull;
+                     },
+                     nullptr, nullptr, 8192 + 448});
+    cases.push_back({"memcpy (long copies)", std::vector<uint32_t>{1, 2, 3, 4, 5, 6, 7, 8}, "check", long_calls, put_long,
+                     [](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                       return RunReference(ANY360_CRT_REF_MEMCPY, x);
+                     },
+                     [](const Call& c) -> uint64_t {
+                       return xdk::CrtMemcpy(g_memory, c.dest, c.source, c.size, kStack) ? c.dest : ~0ull;
+                     },
+                     nullptr, nullptr});
+  }
+#endif
+#if defined(ANY360_CRT_REF_COPY_FORWARD)
+  cases.push_back({"memcpy (plain forward copy, edge sizes)", edge_seeds, "check", move_calls(false), put_move,
+                   [=](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = move_register(c), x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_COPY_FORWARD, x);
+                   },
+                   [=](const Call& c) -> uint64_t {
+                     return xdk::CrtCopyForward(g_memory, c.dest + 256, c.source, c.size) ? move_register(c) : ~0ull;
+                   },
+                   nullptr, nullptr, 8192 + 448});
+#endif
+#if defined(ANY360_CRT_REF_MEMMOVE)
+  cases.push_back({"memmove (both directions, edge sizes)", edge_seeds, "check", move_calls(true), put_move,
+                   [=](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = move_register(c), x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMMOVE, x);
+                   },
+                   [=](const Call& c) -> uint64_t {
+                     return xdk::CrtMemmove(g_memory, move_register(c), c.source, c.size, kStack) ? move_register(c) : ~0ull;
+                   },
+                   nullptr, nullptr, 8192 + 448});
+#endif
+#if defined(ANY360_CRT_REF_MEMSET)
+  // memset on the same sizes and alignments, the value a whole word whose low byte alone counts.
+  {
+    const auto value = [](const Call& c) -> uint32_t { return c.source * 2654435761u; };
+    cases.push_back({"memset (edge sizes)", edge_seeds, "check", move_calls(false), put_move,
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.dest + 256, x.r4.u64 = value(c), x.r5.u64 = c.size;
+                       return RunReference(ANY360_CRT_REF_MEMSET, x);
+                     },
+                     [=](const Call& c) -> uint64_t {
+                       return xdk::CrtMemset(g_memory, c.dest + 256, value(c), c.size) ? c.dest + 256 : ~0ull;
+                     },
+                     nullptr, nullptr, 8192 + 448});
+  }
+#endif
+#if defined(ANY360_CRT_REF_MEMMOVE_S)
+  // memmove_s in both directions, the destination's size at the count or up to three bytes past it.
+  cases.push_back({"memmove_s (both directions, edge sizes)", edge_seeds, "check", move_calls(true), put_move,
+                   [=](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = move_register(c), x.r4.u64 = c.size + (c.source & 3), x.r5.u64 = c.source, x.r6.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMMOVE_S, x);
+                   },
+                   [=](const Call& c) {
+                     MemmoveSFrame();
+                     return Returned([&](uint64_t& r3) {
+                       return xdk::CrtMemmoveS(g_memory, move_register(c), c.size + (c.source & 3), c.source, c.size, kStack, r3);
+                     });
+                   },
+                   nullptr, nullptr, 8192 + 448, false, 128});
+  // What memmove_s reports: the title's code sets errno and calls _invalid_parameter once each and gives the error;
+  // the native declines exactly those calls and writes nothing. The accepted calls next to them (a count of 0
+  // whatever the rest, the largest size) give 0 on both sides. Below r1 a declined call is the original's: not compared.
+  {
+    struct Arguments {
+      uint32_t dest, size, source, count;
+      uint32_t error;  // what the function's code reports, 0 for a call it accepts
+    };
+    const auto arguments = [](const Call& c) -> Arguments {
+      const uint32_t n = 1 + c.size / 16 % 600, dest = c.dest + 256;
+      switch (c.size % 16) {
+        case 0: return {0, n, c.source, n, 22};
+        case 1: return {dest, n, 0, n, 22};
+        case 2: return {0, n, 0, n, 22};
+        case 3: return {0, n - 1, c.source, n, 22};
+        case 4: return {dest, n - 1, 0, n, 22};
+        case 5: return {dest, n - 1, c.source, n, 34};
+        case 6: return {dest, 0, c.source, n, 34};
+        case 7: return {dest, 0x7FFFFFFFu, c.source, 0x80000000u + n, 34};
+        case 8: return {dest, 0xFFFFFFFEu, c.source, 0xFFFFFFFFu, 34};
+        case 9: return {0, 0, 0, 0, 0};
+        case 10: return {dest, 0, c.source, 0, 0};
+        case 11: return {0, n, c.source, 0, 0};
+        case 12: return {dest, n, 0, 0, 0};
+        case 13: return {dest, 0xFFFFFFFFu, c.source, n, 0};
+        case 14: return {dest, 0x80000000u, c.source, n, 0};
+        default: return {dest, n, c.source, n, 0};
+      }
+    };
+    constexpr uint64_t kRefused = 1ull << 32;  // with the error: a refused call's result
+    cases.push_back({"memmove_s (refused calls)", edge_seeds, "check",
+                     [](uint32_t seed) {
+                       std::vector<Call> calls(64);
+                       xdk_bench::Random random(seed * 877u + 41);
+                       for (uint32_t i = 0; i < 64; ++i) {
+                         calls[i].dest = 0x100000 + random.Next() % 1024, calls[i].source = 0x200000 + random.Next() % 1024;
+                         calls[i].size = (random.Next() & 0xFFFF0u) | i % 16;
+                       }
+                       return calls;
+                     },
+                     [](const Call& c) {
+                       for (uint32_t i = 0; i < 1024; ++i) *H(c.dest + i) = uint8_t(i * 7 + 1), *H(c.source + i) = uint8_t(i * 31 + 5);
+                     },
+                     [=](const Call& c) -> uint64_t {
+                       const Arguments a = arguments(c);
+                       g_reports = {};
+                       any360::xdk::ppc_model::Store32(g_memory, kErrno, 0);
+                       Ctx& x = Fresh();
+                       x.r3.u64 = a.dest, x.r4.u64 = a.size, x.r5.u64 = a.source, x.r6.u64 = a.count;
+                       const uint64_t r3 = RunReference(ANY360_CRT_REF_MEMMOVE_S, x);
+                       if (!g_reports.errno_calls && !g_reports.invalid_calls) return r3;
+                       const bool reported = g_reports.errno_calls == 1 && g_reports.invalid_calls == 1 &&
+                                             any360::xdk::ppc_model::Load32(g_memory, kErrno) == uint32_t(r3);
+                       return reported ? kRefused | r3 : ~1ull;
+                     },
+                     [=](const Call& c) -> uint64_t {
+                       const Arguments a = arguments(c);
+                       uint64_t r3 = 0;
+                       if (!xdk::CrtMemmoveS(g_memory, a.dest, a.size, a.source, a.count, kStack, r3)) return kRefused | a.error;
+                       return a.error ? ~2ull : r3;
+                     },
+                     nullptr, nullptr, 1024 - 64, true});
+  }
+#endif
+#if defined(ANY360_CRT_REF_STRSTR)
+  // strstr on strings of 1 to 200 bytes of two letters (partial matches everywhere): the needle at the start, in the
+  // middle and at the end, its last byte (above 0x7F) nowhere else in the string; the same needle with another last
+  // byte; an empty needle; a needle that is the whole string and one byte more, the byte that follows the string's
+  // terminator; short needles of the two letters; an empty string. One string register in two has an upper half.
+  {
+    const auto string_register = [](const Call& c) -> uint64_t {
+      return (c.size & 8 ? 0x1234567800000000ull : 0) | c.source;
+    };
+    cases.push_back({"strstr (found, near misses, empty)", edge_seeds, "check",
+                     [](uint32_t seed) {
+                       std::vector<Call> calls(64);
+                       xdk_bench::Random random(seed * 613u + 19);
+                       for (uint32_t i = 0; i < 64; ++i) {
+                         calls[i].dest = 0x100000 + i * 1024 + random.Next() % 16;
+                         calls[i].source = 0x200000 + i * 1024 + random.Next() % 16;
+                         calls[i].size = (random.Next() & ~7u) | i % 8;
+                       }
+                       return calls;
+                     },
+                     [](const Call& c) {
+                       xdk_bench::Random random(c.size);
+                       const auto letter = [&] { return uint8_t('a' + (random.Next() >> 9 & 1)); };
+                       uint8_t *string = H(c.source), *needle = H(c.dest);
+                       const uint32_t length = 1 + random.Next() % 200;
+                       for (uint32_t i = 0; i < length; ++i) string[i] = letter();
+                       string[length] = 0;
+                       std::memset(string + length + 1, 'a', 16);
+                       uint32_t n = 1 + random.Next() % std::min(length, 40u);
+                       const uint32_t kind = c.size % 8;
+                       const uint32_t places[4] = {0, (length - n) / 2, length - n, random.Next() % (length - n + 1)};
+                       if (kind < 4) {
+                         string[places[kind] + n - 1] = 0xE9;
+                         std::memcpy(needle, string + places[kind], n);
+                         if (kind == 3) needle[n - 1] = 0xE8;
+                       } else if (kind == 4) {
+                         n = 0;
+                       } else if (kind == 5) {
+                         std::memcpy(needle, string, length);
+                         needle[length] = 'a';
+                         n = length + 1;
+                       } else {
+                         if (kind == 7) string[0] = 0;
+                         n = 1 + random.Next() % 6;
+                         for (uint32_t i = 0; i < n; ++i) needle[i] = letter();
+                       }
+                       needle[n] = 0;
+                     },
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = string_register(c), x.r4.u64 = c.dest;
+                       return RunReference(ANY360_CRT_REF_STRSTR, x);
+                     },
+                     [=](const Call& c) {
+                       return Returned([&](uint64_t& r3) { return xdk::CrtStrstr(g_memory, string_register(c), c.dest, r3); });
+                     },
+                     nullptr, nullptr, 256});
+  }
+#endif
+#if defined(ANY360_CRT_REF_STRNCMP)
+  // strncmp with the first difference at each position from 0 to 63 (one a seed): eight pairs of bytes there, bytes
+  // above 0x7F and a terminator on either side among them, by eight counts: 0, up to the difference, just past it, on,
+  // the largest, and two that are negative. After the pair the strings go on and differ.
+  {
+    const auto count = [](const Call& c) -> uint32_t {
+      const uint32_t at = c.size & 0xFF;
+      const uint32_t counts[8] = {0, at, at + 1, at + 2, at + 40, 0x7FFFFFFFu, 0x80000000u, 0xFFFFFFFFu};
+      return counts[c.size >> 16];
+    };
+    cases.push_back({"strncmp (a difference at each position)", edge_seeds, "check",
+                     [](uint32_t seed) {
+                       std::vector<Call> calls(64);
+                       xdk_bench::Random random(seed * 389u + 23);
+                       for (uint32_t i = 0; i < 64; ++i) {
+                         calls[i].dest = 0x100000 + i * 1024 + random.Next() % 16;
+                         calls[i].source = 0x200000 + i * 1024 + random.Next() % 16;
+                         calls[i].size = (seed - 1) | i % 8 << 8 | i / 8 << 16;
+                       }
+                       return calls;
+                     },
+                     [](const Call& c) {
+                       static constexpr uint8_t kPairs[8][2] = {{'a', 'b'}, {'b', 'a'}, {0x80, 'a'}, {'a', 0xFF},
+                                                                {0xFF, 0x7F}, {0, 'a'}, {'a', 0}, {0, 0}};
+                       const uint32_t at = c.size & 0xFF, pair = c.size >> 8 & 0xFF;
+                       uint8_t *left = H(c.dest), *right = H(c.source);
+                       for (uint32_t i = 0; i < 128; ++i) {
+                         left[i] = right[i] = uint8_t(1 + i * 53 % 255);
+                         if (i > at) left[i] = 'x', right[i] = 'y';
+                       }
+                       left[at] = kPairs[pair][0], right[at] = kPairs[pair][1];
+                       left[128] = right[128] = 0;
+                     },
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = count(c);
+                       return RunReference(ANY360_CRT_REF_STRNCMP, x);
+                     },
+                     [=](const Call& c) {
+                       return Returned([&](uint64_t& r3) { return xdk::CrtStrncmp(g_memory, c.dest, c.source, count(c), r3); });
+                     },
+                     nullptr, nullptr, 128});
+  }
+#endif
+#if defined(ANY360_CRT_REF_STRICMP)
+  // _stricmp on all 65,536 pairs of bytes (every pair of letters, the bytes above 0x7F, a terminator on one side:
+  // strings of different lengths), after a prefix that differs in case alone: of 0 to 3 bytes, then of 32 to 71 (the
+  // native's block path). After the pair two bytes that differ in case, then the end of both.
+  {
+    std::vector<uint32_t> blocks(2048);
+    for (uint32_t i = 0; i < 2048; ++i) blocks[i] = i;
+    cases.push_back({"_stricmp (every pair of bytes)", blocks, "check",
+                     [](uint32_t block) {
+                       std::vector<Call> calls(64);
+                       xdk_bench::Random random(block * 211u + 13);
+                       for (uint32_t i = 0; i < 64; ++i) {
+                         calls[i].dest = 0x100000 + i * 256 + random.Next() % 16;
+                         calls[i].source = 0x200000 + i * 256 + random.Next() % 16;
+                         calls[i].size = block * 64 + i;
+                       }
+                       return calls;
+                     },
+                     [](const Call& c) {
+                       const uint32_t pair = c.size & 0xFFFF, mixed = pair * 2654435761u >> 16;
+                       const uint32_t at = c.size >> 16 ? 32 + mixed % 40 : mixed % 4;
+                       uint8_t *left = H(c.dest), *right = H(c.source);
+                       for (uint32_t i = 0; i < at; ++i) {
+                         const uint8_t ch = uint8_t('a' + (i + mixed) % 26);
+                         left[i] = i & 1 ? ch : uint8_t(ch - 32), right[i] = i & 2 ? ch : uint8_t(ch - 32);
+                       }
+                       left[at] = uint8_t(pair >> 8), right[at] = uint8_t(pair);
+                       left[at + 1] = 'z', left[at + 2] = 'A', left[at + 3] = 0;
+                       right[at + 1] = 'Z', right[at + 2] = 'a', right[at + 3] = 0;
+                     },
+                     [](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.dest, x.r4.u64 = c.source;
+                       return RunReference(ANY360_CRT_REF_STRICMP, x);
+                     },
+                     [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStricmp(g_memory, c.dest, c.source, r3); }); },
+                     nullptr, nullptr, 128});
+  }
+#endif
+  // The character class functions on the title's own table: every character from -512 to 511 (the 256 of a byte, -1
+  // and what lies past either end, which the code reads the same way) with the register's upper half zero, the sign's
+  // or random, then random characters of 16 bits with the word's top bit set or not (the index loses it).
+  const auto ctype_edges = [&](const char* name, void (*reference)(Ctx&, const Memory&), xdk::CrtCtypeBuild build) {
+    const auto character = [](const Call& c) -> uint64_t { return uint64_t(c.size) << 32 | c.source; };
+    cases.push_back({std::string(name) + " (every character)", edge_seeds, "check",
+                     [](uint32_t seed) {
+                       std::vector<Call> calls(64);
+                       xdk_bench::Random random(seed * 149u + 31);
+                       for (uint32_t i = 0; i < 64; ++i) {
+                         const uint32_t pass = (seed - 1) / 16, low = (seed - 1) % 16 * 64 + i - 512;
+                         const uint32_t upper[4] = {0, low >> 31 ? ~0u : 0, random.Next(), random.Next()};
+                         calls[i] = {0x1000, pass < 3 ? low : random.Next() & 0x8000FFFFu, upper[pass]};
+                       }
+                       return calls;
+                     },
+                     nothing,
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = character(c);
+                       return RunReference(reference, x);
+                     },
+                     [=](const Call& c) {
+                       return Returned([&](uint64_t& r3) { return xdk::CrtCtype(g_memory, build, uint32_t(character(c)), r3); });
+                     },
+                     nullptr, nullptr, 16});
+  };
+  (void)ctype_edges;
+#if defined(ANY360_CRT_REF_ISDIGIT)
+  ctype_edges("isdigit", ANY360_CRT_REF_ISDIGIT, kIsdigit);
+#endif
+#if defined(ANY360_CRT_REF_CTYPE_LOCALE)
+  ctype_edges("character class 0x103", ANY360_CRT_REF_CTYPE_103, {ANY360_CRT_REF_CTYPE_LOCALE, 0x103});
+  ctype_edges("character class 0x2", ANY360_CRT_REF_CTYPE_2, {ANY360_CRT_REF_CTYPE_LOCALE, 0x2});
+  ctype_edges("character class 0x4", ANY360_CRT_REF_CTYPE_4, {ANY360_CRT_REF_CTYPE_LOCALE, 0x4});
+  ctype_edges("character class 0x80", ANY360_CRT_REF_CTYPE_80, {ANY360_CRT_REF_CTYPE_LOCALE, 0x80});
+  ctype_edges("character class 0x8", ANY360_CRT_REF_CTYPE_8, {ANY360_CRT_REF_CTYPE_LOCALE, 0x8});
+#endif
+#if defined(ANY360_CRT_REF_CTYPES)
+#define ANY360_CTYPE_EDGES(model, locale, mask, address)                                           \
+  {                                                                                              \
+    char name[64];                                                                               \
+    std::snprintf(name, sizeof name, "character class 0x%X at %s", unsigned(mask), address);      \
+    ctype_edges(name, model, {locale, mask});                                                    \
+  }
+  ANY360_CRT_REF_CTYPES(ANY360_CTYPE_EDGES)
+#undef ANY360_CTYPE_EDGES
+#endif
 #ifdef ANY360_CRT_REF_NAME_SUFFIX
   for (Case& c : cases) c.name += ANY360_CRT_REF_NAME_SUFFIX;
 #endif
@@ -1793,13 +2278,17 @@ struct MathCase {
   double (*ops)(const Latency&);
   bool (*may_decline)(double, double) = nullptr;  // the calls the native leaves to the function's own code
   double (*host)(double, double) = nullptr;       // the host C library's function, timed and compared beside
+  uint32_t below = 16;                            // the bytes below r1 compared (with the 48 above)
 };
 
-uint64_t g_stack_ref[8], g_stack_nat[8];
+uint64_t g_stack_ref[16], g_stack_nat[16];
+// What the caller has in f30 and f31, which a build of sin and cos saves below r1.
+const xdk::CrtTrigSaved kSaved{0x3FE123456789ABCDull, 0xC00FEDCBA9876543ull};
 
 double RefMath(void (*f)(Ctx&, const Memory&), double x, double y) {
   Ctx& c = Fresh();
   c.f1.f64 = x, c.f2.f64 = y;
+  c.f30.u64 = kSaved.f30, c.f31.u64 = kSaved.f31;
   f(c, g_memory);
   return c.f1.f64;
 }
@@ -1807,6 +2296,8 @@ double RefMath(void (*f)(Ctx&, const Memory&), double x, double y) {
 #ifdef ANY360_CRT_REF_SIN
 NOINLINE double RefSin(double x, double) { return RefMath(ANY360_CRT_REF_SIN, x, 0); }
 NOINLINE double RefCos(double x, double) { return RefMath(ANY360_CRT_REF_COS, x, 0); }
+#endif
+#ifdef ANY360_CRT_REF_ASIN
 NOINLINE double RefAsin(double x, double) { return RefMath(ANY360_CRT_REF_ASIN, x, 0); }
 NOINLINE double RefAtan2(double y, double x) { return RefMath(ANY360_CRT_REF_ATAN2, y, x); }
 NOINLINE double RefPow(double x, double y) { return RefMath(ANY360_CRT_REF_POW, x, y); }
@@ -1867,6 +2358,52 @@ std::vector<std::pair<double, double>> PowEdges() {
   return edges;
 }
 #endif
+#ifdef ANY360_CRT_REF_TRIG_BUILD
+// Another title's sin and cos: their build read from their code by tools/crt_reference_models.py.
+const xdk::CrtTrigBuild kTitleTrig{ANY360_CRT_REF_TRIG_BUILD};
+NOINLINE double NatTitleSin(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtSin(g_memory, kTitleTrig, kStack, x, r, &kSaved);
+  return r;
+}
+NOINLINE double NatTitleCos(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtCos(g_memory, kTitleTrig, kStack, x, r, &kSaved);
+  return r;
+}
+// Arguments of every exponent and sign, the special values, the ranges the functions are used on; NaNs too, which the
+// native declines.
+bool TrigDeclines(double x, double) { return std::isnan(x); }
+std::vector<std::pair<double, double>> TrigEdges() {
+  std::vector<std::pair<double, double>> out;
+  for (double x : {0.0, -0.0, double(INFINITY), -double(INFINITY), double(NAN), 0.5, -0.5, 1.0, -1.0, 1.5707963267948966,
+                   3.141592653589793, 6.283185307179586, 4.9406564584124654e-324, -4.9406564584124654e-324,
+                   2.2250738585072014e-308, 1.7976931348623157e308, 9.3e18, -9.3e18})
+    out.push_back({x, 0.0});
+  // Around the largest |x| the reduction takes (the table's + 16; cos adds the table's + 0 to |x| first).
+  const auto at = [](uint32_t offset) {
+    uint64_t v;
+    std::memcpy(&v, H(kTitleTrig.table + offset), 8);
+    return std::bit_cast<double>(std::byteswap(v));
+  };
+  for (double limit : {at(16), at(16) - at(0)}) {
+    double low = limit, high = limit;
+    for (int i = 0; i < 8; ++i) {
+      out.push_back({low, 0.0}), out.push_back({-low, 0.0}), out.push_back({high, 0.0}), out.push_back({-high, 0.0});
+      low = std::nextafter(low, 0.0), high = std::nextafter(high, double(INFINITY));
+    }
+  }
+  xdk_bench::Random random(41);
+  const auto u = [&](double lo, double hi) { return lo + (hi - lo) * (random.Next() / 4294967296.0); };
+  for (int i = 0; i < 20000; ++i) {
+    out.push_back({std::bit_cast<double>(uint64_t(random.Next()) << 32 | random.Next()), 0.0});
+    out.push_back({u(-10, 10), 0.0});
+    out.push_back({u(-1e6, 1e6), 0.0});
+    out.push_back({(int32_t(random.Next() % 4001) - 2000) * 0.7853981633974483, 0.0});  // the quadrants' ends
+  }
+  return out;
+}
+#endif
 NOINLINE double NatSin(double x, double, bool& ok) {
   double r = 0;
   ok = xdk::CrtSin(g_memory, kTrig, kStack, x, r);
@@ -1908,7 +2445,14 @@ std::vector<std::pair<double, double>> Uniform(double lo, double hi, double lo2,
 // is that order; operations that do not wait on one another are counted once, the longer of the two chains).
 std::vector<MathCase> MathCases() {
   std::vector<MathCase> cases;
-#ifdef ANY360_CRT_REF_SIN
+#ifdef ANY360_CRT_REF_TRIG_BUILD
+  cases.push_back({"sin", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 1), RefSin, NatTitleSin,
+                   [](const Latency& l) { return 2 * l.bits + 4 * l.mul + 10 * l.fma + l.convert; }, TrigDeclines, nullptr, 64});
+  cases.push_back({"cos", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 2), RefCos, NatTitleCos,
+                   [](const Latency& l) { return 2 * l.bits + 2 * l.add + 3 * l.mul + 10 * l.fma + l.convert; }, TrigDeclines,
+                   nullptr, 64});
+#endif
+#ifdef ANY360_CRT_REF_ASIN
   cases = {
       {"sin", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 1), RefSin,
        [](double x, double y, bool& ok) { return NatSin(x, y, ok); },
@@ -1930,7 +2474,7 @@ std::vector<MathCase> MathCases() {
        [](const Latency& l) { return 8 * l.bits + 7 * l.add + 13 * l.mul + 13 * l.fma + l.div + 3 * l.convert; }},
   };
 #endif
-#if defined(ANY360_CRT_REF_ASIN_ACOS) && defined(ANY360_CRT_REF_SIN)
+#ifdef ANY360_CRT_REF_ASIN_ACOS
   cases.push_back({"acos", "|x| at most 0.5", Uniform(-0.5, 0.5, 0, 0, 10), RefAcos, NatAcos,
                    [](const Latency& l) { return 2 * l.bits + 3 * l.mul + 4 * l.fma + l.div + 2 * l.add; }});
   cases.push_back({"acos", "|x| above 0.5 (the square root)", Uniform(0.5, 1, 0, 0, 11), RefAcos, NatAcos,
@@ -2008,17 +2552,18 @@ void CheckMath(const MathCase& m) {
   for (const auto& [x, y] : m.args) {
     std::memset(H(kStack - 64), 0, 128);
     const double r = m.reference(x, y);
-    std::memcpy(g_stack_ref, H(kStack - 16), sizeof g_stack_ref);
+    const uint32_t span = m.below + 48;
+    std::memcpy(g_stack_ref, H(kStack - m.below), span);
     std::memset(H(kStack - 64), 0, 128);
     bool ok = false;
     const double n = m.native(x, y, ok);
-    std::memcpy(g_stack_nat, H(kStack - 16), sizeof g_stack_nat);
+    std::memcpy(g_stack_nat, H(kStack - m.below), span);
     if (!ok && m.may_decline && m.may_decline(x, y)) {
       ++g_declined;
       continue;
     }
     if (!ok || std::bit_cast<uint64_t>(r) != std::bit_cast<uint64_t>(n) ||
-        std::memcmp(g_stack_ref, g_stack_nat, sizeof g_stack_ref)) {
+        std::memcmp(g_stack_ref, g_stack_nat, span)) {
       if (g_failures < 20) std::printf("DIFFERENT: %s(%.17g, %.17g): %.17g / %.17g%s\n", m.name, x, y, r, n, ok ? "" : " (declined)");
       ++g_failures;
     }
@@ -2049,6 +2594,10 @@ std::vector<MathCase> MathEdges() {
   cases.push_back({"acos", "[-1, 1] in steps of 1/2000", unit, RefAcos, NatAcos, nullptr});
   cases.push_back({"asin (the core, r4 0)", "[-1, 1] in steps of 1/2000", unit, RefCore<0>, NatCore<0>, nullptr});
 #endif
+#ifdef ANY360_CRT_REF_TRIG_BUILD
+  cases.push_back({"sin", "edges", TrigEdges(), RefSin, NatTitleSin, nullptr, TrigDeclines, nullptr, 64});
+  cases.push_back({"cos", "edges", TrigEdges(), RefCos, NatTitleCos, nullptr, TrigDeclines, nullptr, 64});
+#endif
 #ifdef ANY360_CRT_REF_EXP
   cases.push_back({"exp", "edges", edges, RefExp, NatExp, nullptr});
 #endif
@@ -2058,7 +2607,7 @@ std::vector<MathCase> MathEdges() {
   cases.push_back({"pow", "random bits", PowRandomBits(), RefTitlePow, NatTitlePow, nullptr, PowDeclines});
   cases.push_back({"pow", "paths (negative x, subnormals, overflow, underflow, |y| past its limit)", PowPaths(),
                    RefTitlePow, NatTitlePow, nullptr, PowDeclines});
-#elif defined(ANY360_CRT_REF_SIN)
+#elif defined(ANY360_CRT_REF_ASIN)
   cases.push_back({"pow", "special values against each other", PowSpecials(), RefPow,
                    [](double x, double y, bool& ok) { return NatPow(x, y, ok); }, nullptr, PowDeclines});
   cases.push_back({"pow", "random bits", PowRandomBits(), RefPow, [](double x, double y, bool& ok) { return NatPow(x, y, ok); },

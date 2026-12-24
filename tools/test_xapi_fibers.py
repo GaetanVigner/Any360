@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import xapi_fibers  # noqa: E402
+from test_xdk_d3d_wait import own_sources, printed  # noqa: E402
 
 KSP, CREATE_STACK, DELETE_STACK = 0x83000100, 0x83000110, 0x83000120
 SAVE27, REST27, ALLOC, FREE, LAST_ERROR, MEMSET = 0x83000200, 0x83000250, 0x82000500, 0x82000540, 0x82000580, 0x82000A00
@@ -86,9 +87,9 @@ class XapiFibersTests(unittest.TestCase):
         (self.dir / 'title_init.cpp').write_text('\n'.join(table) + '\n')
         (self.dir / 'title_recomp.0.cpp').write_text(''.join(function(a, asm) for a, asm in functions))
 
-    def run_tool(self):
+    def run_tool(self, *extra):
         out = self.dir / 'out' / 'fibers.cpp'
-        code = xapi_fibers.main(['--generated', str(self.dir), '--out', str(out)])
+        code = xapi_fibers.main(['--generated', str(self.dir), '--out', str(out)] + list(extra))
         return code, out.read_text() if out.exists() else ''
 
     def family(self, vmx, create_body=None):
@@ -112,6 +113,27 @@ class XapiFibersTests(unittest.TestCase):
         self.assertIn('0x64830000u, 0x8363CE40u, 0x82000400u, 0x82001300u};', text)
         self.assertIn('ANY360_XDK_BIND_WITH(82000400, XapiCreateFiber, &kXapiFiberBuild)', text)
         self.assertIn('ANY360_XDK_BIND_WITH(82001300, XapiConvertThreadToFiber, &kXapiFiberBuild)', text)
+
+    def test_left_to_the_title(self):
+        # Each function the title's own sources define is left to them, one line each, the others bound as before; the
+        # build the two creators share is written while one of them is still bound.
+        names = {0x82000100: 'SwitchToFiber', 0x82000200: 'DeleteFiber', 0x82000300: 'ConvertFiberToThread',
+                 CREATE_AT: 'CreateFiber', TO_FIBER_AT: 'ConvertThreadToFiber'}
+        self.write(self.family(range(64, 128)))
+        for own in [[a] for a in names] + [[CREATE_AT, TO_FIBER_AT], list(names)]:
+            with self.subTest([names[a] for a in own]):
+                source = ''.join('REX_FUNC(sub_%08X) {\n}\n' % a for a in own)
+                (code, text), lines = printed(self.run_tool, *own_sources(self, source))
+                self.assertEqual(code, 0)
+                for address, name in names.items():
+                    bound = any(line.startswith('ANY360_XDK_BIND') and '(%08X, Xapi%s' % (address, name) in line
+                                for line in text.splitlines())
+                    self.assertEqual(bound, address not in own)
+                    self.assertEqual(lines.count('xapi_fibers: %s 0x%08X left to the title: its own sources bind it'
+                                                 % (name, address)), int(address in own))
+                    self.assertEqual('// %s 0x%08X: left to the title, whose own sources bind it.' % (name, address)
+                                     in text.splitlines(), address in own)
+                self.assertEqual('XapiFiberBuild kXapiFiberBuild{' in text, not {CREATE_AT, TO_FIBER_AT} <= set(own))
 
     def test_create_fiber_second_order(self):
         self.write(self.family(range(14, 32), create(order=1)))

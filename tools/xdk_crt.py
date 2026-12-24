@@ -19,7 +19,8 @@ Writes a C++ file of bindings:
   ANY360_XDK_BIND_WITH(82ABF4B8, CrtCtypeNative, &kCtype_82ABF4B8)
   ANY360_XDK_BIND(82AB5EC8, CrtFloorNative)
 
-The natives run only with --any360_xdk_unchecked=true until their in-game check (--any360_xdk_verify=true) is done.
+A native not yet checked in game (--any360_xdk_verify=true; docs/coverage/verified_handlers.json) runs only with
+--any360_xdk_unchecked=true.
 
   python -I tools/xdk_crt.py --generated <title's generated folder> --out <file.cpp> [--json <file.json>]
       [--except <address>,...]   functions the title still binds to a copy of its own, left out until it drops it
@@ -62,9 +63,8 @@ HANDLERS = {'floor': 'CrtFloorNative', 'ceil': 'CrtCeilNative', 'uint64_to_doubl
             '_stricmp': 'CrtStricmp', 'strncmp': 'CrtStrncmp', 'strstr': 'CrtStrstr',
             'strlen_words': 'CrtStrlenWordsNative', 'wcschr': 'CrtWcschrNative', 'wcsstr': 'CrtWcsstrNative',
             'd3d_wait_step': 'D3dGpuWaitStep'}
-# The kinds whose natives run only with --any360_xdk_unchecked=true (any360/host/xdk_natives.h), the only kinds a
-# merged build (closed_prefix) is bound as.
-GATED = {'floor', 'ceil', 'uint64_to_double', 'memcpy_s', 'memmove_s', 'strlen_words', 'wcschr', 'wcsstr',
+# The only kinds a merged build (closed_prefix) is bound as.
+MERGED_KINDS = {'floor', 'ceil', 'uint64_to_double', 'memcpy_s', 'memmove_s', 'strlen_words', 'wcschr', 'wcsstr',
          'asin_acos', 'exp', '_wcsicmp_unchecked'}
 # Kinds whose native reads the build's table: the address r11 holds after the function's lis / addi pair.
 TABLES = {'asin_acos': ('CrtAsinAcosNative', 'CrtAsinBuild'), 'exp': ('CrtExpNative', 'CrtExpBuild')}
@@ -367,12 +367,14 @@ def recognise(generated, signatures=None, seen=None):
             found.append((address, 'ctype', {'locale': regs['r11'], 'mask': c[1]}))
             continue
         s = by_hash.get(digest(norm))
+        merged = False
         if not s:
             for length in lengths:
                 cut = closed_prefix(address, body, norm, length)
                 s = by_hash.get(digest(cut)) if cut else None
-                if s and s.get('length') == length and s['kind'] in GATED:
+                if s and s.get('length') == length and s['kind'] in MERGED_KINDS:
                     body = body[:length]
+                    merged = True
                     break
                 s = None
         if s:
@@ -382,7 +384,10 @@ def recognise(generated, signatures=None, seen=None):
                 parse[address] = build
                 found.append((address, s['kind'] + ' core', build))
             elif s['kind'] in TABLES:
-                found.append((address, s['kind'], {'table': table_base(body)}))
+                table = {'table': table_base(body)}
+                if merged and s.get('merged_handler'):
+                    table['handler'] = s['merged_handler']
+                found.append((address, s['kind'], table))
             elif s['kind'] == 'pow':
                 found.append((address, 'pow', pow_build(body)))
                 pow_calls[address] = [int(i[3:], 16) for i, _ in body if i.startswith('bl 0x')]
@@ -497,6 +502,7 @@ def render(found):
             lines.append('ANY360_XDK_BIND_WITH(%s, CrtPowNative, &kPow_%s)' % (a, a))
         elif kind in TABLES:
             handler, build = TABLES[kind]
+            handler = p.get('handler', handler)
             lines.append('static const ::any360::xdk::%s kTable_%s{0x%08X};  // %s' % (build, a, p['table'], kind))
             lines.append('ANY360_XDK_BIND_WITH(%s, %s, &kTable_%s)' % (a, handler, a))
         else:
@@ -531,9 +537,9 @@ def learn(generated, specs):
     return 0
 
 
-# How a title's own sources bind a function: its bind macros (ANY360_XDK_BIND, CRACKDOWN_BIND ...), the runtime's
+# How a title's own sources bind a function: its bind macros (ANY360_XDK_BIND, SONIC06_BIND_D3D ...), the runtime's
 # hooks, a definition of the weak symbol itself, or one by the generated code's own macros (DEFINED).
-BOUND = (re.compile(r'\b[A-Z][A-Z0-9_]*_BIND(?:_WITH)?\(\s*(?:0x)?([0-9A-Fa-f]{8})\b'),
+BOUND = (re.compile(r'\b[A-Z][A-Z0-9_]*_BIND(?:_[A-Z0-9_]+)?\(\s*(?:0x)?([0-9A-Fa-f]{8})\b'),
          re.compile(r'\bREX_HOOK\w*\(\s*(?:sub_)?(?:0x)?([0-9A-Fa-f]{8})\b'),
          re.compile(r'extern\s+"C"\s+void\s+sub_([0-9A-Fa-f]{8})\s*\('))
 # A definition by one of those macros: its body follows, which a declaration (REX_FUNC(sub_X);) does not have. Read with
@@ -568,6 +574,22 @@ def bound_in(list_file, source_dir, generated):
     return found
 
 
+def source_options(parser):
+    """The options every binding tool names the title's own sources with (layer/host/rexglue/CMakeLists.txt)."""
+    parser.add_argument('--sources')
+    parser.add_argument('--source-dir', default='.')
+
+
+def left_to_title(tool, functions, args):
+    """The addresses among `functions` ((name, address) of what `tool` would bind) that the title's own sources bind, one
+    line printed for each: a native a title does without always shows in the build's log."""
+    own = bound_in(args.sources, args.source_dir, args.generated) if args.sources else set()
+    left = [(name, address) for name, address in functions if address in own]
+    for name, address in left:
+        print('%s: %s 0x%08X left to the title: its own sources bind it' % (tool, name, address))
+    return {address for _, address in left}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--generated', required=True)
@@ -575,8 +597,7 @@ def main(argv=None):
     p.add_argument('--json')
     p.add_argument('--learn', nargs='+')
     p.add_argument('--except', dest='excluded', default='')
-    p.add_argument('--sources')
-    p.add_argument('--source-dir', default='.')
+    source_options(p)
     p.add_argument('--module', action='store_true')
     args = p.parse_args(argv)
     try:
@@ -586,8 +607,8 @@ def main(argv=None):
         found = recognise(args.generated, seen=seen)
         missing = known_missing(found, seen)
         excluded = {int(a, 16) for a in args.excluded.replace(';', ',').split(',') if a.strip()}
-        if args.sources:
-            excluded |= bound_in(args.sources, args.source_dir, args.generated)
+        ours = [(k, a) for a, k, _ in found if a not in excluded and not (args.module and k == 'd3d_wait_step')]
+        excluded |= left_to_title('xdk_crt', ours, args)
         found = [f for f in found if f[0] not in excluded and not (args.module and f[1] == 'd3d_wait_step')]
     except Unrecognised as e:
         print('xdk_crt: ' + str(e), file=sys.stderr)

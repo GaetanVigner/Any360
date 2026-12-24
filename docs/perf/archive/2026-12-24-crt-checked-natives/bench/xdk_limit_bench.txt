@@ -1,0 +1,108 @@
+xdk_limit_bench: core 4.826 GHz (dependent adds), call floor 0.992 ns (4.79 cycles), 2097152 calls a run, best of 7; widths: 3 loads, 2 stores, 6 ops a cycle; allocated 0 B in 0 over 385024 calls
+
+| Function | Measure | Any360 (ns) | Bound (ns) | Basis |
+|---|---|---:|---:|---|
+| Field_SetRenderState_PrimitiveResetEnable | D3D native against the title | 2.036 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_FillMode | D3D native against the title | 2.283 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_MultiSampleAntiAlias | D3D native against the title | 1.966 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_GetRenderState_PrimitiveResetEnable | D3D native against the title | 1.520 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_FillMode | D3D native against the title | 2.047 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_MultiSampleAntiAlias | D3D native against the title | 2.195 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetRenderState_PrimitiveResetIndex | D3D native against the title | 2.410 | 0.992 | store: call floor 0.992 ns measured; work 1 loads, 2 stores, 7 ops = 0.242 ns at 4.83 GHz |
+| Field_GetRenderState_PrimitiveResetIndex | D3D native against the title | 1.787 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_SetRenderState_ZFunc | D3D native against the title | 2.470 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_TwoSidedStencilMode | D3D native against the title | 2.175 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_StencilFunc | D3D native against the title | 2.194 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_StencilFail | D3D native against the title | 1.945 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_StencilPass | D3D native against the title | 2.077 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_StencilZFail | D3D native against the title | 2.028 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_CCW_StencilFunc | D3D native against the title | 2.151 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_CCW_StencilFail | D3D native against the title | 2.160 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_CCW_StencilPass | D3D native against the title | 2.108 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_CCW_StencilZFail | D3D native against the title | 2.112 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_GetRenderState_ZFunc | D3D native against the title | 1.665 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_TwoSidedStencilMode | D3D native against the title | 1.854 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_StencilFunc | D3D native against the title | 1.726 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_StencilFail | D3D native against the title | 1.571 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_StencilPass | D3D native against the title | 1.770 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_StencilZFail | D3D native against the title | 2.046 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_CCW_StencilFunc | D3D native against the title | 1.711 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_CCW_StencilFail | D3D native against the title | 1.723 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_CCW_StencilPass | D3D native against the title | 2.257 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_CCW_StencilZFail | D3D native against the title | 2.029 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetRenderState_AlphaToMaskEnable | D3D native against the title | 2.251 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_AlphaToMaskOffsets | D3D native against the title | 2.068 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_GetRenderState_AlphaToMaskEnable | D3D native against the title | 1.920 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_D3D_SetHiZControlBit3 | D3D native against the title | 2.232 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_D3D_SetHiZControlBit2 | D3D native against the title | 2.271 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_D3D_SetHiZControlBit5 | D3D native against the title | 2.080 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_D3D_SetHiZControlByte1 | D3D native against the title | 2.026 | 0.992 | store byte: call floor 0.992 ns measured; work 1 loads, 2 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_D3D_GetHiZControlBit3 | D3D native against the title | 1.693 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_D3D_GetHiZControlBit2 | D3D native against the title | 1.749 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_D3D_GetHiZControlBit5 | D3D native against the title | 1.663 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetRenderState_StencilRef | D3D native against the title | 1.942 | 0.992 | store byte: call floor 0.992 ns measured; work 1 loads, 2 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetRenderState_StencilMask | D3D native against the title | 2.017 | 0.992 | store byte: call floor 0.992 ns measured; work 1 loads, 2 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetRenderState_StencilWriteMask | D3D native against the title | 2.135 | 0.992 | store byte: call floor 0.992 ns measured; work 1 loads, 2 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetRenderState_CCW_StencilRef | D3D native against the title | 1.947 | 0.992 | store byte: call floor 0.992 ns measured; work 1 loads, 2 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetRenderState_CCW_StencilMask | D3D native against the title | 1.955 | 0.992 | store byte: call floor 0.992 ns measured; work 1 loads, 2 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetRenderState_CCW_StencilWriteMask | D3D native against the title | 2.048 | 0.992 | store byte: call floor 0.992 ns measured; work 1 loads, 2 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_ZEnable | D3D native against the title | 1.638 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_StencilEnable | D3D native against the title | 1.480 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_ScissorTestEnable | D3D native against the title | 1.814 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_ColorWriteEnable | D3D native against the title | 2.018 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_ColorWriteEnable1 | D3D native against the title | 1.688 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_ColorWriteEnable2 | D3D native against the title | 1.655 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_ColorWriteEnable3 | D3D native against the title | 2.216 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_HighPrecisionBlendEnable | D3D native against the title | 1.816 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_HighPrecisionBlendEnable1 | D3D native against the title | 1.672 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_HighPrecisionBlendEnable2 | D3D native against the title | 2.057 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_HighPrecisionBlendEnable3 | D3D native against the title | 1.815 | 0.992 | get word: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetRenderState_BlendOp | D3D native against the title | 1.610 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_BlendOpAlpha | D3D native against the title | 1.501 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_SetSamplerState_AddressU | D3D native against the title | 2.247 | 0.992 | stage insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 16 ops = 0.553 ns at 4.83 GHz |
+| Field_SetSamplerState_AddressV | D3D native against the title | 2.409 | 0.992 | stage insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 16 ops = 0.553 ns at 4.83 GHz |
+| Field_SetSamplerState_AddressW | D3D native against the title | 2.346 | 0.992 | stage insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 16 ops = 0.553 ns at 4.83 GHz |
+| Field_SetSamplerState_MipFilter | D3D native against the title | 2.421 | 0.992 | stage insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 16 ops = 0.553 ns at 4.83 GHz |
+| Field_SetSamplerState_HGradientExpAdjust | D3D native against the title | 2.353 | 0.992 | stage insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 16 ops = 0.553 ns at 4.83 GHz |
+| Field_SetSamplerState_VGradientExpAdjust | D3D native against the title | 2.119 | 0.992 | stage insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 16 ops = 0.553 ns at 4.83 GHz |
+| Field_D3D_SetSamplerForceBorderWToMax | D3D native against the title | 2.406 | 0.992 | stage insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 16 ops = 0.553 ns at 4.83 GHz |
+| Field_SetSamplerState_TrilinearThreshold | D3D native against the title | 2.402 | 0.992 | stage insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 16 ops = 0.553 ns at 4.83 GHz |
+| Field_SetSamplerState_BorderColor | D3D native against the title | 2.456 | 0.992 | stage bool: call floor 0.992 ns measured; work 2 loads, 2 stores, 15 ops = 0.518 ns at 4.83 GHz |
+| Field_GetSamplerState_AddressU | D3D native against the title | 1.892 | 0.992 | stage get: call floor 0.992 ns measured; work 1 loads, 0 stores, 7 ops = 0.242 ns at 4.83 GHz |
+| Field_GetSamplerState_AddressV | D3D native against the title | 1.881 | 0.992 | stage get: call floor 0.992 ns measured; work 1 loads, 0 stores, 7 ops = 0.242 ns at 4.83 GHz |
+| Field_GetSamplerState_AddressW | D3D native against the title | 2.034 | 0.992 | stage get half: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetSamplerState_MipFilter | D3D native against the title | 2.068 | 0.992 | stage get: call floor 0.992 ns measured; work 1 loads, 0 stores, 7 ops = 0.242 ns at 4.83 GHz |
+| Field_GetSamplerState_BorderColor | D3D native against the title | 2.400 | 0.992 | stage get mask: call floor 0.992 ns measured; work 1 loads, 0 stores, 8 ops = 0.276 ns at 4.83 GHz |
+| Field_GetSamplerState_MaxAnisotropy | D3D native against the title | 2.261 | 0.992 | stage byte: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_GetSamplerState_MaxMipLevel | D3D native against the title | 1.862 | 0.992 | stage byte: call floor 0.992 ns measured; work 1 loads, 0 stores, 4 ops = 0.138 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap0 | D3D native against the title | 2.083 | 0.992 | or all: call floor 0.992 ns measured; work 2 loads, 2 stores, 11 ops = 0.380 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap1 | D3D native against the title | 2.489 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap2 | D3D native against the title | 2.191 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap3 | D3D native against the title | 2.144 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap4 | D3D native against the title | 1.865 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap5 | D3D native against the title | 2.152 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap6 | D3D native against the title | 2.197 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap7 | D3D native against the title | 1.909 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap8 | D3D native against the title | 1.920 | 0.992 | or all: call floor 0.992 ns measured; work 2 loads, 2 stores, 11 ops = 0.380 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap9 | D3D native against the title | 2.205 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap10 | D3D native against the title | 1.996 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap11 | D3D native against the title | 2.168 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap12 | D3D native against the title | 1.963 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap13 | D3D native against the title | 2.134 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap14 | D3D native against the title | 1.991 | 0.992 | or rotated: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_SetRenderState_Wrap15 | D3D native against the title | 2.155 | 0.992 | insert: call floor 0.992 ns measured; work 2 loads, 2 stores, 13 ops = 0.449 ns at 4.83 GHz |
+| Field_GetRenderState_Wrap1 | D3D native against the title | 1.729 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_Wrap2 | D3D native against the title | 1.666 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_Wrap3 | D3D native against the title | 1.605 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_Wrap5 | D3D native against the title | 1.808 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| Field_GetRenderState_Wrap7 | D3D native against the title | 2.188 | 0.992 | get: call floor 0.992 ns measured; work 1 loads, 0 stores, 6 ops = 0.207 ns at 4.83 GHz |
+| XAudio fill 128 | D3D native against the title | 10.973 | 3.367 | 520 bytes stored at the host's 154.5 B/ns (fastest of memset 3.63 ns, 16-byte stores 6.34 ns, 32-byte stores 3.37 ns, in the cache) |
+| XAudio fill 256 | D3D native against the title | 10.649 | 6.534 | 1032 bytes stored at the host's 157.9 B/ns (fastest of memset 6.74 ns, 16-byte stores 12.68 ns, 32-byte stores 6.53 ns, in the cache) |
+| XAudio fill 512 | D3D native against the title | 18.673 | 12.871 | 2056 bytes stored at the host's 159.7 B/ns (fastest of memset 13.20 ns, 16-byte stores 25.46 ns, 32-byte stores 12.87 ns, in the cache) |
+| XAudio fill 1024 | D3D native against the title | 34.057 | 25.550 | 4104 bytes stored at the host's 160.6 B/ns (fastest of memset 25.75 ns, 16-byte stores 50.72 ns, 32-byte stores 25.55 ns, in the cache) |
+| XAudio fill 2048 | D3D native against the title | 60.569 | 50.892 | 8200 bytes stored at the host's 161.1 B/ns (fastest of memset 51.09 ns, 16-byte stores 101.39 ns, 32-byte stores 50.89 ns, in the cache) |
+| XAudio fill 4096 | D3D native against the title | 113.972 | 101.588 | 16392 bytes stored at the host's 161.4 B/ns (fastest of memset 101.78 ns, 16-byte stores 203.15 ns, 32-byte stores 101.59 ns, in the cache) |
+| XAudio fill 16384 | D3D native against the title | 495.112 | 425.904 | 65544 bytes stored at the host's 153.9 B/ns (fastest of memset 425.90 ns, 16-byte stores 814.37 ns, 32-byte stores 454.94 ns, in the cache) |
+
+EndVertices: first version 4.413 ns, now 1.834 ns, model 4.026 ns, call floor 0.992 ns, work 0.380 ns
+| EndVertices | D3D native against the title | 1.834 | 0.992 | call floor 0.992 ns measured; work 2 loads, 1 store, 11 ops = 0.380 ns at 4.83 GHz |

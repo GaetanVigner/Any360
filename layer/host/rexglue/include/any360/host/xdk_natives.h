@@ -1022,50 +1022,31 @@ inline bool Takes(Function function, const PPCContext& ctx, const void* build) {
     }                                                                                    \
     CrtSlowCall<Function::function>(ctx, base, original, nullptr);                       \
   }
-ANY360_XDK_CRT_HANDLER(CrtFloorNative, kFloor, crt::Floor, false)
-ANY360_XDK_CRT_HANDLER(CrtCeilNative, kCeil, crt::Ceil, false)
-inline void CrtUint64ToDoubleNative(PPCContext& ctx, uint8_t* base, GuestFunction original) {
-  if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && crt::Uint64ToDouble(ctx, base)) [[likely]] return;
-    original(ctx, base);
-    return;
-  }
-  CrtSlowCall<Function::kUint64ToDouble>(ctx, base, original, nullptr);
-}
+ANY360_XDK_CRT_HANDLER(CrtFloorNative, kFloor, crt::Floor, true)
+ANY360_XDK_CRT_HANDLER(CrtCeilNative, kCeil, crt::Ceil, true)
+ANY360_XDK_CRT_HANDLER(CrtUint64ToDoubleNative, kUint64ToDouble, crt::Uint64ToDouble, true)
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp, true)
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpUncheckedNative, kWcsicmp, crt::Wcsicmp, false)
-ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS, false)
-ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS, false)
+ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS, true)
+ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS, true)
 ANY360_XDK_CRT_HANDLER(CrtStrlenWordsNative, kStrlenWords, crt::StrlenWords, false)
 ANY360_XDK_CRT_HANDLER(CrtWcschrNative, kWcschr, crt::Wcschr, false)
 ANY360_XDK_CRT_HANDLER(CrtWcsstrNative, kWcsstr, crt::Wcsstr, false)
 #undef ANY360_XDK_CRT_HANDLER
-inline void CrtAsinAcosNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
-                              const any360::xdk::CrtAsinBuild* build) {
-  if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && crt::AsinAcos(ctx, *build)) [[likely]] return;
-    original(ctx, base);
-    return;
+#define ANY360_XDK_CRT_BUILD_HANDLER(Name, function, Build, step, checked)               \
+  inline void Name(PPCContext& ctx, uint8_t* base, GuestFunction original, const Build* build) { \
+    if (g_mode == Mode::kNative) [[likely]] {                                            \
+      if ((checked || g_unchecked) && step) [[likely]] return;                           \
+      original(ctx, base);                                                               \
+      return;                                                                            \
+    }                                                                                    \
+    CrtSlowCall<Function::function>(ctx, base, original, build);                         \
   }
-  CrtSlowCall<Function::kAsinAcos>(ctx, base, original, build);
-}
-inline void CrtExpNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::xdk::CrtExpBuild* build) {
-  if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && crt::Exp(ctx, *build)) [[likely]] return;
-    original(ctx, base);
-    return;
-  }
-  CrtSlowCall<Function::kExp>(ctx, base, original, build);
-}
-inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
-                           const any360::xdk::CrtCtypeBuild* build) {
-  if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && crt::Ctype(ctx, base, *build)) [[likely]] return;
-    original(ctx, base);
-    return;
-  }
-  CrtSlowCall<Function::kCtype>(ctx, base, original, build);
-}
+ANY360_XDK_CRT_BUILD_HANDLER(CrtAsinAcosNative, kAsinAcos, any360::xdk::CrtAsinBuild, crt::AsinAcos(ctx, *build), true)
+ANY360_XDK_CRT_BUILD_HANDLER(CrtAsinAcosMergedNative, kAsinAcos, any360::xdk::CrtAsinBuild, crt::AsinAcos(ctx, *build),
+                             false)
+ANY360_XDK_CRT_BUILD_HANDLER(CrtExpNative, kExp, any360::xdk::CrtExpBuild, crt::Exp(ctx, *build), true)
+ANY360_XDK_CRT_BUILD_HANDLER(CrtCtypeNative, kCtype, any360::xdk::CrtCtypeBuild, crt::Ctype(ctx, base, *build), true)
 inline void CrtParseNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const CrtParseBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
     if ((!build->wide64 || g_unchecked) && crt::Parse(ctx, *build)) [[likely]] return;
@@ -1118,7 +1099,8 @@ inline void CrtSin(PPCContext& ctx, uint8_t* base, GuestFunction original, const
   ctx.fpscr.disableFlushMode();
   if (g_mode == Mode::kNative) [[likely]] {
     double result;
-    if (any360::xdk::CrtSin(g_memory, build, ctx.r1.u32, ctx.f1.f64, result)) [[likely]] {
+    const any360::xdk::CrtTrigSaved saved{ctx.f30.u64, ctx.f31.u64};  // what a build that saves them stores
+    if (any360::xdk::CrtSin(g_memory, build, ctx.r1.u32, ctx.f1.f64, result, &saved)) [[likely]] {
       ctx.f1.f64 = result;
       return;
     }
@@ -1131,7 +1113,8 @@ inline void CrtCos(PPCContext& ctx, uint8_t* base, GuestFunction original, const
   ctx.fpscr.disableFlushMode();
   if (g_mode == Mode::kNative) [[likely]] {
     double result;
-    if (any360::xdk::CrtCos(g_memory, build, ctx.r1.u32, ctx.f1.f64, result)) [[likely]] {
+    const any360::xdk::CrtTrigSaved saved{ctx.f30.u64, ctx.f31.u64};  // what a build that saves them stores
+    if (any360::xdk::CrtCos(g_memory, build, ctx.r1.u32, ctx.f1.f64, result, &saved)) [[likely]] {
       ctx.f1.f64 = result;
       return;
     }

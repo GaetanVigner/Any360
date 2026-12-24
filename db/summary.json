@@ -23,9 +23,9 @@
   },
   "codbo": {
    "imports": 281,
-   "imports_native": 254,
+   "imports_native": 255,
    "mvp_total": 259,
-   "mvp_native": 232,
+   "mvp_native": 233,
    "mnemonics": 322,
    "instructions": 1306463,
    "sdk": "0.8.0",
@@ -39,9 +39,9 @@
   },
   "crackdown": {
    "imports": 272,
-   "imports_native": 245,
+   "imports_native": 246,
    "mvp_total": 250,
-   "mvp_native": 223,
+   "mvp_native": 224,
    "mnemonics": 340,
    "instructions": 2667844,
    "sdk": "0.10.0",
@@ -87,9 +87,9 @@
   },
   "forza2": {
    "imports": 286,
-   "imports_native": 262,
+   "imports_native": 263,
    "mvp_total": 250,
-   "mvp_native": 226,
+   "mvp_native": 227,
    "mnemonics": 326,
    "instructions": 1951981,
    "sdk": "0.10.0",
@@ -135,9 +135,9 @@
   },
   "nfsmw": {
    "imports": 371,
-   "imports_native": 321,
+   "imports_native": 322,
    "mvp_total": 329,
-   "mvp_native": 279,
+   "mvp_native": 280,
    "mnemonics": 349,
    "instructions": 2041401,
    "sdk": "0.10.0",
@@ -151,9 +151,9 @@
   },
   "simpsons": {
    "imports": 338,
-   "imports_native": 313,
+   "imports_native": 314,
    "mvp_total": 298,
-   "mvp_native": 273,
+   "mvp_native": 274,
    "mnemonics": 337,
    "instructions": 2938197,
    "sdk": "0.8.0",
@@ -230,9 +230,9 @@
   "total": 2947,
   "used": 513,
   "any360": {
-   "native": 872,
-   "stub": 4,
-   "todo": 2071
+   "native": 874,
+   "stub": 35,
+   "todo": 2038
   },
   "reference": {
    "implemented": 517,

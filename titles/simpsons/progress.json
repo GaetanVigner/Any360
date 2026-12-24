@@ -7,6 +7,18 @@
  "port_src": ["F:/The simpsons/recomp-sys/simpsons/src"],
  "port_ref": "fork/main",
  "any360_build_switch": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)",
+ "unproven": [
+  {"address": "0x82441470", "name": "", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed"},
+  {"address": "0x824418A0", "name": "D3DVertexBuffer_Lock", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed"},
+  {"address": "0x824419A0", "name": "D3DVertexBuffer_Unlock", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed"},
+  {"address": "0x82456E68", "name": "D3D_AddCallsToPrimaryBuffer", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed; the native is bound in no other title"},
+  {"address": "0x82457210", "name": "D3D_SegmentEnd", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed"},
+  {"address": "0x824572F8", "name": "D3D_KickOff", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed; the native is bound in no other title"},
+  {"address": "0x824574B8", "name": "D3D_BlockOnFence", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed; the native is bound in no other title"},
+  {"address": "0x82457B40", "name": "D3D_SegmentClose", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed"},
+  {"address": "0x82457CC8", "name": "D3D_RingMakeSpace", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed; the native is bound in no other title"},
+  {"address": "0x82458080", "name": "D3D_BlockUntilIdle", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed; the native is bound in no other title"}
+ ],
  "sys": {
   "groups": ["stateless", "files", "objects", "threads", "memory", "xam", "input", "audio"],
   "default": false,

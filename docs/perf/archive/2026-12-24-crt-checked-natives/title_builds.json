@@ -1,0 +1,200 @@
+{
+ "burnoutparadise": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "827937B0 locale 0x82892ce8 mask 0x107",
+   "82793770 locale 0x82892ce8 mask 0x80",
+   "82793750 locale 0x82892ce8 mask 0x4",
+   "82793790 locale 0x82892ce8 mask 0x8",
+   "888623E8 locale 0x88973d30 mask 0x8",
+   "88862408 locale 0x88973d30 mask 0x107",
+   "888623C8 locale 0x88973d30 mask 0x80",
+   "888623A8 locale 0x88973d30 mask 0x4"
+  ]
+ },
+ "codbo": {
+  "asin_acos (mirrorsedge 0x829E5F50) merged": [
+   "825F90C0"
+  ],
+  "ctype (crackdown 0x82ABF4B8)": [
+   "825FB270 locale 0x8275ad50 mask 0x80",
+   "825FB290 locale 0x8275ad50 mask 0x8",
+   "825FB230 locale 0x8275ad50 mask 0x103",
+   "825FB2B0 locale 0x8275ad50 mask 0x107",
+   "825FB250 locale 0x8275ad50 mask 0x4"
+  ],
+  "exp (mirrorsedge 0x829E5BA8)": [
+   "825FB670"
+  ]
+ },
+ "crackdown": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "82ABF4B8 locale 0x82ba43e8 mask 0x4",
+   "82ABF498 locale 0x82ba43e8 mask 0x103",
+   "82ABF4F8 locale 0x82ba43e8 mask 0x8",
+   "82ABF518 locale 0x82ba43e8 mask 0x107",
+   "82ABF4D8 locale 0x82ba43e8 mask 0x80"
+  ],
+  "asin_acos (crackdown 0x82AB65F0)": [
+   "82AB65F0"
+  ]
+ },
+ "fable2": {
+  "asin_acos (mirrorsedge 0x829E5F50)": [
+   "82CA3FC8"
+  ],
+  "ctype (crackdown 0x82ABF4B8)": [
+   "82CA6BB0 locale 0x832ef288 mask 0x20",
+   "82CA6B70 locale 0x832ef288 mask 0x10",
+   "82CA6B90 locale 0x832ef288 mask 0x107"
+  ],
+  "exp (mirrorsedge 0x829E5BA8)": [
+   "821FDE30"
+  ]
+ },
+ "farcry3": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "8360ED38 locale 0x83e2c580 mask 0x107",
+   "8360ED58 locale 0x83e2c580 mask 0x20",
+   "8360ECF8 locale 0x83e2c580 mask 0x8",
+   "8360EC58 locale 0x83e2c580 mask 0x103",
+   "8360EC98 locale 0x83e2c580 mask 0x2",
+   "8360ED18 locale 0x83e2c580 mask 0x10",
+   "8360ECD8 locale 0x83e2c580 mask 0x80",
+   "8360ECB8 locale 0x83e2c580 mask 0x4"
+  ],
+  "exp (mirrorsedge 0x829E5BA8)": [
+   "8360E510"
+  ],
+  "asin_acos (mirrorsedge 0x829E5F50)": [
+   "8360FAD0"
+  ]
+ },
+ "forza2": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "82418670 locale 0x82998390 mask 0x4",
+   "82418630 locale 0x82998390 mask 0x103",
+   "824186B0 locale 0x82998390 mask 0x8",
+   "82418690 locale 0x82998390 mask 0x80"
+  ],
+  "asin_acos (crackdown 0x82AB65F0)": [
+   "82417208"
+  ]
+ },
+ "gta4": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "82994010 locale 0x82a97010 mask 0x80",
+   "82994030 locale 0x82a97010 mask 0x8",
+   "82993FF0 locale 0x82a97010 mask 0x4"
+  ]
+ },
+ "mirrorsedge": {
+  "exp (mirrorsedge 0x829E5BA8)": [
+   "829E5BA8"
+  ],
+  "ctype (crackdown 0x82ABF4B8)": [
+   "829E7C20 locale 0x83070b60 mask 0x4",
+   "829E7C00 locale 0x83070b60 mask 0x103",
+   "829E7C60 locale 0x83070b60 mask 0x8",
+   "829E7C40 locale 0x83070b60 mask 0x80",
+   "829E7CA0 locale 0x83070b60 mask 0x157",
+   "829E7C80 locale 0x83070b60 mask 0x107"
+  ],
+  "asin_acos (mirrorsedge 0x829E5F50)": [
+   "829E5F50"
+  ]
+ },
+ "nfsmw": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "826BB7B0 locale 0x828e16e8 mask 0x157",
+   "826BB700 locale 0x828e16e8 mask 0x10",
+   "826BB758 locale 0x828e16e8 mask 0x107",
+   "826BB808 locale 0x828e16e8 mask 0x117",
+   "826BB4F0 locale 0x828e16e8 mask 0x103",
+   "826BB5A0 locale 0x828e16e8 mask 0x2",
+   "826BB5F8 locale 0x828e16e8 mask 0x4",
+   "826BB6A8 locale 0x828e16e8 mask 0x8",
+   "826BB860 locale 0x828e16e8 mask 0x20",
+   "826BB650 locale 0x828e16e8 mask 0x80"
+  ]
+ },
+ "simpsons": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "82A3FF90 locale 0x82cfa9f0 mask 0x103",
+   "82A40040 locale 0x82cfa9f0 mask 0x2",
+   "82A40098 locale 0x82cfa9f0 mask 0x4",
+   "82A400F0 locale 0x82cfa9f0 mask 0x80",
+   "82A40148 locale 0x82cfa9f0 mask 0x8",
+   "82A401A0 locale 0x82cfa9f0 mask 0x10",
+   "82A401F8 locale 0x82cfa9f0 mask 0x107",
+   "82A40250 locale 0x82cfa9f0 mask 0x157",
+   "82A402A8 locale 0x82cfa9f0 mask 0x117",
+   "82A40300 locale 0x82cfa9f0 mask 0x20"
+  ]
+ },
+ "sonic06": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "826E1D88 locale 0x82b8e4d8 mask 0x107",
+   "826E1D68 locale 0x82b8e4d8 mask 0x10",
+   "826E1D08 locale 0x82b8e4d8 mask 0x4",
+   "826E1D48 locale 0x82b8e4d8 mask 0x8",
+   "826E1D28 locale 0x82b8e4d8 mask 0x80",
+   "826E1CE8 locale 0x82b8e4d8 mask 0x103"
+  ],
+  "asin_acos (crackdown 0x82AB65F0) merged": [
+   "826E01B0"
+  ]
+ },
+ "splitsecond": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "980CF9A8 locale 0x9812a538 mask 0x4",
+   "980CF9C8 locale 0x9812a538 mask 0x80",
+   "888C0820 locale 0x88ea3200 mask 0x80",
+   "888C07C0 locale 0x88ea3200 mask 0x103",
+   "888C0860 locale 0x88ea3200 mask 0x107",
+   "888C0800 locale 0x88ea3200 mask 0x4",
+   "888C0840 locale 0x88ea3200 mask 0x8"
+  ],
+  "exp (mirrorsedge 0x829E5BA8)": [
+   "980C8898",
+   "888BDEE0"
+  ],
+  "asin_acos (mirrorsedge 0x829E5F50)": [
+   "888BD7A0"
+  ]
+ },
+ "svr2009": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "8257E548 locale 0x827ce678 mask 0x2",
+   "8257E568 locale 0x827ce678 mask 0x4",
+   "8257E508 locale 0x827ce678 mask 0x103",
+   "8257E5C8 locale 0x827ce678 mask 0x10",
+   "8257E608 locale 0x827ce678 mask 0x20",
+   "8257E5A8 locale 0x827ce678 mask 0x8",
+   "8257E5E8 locale 0x827ce678 mask 0x107",
+   "8257E588 locale 0x827ce678 mask 0x80"
+  ],
+  "asin_acos (mirrorsedge 0x829E5F50)": [
+   "8257CB30"
+  ],
+  "exp (mirrorsedge 0x829E5BA8)": [
+   "82581368"
+  ]
+ },
+ "tdu": {
+  "ctype (crackdown 0x82ABF4B8)": [
+   "8264CDA8 locale 0x82ba6fb8 mask 0x107",
+   "8264CE00 locale 0x82ba6fb8 mask 0x157",
+   "8264CC48 locale 0x82ba6fb8 mask 0x4",
+   "8264CCF8 locale 0x82ba6fb8 mask 0x8",
+   "8264CEB0 locale 0x82ba6fb8 mask 0x20",
+   "8264CD50 locale 0x82ba6fb8 mask 0x10",
+   "8264CE58 locale 0x82ba6fb8 mask 0x117",
+   "8264CCA0 locale 0x82ba6fb8 mask 0x80",
+   "8264CBF0 locale 0x82ba6fb8 mask 0x2",
+   "8264CB40 locale 0x82ba6fb8 mask 0x103"
+  ],
+  "asin_acos (crackdown 0x82AB65F0) merged": [
+   "82641280"
+  ]
+ }
+}

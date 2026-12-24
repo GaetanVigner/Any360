@@ -298,16 +298,26 @@ NATIVES_CPP = ROOT / 'layer' / 'host' / 'rexglue' / 'src' / 'xdk_natives.cpp'
 HANDLER_BODY = re.compile(r'^(?:inline )?void (\w+)\(PPCContext& ctx[^)]*\)\s*\{(.*?)\n\}', re.M | re.S)
 
 
+CRT_HANDLER = re.compile(r'^ANY360_XDK_CRT(?:_BUILD)?_HANDLER\((\w+),((?:[^\n]|\n(?!ANY360_))*?),\s*(true|false)\)[ \t]*\r?$',
+                         re.M)
+
+
+def crt_handler_flags(text):
+    """{handler: checked} of the ANY360_XDK_CRT_HANDLER and ANY360_XDK_CRT_BUILD_HANDLER lines of a text."""
+    return {name: flag == 'true' for name, _, flag in CRT_HANDLER.findall(text)}
+
+
 def pending_handlers(texts=None):
     """{handler: 'unchecked' | 'wide64'} of Any360's handlers whose native, in the native mode, waits for
     any360_xdk_unchecked (off by default: the title's own code runs until the in-game check): an
-    ANY360_XDK_CRT_HANDLER(..., false), a handler whose native path is `g_unchecked && ...` or that runs the original
+    ANY360_XDK_CRT_HANDLER(..., false) or ANY360_XDK_CRT_BUILD_HANDLER(..., false), a handler whose native path is `g_unchecked && ...` or that runs the original
     when `!g_unchecked`; 'wide64': only for a parse build with wide64 set."""
     texts = texts if texts is not None else [p.read_text(encoding='utf-8') for p in (NATIVES_H, NATIVES_CPP)]
     out = {}
     for text in texts:
-        for name in re.findall(r'^ANY360_XDK_CRT_HANDLER\((\w+), \w+, [\w:]+, false\)', text, re.M):
-            out[name] = 'unchecked'
+        for name, checked in crt_handler_flags(text).items():
+            if not checked:
+                out[name] = 'unchecked'
         for name, body in HANDLER_BODY.findall(text):
             if re.search(r'\(!build->wide64 \|\| g_unchecked\)', body):
                 out[name] = 'wide64'
@@ -460,6 +470,7 @@ def refresh_title(title, seed):
             'counts': {c: dict(counts[c]) for c in CATEGORIES if c in counts},
             'middleware': {c: middleware[c] for c in MIDDLEWARE if middleware[c]},
             **({'optional_build': cfg['any360_build_switch']} if cfg.get('any360_build_switch') else {}),
+            **({'unproven': cfg['unproven']} if cfg.get('unproven') else {}),
             'bound': bound, 'pending': waiting}
 
 
@@ -504,9 +515,10 @@ def write_platform(joined, snapshot):
         t['middleware'] = snapshot['titles'][title].get('middleware', {})
         s = snapshot['titles'][title]
         t['waiting_for_check'] = {cat: c['pending'] for cat, c in s['counts'].items() if c.get('pending')}
-        t.pop('optional_build', None)
-        if s.get('optional_build'):
-            t['optional_build'] = s['optional_build']
+        for key in ('optional_build', 'unproven'):
+            t.pop(key, None)
+            if s.get(key):
+                t[key] = s[key]
         t['counted'] = snapshot['titles'][title]['date']
         t['repo'] = snapshot['titles'][title]['repo']
     PLATFORM.write_text(dump_platform(data), encoding='utf-8')
@@ -554,6 +566,10 @@ def dump_snapshot(snapshot):
         lines.append(f'   "middleware": {json.dumps(t.get("middleware", {}))},')
         if t.get('optional_build'):
             lines.append(f'   "optional_build": {json.dumps(t["optional_build"])},')
+        if t.get('unproven'):
+            lines.append('   "unproven": [')
+            lines.append(',\n'.join(f'    {json.dumps(u)}' for u in t['unproven']))
+            lines.append('   ],')
         for key, fields in (('bound', ('address', 'category', 'name', 'handler')),
                             ('pending', ('address', 'category', 'name', 'handler', 'switch'))):
             entries = t.get(key, [])

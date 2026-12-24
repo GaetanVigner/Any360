@@ -1,0 +1,231 @@
+xdk_crt_limit_bench: sonic06's recompiled functions against the natives, fastest of 7 runs
+[case] memcpy (Sonic 06)
+memcpy (Sonic 06) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      16.34 ->      4.78 (   3.42x) |    2.16 |      4.30 |      4.30 |    90% |     3.80x
+    reference: avg 18.16, median 15.33, 10% low 17.58, 1% low 27.05 ns over 13895 passes, cpu 84.7%
+    native   : avg 7.15, median 4.69, 10% low 8.69, 1% low 10.55 ns over 13895 passes, cpu 107.6%
+         4 |      19.19 ->      5.35 (   3.59x) |    2.03 |      3.89 |      3.89 |    73% |     4.94x
+    reference: avg 22.69, median 18.36, 10% low 25.20, 1% low 33.98 ns over 12740 passes, cpu 95.0%
+    native   : avg 8.45, median 5.47, 10% low 9.77, 1% low 11.91 ns over 12740 passes, cpu 56.7%
+         8 |      27.15 ->      5.93 (   4.58x) |    1.40 |      3.85 |      3.85 |    65% |     7.05x
+    reference: avg 33.13, median 26.07, 10% low 35.64, 1% low 46.48 ns over 11466 passes, cpu 92.4%
+    native   : avg 8.75, median 5.76, 10% low 10.35, 1% low 12.70 ns over 11466 passes, cpu 91.2%
+        16 |      35.93 ->      6.34 (   5.67x) |    1.40 |      4.48 |      4.48 |    71% |     8.02x
+    reference: avg 39.03, median 33.98, 10% low 48.73, 1% low 60.94 ns over 9555 passes, cpu 94.1%
+    native   : avg 7.50, median 6.15, 10% low 9.77, 1% low 11.62 ns over 9555 passes, cpu 85.1%
+        32 |      48.71 ->      6.57 (   7.41x) |    1.44 |      4.42 |      4.42 |    67% |    11.03x
+    reference: avg 63.42, median 46.97, 10% low 73.34, 1% low 100.10 ns over 7168 passes, cpu 77.2%
+    native   : avg 8.71, median 6.64, 10% low 12.40, 1% low 15.92 ns over 7168 passes, cpu 97.8%
+        64 |      80.00 ->      7.27 (  11.01x) |    1.41 |      4.96 |      4.96 |    68% |    16.14x
+    reference: avg 101.83, median 75.29, 10% low 122.46, 1% low 275.29 ns over 4774 passes, cpu 75.3%
+    native   : avg 9.02, median 7.71, 10% low 12.50, 1% low 16.21 ns over 4774 passes, cpu 177.2%
+       128 |     143.05 ->      9.04 (  15.83x) |    1.42 |      6.40 |      6.40 |    71% |    22.34x
+    reference: avg 219.90, median 203.81, 10% low 231.35, 1% low 552.44 ns over 2863 passes, cpu 84.8%
+    native   : avg 17.66, median 14.45, 10% low 17.09, 1% low 22.36 ns over 2863 passes, cpu 60.4%
+       256 |     216.72 ->     10.60 (  20.45x) |    2.05 |     12.22 |     12.22 |   115% |    17.73x
+    reference: avg 258.77, median 205.18, 10% low 355.18, 1% low 618.07 ns over 1589 passes, cpu 96.5%
+    native   : avg 13.67, median 11.04, 10% low 19.63, 1% low 24.02 ns over 1589 passes, cpu 0.0%
+      1024 |     675.29 ->     24.27 (  27.83x) |    1.45 |     17.20 |     17.20 |    71% |    39.26x
+    reference: avg 841.06, median 661.43, 10% low 1170.12, 1% low 1794.04 ns over 434 passes, cpu 96.1%
+    native   : avg 37.45, median 38.18, 10% low 49.41, 1% low 60.06 ns over 434 passes, cpu 0.0%
+      4096 |    2455.91 ->     80.27 (  30.59x) |    2.04 |     54.52 |     54.52 |    68% |    45.05x
+    reference: avg 3566.24, median 2641.99, 10% low 4808.50, 1% low 13117.48 ns over 105 passes, cpu 85.6%
+    native   : avg 105.48, median 94.73, 10% low 128.71, 1% low 155.66 ns over 105 passes, cpu 137.8%
+     16384 |    9391.31 ->    432.68 (  21.70x) |    1.95 |    344.01 |    344.01 |    80% |    27.30x
+    reference: avg 12229.85, median 10092.77, 10% low 17179.10, 1% low 17921.88 ns over 21 passes, cpu 106.9%
+    native   : avg 636.95, median 569.34, 10% low 1039.16, 1% low 1233.89 ns over 21 passes, cpu 0.0%
+     65536 |   44008.50 ->   2502.54 (  17.59x) |    1.95 |   1415.14 |   1415.14 |    57% |    31.10x
+    reference: avg 64777.64, median 59243.75, 10% low 78140.04, 1% low 83767.97 ns over 7 passes, cpu 97.6%
+    native   : avg 4383.31, median 3408.30, 10% low 3845.31, 1% low 11280.66 ns over 7 passes, cpu 49.7%
+    262144 |  164550.29 ->   7067.29 (  23.28x) |    1.37 |   5354.00 |   5354.00 |    76% |    30.73x
+    reference: avg 214371.07, median 204565.82, 10% low 236897.17, 1% low 272952.25 ns over 7 passes, cpu 97.6%
+    native   : avg 9340.32, median 9642.97, 10% low 10584.38, 1% low 11631.15 ns over 7 passes, cpu 46.7%
+   1048576 |  699563.28 ->  23961.04 (  29.20x) |    2.05 |  20439.36 |  20439.36 |    85% |    34.23x
+    reference: avg 796933.16, median 773742.68, 10% low 832052.83, 1% low 1039427.05 ns over 7 passes, cpu 86.4%
+    native   : avg 32139.54, median 28891.89, 10% low 42970.51, 1% low 47251.27 ns over 7 passes, cpu 95.0%
+[case] memcpy (plain forward copy) (Sonic 06)
+memcpy (plain forward copy) (Sonic 06) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       5.72 ->      4.73 (   1.21x) |    1.41 |      3.94 |      3.94 |    83% |     1.45x
+    reference: avg 11.80, median 9.28, 10% low 11.23, 1% low 14.06 ns over 13895 passes, cpu 74.4%
+    native   : avg 7.60, median 7.81, 10% low 8.69, 1% low 10.94 ns over 13895 passes, cpu 86.7%
+         4 |       9.87 ->      5.30 (   1.86x) |    1.43 |      4.03 |      4.03 |    76% |     2.45x
+    reference: avg 17.18, median 14.36, 10% low 18.16, 1% low 22.27 ns over 12740 passes, cpu 90.6%
+    native   : avg 10.21, median 8.69, 10% low 9.77, 1% low 13.77 ns over 12740 passes, cpu 58.7%
+         8 |      12.60 ->      5.74 (   2.20x) |    1.41 |      3.95 |      3.95 |    69% |     3.19x
+    reference: avg 17.46, median 16.41, 10% low 22.56, 1% low 25.78 ns over 11466 passes, cpu 76.2%
+    native   : avg 9.58, median 6.45, 10% low 10.06, 1% low 12.21 ns over 11466 passes, cpu 83.4%
+        16 |      16.17 ->      6.07 (   2.66x) |    1.79 |      4.14 |      4.14 |    68% |     3.91x
+    reference: avg 26.39, median 15.82, 10% low 29.98, 1% low 35.64 ns over 9555 passes, cpu 72.6%
+    native   : avg 7.88, median 6.15, 10% low 10.55, 1% low 13.87 ns over 9555 passes, cpu 101.3%
+        32 |      32.86 ->      8.36 (   3.93x) |    1.42 |      4.31 |      4.31 |    52% |     7.63x
+    reference: avg 45.03, median 40.04, 10% low 45.90, 1% low 55.76 ns over 7168 passes, cpu 85.1%
+    native   : avg 12.99, median 10.94, 10% low 12.40, 1% low 16.89 ns over 7168 passes, cpu 98.3%
+        64 |      47.26 ->      6.73 (   7.02x) |    1.42 |      4.93 |      4.93 |    73% |     9.60x
+    reference: avg 67.56, median 63.57, 10% low 79.49, 1% low 100.39 ns over 4774 passes, cpu 80.4%
+    native   : avg 10.51, median 7.91, 10% low 12.70, 1% low 16.50 ns over 4774 passes, cpu 91.2%
+       128 |      71.68 ->      8.32 (   8.62x) |    1.44 |      5.38 |      5.38 |    65% |    13.34x
+    reference: avg 96.75, median 69.53, 10% low 133.30, 1% low 165.43 ns over 2863 passes, cpu 93.7%
+    native   : avg 14.87, median 8.89, 10% low 15.53, 1% low 19.43 ns over 2863 passes, cpu 35.9%
+       256 |     133.52 ->     10.17 (  13.13x) |    1.42 |      8.14 |      8.14 |    80% |    16.40x
+    reference: avg 144.42, median 129.00, 10% low 192.38, 1% low 366.31 ns over 1589 passes, cpu 106.4%
+    native   : avg 11.15, median 10.45, 10% low 11.62, 1% low 18.55 ns over 1589 passes, cpu 0.0%
+      1024 |     519.35 ->     23.03 (  22.55x) |    1.42 |     16.34 |     16.34 |    71% |    31.78x
+    reference: avg 651.35, median 495.02, 10% low 968.46, 1% low 1120.70 ns over 434 passes, cpu 97.2%
+    native   : avg 28.94, median 24.90, 10% low 38.28, 1% low 47.95 ns over 434 passes, cpu 121.5%
+      4096 |    2034.61 ->     80.72 (  25.20x) |    2.16 |     64.57 |     64.57 |    80% |    31.51x
+    reference: avg 2966.86, median 2079.20, 10% low 3789.45, 1% low 26878.52 ns over 105 passes, cpu 68.6%
+    native   : avg 93.91, median 88.48, 10% low 119.53, 1% low 128.12 ns over 105 passes, cpu 154.7%
+     16384 |    8165.27 ->    419.79 (  19.45x) |    1.43 |    343.91 |    343.91 |    82% |    23.74x
+    reference: avg 9007.95, median 8523.63, 10% low 10335.16, 1% low 16907.62 ns over 21 passes, cpu 88.7%
+    native   : avg 493.66, median 431.93, 10% low 689.65, 1% low 1006.35 ns over 21 passes, cpu 147.2%
+     65536 |   30108.50 ->   1731.15 (  17.39x) |    1.37 |   1498.05 |   1498.05 |    87% |    20.10x
+    reference: avg 45894.66, median 32750.49, 10% low 64639.26, 1% low 72840.62 ns over 7 passes, cpu 76.0%
+    native   : avg 2465.00, median 2118.65, 10% low 3039.06, 1% low 4112.70 ns over 7 passes, cpu 176.9%
+    262144 |  133007.32 ->   6199.32 (  21.46x) |    1.37 |   4939.06 |   4939.06 |    80% |    26.93x
+    reference: avg 172059.72, median 157798.44, 10% low 222671.09, 1% low 244983.98 ns over 7 passes, cpu 84.9%
+    native   : avg 6706.07, median 6679.79, 10% low 7131.54, 1% low 7384.86 ns over 7 passes, cpu 162.5%
+   1048576 |  630976.56 ->  24141.80 (  26.14x) |    1.46 |  20186.04 |  20186.04 |    84% |    31.26x
+    reference: avg 692252.72, median 677034.77, 10% low 752766.60, 1% low 773655.37 ns over 7 passes, cpu 86.6%
+    native   : avg 30248.58, median 27968.95, 10% low 32969.24, 1% low 48426.07 ns over 7 passes, cpu 93.7%
+[case] memmove (destination above) (Sonic 06)
+memmove (destination above) (Sonic 06) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      12.87 ->      6.94 (   1.85x) |    1.44 |      4.17 |      4.17 |    60% |     3.09x
+    reference: avg 15.58, median 12.21, 10% low 13.57, 1% low 19.63 ns over 13895 passes, cpu 77.5%
+    native   : avg 10.31, median 6.84, 10% low 11.52, 1% low 13.67 ns over 13895 passes, cpu 95.9%
+         4 |      14.15 ->      6.41 (   2.21x) |    1.97 |      4.29 |      4.29 |    67% |     3.30x
+    reference: avg 15.40, median 13.87, 10% low 17.87, 1% low 23.54 ns over 12740 passes, cpu 93.3%
+    native   : avg 6.98, median 6.05, 10% low 9.67, 1% low 12.60 ns over 12740 passes, cpu 102.9%
+         8 |      16.04 ->      6.68 (   2.40x) |    1.43 |      3.79 |      3.79 |    57% |     4.23x
+    reference: avg 20.90, median 15.62, 10% low 23.54, 1% low 30.27 ns over 11466 passes, cpu 82.8%
+    native   : avg 10.33, median 6.54, 10% low 12.40, 1% low 15.04 ns over 11466 passes, cpu 64.4%
+        16 |      18.75 ->      6.81 (   2.75x) |    1.44 |      4.30 |      4.30 |    63% |     4.36x
+    reference: avg 28.73, median 18.26, 10% low 28.42, 1% low 37.30 ns over 9555 passes, cpu 72.3%
+    native   : avg 9.58, median 7.03, 10% low 12.30, 1% low 14.84 ns over 9555 passes, cpu 66.7%
+        32 |      24.69 ->      7.58 (   3.26x) |    1.40 |      4.07 |      4.07 |    54% |     6.06x
+    reference: avg 31.18, median 22.46, 10% low 34.77, 1% low 41.41 ns over 7168 passes, cpu 68.3%
+    native   : avg 11.42, median 7.32, 10% low 13.28, 1% low 16.31 ns over 7168 passes, cpu 74.6%
+        64 |      32.15 ->      8.09 (   3.97x) |    1.43 |      5.78 |      5.78 |    71% |     5.56x
+    reference: avg 40.34, median 30.96, 10% low 51.17, 1% low 64.06 ns over 4774 passes, cpu 95.1%
+    native   : avg 10.39, median 8.40, 10% low 14.94, 1% low 19.63 ns over 4774 passes, cpu 92.3%
+       128 |      49.34 ->      8.80 (   5.61x) |    2.18 |      5.54 |      5.54 |    63% |     8.91x
+    reference: avg 54.73, median 50.29, 10% low 72.66, 1% low 94.34 ns over 2863 passes, cpu 87.6%
+    native   : avg 14.00, median 9.77, 10% low 17.97, 1% low 21.29 ns over 2863 passes, cpu 76.1%
+       256 |      88.95 ->     13.07 (   6.80x) |    2.02 |     10.35 |     10.35 |    79% |     8.60x
+    reference: avg 152.26, median 99.80, 10% low 161.04, 1% low 191.89 ns over 1589 passes, cpu 88.3%
+    native   : avg 17.05, median 13.96, 10% low 24.41, 1% low 30.08 ns over 1589 passes, cpu 56.3%
+      1024 |     299.97 ->     35.08 (   8.55x) |    2.06 |     27.66 |     27.66 |    79% |    10.85x
+    reference: avg 394.26, median 291.41, 10% low 495.61, 1% low 680.57 ns over 434 passes, cpu 89.2%
+    native   : avg 40.64, median 35.16, 10% low 50.68, 1% low 61.33 ns over 434 passes, cpu 86.5%
+      4096 |    1166.90 ->    145.01 (   8.05x) |    1.39 |     82.42 |     82.42 |    57% |    14.16x
+    reference: avg 1300.70, median 1153.52, 10% low 1778.22, 1% low 2069.34 ns over 105 passes, cpu 100.6%
+    native   : avg 167.69, median 147.95, 10% low 200.88, 1% low 366.21 ns over 105 passes, cpu 86.7%
+     16384 |    4679.36 ->    573.83 (   8.15x) |    2.05 |    299.48 |    299.48 |    52% |    15.62x
+    reference: avg 8200.44, median 6636.04, 10% low 16003.12, 1% low 22402.44 ns over 21 passes, cpu 88.6%
+    native   : avg 1026.53, median 700.49, 10% low 1529.10, 1% low 6046.00 ns over 21 passes, cpu 0.0%
+     65536 |   18395.02 ->   2101.37 (   8.75x) |    1.37 |   1038.18 |   1038.18 |    49% |    17.72x
+    reference: avg 18676.45, median 18623.93, 10% low 19026.46, 1% low 19037.99 ns over 7 passes, cpu 93.4%
+    native   : avg 2219.59, median 2164.75, 10% low 2347.75, 1% low 2348.63 ns over 7 passes, cpu 98.2%
+    262144 |   76595.41 ->   8566.31 (   8.94x) |    1.37 |   4095.90 |   4095.90 |    48% |    18.70x
+    reference: avg 98848.10, median 94135.94, 10% low 102373.73, 1% low 149126.66 ns over 7 passes, cpu 94.8%
+    native   : avg 11401.31, median 9818.07, 10% low 10474.12, 1% low 22145.21 ns over 7 passes, cpu 57.4%
+   1048576 |  316023.63 ->  36668.36 (   8.62x) |    2.05 |  23688.09 |  23688.09 |    65% |    13.34x
+    reference: avg 372745.06, median 367338.67, 10% low 406893.07, 1% low 414326.27 ns over 7 passes, cpu 92.4%
+    native   : avg 41973.60, median 37671.00, 10% low 51840.04, 1% low 52046.88 ns over 7 passes, cpu 88.3%
+[case] memset (Sonic 06)
+memset (Sonic 06) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      12.03 ->      4.90 (   2.46x) |    2.51 |      8.87 |      8.87 |   181% |     1.36x
+    reference: avg 15.17, median 11.23, 10% low 12.60, 1% low 33.98 ns over 13895 passes, cpu 50.7%
+    native   : avg 5.75, median 5.18, 10% low 5.57, 1% low 8.69 ns over 13895 passes, cpu 95.4%
+         4 |      14.78 ->      4.85 (   3.05x) |    2.22 |      7.71 |      7.71 |   159% |     1.92x
+    reference: avg 19.81, median 14.75, 10% low 17.09, 1% low 29.49 ns over 12740 passes, cpu 72.5%
+    native   : avg 7.62, median 4.98, 10% low 5.37, 1% low 8.01 ns over 12740 passes, cpu 78.6%
+         8 |      16.91 ->      4.33 (   3.91x) |    2.37 |      8.06 |      8.06 |   186% |     2.10x
+    reference: avg 18.29, median 16.11, 10% low 18.07, 1% low 42.29 ns over 11466 passes, cpu 101.9%
+    native   : avg 5.24, median 4.69, 10% low 5.27, 1% low 6.64 ns over 11466 passes, cpu 25.4%
+        16 |      18.93 ->      4.23 (   4.48x) |    2.27 |      4.03 |      4.03 |    95% |     4.70x
+    reference: avg 20.81, median 17.97, 10% low 20.21, 1% low 185.84 ns over 9555 passes, cpu 84.4%
+    native   : avg 5.23, median 4.39, 10% low 4.98, 1% low 9.18 ns over 9555 passes, cpu 91.7%
+        32 |      11.88 ->      2.29 (   5.20x) |    1.44 |      4.10 |      4.10 |   179% |     2.90x
+    reference: avg 13.60, median 11.43, 10% low 14.36, 1% low 21.97 ns over 7168 passes, cpu 109.6%
+    native   : avg 2.51, median 2.34, 10% low 2.44, 1% low 4.59 ns over 7168 passes, cpu 0.0%
+        64 |      15.72 ->      2.79 (   5.63x) |    2.25 |      5.46 |      5.46 |   196% |     2.88x
+    reference: avg 24.43, median 15.62, 10% low 28.81, 1% low 35.35 ns over 4774 passes, cpu 78.5%
+    native   : avg 4.19, median 3.03, 10% low 5.37, 1% low 6.74 ns over 4774 passes, cpu 152.5%
+       128 |      25.48 ->      3.41 (   7.48x) |    1.43 |      5.99 |      5.99 |   176% |     4.25x
+    reference: avg 35.05, median 30.86, 10% low 40.62, 1% low 46.29 ns over 2863 passes, cpu 91.2%
+    native   : avg 4.70, median 4.59, 10% low 5.86, 1% low 7.23 ns over 2863 passes, cpu 0.0%
+       256 |      41.12 ->      5.87 (   7.01x) |    1.41 |      7.41 |      7.41 |   126% |     5.55x
+    reference: avg 51.04, median 40.53, 10% low 75.29, 1% low 86.23 ns over 1589 passes, cpu 94.1%
+    native   : avg 7.93, median 6.45, 10% low 12.30, 1% low 13.77 ns over 1589 passes, cpu 0.0%
+      1024 |     167.55 ->     11.01 (  15.22x) |    1.44 |     11.44 |     11.44 |   104% |    14.64x
+    reference: avg 386.37, median 230.66, 10% low 240.53, 1% low 7491.41 ns over 434 passes, cpu 63.7%
+    native   : avg 22.97, median 17.97, 10% low 19.92, 1% low 28.12 ns over 434 passes, cpu 153.1%
+      4096 |     583.96 ->     31.33 (  18.64x) |    1.42 |     31.73 |     31.73 |   101% |    18.41x
+    reference: avg 725.32, median 753.12, 10% low 885.16, 1% low 1088.96 ns over 105 passes, cpu 80.1%
+    native   : avg 39.00, median 41.41, 10% low 49.02, 1% low 51.66 ns over 105 passes, cpu 372.6%
+     16384 |    2286.91 ->    209.44 (  10.92x) |    1.95 |    242.68 |    242.68 |   116% |     9.42x
+    reference: avg 3522.95, median 2982.23, 10% low 3237.79, 1% low 17613.28 ns over 21 passes, cpu 82.5%
+    native   : avg 259.48, median 251.95, 10% low 273.83, 1% low 541.99 ns over 21 passes, cpu 0.0%
+     65536 |    8155.27 ->    666.70 (  12.23x) |    1.37 |    616.50 |    616.50 |    92% |    13.23x
+    reference: avg 11731.54, median 12654.39, 10% low 13071.78, 1% low 14094.34 ns over 7 passes, cpu 111.5%
+    native   : avg 846.22, median 869.24, 10% low 953.91, 1% low 987.11 ns over 7 passes, cpu 0.0%
+    262144 |   37958.50 ->   2448.44 (  15.50x) |    1.95 |   2272.85 |   2272.85 |    93% |    16.70x
+    reference: avg 52806.67, median 43727.44, 10% low 76077.64, 1% low 76838.18 ns over 7 passes, cpu 90.8%
+    native   : avg 3455.36, median 3071.09, 10% low 3492.29, 1% low 6203.32 ns over 7 passes, cpu 63.1%
+   1048576 |  158931.64 ->  10791.41 (  14.73x) |    2.25 |   8799.32 |   8799.32 |    82% |    18.06x
+    reference: avg 221143.60, median 244769.82, 10% low 251382.81, 1% low 252413.67 ns over 7 passes, cpu 86.7%
+    native   : avg 14259.08, median 12110.94, 10% low 13766.89, 1% low 26107.13 ns over 7 passes, cpu 91.7%
+[case] memcpy (edge sizes) (Sonic 06)
+[case] memcpy (long copies) (Sonic 06)
+[case] memcpy (plain forward copy, edge sizes) (Sonic 06)
+[case] memmove (both directions, edge sizes) (Sonic 06)
+[case] memset (edge sizes) (Sonic 06)
+[case] character class 0x103 at 826E1CE8 (every character) (Sonic 06)
+[case] character class 0x4 at 826E1D08 (every character) (Sonic 06)
+[case] character class 0x80 at 826E1D28 (every character) (Sonic 06)
+[case] character class 0x8 at 826E1D48 (every character) (Sonic 06)
+[case] character class 0x10 at 826E1D68 (every character) (Sonic 06)
+[case] character class 0x107 at 826E1D88 (every character) (Sonic 06)
+[case] host C library
+host C library, ns a call (bytes, allocations a call)
+  atoi                                1 |     8.11 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       1 |    10.84 | 0.00 B | 0.0000
+  atoi                                2 |    11.72 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       2 |    11.12 | 0.00 B | 0.0000
+  atoi                                4 |    11.96 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       4 |    14.18 | 0.00 B | 0.0000
+  atoi                                6 |    13.59 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       6 |    15.08 | 0.00 B | 0.0000
+  atoi                                9 |    21.28 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       9 |    17.82 | 0.00 B | 0.0000
+  isdigit                             1 |     0.13 | 0.00 B | 0.0000
+  strlen                             16 |     4.12 | 0.00 B | 0.0000
+  wcschr (not found)                 16 |     3.70 | 0.00 B | 0.0000
+  wcsstr (not found)                 16 |     3.30 | 0.00 B | 0.0000
+  strlen                            256 |    19.64 | 0.00 B | 0.0000
+  wcschr (not found)                256 |    18.46 | 0.00 B | 0.0000
+  wcsstr (not found)                256 |    23.68 | 0.00 B | 0.0000
+  strlen                           2048 |   109.71 | 0.00 B | 0.0000
+  wcschr (not found)               2048 |   141.57 | 0.00 B | 0.0000
+  wcsstr (not found)               2048 |   183.28 | 0.00 B | 0.0000
+  acos                                1 |     3.87 | 0.00 B | 0.0000
+  exp                                 1 |     3.62 | 0.00 B | 0.0000
+[case] operation latencies
+operation latencies, ns: fma 0.807, mul 0.619, add 0.619, div 2.684, sqrt 4.352, convert (to integer and back) 2.490, bit operation 0.239
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2), sonic06's build |  109.28 ->   62.28 ( 1.75x) |  1.19 |  34.92 |  36.11 |   58% |   3.03x
+  pow                                                         | host C library   23.96 ns ( 2.60x the native), 29.9% of its results not the title's
+[case] math pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+  pow    x in [0.9, 1.1], y in [-4, 4] (x near 1: its log), sonic06's build |  115.86 ->   62.90 ( 1.84x) |  1.19 |  34.92 |  36.11 |   57% |   3.21x
+  pow                                                         | host C library   23.27 ns ( 2.70x the native), 28.3% of its results not the title's
+[case] math pow, x in [-999, 1000], y in 1..8 (integer powers)
+  pow    x in [-999, 1000], y in 1..8 (integer powers), sonic06's build |   95.05 ->   42.55 ( 2.23x) |  1.19 |   9.65 |  10.83 |   25% |   8.77x
+  pow                                                         | host C library   20.38 ns ( 2.09x the native), 13.0% of its results not the title's
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 1800852480 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8717 declined as documented

@@ -231,9 +231,9 @@ void Switch() {
     CrtParseNative(ctx, g_memory.base, &Original, &atoi64);
     ctx.f1.f64 = 2.5;
     CrtFloorNative(ctx, g_memory.base, &Original);
-    CHECK(g_original_calls == (native ? 4 : 6));
+    CHECK(g_original_calls == (native ? 2 : 6));
     CHECK(g_arena == after_checked);
-    CHECK(ctx.f1.f64 == 2.5);
+    CHECK(ctx.f1.f64 == (native ? 2.0 : 2.5));
     if (!native) CHECK(g_arena == before);
   }
   g_mode = Mode::kNative;
@@ -606,13 +606,11 @@ void Batch2() {
     CrtWcschrNative(ctx, g_memory.base, &Original);
     CrtWcsstrNative(ctx, g_memory.base, &Original);
     ctx.f1.f64 = 0.25;
-    CrtAsinAcosNative(ctx, g_memory.base, &Original, &asin);
-    CHECK(ctx.f1.f64 == 0.25);
-    CrtExpNative(ctx, g_memory.base, &Original, &exp);
-    CHECK(ctx.f1.f64 == 0.25 && ctx.r3.u64 == kSentinel && g_original_calls == 5 && g_arena == before);
+    CrtAsinAcosMergedNative(ctx, g_memory.base, &Original, &asin);
+    CHECK(ctx.f1.f64 == 0.25 && ctx.r3.u64 == kSentinel && g_original_calls == 4 && g_arena == before);
     ctx.r4.u64 = kStrings;
     CrtWcsicmpUncheckedNative(ctx, g_memory.base, &Original);
-    CHECK(ctx.r3.u64 == kSentinel && g_original_calls == 6 && g_arena == before);
+    CHECK(ctx.r3.u64 == kSentinel && g_original_calls == 5 && g_arena == before);
   }
   g_unchecked = true;
 }

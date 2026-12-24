@@ -31,6 +31,7 @@
 #include "any360/xdk/crt.h"
 #include "any360/xdk/xapi.h"
 #define ANY360_CPU_TRAP(ctx, base, type) std::abort()
+#define ANY360_PPC_MODEL_EXTERNAL(ctx, base, address) std::abort()
 #include "crt_reference_models.h"
 
 namespace {

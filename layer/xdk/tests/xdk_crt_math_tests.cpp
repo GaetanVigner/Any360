@@ -25,6 +25,9 @@ constexpr uint32_t kTrig = 0x1000, kOne = 0x1100, kBig = 0x1108, kAsin = 0x1200,
                    kPool = 0x1600, kExp = 0x1800, kStack = xdk_test::kStack;
 const xdk::CrtExpBuild kExpBuild{kExp};
 const xdk::CrtTrigBuild kTrigBuild{kTrig, kOne, kBig};
+// A build that saves f30 and f31 (WWE SmackDown vs. Raw 2009's), and the registers its caller has there.
+const xdk::CrtTrigBuild kTrigSavesBuild{kTrig, kOne, kBig, 24, 32, true};
+const xdk::CrtTrigSaved kTrigSaved{0x3FE123456789ABCDull, 0xC00FEDCBA9876543ull};
 const xdk::CrtAsinBuild kAsinBuild{kAsin};
 const xdk::CrtAtan2Build kAtan2Build{kAtan2};
 const xdk::CrtPowBuild kPowBuild{kPow,       kPool,      kPool + 8,  kPool + 16, kPool + 24, kPool + 32,
@@ -133,18 +136,20 @@ xdk_test::Pair* g_pair = nullptr;
 
 void Compare(double x) {
   xdk_test::Pair& pair = *g_pair;
-  for (int f = 0; f < 3; ++f) {
+  for (int i = 0; i < 5; ++i) {  // sin, cos, asin; then sin and cos of the build that saves f30 and f31
+    const int f = i % 3;
+    const xdk::CrtTrigBuild& trig = i < 3 ? kTrigBuild : kTrigSavesBuild;
     double native = 0, model = 0;
-    const bool taken = f == 0   ? xdk::CrtSin(pair.a, kTrigBuild, kStack, x, native)
-                       : f == 1 ? xdk::CrtCos(pair.a, kTrigBuild, kStack, x, native)
+    const bool taken = f == 0   ? xdk::CrtSin(pair.a, trig, kStack, x, native, &kTrigSaved)
+                       : f == 1 ? xdk::CrtCos(pair.a, trig, kStack, x, native, &kTrigSaved)
                                 : xdk::CrtAsin(pair.a, kAsinBuild, x, native);
     if (std::isnan(x) && f < 2) {  // sin and cos decline NaNs (nothing written): the function's own code runs
       CHECK(!taken);
       ++g_declined;
       continue;
     }
-    model = f == 0   ? xdk::reference::CrtSin(pair.b, kTrigBuild, kStack, x)
-            : f == 1 ? xdk::reference::CrtCos(pair.b, kTrigBuild, kStack, x)
+    model = f == 0   ? xdk::reference::CrtSin(pair.b, trig, kStack, x, kTrigSaved)
+            : f == 1 ? xdk::reference::CrtCos(pair.b, trig, kStack, x, kTrigSaved)
                      : xdk::reference::CrtAsin(pair.b, kAsinBuild, x);
     CHECK(taken);
     // The stack words each leaves (and the bytes around them), every call; the whole memory now and then.
@@ -339,6 +344,9 @@ int main() {
     double r = 0;
     CHECK(!xdk::CrtSin(pair.a, kTrigBuild, 0x7F000008, 1.0, r) && !xdk::CrtCos(pair.a, kTrigBuild, 0x7F000008, 1.0, r));
     CHECK(!xdk::CrtSin(pair.a, {0x7EFFFFC0, kOne, kBig}, kStack, 1.0, r));
+    // A build that saves f30 and f31, their values not given; a stack plain for 16 bytes below r1 and not for sin's 32.
+    CHECK(!xdk::CrtSin(pair.a, kTrigSavesBuild, kStack, 1.0, r) && !xdk::CrtCos(pair.a, kTrigSavesBuild, kStack, 1.0, r));
+    CHECK(!xdk::CrtSin(pair.a, kTrigSavesBuild, 0xE0000010, 1.0, r, &kTrigSaved));
     CHECK(!xdk::CrtAsin(pair.a, {0x7EFFFFC0}, 0.3, r));
     CHECK(!xdk::CrtAtan2(pair.a, kAtan2Build, 0x7EFFFFF8, 1.0, 2.0, r) && !xdk::CrtAtan2(pair.a, {0x7EFFFFC0}, kStack, 1.0, 2.0, r));
     CHECK(!xdk::CrtPow(pair.a, kPowBuild, 0x7EFFFFF8, 3.0, 2.0, r));

@@ -506,6 +506,8 @@ void Bench(PPCContext& ctx, bool long_run) {
 
 using Fpscr = decltype(PPCContext::fpscr);
 
+static_assert(any360::host::rexglue::kGuestFpscrMask<Fpscr> == Fpscr::GuestMask);
+
 // An FPSCR register as ReXGlue 0.8 has it (no restoreGuestBits), on a control word of its own.
 struct FpscrWithoutRestore {
   uint32_t csr = 0;

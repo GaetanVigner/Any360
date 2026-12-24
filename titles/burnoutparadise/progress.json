@@ -1,5 +1,11 @@
 {
  "_comment": "Where tools/title_progress.py finds Burnout Paradise and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "unproven": [
+  {"address": "0x8278F150", "name": "strchr", "reason": "0 calls on the route of its verify: unproven, not failed"},
+  {"address": "0x82790458", "name": "toupper", "reason": "0 calls on the route of its verify: unproven, not failed; not in the published port's binds"},
+  {"address": "0x825E2290", "name": "XAudio XMA submit", "reason": "0 calls on the route of its verify: unproven, not failed"},
+  {"address": "0x886B0530", "name": "XAudio XMA submit", "reason": "0 calls on the route of its verify: unproven, not failed"}
+ ],
  "name": "Burnout Paradise",
  "github": "GaetanVigner/BurnoutParadiseRewrite",
  "readme": "F:/BurnoutParadise/BurnoutParadiseRewrite/README.md",

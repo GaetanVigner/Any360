@@ -237,6 +237,17 @@ def test_published_tree():
               'a ref that is not here gives no tree')
 
 
+def test_unproven():
+    unproven = [{'address': '0x82000000', 'name': 'strchr', 'reason': 'not called'}]
+    snapshot = {'_comment': 'c', 'titles': {'t': {'date': 'd', 'repo': 'r', 'counts': {}, 'middleware': {},
+                                                  'unproven': unproven, 'bound': [], 'pending': []}}}
+    check(json.loads(lp.dump_snapshot(snapshot))['titles']['t']['unproven'] == unproven,
+          'a title\'s unproven binds are kept in the snapshot')
+    check(lp.crt_handler_flags('ANY360_XDK_CRT_BUILD_HANDLER(CrtA, kA, x::ABuild, crt::A(ctx, *build),\n'
+                               '                             false)\nANY360_XDK_CRT_HANDLER(CrtB, kB, crt::B, true)\n')
+          == {'CrtA': False, 'CrtB': True}, 'both CRT handler macros give their checked flag')
+
+
 def main():
     test_proof_rule()
     test_categories()
@@ -244,6 +255,7 @@ def main():
     test_perf_variants()
     test_bind_forms()
     test_pending_forms()
+    test_unproven()
     test_published_tree()
     test_database()
     print('library_progress tests: ' + ('FAILED' if FAILURES else 'passed'))

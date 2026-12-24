@@ -1,0 +1,202 @@
+xdk_crt_limit_bench: farcry3's recompiled functions against the natives, fastest of 7 runs
+[case] XMemCpy (Far Cry 3)
+XMemCpy (Far Cry 3) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+        16 |      34.09 ->      6.21 (   5.49x) |    1.41 |      3.97 |      3.97 |    64% |     8.60x
+    reference: avg 44.72, median 30.86, 10% low 59.57, 1% low 71.09 ns over 9555 passes, cpu 85.7%
+    native   : avg 7.50, median 6.15, 10% low 11.04, 1% low 12.60 ns over 9555 passes, cpu 85.2%
+        32 |      35.24 ->      7.59 (   4.64x) |    1.43 |      4.21 |      4.21 |    56% |     8.36x
+    reference: avg 46.06, median 33.40, 10% low 61.72, 1% low 77.54 ns over 7168 passes, cpu 78.6%
+    native   : avg 11.24, median 6.93, 10% low 12.11, 1% low 16.41 ns over 7168 passes, cpu 94.7%
+        64 |      38.58 ->      8.43 (   4.58x) |    1.86 |      5.56 |      5.56 |    66% |     6.94x
+    reference: avg 45.88, median 37.70, 10% low 69.73, 1% low 87.60 ns over 4774 passes, cpu 83.6%
+    native   : avg 11.03, median 8.50, 10% low 15.33, 1% low 18.36 ns over 4774 passes, cpu 144.9%
+       128 |      46.70 ->      9.03 (   5.17x) |    1.42 |      5.84 |      5.84 |    65% |     8.00x
+    reference: avg 48.84, median 44.24, 10% low 48.93, 1% low 99.61 ns over 2863 passes, cpu 87.3%
+    native   : avg 9.79, median 9.18, 10% low 10.35, 1% low 19.24 ns over 2863 passes, cpu 108.8%
+       256 |      62.23 ->     12.96 (   4.80x) |    1.41 |      8.69 |      8.69 |    67% |     7.16x
+    reference: avg 72.63, median 59.38, 10% low 104.69, 1% low 133.69 ns over 1589 passes, cpu 92.5%
+    native   : avg 14.30, median 13.09, 10% low 14.16, 1% low 23.24 ns over 1589 passes, cpu 134.3%
+      1024 |     128.77 ->     34.00 (   3.79x) |    1.43 |     16.31 |     16.31 |    48% |     7.90x
+    reference: avg 133.16, median 125.29, 10% low 136.33, 1% low 477.93 ns over 434 passes, cpu 79.2%
+    native   : avg 37.47, median 34.08, 10% low 40.04, 1% low 73.63 ns over 434 passes, cpu 187.6%
+      1440 |     161.92 ->     45.70 (   3.54x) |    1.94 |     27.79 |     27.79 |    61% |     5.83x
+    reference: avg 204.40, median 167.77, 10% low 296.09, 1% low 435.06 ns over 308 passes, cpu 97.0%
+    native   : avg 60.58, median 50.49, 10% low 78.42, 1% low 93.75 ns over 308 passes, cpu 163.6%
+      4096 |     388.65 ->    124.06 (   3.13x) |    1.69 |     58.56 |     58.56 |    47% |     6.64x
+    reference: avg 506.31, median 399.80, 10% low 717.87, 1% low 733.30 ns over 105 passes, cpu 28.7%
+    native   : avg 150.77, median 132.03, 10% low 193.36, 1% low 211.91 ns over 105 passes, cpu 289.2%
+     16384 |    1593.95 ->    559.83 (   2.85x) |    1.40 |    337.37 |    337.37 |    60% |     4.72x
+    reference: avg 2116.42, median 1639.65, 10% low 1999.12, 1% low 10175.59 ns over 21 passes, cpu 137.3%
+    native   : avg 592.75, median 565.04, 10% low 598.24, 1% low 981.93 ns over 21 passes, cpu 0.0%
+     65536 |    6650.00 ->   2582.91 (   2.57x) |    1.95 |   1420.51 |   1420.51 |    55% |     4.68x
+    reference: avg 11542.72, median 10908.59, 10% low 12732.03, 1% low 17469.53 ns over 7 passes, cpu 75.5%
+    native   : avg 3631.58, median 3373.83, 10% low 3882.23, 1% low 5834.08 ns over 7 passes, cpu 60.0%
+    262144 |   25253.42 ->   8392.77 (   3.01x) |    1.37 |   4737.50 |   4737.50 |    56% |     5.33x
+    reference: avg 27704.24, median 26181.74, 10% low 28459.38, 1% low 35577.34 ns over 7 passes, cpu 110.2%
+    native   : avg 9629.19, median 8695.70, 10% low 11425.88, 1% low 12868.75 ns over 7 passes, cpu 67.9%
+   1048576 |  106409.47 ->  33854.88 (   3.14x) |    1.95 |  22198.34 |  22198.34 |    66% |     4.79x
+    reference: avg 144039.38, median 130835.25, 10% low 185524.22, 1% low 213588.67 ns over 7 passes, cpu 77.2%
+    native   : avg 44078.78, median 35153.03, 10% low 39009.67, 1% low 97188.67 ns over 7 passes, cpu 74.2%
+[case] XMemSet (Far Cry 3)
+XMemSet (Far Cry 3) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       7.79 ->      3.42 (   2.28x) |    1.41 |      4.09 |      4.09 |   120% |     1.91x
+    reference: avg 10.21, median 7.52, 10% low 14.84, 1% low 18.07 ns over 13895 passes, cpu 96.8%
+    native   : avg 4.33, median 3.32, 10% low 5.96, 1% low 7.62 ns over 13895 passes, cpu 101.5%
+         3 |       9.18 ->      3.43 (   2.68x) |    1.42 |      4.25 |      4.25 |   124% |     2.16x
+    reference: avg 14.90, median 8.98, 10% low 18.46, 1% low 22.56 ns over 13104 passes, cpu 62.5%
+    native   : avg 6.03, median 3.42, 10% low 6.45, 1% low 7.62 ns over 13104 passes, cpu 115.9%
+         8 |      13.10 ->      3.42 (   3.83x) |    1.42 |      4.03 |      4.03 |   118% |     3.25x
+    reference: avg 21.28, median 12.70, 10% low 22.46, 1% low 27.83 ns over 11466 passes, cpu 62.5%
+    native   : avg 4.29, median 3.42, 10% low 5.96, 1% low 7.52 ns over 11466 passes, cpu 155.0%
+        16 |      19.79 ->      3.38 (   5.85x) |    1.43 |      4.37 |      4.37 |   129% |     4.52x
+    reference: avg 29.39, median 19.34, 10% low 36.82, 1% low 44.73 ns over 9555 passes, cpu 76.1%
+    native   : avg 5.07, median 3.52, 10% low 5.96, 1% low 8.01 ns over 9555 passes, cpu 62.9%
+        64 |      23.53 ->      4.35 (   5.41x) |    1.41 |      5.61 |      5.61 |   129% |     4.19x
+    reference: avg 23.90, median 22.07, 10% low 25.39, 1% low 44.43 ns over 4774 passes, cpu 93.6%
+    native   : avg 5.13, median 4.69, 10% low 5.08, 1% low 8.50 ns over 4774 passes, cpu 124.5%
+       128 |      26.96 ->      5.37 (   5.02x) |    1.43 |      5.83 |      5.83 |   109% |     4.62x
+    reference: avg 47.65, median 27.54, 10% low 49.90, 1% low 60.16 ns over 2863 passes, cpu 67.1%
+    native   : avg 7.15, median 5.76, 10% low 9.18, 1% low 12.79 ns over 2863 passes, cpu 149.1%
+       256 |      34.39 ->      5.92 (   5.81x) |    1.42 |      6.51 |      6.51 |   110% |     5.28x
+    reference: avg 38.70, median 34.08, 10% low 55.66, 1% low 66.31 ns over 1589 passes, cpu 74.4%
+    native   : avg 6.39, median 5.96, 10% low 6.25, 1% low 10.16 ns over 1589 passes, cpu 0.0%
+      1024 |      75.19 ->     10.11 (   7.44x) |    1.43 |     10.74 |     10.74 |   106% |     7.00x
+    reference: avg 79.19, median 74.80, 10% low 80.76, 1% low 148.14 ns over 434 passes, cpu 88.8%
+    native   : avg 10.68, median 10.45, 10% low 12.50, 1% low 19.63 ns over 434 passes, cpu 0.0%
+      1440 |     104.98 ->     11.82 (   8.88x) |    2.43 |     17.71 |     17.71 |   150% |     5.93x
+    reference: avg 135.31, median 149.61, 10% low 164.65, 1% low 195.51 ns over 308 passes, cpu 109.8%
+    native   : avg 16.68, median 18.46, 10% low 20.80, 1% low 24.22 ns over 308 passes, cpu 297.1%
+      4096 |     305.27 ->     30.86 (   9.89x) |    2.11 |     30.34 |     30.34 |    98% |    10.06x
+    reference: avg 348.06, median 349.12, 10% low 398.93, 1% low 462.50 ns over 105 passes, cpu 83.5%
+    native   : avg 38.71, median 35.06, 10% low 46.78, 1% low 64.84 ns over 105 passes, cpu 375.4%
+     16384 |     984.83 ->    199.84 (   4.93x) |    2.18 |    253.42 |    253.42 |   127% |     3.89x
+    reference: avg 1116.41, median 1007.42, 10% low 1389.45, 1% low 1537.99 ns over 21 passes, cpu 130.2%
+    native   : avg 227.75, median 205.76, 10% low 257.32, 1% low 496.00 ns over 21 passes, cpu 0.0%
+     65536 |    5450.78 ->    822.17 (   6.63x) |    2.15 |    619.73 |    619.73 |    75% |     8.80x
+    reference: avg 9811.22, median 5607.91, 10% low 18610.55, 1% low 21919.34 ns over 7 passes, cpu 44.4%
+    native   : avg 3906.82, median 891.41, 10% low 1377.93, 1% low 21621.00 ns over 7 passes, cpu 0.0%
+    262144 |   17047.27 ->   2291.11 (   7.44x) |    2.34 |   2354.39 |   2354.39 |   103% |     7.24x
+    reference: avg 19474.87, median 18855.96, 10% low 20886.13, 1% low 23854.30 ns over 7 passes, cpu 89.5%
+    native   : avg 2564.01, median 2539.65, 10% low 2781.64, 1% low 2862.89 ns over 7 passes, cpu 170.0%
+   1048576 |   60456.64 ->   8978.12 (   6.73x) |    1.86 |   9302.54 |   9302.54 |   104% |     6.50x
+    reference: avg 79892.37, median 71968.75, 10% low 80506.05, 1% low 133656.45 ns over 7 passes, cpu 95.5%
+    native   : avg 10623.33, median 11192.29, 10% low 11816.50, 1% low 12026.76 ns over 7 passes, cpu 82.1%
+[case] strncpy (count past the end) (Far Cry 3)
+strncpy (count past the end) (Far Cry 3) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       5.45 ->      2.91 (   1.87x) |    1.43 |      4.10 |      4.10 |   141% |     1.33x
+    reference: avg 6.74, median 5.27, 10% low 9.67, 1% low 12.40 ns over 14336 passes, cpu 94.8%
+    native   : avg 3.87, median 2.93, 10% low 5.76, 1% low 7.23 ns over 14336 passes, cpu 82.5%
+         1 |       7.60 ->      3.24 (   2.35x) |    1.41 |      3.92 |      3.92 |   121% |     1.94x
+    reference: avg 8.22, median 7.13, 10% low 11.62, 1% low 14.94 ns over 13895 passes, cpu 106.9%
+    native   : avg 3.58, median 3.12, 10% low 3.91, 1% low 7.32 ns over 13895 passes, cpu 91.9%
+         4 |      14.23 ->      4.14 (   3.44x) |    1.43 |      4.58 |      4.58 |   111% |     3.11x
+    reference: avg 19.84, median 13.96, 10% low 27.25, 1% low 32.42 ns over 12740 passes, cpu 102.6%
+    native   : avg 5.02, median 4.30, 10% low 7.32, 1% low 8.89 ns over 12740 passes, cpu 95.5%
+         7 |      20.32 ->      4.78 (   4.25x) |    1.48 |      4.36 |      4.36 |    91% |     4.66x
+    reference: avg 31.92, median 27.44, 10% low 38.87, 1% low 47.85 ns over 11760 passes, cpu 85.4%
+    native   : avg 5.82, median 4.79, 10% low 8.89, 1% low 10.35 ns over 11760 passes, cpu 111.6%
+         8 |      22.26 ->      5.32 (   4.18x) |    1.43 |      3.90 |      3.90 |    73% |     5.71x
+    reference: avg 42.33, median 21.78, 10% low 42.48, 1% low 78.03 ns over 11466 passes, cpu 69.2%
+    native   : avg 11.08, median 5.47, 10% low 9.86, 1% low 23.24 ns over 11466 passes, cpu 60.1%
+        15 |      49.08 ->      7.69 (   6.38x) |    1.43 |      3.95 |      3.95 |    51% |    12.42x
+    reference: avg 64.33, median 59.67, 10% low 71.68, 1% low 84.38 ns over 9758 passes, cpu 89.9%
+    native   : avg 10.36, median 7.81, 10% low 13.87, 1% low 17.48 ns over 9758 passes, cpu 90.6%
+        16 |      38.27 ->      7.22 (   5.30x) |    1.42 |      3.96 |      3.96 |    55% |     9.65x
+    reference: avg 58.55, median 47.95, 10% low 73.54, 1% low 85.16 ns over 9555 passes, cpu 92.7%
+    native   : avg 10.47, median 8.69, 10% low 13.87, 1% low 16.50 ns over 9555 passes, cpu 91.5%
+        31 |      74.86 ->     10.05 (   7.45x) |    2.17 |      4.00 |      4.00 |    40% |    18.74x
+    reference: avg 94.83, median 74.12, 10% low 126.56, 1% low 156.93 ns over 7280 passes, cpu 99.5%
+    native   : avg 22.59, median 10.74, 10% low 21.00, 1% low 25.20 ns over 7280 passes, cpu 65.0%
+        33 |      92.07 ->     17.42 (   5.28x) |    1.91 |      5.24 |      5.24 |    30% |    17.57x
+    reference: avg 107.91, median 98.14, 10% low 140.33, 1% low 169.34 ns over 7056 passes, cpu 90.2%
+    native   : avg 37.57, median 26.07, 10% low 31.25, 1% low 40.23 ns over 7056 passes, cpu 69.1%
+        64 |     175.81 ->     17.18 (  10.24x) |    1.43 |      5.55 |      5.55 |    32% |    31.65x
+    reference: avg 215.84, median 202.15, 10% low 258.30, 1% low 540.14 ns over 4774 passes, cpu 88.9%
+    native   : avg 32.96, median 28.81, 10% low 33.89, 1% low 45.21 ns over 4774 passes, cpu 77.6%
+       128 |     303.20 ->     16.95 (  17.89x) |    1.41 |      5.84 |      5.84 |    34% |    51.89x
+    reference: avg 377.85, median 280.37, 10% low 480.76, 1% low 878.61 ns over 2863 passes, cpu 90.3%
+    native   : avg 27.35, median 22.56, 10% low 38.57, 1% low 44.04 ns over 2863 passes, cpu 97.4%
+       256 |     566.74 ->     22.63 (  25.04x) |    1.40 |      8.05 |      8.05 |    36% |    70.40x
+    reference: avg 692.81, median 504.88, 10% low 925.76, 1% low 1464.96 ns over 1988 passes, cpu 88.7%
+    native   : avg 29.48, median 22.10, 10% low 34.92, 1% low 43.59 ns over 1988 passes, cpu 130.2%
+       512 |    1044.40 ->     29.27 (  35.68x) |    1.94 |     12.50 |     12.50 |    43% |    83.52x
+    reference: avg 1291.57, median 977.14, 10% low 1786.15, 1% low 2180.44 ns over 1897 passes, cpu 89.7%
+    native   : avg 34.22, median 29.23, 10% low 46.59, 1% low 54.29 ns over 1897 passes, cpu 52.9%
+      1024 |    2035.40 ->     47.93 (  42.47x) |    1.40 |     18.41 |     18.41 |    38% |   110.56x
+    reference: avg 2669.91, median 2002.08, 10% low 3526.67, 1% low 4246.67 ns over 1848 passes, cpu 93.7%
+    native   : avg 55.32, median 48.75, 10% low 74.58, 1% low 91.67 ns over 1848 passes, cpu 63.7%
+      2048 |    4163.73 ->     87.31 (  47.69x) |    1.40 |     33.15 |     33.15 |    38% |   125.61x
+    reference: avg 4983.05, median 3910.48, 10% low 7028.23, 1% low 8531.45 ns over 1820 passes, cpu 93.1%
+    native   : avg 100.39, median 87.90, 10% low 106.45, 1% low 142.74 ns over 1820 passes, cpu 137.9%
+[case] tolower (Far Cry 3)
+tolower (Far Cry 3) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.74 ->      1.26 (   2.18x) |    1.51 |      0.00 |      1.51 |   120% |     1.82x
+    reference: avg 3.69, median 2.54, 10% low 5.08, 1% low 6.15 ns over 13895 passes, cpu 119.1%
+    native   : avg 2.22, median 1.56, 10% low 2.34, 1% low 2.83 ns over 13895 passes, cpu 49.4%
+[case] _finite (Far Cry 3)
+_finite (Far Cry 3) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.84 ->      1.45 (   1.95x) |    2.22 |      0.00 |      2.22 |   153% |     1.28x
+    reference: avg 4.47, median 3.61, 10% low 5.76, 1% low 6.64 ns over 13895 passes, cpu 49.1%
+    native   : avg 2.06, median 1.46, 10% low 2.73, 1% low 3.03 ns over 13895 passes, cpu 160.0%
+[case] _finite (edge doubles) (Far Cry 3)
+[case] strncpy (edge counts) (Far Cry 3)
+[case] XMemCpy (edge sizes) (Far Cry 3)
+[case] XMemSet (edge sizes) (Far Cry 3)
+[case] tolower (whole register) (Far Cry 3)
+[case] character class 0x103 at 8360EC58 (every character) (Far Cry 3)
+[case] character class 0x2 at 8360EC98 (every character) (Far Cry 3)
+[case] character class 0x4 at 8360ECB8 (every character) (Far Cry 3)
+[case] character class 0x80 at 8360ECD8 (every character) (Far Cry 3)
+[case] character class 0x8 at 8360ECF8 (every character) (Far Cry 3)
+[case] character class 0x10 at 8360ED18 (every character) (Far Cry 3)
+[case] character class 0x107 at 8360ED38 (every character) (Far Cry 3)
+[case] character class 0x20 at 8360ED58 (every character) (Far Cry 3)
+[case] host C library
+host C library, ns a call (bytes, allocations a call)
+  atoi                                1 |     8.29 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       1 |     9.95 | 0.00 B | 0.0000
+  atoi                                2 |     8.58 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       2 |    11.82 | 0.00 B | 0.0000
+  atoi                                4 |    14.56 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       4 |    12.80 | 0.00 B | 0.0000
+  atoi                                6 |    13.57 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       6 |    14.89 | 0.00 B | 0.0000
+  atoi                                9 |    16.23 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       9 |    18.11 | 0.00 B | 0.0000
+  isdigit                             1 |     0.13 | 0.00 B | 0.0000
+  strlen                             16 |     4.04 | 0.00 B | 0.0000
+  wcschr (not found)                 16 |     3.55 | 0.00 B | 0.0000
+  wcsstr (not found)                 16 |     3.25 | 0.00 B | 0.0000
+  strlen                            256 |    14.25 | 0.00 B | 0.0000
+  wcschr (not found)                256 |    20.12 | 0.00 B | 0.0000
+  wcsstr (not found)                256 |    25.86 | 0.00 B | 0.0000
+  strlen                           2048 |   107.67 | 0.00 B | 0.0000
+  wcschr (not found)               2048 |   140.35 | 0.00 B | 0.0000
+  wcsstr (not found)               2048 |   215.05 | 0.00 B | 0.0000
+  acos                                1 |     5.07 | 0.00 B | 0.0000
+  exp                                 1 |     4.10 | 0.00 B | 0.0000
+[case] operation latencies
+operation latencies, ns: fma 0.805, mul 0.605, add 0.597, div 2.599, sqrt 4.168, convert (to integer and back) 2.395, bit operation 0.208
+[case] check sin, edges
+[case] check cos, edges
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math sin, |x| below the reduction's limit
+  sin    |x| below the reduction's limit, farcry3's build     |   23.62 ->   17.46 ( 1.35x) |  1.19 |  13.28 |  14.47 |   83% |   1.63x
+[case] math cos, |x| below the reduction's limit
+  cos    |x| below the reduction's limit, farcry3's build     |   23.59 ->   18.06 ( 1.31x) |  1.19 |  13.87 |  15.06 |   83% |   1.57x
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2), farcry3's build |  106.94 ->   57.90 ( 1.85x) |  1.19 |  33.96 |  35.15 |   61% |   3.04x
+  pow                                                         | host C library   23.42 ns ( 2.47x the native), 29.9% of its results not the title's
+[case] math pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+  pow    x in [0.9, 1.1], y in [-4, 4] (x near 1: its log), farcry3's build |  122.78 ->   60.99 ( 2.01x) |  1.19 |  33.96 |  35.15 |   58% |   3.49x
+  pow                                                         | host C library   23.42 ns ( 2.60x the native), 28.3% of its results not the title's
+[case] math pow, x in [-999, 1000], y in 1..8 (integer powers)
+  pow    x in [-999, 1000], y in 1..8 (integer powers), farcry3's build |   90.39 ->   41.12 ( 2.20x) |  1.19 |   9.25 |  10.44 |   25% |   8.66x
+  pow                                                         | host C library   20.96 ns ( 1.96x the native), 13.0% of its results not the title's
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 1498445410 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8733 declined as documented

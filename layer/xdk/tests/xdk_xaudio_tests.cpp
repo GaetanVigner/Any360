@@ -163,12 +163,13 @@ void Declines() {
   CHECK(Mix(p, Call(0x7F000000, 0x7F000000, 0x80000, 0x80100, 3)));
 }
 
-// XAudio's fill against its model: the five sizes, blocks at any alignment, values of every kind (signalling NaNs
-// and denormals keep their bits), a block past the end of plain memory.
+// XAudio's fill against its model: the seven sizes, blocks at any alignment, values of every kind (signalling NaNs
+// and denormals keep their bits), nothing written before the block or past its last float, a block past the end of
+// plain memory.
 void Fills() {
   Pair p(13);
   std::mt19937 rng(17);
-  for (uint32_t rounds : {32u, 64u, 128u, 256u, 512u}) {
+  for (uint32_t rounds : {16u, 32u, 64u, 128u, 256u, 512u, 2048u}) {
     for (int i = 0; i < 40; ++i) {
       const uint32_t block = 0x20000 + uint32_t(rng() % 4096) * (i % 3 == 0 ? 1 : 4);
       const uint32_t value = i % 5 == 0 ? 0x7F800001u : i % 5 == 1 ? 0x00000003u : uint32_t(rng());
@@ -180,6 +181,27 @@ void Fills() {
       CHECK(bits == value);
     }
   }
+  // Each size between two guards, at every offset from a 32-byte boundary, against the bytes expected themselves.
+  constexpr uint32_t kGuard = 256;
+  for (uint32_t floats : {128u, 256u, 512u, 1024u, 2048u, 4096u, 16384u}) {
+    const uint32_t bytes = 8 + 4 * floats;
+    for (uint32_t offset = 0; offset < 32; ++offset) {
+      const uint32_t block = 0x40000 + offset;
+      const uint8_t value[4] = {0x3F, uint8_t(offset), 0x12, uint8_t(floats >> 7)};
+      std::vector<uint8_t> expected(kGuard + bytes + kGuard, 0xCD);
+      std::memcpy(&p.native[block - kGuard], expected.data(), expected.size());
+      std::memcpy(&p.native[block + 4], value, 4);
+      std::memset(&expected[kGuard], 0, 4);
+      for (size_t i = 4; i < bytes; ++i) expected[kGuard + i] = value[i % 4];
+      uint32_t got = 0;
+      CHECK(xdk::XAudioFill(p.a, block, floats, got));
+      CHECK(std::memcmp(&p.native[block - kGuard], expected.data(), kGuard) == 0);
+      CHECK(std::memcmp(&p.native[block], &expected[kGuard], bytes) == 0);
+      CHECK(std::memcmp(&p.native[block + bytes], &expected[kGuard + bytes], kGuard) == 0);
+      std::memcpy(&p.model[block - kGuard], &p.native[block - kGuard], expected.size());
+    }
+  }
+  CHECK(p.SameEverywhere());
   for (uint32_t offset = 0; offset < 36; ++offset) {
     for (uint32_t floats = 0; floats < 70; floats += offset % 4 == 0 ? 1 : 7) {
       const uint32_t block = 0x30000 + offset;

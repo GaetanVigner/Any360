@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 946" width="1000" height="946" font-family="sans-serif">
 <style>.blk:hover rect{opacity:.8}</style>
 <rect width="1000" height="946" fill="#0d1117"/>
-<text x="0" y="25" font-size="16" fill="#c9d1d9" font-weight="600">System calls native: 29.6% (872/2,947) <tspan font-size="12" font-weight="400" fill="#8b949e">· 30.4% run on the reference runtime · one square per export</tspan></text>
+<text x="0" y="25" font-size="16" fill="#c9d1d9" font-weight="600">System calls native: 29.7% (874/2,947) <tspan font-size="12" font-weight="400" fill="#8b949e">· 29.7% run on the reference runtime · one square per export</tspan></text>
 <rect x="0" y="34" width="1000" height="300" fill="#0d1117"/>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam ui: 340 (12% native/ported; 40 native, 299 stub, 1 missing)</title>
 <rect x="0.00" y="34.00" width="9.60" height="9.58" fill="#2ea043"/>
@@ -2516,40 +2516,40 @@
 <rect x="724.5" y="220.3" width="60.9" height="58.5" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 <text x="728.5" y="233.3" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">xboxkrnl</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam messages: 33 (0% native/ported; 24 reference, 9 missing)</title>
-<rect x="724.47" y="278.83" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="734.61" y="278.83" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="744.76" y="278.83" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="754.91" y="278.83" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="765.06" y="278.83" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="775.21" y="278.83" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="724.47" y="288.03" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="734.61" y="288.03" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="744.76" y="288.03" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="754.91" y="288.03" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="765.06" y="288.03" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="775.21" y="288.03" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="724.47" y="297.22" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="734.61" y="297.22" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="744.76" y="297.22" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="754.91" y="297.22" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="765.06" y="297.22" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="775.21" y="297.22" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="724.47" y="306.42" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="734.61" y="306.42" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="744.76" y="306.42" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="754.91" y="306.42" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="765.06" y="306.42" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="775.21" y="306.42" width="9.65" height="8.69" fill="#8957e5"/>
-<rect x="724.47" y="315.61" width="9.65" height="8.69" fill="#f85149"/>
-<rect x="734.61" y="315.61" width="9.65" height="8.69" fill="#f85149"/>
-<rect x="744.76" y="315.61" width="9.65" height="8.69" fill="#f85149"/>
-<rect x="754.91" y="315.61" width="9.65" height="8.69" fill="#f85149"/>
-<rect x="765.06" y="315.61" width="9.65" height="8.69" fill="#f85149"/>
-<rect x="775.21" y="315.61" width="9.65" height="8.69" fill="#f85149"/>
-<rect x="724.47" y="324.81" width="9.65" height="8.69" fill="#f85149"/>
-<rect x="734.61" y="324.81" width="9.65" height="8.69" fill="#f85149"/>
-<rect x="744.76" y="324.81" width="9.65" height="8.69" fill="#f85149"/>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam messages: 33 (6% native/ported; 2 native, 31 stub)</title>
+<rect x="724.47" y="278.83" width="9.65" height="8.69" fill="#2ea043"/>
+<rect x="734.61" y="278.83" width="9.65" height="8.69" fill="#2ea043"/>
+<rect x="744.76" y="278.83" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="754.91" y="278.83" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="765.06" y="278.83" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="775.21" y="278.83" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="724.47" y="288.03" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="734.61" y="288.03" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="744.76" y="288.03" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="754.91" y="288.03" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="765.06" y="288.03" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="775.21" y="288.03" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="724.47" y="297.22" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="734.61" y="297.22" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="744.76" y="297.22" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="754.91" y="297.22" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="765.06" y="297.22" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="775.21" y="297.22" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="724.47" y="306.42" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="734.61" y="306.42" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="744.76" y="306.42" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="754.91" y="306.42" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="765.06" y="306.42" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="775.21" y="306.42" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="724.47" y="315.61" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="734.61" y="315.61" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="744.76" y="315.61" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="754.91" y="315.61" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="765.06" y="315.61" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="775.21" y="315.61" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="724.47" y="324.81" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="734.61" y="324.81" width="9.65" height="8.69" fill="#d29922"/>
+<rect x="744.76" y="324.81" width="9.65" height="8.69" fill="#d29922"/>
 <rect x="724.5" y="278.8" width="60.9" height="55.2" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 <text x="728.5" y="291.8" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">xam mess</text>
 </g></a>

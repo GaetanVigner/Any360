@@ -143,3 +143,61 @@ foreach(_build ${LIONHEAD_NOISE_SHAPING_BUILDS})
                          -Wno-unused-but-set-variable -Wno-unused-parameter)
   add_test(NAME ${_target} COMMAND ${_target} ${_image})
 endforeach()
+
+add_executable(lionhead_dynamics_tests tests/lionhead_dynamics_tests.cpp)
+target_link_libraries(lionhead_dynamics_tests PRIVATE any360_engine_lionhead)
+target_compile_options(lionhead_dynamics_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                       -Wno-unused-but-set-variable -Wno-unused-parameter)
+add_test(NAME lionhead_dynamics_tests COMMAND lionhead_dynamics_tests)
+
+# lhaudio's envelope follower and clamp against each build's own code (lionhead_dynamics_builds_tests_<title>): title,
+# the follower's and the clamp's addresses, then the build's constants (lionhead::DynamicsBuild: the floor, 0.0f,
+# 1.0). The model: the two functions' recompiled statements (tools/ppc_model.py).
+# `bench` timings: lionhead_dynamics_builds_tests_<title> <image> bench [runs].
+set(LIONHEAD_DYNAMICS_BUILDS "fable2 82C613D0 82C5F2D8 0x8200DE18 0x82000C0C 0x82000CB0")
+foreach(_build ${LIONHEAD_DYNAMICS_BUILDS})
+  string(REPLACE " " ";" _build "${_build}")
+  list(GET _build 0 _title)
+  list(GET _build 1 _envelope)
+  list(GET _build 2 _clamp)
+  list(GET _build 3 _floor)
+  list(GET _build 4 _zero)
+  list(GET _build 5 _one)
+  set(_json "")
+  foreach(_config pipeline.json progress.json)
+    set(_path ${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_title}/${_config})
+    if(_json STREQUAL "" AND EXISTS ${_path})
+      file(READ ${_path} _json)
+    endif()
+  endforeach()
+  if(NOT Python3_Interpreter_FOUND OR _json STREQUAL "")
+    continue()
+  endif()
+  string(JSON _generated ERROR_VARIABLE _no_generated GET "${_json}" generated)
+  string(JSON _image ERROR_VARIABLE _no_image GET "${_json}" image)
+  if(_no_image)
+    set(_image ${_generated}/../../out/image/default_image.bin)
+  endif()
+  if(_no_generated OR NOT EXISTS ${_generated} OR NOT EXISTS ${_image})
+    continue()
+  endif()
+  file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/lionhead_dynamics_${_title})
+  add_custom_command(
+    OUTPUT ${_out}/lionhead_dynamics_${_title}.h
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_out}
+    COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py ${_generated}
+            lionhead_dynamics_${_title} ${_out}/lionhead_dynamics_${_title}.h ${_envelope} ${_clamp}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py ${_sources}
+    VERBATIM)
+  set(_target lionhead_dynamics_builds_tests_${_title})
+  add_executable(${_target} tests/lionhead_dynamics_builds_tests.cpp ${_out}/lionhead_dynamics_${_title}.h)
+  target_include_directories(${_target} PRIVATE ${_out})
+  target_compile_definitions(${_target} PRIVATE LDY_TITLE="${_title}" LDY_MODEL_HEADER="lionhead_dynamics_${_title}.h"
+                             LDY_MODEL_NS=lionhead_dynamics_${_title} LDY_ENVELOPE=sub_${_envelope}
+                             LDY_CLAMP=sub_${_clamp} LDY_FLOOR=${_floor}u LDY_ZERO_FLOAT=${_zero}u LDY_ONE=${_one}u)
+  target_link_libraries(${_target} PRIVATE any360_engine_lionhead)
+  target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
+  add_test(NAME ${_target} COMMAND ${_target} ${_image})
+endforeach()

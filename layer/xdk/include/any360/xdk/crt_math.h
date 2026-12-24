@@ -3,9 +3,10 @@
 // fused multiply-adds where the code has fmadd and fnmsub, fctid rounding as the host's mode says, the same tests.
 // Their models are any360/xdk/crt_math_reference.h. Which build has them where: db/xdk_seed.json.
 //
-// sin and cos also leave on the stack what the function stores there (sin: |x| at r1 - 8 and the quadrant at
-// r1 - 16; cos: the quadrant at r1 - 16). They decline (false, nothing written) a stack or a table that is not plain
-// memory, and sin and cos a NaN argument: their fnmsub, -fma(a, b, -c) in the recompiled code, is one the compiler may
+// sin and cos also leave on the stack what the function stores there (sin: |x| and the quadrant where the build puts
+// them, CrtTrigBuild; cos: the quadrant at r1 - 16; a build that saves f31, and sin f30, their words too). They decline
+// (false, nothing written) a stack or a table that is not plain memory, a build that saves registers whose values the
+// caller does not give, and sin and cos a NaN argument: their fnmsub, -fma(a, b, -c) in the recompiled code, is one the compiler may
 // fold into another fused form, which carries a NaN's sign otherwise, so a NaN's sign bit depends on how the function
 // was compiled (the unit tests saw both). Numbers and infinities do not reach it. The caller turns the host's flush-to-zero mode off first, as the function's first instruction does.
 // Allocate nothing.
@@ -27,9 +28,17 @@
 namespace any360::xdk {
 
 // Where a build keeps sin's and cos's coefficients: the table (doubles and floats at +0 to +119), the constant term of
-// the polynomial, and the value given past the range the reduction holds for.
+// the polynomial, and the value given past the range the reduction holds for. Then what it stores below r1: sin's |x|
+// at r1 - sin_value and its quadrant at r1 - sin_quadrant; saves: both functions save f31 at r1 - 8, and sin f30 at
+// r1 - 16 (WWE SmackDown vs. Raw 2009's build: sin_value 24, sin_quadrant 32). cos's quadrant is at r1 - 16 in both.
 struct CrtTrigBuild {
   uint32_t table = 0, one = 0, big = 0;
+  uint32_t sin_value = 8, sin_quadrant = 16;
+  bool saves = false;
+};
+// The caller's f30 and f31 (their bits), for a build that saves them.
+struct CrtTrigSaved {
+  uint64_t f30 = 0, f31 = 0;
 };
 // Where a build keeps asin's coefficients (+0 to +127).
 struct CrtAsinBuild {
@@ -128,15 +137,17 @@ inline double TrigPolynomial(const uint8_t* t, double one, double r, int64_t qua
   return (quadrant & 1) ? FlipSign(v) : v;
 }
 
-inline bool TrigPlain(const CrtTrigBuild& b, uint32_t r1) {
-  return IsPlainMemory(r1 - 16, 16) && IsPlainMemory(b.table, 120) && IsPlainMemory(b.one, 8) && IsPlainMemory(b.big, 8);
+// `below`: the bytes under r1 the function stores in.
+inline bool TrigPlain(const CrtTrigBuild& b, uint32_t r1, uint32_t below) {
+  return IsPlainMemory(r1 - below, below) && IsPlainMemory(b.table, 120) && IsPlainMemory(b.one, 8) && IsPlainMemory(b.big, 8);
 }
 
 }  // namespace detail
 
-inline bool CrtSin(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, double x, double& result) {
+inline bool CrtSin(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, double x, double& result,
+                   const CrtTrigSaved* saved = nullptr) {
   using namespace detail;
-  if (std::isnan(x) || !TrigPlain(b, r1)) return false;
+  if (std::isnan(x) || (b.saves && !saved) || !TrigPlain(b, r1, b.sin_quadrant)) return false;
   const uint8_t* t = memory.Host(b.table);
   const double ax = Abs(x);
   const double sign = x >= 0.0 ? GuestSingle(t + 28) : GuestSingle(t + 32);
@@ -145,8 +156,12 @@ inline bool CrtSin(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, dou
   double r = -std::fma(GuestDouble(t + 40), n, -ax);
   r = -std::fma(GuestDouble(t + 48), n, -r);
   const double v = TrigPolynomial(t, GuestDouble(memory.Host(b.one)), r, quadrant);
-  GuestStoreBits(memory.Host(r1 - 8), std::bit_cast<uint64_t>(ax));
-  GuestStoreBits(memory.Host(r1 - 16), uint64_t(quadrant));
+  if (b.saves) {
+    GuestStoreBits(memory.Host(r1 - 16), saved->f30);
+    GuestStoreBits(memory.Host(r1 - 8), saved->f31);
+  }
+  GuestStoreBits(memory.Host(r1 - b.sin_value), std::bit_cast<uint64_t>(ax));
+  GuestStoreBits(memory.Host(r1 - b.sin_quadrant), uint64_t(quadrant));
   if (std::bit_cast<uint64_t>(ax) == 0) {
     result = x;
     return true;
@@ -155,9 +170,10 @@ inline bool CrtSin(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, dou
   return true;
 }
 
-inline bool CrtCos(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, double x, double& result) {
+inline bool CrtCos(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, double x, double& result,
+                   const CrtTrigSaved* saved = nullptr) {
   using namespace detail;
-  if (std::isnan(x) || !TrigPlain(b, r1)) return false;
+  if (std::isnan(x) || (b.saves && !saved) || !TrigPlain(b, r1, 16)) return false;
   const uint8_t* t = memory.Host(b.table);
   const double ax = Abs(x), shifted = GuestDouble(t + 0) + ax;
   const double n = double(Fctid(GuestDouble(t + 8) * shifted));
@@ -166,6 +182,7 @@ inline bool CrtCos(const Memory& memory, const CrtTrigBuild& b, uint32_t r1, dou
   double r = -std::fma(GuestDouble(t + 40), m, -ax);
   r = -std::fma(GuestDouble(t + 48), m, -r);
   const double v = TrigPolynomial(t, GuestDouble(memory.Host(b.one)), r, quadrant);
+  if (b.saves) GuestStoreBits(memory.Host(r1 - 8), saved->f31);
   GuestStoreBits(memory.Host(r1 - 16), uint64_t(quadrant));
   if (ax == GuestSingle(t + 24)) {
     result = GuestSingle(t + 28);
