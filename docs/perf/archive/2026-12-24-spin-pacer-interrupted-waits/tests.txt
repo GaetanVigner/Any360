@@ -1,0 +1,30 @@
+== old
+spin pacer at 62 FPS: 0 of 280 frames late (worst 0.000 ms), 88% of the wait slept, margin 0.80 ms, 291 sleeps, 0 unsafe ends
+spin pacer with 3 ms overshoots: 3 spikes, 1 of 380 frames late (worst 2.000 ms), 59% slept, margin 0.78 ms
+spin pacer on a job system's yields: 0 sleeps over 51584 zero delays
+spin pacer from 30 to 62 FPS: 0 late before, 1 of the 30 frames after the switch (worst 16.64 ms), 0 late later with 82% slept
+spin pacer with heavy stretches: 0 of 280 frames late, 42% slept
+spin pacer, back-off on, Windows sleeps: 0 of 260 frames late, 86% of the wait slept, margin 1.01 ms, 0 back-off slices
+spin pacer on a render thread's waits (16.13 ms +- 1 ms): 0% of the idle time slept, 0 of 560 frames' work seen late (worst 0.000 ms)
+idle back-off off: 3900 jobs, 0% of the idle time slept, work seen at worst 0.000 ms late (0.000 ms after waits under 2 ms), 0 slices over 21379521 zero delays
+idle back-off on: 3900 jobs, 84% of the idle time slept, work seen at worst 1.358 ms late (0.000 ms after waits under 2 ms), 22518 slices over 4710041 zero delays
+spin pacer, waits interrupted before their deadline (whole wait): 100 interrupted, 213 of 900 frames late (worst 32.771 ms), 30% of the wait slept, 6 unsafe ends
+FAIL line 261: interrupted > 40 && late < 10 && worst < milliseconds(1) && pacer.stats().unsafe_ends == 0
+FAIL line 262: short_wait ? pacer.stats().sleeps == 0 : slept_ns / waited_ns > 0.85
+spin pacer, waits interrupted before their deadline (last 100 us only): 45 interrupted, 45 of 900 frames late (worst 32.840 ms), 94% of the wait slept, 44 unsafe ends
+FAIL line 261: interrupted > 40 && late < 10 && worst < milliseconds(1) && pacer.stats().unsafe_ends == 0
+FAIL line 262: short_wait ? pacer.stats().sleeps == 0 : slept_ns / waited_ns > 0.85
+4 failed checks
+== new
+spin pacer at 62 FPS: 0 of 280 frames late (worst 0.000 ms), 88% of the wait slept, margin 0.80 ms, 291 sleeps, 0 unsafe ends
+spin pacer with 3 ms overshoots: 3 spikes, 1 of 380 frames late (worst 2.000 ms), 59% slept, margin 0.78 ms
+spin pacer on a job system's yields: 0 sleeps over 51584 zero delays
+spin pacer from 30 to 62 FPS: 0 late before, 1 of the 30 frames after the switch (worst 16.64 ms), 0 late later with 82% slept
+spin pacer with heavy stretches: 0 of 280 frames late, 42% slept
+spin pacer, back-off on, Windows sleeps: 0 of 260 frames late, 86% of the wait slept, margin 1.01 ms, 0 back-off slices
+spin pacer on a render thread's waits (16.13 ms +- 1 ms): 0% of the idle time slept, 0 of 560 frames' work seen late (worst 0.000 ms)
+idle back-off off: 3900 jobs, 0% of the idle time slept, work seen at worst 0.000 ms late (0.000 ms after waits under 2 ms), 0 slices over 21379521 zero delays
+idle back-off on: 3900 jobs, 84% of the idle time slept, work seen at worst 1.358 ms late (0.000 ms after waits under 2 ms), 22518 slices over 4710041 zero delays
+spin pacer, waits interrupted before their deadline (whole wait): 128 interrupted, 3 of 900 frames late (worst 0.303 ms), 95% of the wait slept, 0 unsafe ends
+spin pacer, waits interrupted before their deadline (last 100 us only): 45 interrupted, 0 of 900 frames late (worst 0.118 ms), 0% of the wait slept, 0 unsafe ends
+0 failed checks

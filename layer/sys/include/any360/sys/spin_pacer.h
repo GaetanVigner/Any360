@@ -16,6 +16,9 @@
 // - A zero delay earlier than the predicted end minus a margin sleeps until that point (one sleep a call: the title
 //   calls again after its check); in the last margin it yields, so the title still sees its deadline itself. The
 //   margin covers the host's sleep overshoot: kMinMargin plus the largest overshoot of the recent sleeps.
+// - A wait the host interrupts for more than kStreakGap shortly before its deadline ends a streak on the cadence too,
+//   though it goes on. Until kResume after the end that was due, a zero delay therefore only yields, and a streak that
+//   ends within kResume of the last end belongs to the same wait: its end replaces the last one.
 // - Safety: if a streak ends at the return of a sleep (no yield after it), the deadline may have passed during the
 //   sleep: the margin doubles (up to kMaxMargin; halved again after kCleanEnds safe ends) and the cadence is learnt
 //   again before the next sleep. A title that changes cadence to a shorter one (30 to 60 FPS) can have its first
@@ -44,6 +47,7 @@ class SpinPacer {
   using Duration = std::chrono::nanoseconds;
   static constexpr Duration kStreakGap = std::chrono::microseconds(50);
   static constexpr Duration kJitter = std::chrono::microseconds(250);
+  static constexpr Duration kResume = 2 * kJitter;
   static constexpr Duration kMinPeriod = std::chrono::milliseconds(2), kMaxPeriod = std::chrono::milliseconds(100);
   static constexpr Duration kMinMargin = std::chrono::microseconds(500), kMaxMargin = std::chrono::milliseconds(4);
   static constexpr Duration kMinSleep = std::chrono::microseconds(200);  // shorter: yield instead
@@ -85,7 +89,7 @@ class SpinPacer {
       return idle_asked_;
     }
     const Duration until = (next_end_ - margin_) - now;
-    if (until < kMinSleep) return Duration::zero();
+    if (until < kMinSleep || now < resume_until_) return Duration::zero();
     sleep_asked_ = until;
     return until;
   }
@@ -135,7 +139,7 @@ class SpinPacer {
       margin_floor_ = std::min(kMaxMargin, std::max(margin_, margin_floor_) * 2);
       margin_ = std::max(margin_, margin_floor_);
       count_ = 0;
-      predicted_ = false;
+      predicted_ = cadence_ = false;
       has_end_ = true;
       last_end_ = end;
       return;
@@ -148,8 +152,13 @@ class SpinPacer {
     }
     if (has_end_) {
       const Duration p = end - last_end_;
-      periods_[count_ % kPeriods] = p;
-      ++count_;
+      if (cadence_ && p <= kResume) {
+        periods_[(count_ - 1) % kPeriods] += p;
+      } else {
+        periods_[count_ % kPeriods] = p;
+        ++count_;
+        due_from_ = last_end_;
+      }
     }
     has_end_ = true;
     last_end_ = end;
@@ -170,16 +179,20 @@ class SpinPacer {
     for (Duration p : periods_) spread = std::max(spread, p > median ? p - median : median - p);
     const bool in_range = median >= kMinPeriod && median <= kMaxPeriod;
     const bool loose = in_range && spread <= kLooseJitter && spread * 8 <= median;
+    cadence_ = loose;
     aperiodic_ends_ = loose ? 0 : std::min<uint32_t>(aperiodic_ends_ + 1, kAperiodicEnds);
     if (!in_range || spread > kJitter) return;
     period_ = median;
     next_end_ = end + median;
+    resume_until_ = due_from_ + median + kResume;
     predicted_ = true;
   }
 
   Stats stats_{};
   bool has_return_ = false, in_streak_ = false, last_was_sleep_ = false, has_end_ = false, predicted_ = false;
+  bool cadence_ = false;  // the last kPeriods ends roughly periodic
   Clock::time_point last_return_{}, last_end_{}, next_end_{}, sleep_started_{}, idle_start_{};
+  Clock::time_point due_from_{}, resume_until_{};  // the end before the last wait's, the last wait surely over
   Duration sleep_asked_{0}, idle_asked_{0}, period_{0}, margin_{kMinMargin}, margin_floor_{kMinMargin};
   bool idle_backoff_ = false;
   std::array<Duration, kPeriods> periods_{};

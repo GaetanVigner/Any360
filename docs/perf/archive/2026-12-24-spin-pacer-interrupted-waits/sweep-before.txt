@@ -1,0 +1,36 @@
+ 8333 us, 1 in  0 cut within  200 us: late     0 of 30000, worst   0.001 ms, slept  87%, unsafe 0
+ 8333 us, 1 in  0 cut within  600 us: late     0 of 30000, worst   0.001 ms, slept  87%, unsafe 0
+ 8333 us, 1 in  0 cut within 3000 us: late     0 of 30000, worst   0.001 ms, slept  87%, unsafe 0
+ 8333 us, 1 in  3 cut within  200 us: late  4422 of 30000, worst   7.982 ms, slept  26%, unsafe 31
+ 8333 us, 1 in  3 cut within  600 us: late  5001 of 30000, worst   8.011 ms, slept  34%, unsafe 25
+ 8333 us, 1 in  3 cut within 3000 us: late  7833 of 30000, worst   0.797 ms, slept  50%, unsafe 1
+ 8333 us, 1 in  7 cut within  200 us: late  3319 of 30000, worst   8.003 ms, slept  20%, unsafe 169
+ 8333 us, 1 in  7 cut within  600 us: late  4141 of 30000, worst   8.039 ms, slept  25%, unsafe 88
+ 8333 us, 1 in  7 cut within 3000 us: late  7597 of 30000, worst   7.808 ms, slept  44%, unsafe 37
+ 8333 us, 1 in 30 cut within  200 us: late   970 of 30000, worst   7.841 ms, slept  21%, unsafe 970
+ 8333 us, 1 in 30 cut within  600 us: late   408 of 30000, worst   7.795 ms, slept  37%, unsafe 414
+ 8333 us, 1 in 30 cut within 3000 us: late    91 of 30000, worst   7.795 ms, slept  37%, unsafe 343
+16129 us, 1 in  0 cut within  200 us: late     0 of 30000, worst   0.001 ms, slept  93%, unsafe 0
+16129 us, 1 in  0 cut within  600 us: late     0 of 30000, worst   0.001 ms, slept  93%, unsafe 0
+16129 us, 1 in  0 cut within 3000 us: late     0 of 30000, worst   0.001 ms, slept  93%, unsafe 0
+16129 us, 1 in  3 cut within  200 us: late  4317 of 30000, worst  15.831 ms, slept  33%, unsafe 28
+16129 us, 1 in  3 cut within  600 us: late  5114 of 30000, worst  15.730 ms, slept  46%, unsafe 18
+16129 us, 1 in  3 cut within 3000 us: late  7670 of 30000, worst   0.797 ms, slept  71%, unsafe 1
+16129 us, 1 in  7 cut within  200 us: late  3509 of 30000, worst  15.826 ms, slept  26%, unsafe 165
+16129 us, 1 in  7 cut within  600 us: late  4166 of 30000, worst  15.720 ms, slept  33%, unsafe 61
+16129 us, 1 in  7 cut within 3000 us: late  7364 of 30000, worst  15.664 ms, slept  57%, unsafe 42
+16129 us, 1 in 30 cut within  200 us: late   974 of 30000, worst  15.638 ms, slept  45%, unsafe 974
+16129 us, 1 in 30 cut within  600 us: late   394 of 30000, worst  15.591 ms, slept  55%, unsafe 401
+16129 us, 1 in 30 cut within 3000 us: late    87 of 30000, worst  15.591 ms, slept  55%, unsafe 340
+33333 us, 1 in  0 cut within  200 us: late     0 of 30000, worst   0.001 ms, slept  96%, unsafe 0
+33333 us, 1 in  0 cut within  600 us: late     0 of 30000, worst   0.001 ms, slept  96%, unsafe 0
+33333 us, 1 in  0 cut within 3000 us: late     0 of 30000, worst   0.001 ms, slept  96%, unsafe 0
+33333 us, 1 in  3 cut within  200 us: late  4318 of 30000, worst  32.891 ms, slept  38%, unsafe 15
+33333 us, 1 in  3 cut within  600 us: late  5139 of 30000, worst  32.608 ms, slept  52%, unsafe 16
+33333 us, 1 in  3 cut within 3000 us: late  7656 of 30000, worst   0.791 ms, slept  83%, unsafe 0
+33333 us, 1 in  7 cut within  200 us: late  3378 of 30000, worst  33.026 ms, slept  29%, unsafe 176
+33333 us, 1 in  7 cut within  600 us: late  4128 of 30000, worst  32.807 ms, slept  37%, unsafe 87
+33333 us, 1 in  7 cut within 3000 us: late  7600 of 30000, worst  32.859 ms, slept  68%, unsafe 34
+33333 us, 1 in 30 cut within  200 us: late   975 of 30000, worst  32.841 ms, slept  59%, unsafe 975
+33333 us, 1 in 30 cut within  600 us: late   394 of 30000, worst  32.796 ms, slept  64%, unsafe 401
+33333 us, 1 in 30 cut within 3000 us: late    87 of 30000, worst  32.796 ms, slept  64%, unsafe 340

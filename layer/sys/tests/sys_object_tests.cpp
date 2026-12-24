@@ -1526,6 +1526,41 @@ void SpinPacerTests() {
       CHECK(pacer.stats().idle_sleeps == 0 && slept_ns == 0 && worst <= yield_cost);
     }
   }
+  // The host interrupts a wait for 60-160 us within 200 us of its deadline, in a limiter that spins all of its wait (one
+  // frame in 7) and in one that only yields in its last 100 us (one in 20): no sleep is predicted over a deadline (a late frame is late by an idle
+  // back-off slice at most).
+  for (const bool short_wait : {false, true}) {
+    Pacer pacer(true);
+    auto t = start, deadline = start;
+    uint32_t late = 0, interrupted = 0;
+    nanoseconds worst{0};
+    double waited_ns = 0, slept_ns = 0;
+    for (uint32_t f = 0; f < 900; ++f) {
+      deadline += nanoseconds(33333333);
+      t = std::max(t, short_wait ? deadline - microseconds(100) : t + microseconds(10000 + random(2000)));
+      const auto wait_start = t;
+      const auto interrupt = deadline - microseconds(20 + random(short_wait ? 70 : 180));
+      bool pending = short_wait ? f % 20 == 19 : f % 7 == 3;
+      while (t < deadline) {
+        if (pending && t >= interrupt) t += microseconds(60 + random(100)), pending = false, ++interrupted;
+        const nanoseconds d = pacer.Delay(t);
+        const auto before = t;
+        t += d > nanoseconds::zero() ? d + microseconds(random(300)) : yield_cost;
+        if (d > nanoseconds::zero()) slept_ns += double((t - before).count());
+        pacer.Returned(t);
+      }
+      waited_ns += double((t - wait_start).count());
+      const nanoseconds over = t - std::max(deadline, wait_start);
+      if (over > microseconds(161)) ++late;
+      worst = std::max(worst, over);
+    }
+    std::printf("sys_object_tests: spin pacer, waits interrupted before their deadline (%s): %u interrupted, %u of 900 "
+                "frames late (worst %.3f ms), %.0f%% of the wait slept, %llu unsafe ends\n",
+                short_wait ? "last 100 us only" : "whole wait", interrupted, late, worst.count() / 1e6,
+                100 * slept_ns / waited_ns, (unsigned long long)pacer.stats().unsafe_ends);
+    CHECK(interrupted > 40 && late < 10 && worst < milliseconds(1) && pacer.stats().unsafe_ends == 0);
+    CHECK(short_wait ? pacer.stats().sleeps == 0 : slept_ns / waited_ns > 0.85);
+  }
 }
 
 void RwLockTests() {
