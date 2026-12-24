@@ -845,6 +845,15 @@
    ],
    "reference": 10364
   },
+  "tile_rects": {
+   "value": 13128,
+   "evidence": "read in the title's code: both walk the tiles with addi rX,r31,13132, 16 bytes a tile, and read each rect at -4, 0, 4 and 8 of it; the tile count is the word before, 13124(r31) (Crackdown: 12472)",
+   "functions": [
+    "sub_8365A3A8",
+    "sub_8365EB08"
+   ],
+   "reference": 12472
+  },
   "blend_extent": {
    "value": 12288,
    "reference": 11576,
@@ -902,7 +911,6 @@
   "scissor_set",
   "window_scissor",
   "scissor_enable",
-  "tile_rects",
   "tile_offsets",
   "sample_control",
   "surface_viewport",
@@ -1006,7 +1014,6 @@
   "scissor_set": 12396,
   "window_scissor": 10308,
   "scissor_enable": 11576,
-  "tile_rects": 12472,
   "tile_offsets": 12712,
   "sample_control": 10556,
   "surface_viewport": 2181996040,
@@ -1108,10 +1115,6 @@
    "value": 10436,
    "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
   },
-  "tile_rects": {
-   "value": 13128,
-   "evidence": "segment +656 (fields 12468 and 12900 of the reference)"
-  },
   "tile_offsets": {
    "value": 13368,
    "evidence": "segment +656 (fields 12468 and 12900 of the reference)"
@@ -1201,6 +1204,7 @@
   "sub_83657600": "53769747104a886d",
   "sub_83657C90": "e5b4ea5941ea134c",
   "sub_83658740": "88f54885c9f5e7d2",
+  "sub_8365A3A8": "0e5e3ab40d91bf5f",
   "sub_8365A948": "a4f0ee2de3ada301",
   "sub_8365AFC8": "ad5a6cf1065e62be",
   "sub_8365B638": "e4a3ba10aa64824e",

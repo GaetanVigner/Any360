@@ -1,8 +1,9 @@
 {
- "_comment": "Fields of Far Cry 3's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how. The pairings alone only infer these three from the offsets around them.",
+ "_comment": "Fields of Far Cry 3's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how. The pairings alone only infer them from the offsets around them.",
  "fields": {
   "color_control": {"value": 10556, "functions": ["sub_8365EE50", "sub_8365F310", "sub_83660408", "sub_83660438"], "evidence": "SetRenderState AlphaTestEnable (bit 3), AlphaFunc (bits 0-2), AlphaToMaskEnable (bit 4) and AlphaToMaskOffsets (bits 24-31): lwz/stw 10556(r3) (Crackdown: 10428)"},
   "stencil_ref_mask": {"value": 10496, "functions": ["sub_8365F7D8", "sub_8365F7F8", "sub_8365F818"], "evidence": "SetRenderState StencilRef, StencilMask and StencilWriteMask: stb r4 at 10499, 10498 and 10497(r3), the word's bytes 3, 2 and 1 (Crackdown: 10368)"},
-  "stencil_ref_mask_back": {"value": 10492, "functions": ["sub_8365F838", "sub_8365F858", "sub_8365F878"], "evidence": "SetRenderState CCW_StencilRef, CCW_StencilMask and CCW_StencilWriteMask: stb r4 at 10495, 10494 and 10493(r3), the word's bytes 3, 2 and 1 (Crackdown: 10364)"}
+  "stencil_ref_mask_back": {"value": 10492, "functions": ["sub_8365F838", "sub_8365F858", "sub_8365F878"], "evidence": "SetRenderState CCW_StencilRef, CCW_StencilMask and CCW_StencilWriteMask: stb r4 at 10495, 10494 and 10493(r3), the word's bytes 3, 2 and 1 (Crackdown: 10364)"},
+  "tile_rects": {"value": 13128, "functions": ["sub_8365A3A8", "sub_8365EB08"], "evidence": "both walk the tiles with addi rX,r31,13132, 16 bytes a tile, and read each rect at -4, 0, 4 and 8 of it; the tile count is the word before, 13124(r31) (Crackdown: 12472)"}
  }
 }

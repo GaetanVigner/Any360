@@ -671,6 +671,7 @@
        l.color_control = 10556u;
        l.stencil_ref_mask = 10496u;
        l.stencil_ref_mask_back = 10492u;
+       l.tile_rects = 13128u;
        l.blend_extent = 12288u;
        l.bool_constants[0] = 0xFFFFFFFFu;
        l.bool_constants[1] = 0xFFFFFFFFu;
@@ -722,7 +723,6 @@
        l.scissor_set = 0xFFFFFFFFu;
        l.window_scissor = 0xFFFFFFFFu;
        l.scissor_enable = 0xFFFFFFFFu;
-       l.tile_rects = 0xFFFFFFFFu;
        l.tile_offsets = 0xFFFFFFFFu;
        l.sample_control = 0xFFFFFFFFu;
        l.surface_viewport = 0xFFFFFFFFu;
