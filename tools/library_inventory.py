@@ -6,17 +6,24 @@ A title's library functions are those inside its library and middleware ranges (
 library and middleware), plus the functions outside them whose code is the same as a ranged function of one library
 in other titles (MATCH_MIN instructions or more; MATCH_SHORT or more when MATCH_TITLES titles have it in that
 library's range; MATCH_COPIES copies or fewer outside the title's ranges, since code repeated more often is generic
-code that the compiler or a template emits everywhere, not a library function), plus the library code inlined into the title's own functions (the D3D PM4 packets a title function
-builds itself, as tools/d3d_inventory.py finds them, and the functions listed in titles/<title>/library_inlined.json).
+code that the compiler or a template emits everywhere, not a library function). The title must have a range of that
+library; for an XDK library, which every title links in part, MATCH_TITLES titles that range the function do as well.
+A middleware's range also holds the templates it instantiates (std::string, std::map), which any title has. Plus the
+library code inlined into the title's own functions (the D3D PM4 packets a title function builds itself, as tools/d3d_inventory.py finds them, and the functions listed in titles/<title>/library_inlined.json).
 
 Identity. A function is its instructions as the generated code comments them, cut after its last return, with what
 relinking changes masked: call and branch targets outside the function (branches inside it become offsets from its
 start), the immediate of every lis and the low half paired with it (addi / ori / a load or store based on that
 register). Registers, struct offsets and other immediates stay. Its key is that body's hash; a function shorter than
 MATCH_MIN that calls others adds, in call order, the body hashes of its callees (imports and register save helpers by
-name). Entries are keyed by library and key: the same function in two titles (or twice in one title) is one entry,
+name), a longer one the names of the imports it calls (SetEvent and ReleaseMutex differ by nothing else). Entries are
+keyed by library and key: the same function in two titles (or twice in one title) is one entry,
 with every address. A name comes from db/xdk_seed.json, the titles' d3d_names.json / crt_names.json and the bound
-functions of db/library_progress.json when any of the entry's addresses has one; entries of one library with the same
+functions of db/library_progress.json. A name given to one address is every copy's when it is the entry's only name and
+the body tells functions apart; otherwise it stays at the addresses it was given to and the other copies have none.
+`generic` marks an entry whose body does not: under MATCH_MIN instructions and ranged in two libraries (any getter of a
+global: GetProcessHeap, __pctype_func), or under NAME_MIN with no second proof (an import called, a callee of MATCH_MIN
+instructions or more, or one copy a module in that library's range of MATCH_TITLES titles). Entries of one library with the same
 name are one entry (`<library>:<name>`, its keys in `variants`): a named function is ported once whatever its
 copies' differences (another SDK's struct layout). A range of kind middleware without a category of its own is its
 own library, by the range's name (Kynapse, SpeedTree ...).
@@ -57,16 +64,19 @@ TITLES = ROOT / 'titles'
 LIBS = ROOT / 'db' / 'libs'
 NATIVE = ROOT / 'layer' / 'sys' / 'native.json'
 CACHE = Path(os.environ.get('ANY360_LIBRARY_INVENTORY_CACHE') or ROOT / 'out' / 'library_inventory')
-CACHE_VERSION = 3
+CACHE_VERSION = 4
 MATCH_MIN = 14
 MATCH_TITLES = 3
 MATCH_SHORT = 6
 MATCH_COPIES = 3
+NAME_MIN = 8
+THUNK_MAX = 4
 STATUSES = ['not ported', 'native', 'limit', '100x']
 
 START = re.compile(r'^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL|REX_FUNC)\((?:__imp__)?(?:guest_[a-z0-9]+_)?sub_([0-9A-Fa-f]{8})\)')
 CALL = re.compile(r'\b(?:guest_[a-z0-9]+_)?sub_([0-9A-Fa-f]{8})\(ctx, base\)|\b__imp__([A-Za-z0-9_]+)\(ctx, base\)'
                   r'|\b(__(?:save|rest)[a-z]+_?\d*)\(ctx, base\)')
+HELPER = re.compile(r'__(?:save|rest)')
 HEX = re.compile(r'0x([0-9a-fA-F]{6,8})\b')
 LIS = re.compile(r'^lis (r\d+),(-?\d+)$')
 ORI = re.compile(r'^ori (r\d+),(r\d+),(\d+)$')
@@ -140,16 +150,16 @@ def pm4_packets(lines):
 
 
 def scan_files(files):
-    """address -> (instructions, body hash, call tokens, builds PM4), and address -> direct call sites, from a title's
-    generated files."""
+    """address -> (instructions, body hash, call tokens, builds PM4, own instructions: those of the masked body), and
+    address -> direct call sites, from a title's generated files."""
     functions, sites = {}, Counter()
     for path in files:
         address, lines, calls = None, [], []
 
         def close():
             if address is not None:
-                functions[address] = (len(lines), digest('\n'.join(masked_body(lines, address))), tuple(calls),
-                                      pm4_packets(lines))
+                body = masked_body(lines, address)
+                functions[address] = (len(lines), digest('\n'.join(body)), tuple(calls), pm4_packets(lines), len(body))
 
         with open(path, encoding='utf-8', errors='replace') as f:
             for raw in f:
@@ -176,13 +186,25 @@ def scan_files(files):
 
 
 def keys(functions):
-    """address -> identity key: the body hash and, in call order, the callees' body hashes."""
+    """address -> identity key: the body hash and, in call order, the callees' body hashes and the imports' names; past
+    MATCH_MIN instructions the imports' names only."""
     out = {}
-    for address, (n, body, calls, _) in functions.items():
-        callees = [functions[c][1] if isinstance(c, int) and c in functions else
-                   ('?' if isinstance(c, int) else c) for c in calls]
-        out[address] = digest(body + '|' + ' '.join(callees)) if callees and n < MATCH_MIN else body
+    for address, (n, body, calls, *_) in functions.items():
+        if n < MATCH_MIN:
+            callees = [functions[c][1] if isinstance(c, int) and c in functions else
+                       ('?' if isinstance(c, int) else c) for c in calls]
+        else:
+            callees = [c for c in (import_name(functions, c) for c in calls) if c]
+        out[address] = digest(body + '|' + ' '.join(callees)) if callees else body
     return out
+
+
+def import_name(functions, callee):
+    """The import a call reaches, called by name or through its thunk; '' for any other callee."""
+    if isinstance(callee, int):
+        calls = functions[callee][2] if callee in functions and functions[callee][0] <= THUNK_MAX else ()
+        callee = calls[0] if len(calls) == 1 and isinstance(calls[0], str) else ''
+    return '' if HELPER.match(callee) else callee
 
 
 def title_generated(title):
@@ -198,18 +220,18 @@ def scan_title(title, rescan=False):
     generated = title_generated(title)
     if not generated or not all(d.exists() for d in inventory.generated_dirs(generated)):
         return None
-    files = inventory.generated_files(generated, '*recomp*.cpp')
+    files, modules = inventory.generated_files(generated, '*recomp*.cpp'), len(inventory.generated_dirs(generated))
     stamp = [CACHE_VERSION] + [(str(p), p.stat().st_mtime_ns) for p in files]
     cache = CACHE / f'{title}.pkl'
     if cache.exists() and not rescan:
         data = pickle.loads(cache.read_bytes())
         if data['stamp'] == stamp:
-            return data
+            return dict(data, modules=modules)
     functions, sites = scan_files(files)
     data = {'stamp': stamp, 'functions': functions, 'sites': dict(sites), 'keys': keys(functions)}
     CACHE.mkdir(parents=True, exist_ok=True)
     cache.write_bytes(pickle.dumps(data))
-    return data
+    return dict(data, modules=modules)
 
 
 def ranges(title):
@@ -252,10 +274,11 @@ def inlined_list(title):
     return [(int(e['address'], 16), e['library'], e.get('what', '')) for e in data['functions']]
 
 
-def build(scans, populated, title_ranges, profiles, inlined):
+def build(scans, populated, title_ranges, profiles, inlined, unranged=None):
     """The entries (a dict a function) of the populated titles' library functions, with every scanned title's
     addresses of the same functions. scans: {title: scan}; title_ranges: {title: ranges}; profiles: {title: profile};
-    inlined: {title: [(address, category, what)]}."""
+    inlined: {title: [(address, category, what)]}; unranged takes (title, library) -> the addresses left out because the
+    title has no range of that library."""
     ranged = defaultdict(lambda: defaultdict(list))  # (cat, key) -> title -> [address]
     versions = defaultdict(dict)
     for title, scan in scans.items():
@@ -267,6 +290,13 @@ def build(scans, populated, title_ranges, profiles, inlined):
     by_key = defaultdict(set)
     for cat, key in ranged:
         by_key[key].add(cat)
+    held = {title: {r[2] for r in title_ranges.get(title, [])} for title in scans}
+
+    def links(title, cat, key):
+        """A title's function outside its ranges can be the library's: the title has a range of that library, or the
+        library is the XDK's and MATCH_TITLES titles or more range the function in it."""
+        return cat in held[title] or cat in lp.CATEGORIES and len(ranged[(cat, key)]) >= MATCH_TITLES
+
     outside = {title: Counter(key for address, key in scan['keys'].items()
                               if not where(title_ranges.get(title, []), address)) for title, scan in scans.items()}
     entries = {}
@@ -293,6 +323,10 @@ def build(scans, populated, title_ranges, profiles, inlined):
                 if n < MATCH_MIN and (n < MATCH_SHORT or len(ranged[(next(iter(cats)), key)]) < MATCH_TITLES):
                     continue
                 cat, matched = next(iter(cats)), True
+                if not links(title, cat, key):
+                    if unranged is not None:
+                        unranged[(title, cat)].append(address)
+                    continue
             if title not in populated and (cat, key) not in entries:
                 continue
             e = entry(cat, key, scan)
@@ -311,7 +345,8 @@ def build(scans, populated, title_ranges, profiles, inlined):
                 e = entries.get((cat, key))
                 if e is not None and title not in e['titles']:
                     if where(title_ranges.get(title, []), address) or (
-                            scan['functions'][address][0] >= MATCH_MIN and outside[title][key] <= MATCH_COPIES):
+                            scan['functions'][address][0] >= MATCH_MIN and outside[title][key] <= MATCH_COPIES and
+                            links(title, cat, key)):
                         e['titles'][title].add(address)
                         if versions[(cat, key)].get(title):
                             e['versions'][title] = versions[(cat, key)][title]
@@ -319,7 +354,7 @@ def build(scans, populated, title_ranges, profiles, inlined):
         scan = scans[title]
         listed = {a: (cat, what) for a, cat, what in inlined.get(title, [])}
         taken = {a for e in entries.values() for a in e['titles'].get(title, ())}
-        for address, (n, _, _, pm4) in scan['functions'].items():
+        for address, (n, _, _, pm4, *_) in scan['functions'].items():
             if address in taken or where(title_ranges.get(title, []), address):
                 continue
             if address in listed or pm4:
@@ -328,22 +363,40 @@ def build(scans, populated, title_ranges, profiles, inlined):
                 entries[(cat, key)] = {'id': f'{slug(cat)}:{key}', 'name': '', 'library': cat, 'versions': {},
                                        'instructions': n, 'titles': {title: {address}}, 'where': {title: 'inlined'},
                                        'inlined': True, 'what': what}
+
+    def generic(cat, key, title, address):
+        """The body does not tell the function from others: under MATCH_MIN instructions and ranged in two libraries, or
+        under NAME_MIN with no proof beside it: no import called, no callee of MATCH_MIN instructions or more, and not
+        one copy a module in the library's range of MATCH_TITLES titles or more."""
+        functions = scans[title]['functions']
+        _, _, calls, _, own = functions[address]
+        if own >= MATCH_MIN:
+            return False
+        if len(by_key[key]) > 1:
+            return True
+        if own >= NAME_MIN or any(import_name(functions, c) or c in functions and functions[c][4] >= MATCH_MIN
+                                  for c in calls):
+            return False
+        copies = ranged[(cat, key)]
+        return len(copies) < MATCH_TITLES or any(
+            len(v) > scans[t].get('modules', 1) or outside[t][key] > MATCH_COPIES for t, v in copies.items())
+
     out = []
-    for e in entries.values():
+    for (cat, key), e in entries.items():
+        if not e.get('inlined'):
+            title = next(iter(e['titles']))
+            e['generic'] = generic(cat, key, title, next(iter(e['titles'][title])))
         e['titles'] = {t: [f'0x{a:08X}' for a in sorted(v)] for t, v in sorted(e['titles'].items())}
-        e['sites'] = {t: sum(scans[t]['sites'].get(int(a, 16), 0) for a in v) for t, v in e['titles'].items()}
-        e['sites'] = {t: s for t, s in e['sites'].items() if s}
-        measured = {}
+        e['sites'], e['measured'] = {}, {}
         for t, v in e['titles'].items():
-            for a in v:
-                p = profiles.get(t, {}).get(int(a, 16))
-                if p:
-                    m = measured.setdefault(t, {'ms': 0.0, 'calls': 0.0})
-                    m['ms'] = round(m['ms'] + p['ms'], 3)
-                    m['calls'] = round(m['calls'] + p['calls'], 1)
-        e['measured'] = {t: {k: v for k, v in m.items() if v} for t, m in measured.items()}
+            add_figures(e, t, v, figures(scans, profiles))
         out.append(e)
     return out
+
+
+def figures(scans, profiles):
+    """counts(title, address) -> (direct call sites, {ms, calls} or None), split_names' and add_figures'."""
+    return lambda title, address: (scans[title]['sites'].get(address, 0), profiles.get(title, {}).get(address))
 
 
 def names(seed):
@@ -378,6 +431,7 @@ def merge_named(entries):
         m['variants'] = sorted(set(m['variants']) | set(e.get('variants') or [e['id']]))
         m['instructions'] = max(m['instructions'], e['instructions'])
         m['bound'] = m.get('bound') or e.get('bound')
+        m['generic'] = m.get('generic') and e.get('generic')
         for t, v in e['titles'].items():
             m['titles'][t] = sorted(set(m['titles'].get(t, [])) | set(v))
         for k in ('versions', 'where'):
@@ -396,9 +450,56 @@ def merge_named(entries):
     return out
 
 
-def join(entries):
+def split_names(e, named, bound, counts=None):
+    """The entry with its name, or its parts. A name given to one address is every copy's when it is the entry's only
+    name and the body tells functions apart; when the body does not (`generic`), or its copies have several names, each
+    name keeps the addresses it was given to and the other copies stay together without a name. counts(title, address)
+    -> (sites, measured) shares a title's figures between the parts; without it a title divided between parts has none."""
+    copies = [(t, int(a, 16)) for t, v in e['titles'].items() for a in v]
+    given = {c: named[c] for c in copies if c in named}
+    if not given:
+        given = {c: bound[c]['name'] for c in copies if c in bound and bound[c]['name']}
+    if len(set(given.values())) <= 1 and (not e.get('generic') or len(given) in (0, len(copies))):
+        e['name'] = next(iter(given.values()), '')
+        e['bound'] = any(c in bound for c in copies)
+        return [e]
+    parts = defaultdict(list)
+    for c in copies:
+        parts[given.get(c, '')].append(c)
+    out = []
+    for name, own in sorted(parts.items()):
+        titles = defaultdict(list)
+        for t, a in own:
+            titles[t].append(f'0x{a:08X}')
+        part = dict(e, name=name, titles=dict(titles), bound=any(c in bound for c in own))
+        for k in ('versions', 'where', 'sites', 'measured'):
+            part[k] = {t: v for t, v in (e.get(k) or {}).items() if t in titles}
+        for t in titles:
+            if len(titles[t]) == len(e['titles'][t]):
+                continue
+            part['sites'].pop(t, None)
+            part['measured'].pop(t, None)
+            if counts:
+                add_figures(part, t, titles[t], counts)
+        out.append(part)
+    return out
+
+
+def add_figures(e, title, addresses, counts):
+    """A title's direct call sites and measured time of these addresses, summed into the entry."""
+    figures = [counts(title, int(a, 16)) for a in addresses]
+    sites = sum(s for s, _ in figures)
+    if sites:
+        e['sites'][title] = sites
+    found = [m for _, m in figures if m]
+    if found:
+        m = {'ms': round(sum(x['ms'] for x in found), 3), 'calls': round(sum(x['calls'] for x in found), 1)}
+        e['measured'][title] = {k: v for k, v in m.items() if v}
+
+
+def join(entries, counts=None):
     """Each entry's name and status, read anew from the seed, the name maps, the bound functions and the proofs; the
-    entries of one name merged."""
+    entries of one name merged. counts: split_names'."""
     seed = load(ROOT / 'db' / 'xdk_seed.json', {'functions': []})['functions']
     named = names(seed)
     native = set(load(NATIVE, {'xdk': []}).get('xdk', []))
@@ -406,12 +507,7 @@ def join(entries):
     bound = {(t, int(b['address'], 16)): b for t, s in snapshot['titles'].items() for b in s.get('bound', [])}
     index = lp.perf_index()
     aliases = {f['name']: f.get('perf') for f in seed}
-    for e in entries:
-        found = Counter(named[(t, int(a, 16))] for t, v in e['titles'].items() for a in v if (t, int(a, 16)) in named)
-        binds = [bound[(t, int(a, 16))] for t, v in e['titles'].items() for a in v if (t, int(a, 16)) in bound]
-        found.update(b['name'] for b in binds if b['name'] and not found)
-        e['name'] = found.most_common(1)[0][0] if found else ''
-        e['bound'] = bool(binds)
+    entries = [part for e in entries for part in split_names(e, named, bound, counts)]
     entries = merge_named(entries)
     for e in entries:
         if not e.pop('bound', False) and e['name'] not in native:
@@ -427,7 +523,7 @@ def rank_key(e, title):
     return (-(m.get('ms') or 0), -(m.get('calls') or 0), -e.get('sites', {}).get(title, 0), e['id'])
 
 
-FIELDS = ('id', 'name', 'library', 'status', 'variants', 'versions', 'instructions', 'titles', 'where', 'inlined', 'what', 'sites',
+FIELDS = ('id', 'name', 'library', 'status', 'generic', 'variants', 'versions', 'instructions', 'titles', 'where', 'inlined', 'what', 'sites',
           'measured')
 
 
@@ -608,11 +704,17 @@ def main():
         missing = [t for t in populated if t not in scans]
         if missing:
             sys.exit(f'no generated code on this machine for {", ".join(missing)}')
-        entries = build(scans, populated, {t: ranges(t) for t in scans}, {t: profile(t) for t in scans},
-                        {t: inlined_list(t) for t in populated})
+        profiles = {t: profile(t) for t in scans}
+        unranged = defaultdict(list)
+        entries = build(scans, populated, {t: ranges(t) for t in scans}, profiles,
+                        {t: inlined_list(t) for t in populated}, unranged)
+        for (t, lib), found in sorted(unranged.items()):
+            print(f"{t}: {len(found)} matches of {lib}, a library it has no range of, not entered: " +
+                  " ".join(f"{a:08X}" for a in sorted(found)))
+        counts = figures(scans, profiles)
     else:
-        entries, populated = read_all()
-    entries = join(entries)
+        (entries, populated), counts = read_all(), None
+    entries = join(entries, counts)
     write(entries, populated)
     for old in LIBS.glob('QUEUE-*.md'):
         old.unlink()
