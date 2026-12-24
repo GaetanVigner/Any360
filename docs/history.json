@@ -1000,9 +1000,9 @@
    "total": 1842
   },
   "xdk": {
-   "native": 297,
+   "native": 247,
    "ported": 0,
-   "total": 339
+   "total": 289
   },
   "gpu": {
    "native": 285,
@@ -1013,9 +1013,10 @@
   },
   "libraries": {
    "total": 80564,
-   "ported": 1016,
-   "100x": 4,
-   "limit": 289
+   "ported": 843,
+   "100x": 3,
+   "limit": 269,
+   "waiting": 204
   },
   "toolkit_done": 7
  }

@@ -60,8 +60,9 @@
   }
  },
  "xdk": {
-  "total": 339,
-  "native": 297,
+  "total": 289,
+  "native": 247,
+  "title_code": 50,
   "ported": 0,
   "unnamed_by_title": {
    "burnoutparadise": {
@@ -188,353 +189,465 @@
    "crackdown": {
     "D3D runtime": {
      "total": 556,
-     "ported": 144,
+     "ported": 146,
      "100x": 1,
-     "limit": 59
+     "limit": 59,
+     "waiting": 1,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 4171,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 595,
-     "ported": 26,
+     "ported": 30,
      "100x": 0,
-     "limit": 11
+     "limit": 11,
+     "waiting": 14,
+     "optional": ""
     },
     "XAPI": {
      "total": 194,
      "ported": 3,
      "100x": 0,
-     "limit": 2
+     "limit": 2,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 484,
-     "ported": 11,
+     "ported": 13,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 378,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 203,
      "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "kernel import thunks": {
      "total": 2,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "simpsons": {
     "D3D runtime": {
      "total": 1636,
-     "ported": 4,
+     "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 17,
+     "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     },
     "D3DX / XGraphics": {
      "total": 10871,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     },
     "CRT": {
      "total": 1091,
-     "ported": 22,
+     "ported": 16,
      "100x": 0,
-     "limit": 5
+     "limit": 5,
+     "waiting": 6,
+     "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     },
     "XAPI": {
      "total": 357,
      "ported": 3,
      "100x": 0,
-     "limit": 1
+     "limit": 1,
+     "waiting": 0,
+     "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     },
     "audio (XAudio, XMA)": {
      "total": 1430,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 756,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     },
     "kernel import thunks": {
      "total": 96,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     }
    },
    "tdu": {
     "D3D runtime": {
      "total": 1436,
-     "ported": 25,
-     "100x": 1,
-     "limit": 11
+     "ported": 4,
+     "100x": 0,
+     "limit": 0,
+     "waiting": 23,
+     "optional": ""
     },
     "CRT": {
      "total": 762,
      "ported": 23,
      "100x": 0,
-     "limit": 7
+     "limit": 7,
+     "waiting": 0,
+     "optional": ""
     },
     "XAPI": {
      "total": 324,
      "ported": 1,
      "100x": 0,
-     "limit": 1
+     "limit": 1,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 1388,
      "ported": 6,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 956,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 67,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "codbo": {
     "D3D runtime": {
      "total": 564,
-     "ported": 48,
+     "ported": 75,
      "100x": 0,
-     "limit": 26
+     "limit": 38,
+     "waiting": 1,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 272,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 359,
-     "ported": 6,
+     "ported": 9,
      "100x": 0,
-     "limit": 2
+     "limit": 2,
+     "waiting": 10,
+     "optional": ""
     },
     "XAPI": {
      "total": 388,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 668,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 142,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 32,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "mirrorsedge": {
     "D3D runtime": {
      "total": 538,
-     "ported": 38,
+     "ported": 39,
      "100x": 0,
-     "limit": 26
+     "limit": 26,
+     "waiting": 0,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 4134,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 389,
-     "ported": 15,
+     "ported": 17,
      "100x": 0,
-     "limit": 3
+     "limit": 3,
+     "waiting": 14,
+     "optional": ""
     },
     "XAPI": {
      "total": 195,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 331,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 333,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 146,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "splitsecond": {
     "D3D runtime": {
      "total": 1231,
-     "ported": 14,
+     "ported": 15,
      "100x": 0,
-     "limit": 3
+     "limit": 2,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 861,
-     "ported": 6,
+     "ported": 23,
      "100x": 0,
-     "limit": 1
+     "limit": 8,
+     "waiting": 16,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 4308,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "XAPI": {
      "total": 373,
      "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 1768,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 257,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 416,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "svr2009": {
     "D3D runtime": {
      "total": 558,
-     "ported": 37,
+     "ported": 38,
      "100x": 0,
-     "limit": 3
+     "limit": 3,
+     "waiting": 0,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 404,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 371,
-     "ported": 9,
+     "ported": 8,
      "100x": 0,
-     "limit": 1
+     "limit": 3,
+     "waiting": 11,
+     "optional": ""
     },
     "XAPI": {
      "total": 356,
      "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 479,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 281,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 257,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "burnoutparadise": {
     "D3D runtime": {
      "total": 1042,
-     "ported": 26,
+     "ported": 27,
      "100x": 0,
-     "limit": 3
+     "limit": 3,
+     "waiting": 1,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 601,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 924,
-     "ported": 49,
+     "ported": 27,
      "100x": 0,
-     "limit": 13
+     "limit": 6,
+     "waiting": 22,
+     "optional": ""
     },
     "XAPI": {
      "total": 560,
      "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 1038,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 696,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 34,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "fable2": {
@@ -542,87 +655,115 @@
      "total": 408,
      "ported": 10,
      "100x": 0,
-     "limit": 6
+     "limit": 6,
+     "waiting": 0,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 4253,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 568,
-     "ported": 22,
+     "ported": 14,
      "100x": 0,
-     "limit": 5
+     "limit": 4,
+     "waiting": 8,
+     "optional": ""
     },
     "XAPI": {
      "total": 280,
      "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 478,
-     "ported": 0,
+     "ported": 5,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 387,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 383,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "farcry3": {
     "D3D runtime": {
      "total": 639,
-     "ported": 33,
+     "ported": 1,
      "100x": 0,
-     "limit": 2
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 357,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 516,
-     "ported": 21,
+     "ported": 7,
      "100x": 0,
-     "limit": 9
+     "limit": 4,
+     "waiting": 11,
+     "optional": ""
     },
     "XAPI": {
      "total": 410,
-     "ported": 7,
+     "ported": 3,
      "100x": 0,
-     "limit": 2
+     "limit": 0,
+     "waiting": 2,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 950,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 213,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 291,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "forza2": {
@@ -630,87 +771,115 @@
      "total": 571,
      "ported": 99,
      "100x": 1,
-     "limit": 59
+     "limit": 59,
+     "waiting": 1,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 1116,
      "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 564,
-     "ported": 32,
+     "ported": 22,
      "100x": 0,
-     "limit": 8
+     "limit": 5,
+     "waiting": 10,
+     "optional": ""
     },
     "XAPI": {
      "total": 225,
-     "ported": 7,
+     "ported": 5,
      "100x": 0,
-     "limit": 2
+     "limit": 0,
+     "waiting": 2,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 505,
-     "ported": 5,
+     "ported": 8,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 373,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 30,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "gta4": {
     "D3D runtime": {
      "total": 531,
-     "ported": 90,
+     "ported": 1,
      "100x": 0,
-     "limit": 3
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 21,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 256,
-     "ported": 20,
+     "ported": 7,
      "100x": 0,
-     "limit": 6
+     "limit": 3,
+     "waiting": 4,
+     "optional": ""
     },
     "XAPI": {
      "total": 295,
-     "ported": 3,
+     "ported": 0,
      "100x": 0,
-     "limit": 1
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 459,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 360,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 23,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "nfsmw": {
@@ -718,37 +887,49 @@
      "total": 1237,
      "ported": 3,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 1841,
      "ported": 1,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 700,
-     "ported": 47,
+     "ported": 29,
      "100x": 0,
-     "limit": 4
+     "limit": 2,
+     "waiting": 18,
+     "optional": ""
     },
     "XAPI": {
      "total": 313,
-     "ported": 5,
+     "ported": 3,
      "100x": 0,
-     "limit": 1
+     "limit": 1,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 1131,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 887,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    },
    "sonic06": {
@@ -756,45 +937,58 @@
      "total": 626,
      "ported": 43,
      "100x": 1,
-     "limit": 0
+     "limit": 0,
+     "waiting": 1,
+     "optional": ""
     },
     "D3DX / XGraphics": {
      "total": 4179,
      "ported": 2,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "CRT": {
      "total": 513,
-     "ported": 30,
+     "ported": 24,
      "100x": 0,
-     "limit": 2
+     "limit": 4,
+     "waiting": 11,
+     "optional": ""
     },
     "XAPI": {
      "total": 134,
      "ported": 3,
      "100x": 0,
-     "limit": 1
+     "limit": 1,
+     "waiting": 0,
+     "optional": ""
     },
     "audio (XAudio, XMA)": {
      "total": 474,
-     "ported": 5,
+     "ported": 10,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     },
     "libpng / zlib": {
      "total": 8,
      "ported": 0,
      "100x": 0,
-     "limit": 0
+     "limit": 0,
+     "waiting": 0,
+     "optional": ""
     }
    }
   },
   "all": {
    "total": 80564,
-   "ported": 1016,
-   "100x": 4,
-   "limit": 289
+   "ported": 843,
+   "100x": 3,
+   "limit": 269,
+   "waiting": 204
   }
  },
  "titles": {

@@ -1237,7 +1237,7 @@
  {
   "name": "D3DDevice_GetRenderState_AlphaBlendEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AF9D0",
    "mirrorsedge": "0x82800450",
@@ -1246,12 +1246,17 @@
    "simpsons": "0x8243A090",
    "forza2": "0x8236EB78"
   },
-  "note": "the blend flags bit 31"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.09 ns (docs/perf/archive/2026-12-22-d3d-limits-2). the blend flags bit 31",
+  "measured": {
+   "ns": 2.273,
+   "title_ns": 2.088,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_AlphaFunc",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AFE00",
    "tdu": "0x82665D08",
@@ -1261,12 +1266,17 @@
    "forza2": "0x8236EFA8",
    "sonic06": "0x82541950"
   },
-  "note": "RB_COLORCONTROL bits 0-2"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.17 ns (docs/perf/archive/2026-12-22-d3d-limits-2). RB_COLORCONTROL bits 0-2",
+  "measured": {
+   "ns": 2.271,
+   "title_ns": 2.172,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_AlphaTestEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AF940",
    "tdu": "0x826657D0",
@@ -1276,12 +1286,17 @@
    "forza2": "0x8236EAE8",
    "sonic06": "0x82541490"
   },
-  "note": "RB_COLORCONTROL bit 3"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.11 ns (docs/perf/archive/2026-12-22-d3d-limits-2). RB_COLORCONTROL bit 3",
+  "measured": {
+   "ns": 2.267,
+   "title_ns": 2.114,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_AlphaToMaskEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0F08",
    "tdu": "0x82666FB0",
@@ -1291,7 +1306,12 @@
    "forza2": "0x823700A0",
    "sonic06": "0x82542A30"
   },
-  "note": "returns ALPHA_TO_MASK_ENABLE (RB_COLORCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.28 ns a call against the title's 2.17 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns ALPHA_TO_MASK_ENABLE (RB_COLORCONTROL)",
+  "measured": {
+   "ns": 2.278,
+   "title_ns": 2.165,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_BlendFactor",
@@ -1312,7 +1332,7 @@
  {
   "name": "D3DDevice_GetRenderState_BlendOp",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AFA60",
    "mirrorsedge": "0x828004E0",
@@ -1321,12 +1341,17 @@
    "simpsons": "0x8243A120",
    "forza2": "0x8236EC08"
   },
-  "note": "returns COLOR_COMB_FCN (the blend word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.18 ns a call against the title's 2.14 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns COLOR_COMB_FCN (the blend word as set)",
+  "measured": {
+   "ns": 2.179,
+   "title_ns": 2.139,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_BlendOpAlpha",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AFBF0",
    "mirrorsedge": "0x82800670",
@@ -1335,12 +1360,17 @@
    "simpsons": "0x8243A2B0",
    "forza2": "0x8236ED98"
   },
-  "note": "returns ALPHA_COMB_FCN (the blend word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.18 ns a call against the title's 2.11 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns ALPHA_COMB_FCN (the blend word as set)",
+  "measured": {
+   "ns": 2.178,
+   "title_ns": 2.113,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_CCW_StencilFail",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0220",
    "tdu": "0x826660B0",
@@ -1350,12 +1380,17 @@
    "forza2": "0x8236F3C8",
    "sonic06": "0x82541CF8"
   },
-  "note": "returns STENCILFAIL_BF (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.25 ns a call against the title's 2.18 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns STENCILFAIL_BF (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.254,
+   "title_ns": 2.177,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_CCW_StencilFunc",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B01E8",
    "tdu": "0x82666070",
@@ -1365,12 +1400,17 @@
    "forza2": "0x8236F390",
    "sonic06": "0x82541CB8"
   },
-  "note": "returns STENCILFUNC_BF (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.28 ns a call against the title's 2.11 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns STENCILFUNC_BF (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.278,
+   "title_ns": 2.11,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_CCW_StencilPass",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0288",
    "tdu": "0x82666120",
@@ -1380,12 +1420,17 @@
    "forza2": "0x8236F430",
    "sonic06": "0x82541D68"
   },
-  "note": "returns STENCILZPASS_BF (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.28 ns a call against the title's 2.16 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns STENCILZPASS_BF (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.276,
+   "title_ns": 2.157,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_CCW_StencilZFail",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0258",
    "tdu": "0x826660F0",
@@ -1395,48 +1440,73 @@
    "forza2": "0x8236F400",
    "sonic06": "0x82541D38"
   },
-  "note": "returns STENCILZFAIL_BF (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.08 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns STENCILZFAIL_BF (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.272,
+   "title_ns": 2.085,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_ColorWriteEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B05B8"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.06 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.271,
+   "title_ns": 2.056,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_ColorWriteEnable1",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B05F8"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.15 ns a call against the title's 1.99 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.153,
+   "title_ns": 1.99,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_ColorWriteEnable2",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0638"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.16 ns a call against the title's 2.02 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.156,
+   "title_ns": 2.024,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_ColorWriteEnable3",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0678"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.11 ns a call against the title's 1.98 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.114,
+   "title_ns": 1.979,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_CullMode",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AF8D8",
    "tdu": "0x82665760",
@@ -1446,12 +1516,17 @@
    "forza2": "0x8236EA80",
    "sonic06": "0x82541420"
   },
-  "note": "PA_SU_SC_MODE_CNTL bits 0-2"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.13 ns (docs/perf/archive/2026-12-22-d3d-limits-2). PA_SU_SC_MODE_CNTL bits 0-2",
+  "measured": {
+   "ns": 2.269,
+   "title_ns": 2.13,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_DestBlend",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AFB80",
    "mirrorsedge": "0x82800600",
@@ -1460,12 +1535,17 @@
    "simpsons": "0x8243A240",
    "forza2": "0x8236ED28"
   },
-  "note": "the blend word as set, bits 8-12"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.21 ns a call against the title's 2.08 ns (docs/perf/archive/2026-12-22-d3d-limits-2). the blend word as set, bits 8-12",
+  "measured": {
+   "ns": 2.21,
+   "title_ns": 2.079,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_FillMode",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AF908",
    "tdu": "0x82665790",
@@ -1475,48 +1555,73 @@
    "forza2": "0x8236EAB0",
    "sonic06": "0x82541450"
   },
-  "note": "returns POLYMODE, FRONT_PTYPE, BACK_PTYPE (PA_SU_SC_MODE_CNTL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.12 ns a call against the title's 2.12 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns POLYMODE, FRONT_PTYPE, BACK_PTYPE (PA_SU_SC_MODE_CNTL)",
+  "measured": {
+   "ns": 2.115,
+   "title_ns": 2.116,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_HighPrecisionBlendEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0B98"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.26 ns a call against the title's 2.00 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.264,
+   "title_ns": 1.995,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_HighPrecisionBlendEnable1",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0C48"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.24 ns a call against the title's 2.02 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.243,
+   "title_ns": 2.018,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_HighPrecisionBlendEnable2",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0CF8"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.26 ns a call against the title's 2.03 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.26,
+   "title_ns": 2.034,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_HighPrecisionBlendEnable3",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0DA8"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.19 ns a call against the title's 1.99 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.19,
+   "title_ns": 1.993,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_MultiSampleAntiAlias",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0550",
    "tdu": "0x826663D8",
@@ -1526,12 +1631,17 @@
    "forza2": "0x8236F6E8",
    "sonic06": "0x82542020"
   },
-  "note": "returns MSAA_ENABLE (PA_SU_SC_MODE_CNTL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.25 ns a call against the title's 2.10 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns MSAA_ENABLE (PA_SU_SC_MODE_CNTL)",
+  "measured": {
+   "ns": 2.248,
+   "title_ns": 2.097,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_PrimitiveResetEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0EB0",
    "tdu": "0x82666F60",
@@ -1541,32 +1651,47 @@
    "forza2": "0x82370048",
    "sonic06": "0x825429E0"
   },
-  "note": "returns MULTI_PRIM_IB_ENA (PA_SU_SC_MODE_CNTL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.20 ns a call against the title's 2.14 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns MULTI_PRIM_IB_ENA (PA_SU_SC_MODE_CNTL)",
+  "measured": {
+   "ns": 2.204,
+   "title_ns": 2.142,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_PrimitiveResetIndex",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0EE0",
    "tdu": "0x82666F88",
    "sonic06": "0x82542A08"
   },
-  "note": "returns the whole register (VGT_MULTI_PRIM_IB_RESET_INDX)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.13 ns a call against the title's 1.95 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns the whole register (VGT_MULTI_PRIM_IB_RESET_INDX)",
+  "measured": {
+   "ns": 2.133,
+   "title_ns": 1.951,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_ScissorTestEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B03B8"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.21 ns a call against the title's 2.06 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.207,
+   "title_ns": 2.065,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_SrcBlend",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826AFAF0",
    "mirrorsedge": "0x82800570",
@@ -1575,21 +1700,31 @@
    "simpsons": "0x8243A1B0",
    "forza2": "0x8236EC98"
   },
-  "note": "the blend word as set, bits 0-4"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.17 ns (docs/perf/archive/2026-12-22-d3d-limits-2). the blend word as set, bits 0-4",
+  "measured": {
+   "ns": 2.265,
+   "title_ns": 2.173,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_StencilEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B00B8"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.05 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.272,
+   "title_ns": 2.051,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_StencilFail",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0150",
    "tdu": "0x82665FD0",
@@ -1599,12 +1734,17 @@
    "forza2": "0x8236F2F8",
    "sonic06": "0x82541C18"
   },
-  "note": "returns STENCILFAIL (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.15 ns a call against the title's 2.02 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns STENCILFAIL (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.146,
+   "title_ns": 2.02,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_StencilFunc",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0118",
    "tdu": "0x82665F90",
@@ -1614,12 +1754,17 @@
    "forza2": "0x8236F2C0",
    "sonic06": "0x82541BD8"
   },
-  "note": "returns STENCILFUNC (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.26 ns a call against the title's 2.07 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns STENCILFUNC (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.261,
+   "title_ns": 2.073,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_StencilPass",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B01B8",
    "tdu": "0x82666040",
@@ -1629,12 +1774,17 @@
    "forza2": "0x8236F360",
    "sonic06": "0x82541C88"
   },
-  "note": "returns STENCILZPASS (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.19 ns a call against the title's 2.10 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns STENCILZPASS (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.187,
+   "title_ns": 2.098,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_StencilZFail",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0188",
    "tdu": "0x82666010",
@@ -1644,12 +1794,17 @@
    "forza2": "0x8236F330",
    "sonic06": "0x82541C58"
   },
-  "note": "returns STENCILZFAIL (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.08 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns STENCILZFAIL (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.272,
+   "title_ns": 2.085,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_TwoSidedStencilMode",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B00E8",
    "tdu": "0x82665F60",
@@ -1659,12 +1814,17 @@
    "forza2": "0x8236F290",
    "sonic06": "0x82541BA8"
   },
-  "note": "returns BACKFACE_ENABLE (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.20 ns a call against the title's 2.11 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns BACKFACE_ENABLE (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.203,
+   "title_ns": 2.109,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_Wrap1",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0A10",
    "tdu": "0x82666990",
@@ -1674,12 +1834,17 @@
    "forza2": "0x8236FBA8",
    "sonic06": "0x82542540"
   },
-  "note": "returns PARAM_WRAP_1 (SQ_WRAPPING_0/1)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.18 ns a call against the title's 2.14 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns PARAM_WRAP_1 (SQ_WRAPPING_0/1)",
+  "measured": {
+   "ns": 2.179,
+   "title_ns": 2.137,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_Wrap2",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0A20",
    "tdu": "0x826669A0",
@@ -1689,12 +1854,17 @@
    "forza2": "0x8236FBB8",
    "sonic06": "0x82542550"
   },
-  "note": "returns PARAM_WRAP_2 (SQ_WRAPPING_0/1)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.13 ns a call against the title's 2.12 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns PARAM_WRAP_2 (SQ_WRAPPING_0/1)",
+  "measured": {
+   "ns": 2.131,
+   "title_ns": 2.118,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_Wrap3",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0A30",
    "tdu": "0x826669B0",
@@ -1704,12 +1874,17 @@
    "forza2": "0x8236FBC8",
    "sonic06": "0x82542560"
   },
-  "note": "returns PARAM_WRAP_3 (SQ_WRAPPING_0/1)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.26 ns a call against the title's 2.15 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns PARAM_WRAP_3 (SQ_WRAPPING_0/1)",
+  "measured": {
+   "ns": 2.26,
+   "title_ns": 2.153,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_Wrap5",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0A50",
    "tdu": "0x826669D0",
@@ -1719,12 +1894,17 @@
    "forza2": "0x8236FBE8",
    "sonic06": "0x82542580"
   },
-  "note": "returns PARAM_WRAP_5 (SQ_WRAPPING_0/1)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.17 ns a call against the title's 2.15 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns PARAM_WRAP_5 (SQ_WRAPPING_0/1)",
+  "measured": {
+   "ns": 2.17,
+   "title_ns": 2.147,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_Wrap7",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0A70",
    "tdu": "0x826669F0",
@@ -1734,21 +1914,31 @@
    "forza2": "0x8236FC08",
    "sonic06": "0x825425A0"
   },
-  "note": "returns PARAM_WRAP_7 (SQ_WRAPPING_0/1)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.11 ns a call against the title's 2.08 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns PARAM_WRAP_7 (SQ_WRAPPING_0/1)",
+  "measured": {
+   "ns": 2.113,
+   "title_ns": 2.082,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_ZEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0010"
   },
-  "note": "returns as set (the word as set)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.21 ns a call against the title's 1.93 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns as set (the word as set)",
+  "measured": {
+   "ns": 2.213,
+   "title_ns": 1.929,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_ZFunc",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0070",
    "tdu": "0x82665ED8",
@@ -1758,12 +1948,17 @@
    "forza2": "0x8236F218",
    "sonic06": "0x82541B20"
   },
-  "note": "returns ZFUNC (RB_DEPTHCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.26 ns a call against the title's 2.05 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns ZFUNC (RB_DEPTHCONTROL)",
+  "measured": {
+   "ns": 2.263,
+   "title_ns": 2.054,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetRenderState_ZWriteEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B0038",
    "tdu": "0x82665E98",
@@ -1773,48 +1968,68 @@
    "forza2": "0x8236F1E0",
    "sonic06": "0x82541AE0"
   },
-  "note": "RB_DEPTHCONTROL bit 2"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.08 ns (docs/perf/archive/2026-12-22-d3d-limits-2). RB_DEPTHCONTROL bit 2",
+  "measured": {
+   "ns": 2.267,
+   "title_ns": 2.079,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetSamplerState_AddressU",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B18E8",
    "tdu": "0x826678F8",
    "forza2": "0x82370A80",
    "sonic06": "0x825433B0"
   },
-  "note": "returns CLAMP_X (the stage's fetch constant)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.26 ns a call against the title's 2.19 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns CLAMP_X (the stage's fetch constant)",
+  "measured": {
+   "ns": 2.257,
+   "title_ns": 2.188,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetSamplerState_AddressV",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B1938",
    "tdu": "0x82667948",
    "forza2": "0x82370AD0",
    "sonic06": "0x82543400"
   },
-  "note": "returns CLAMP_Y (the stage's fetch constant)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.26 ns a call against the title's 2.24 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns CLAMP_Y (the stage's fetch constant)",
+  "measured": {
+   "ns": 2.262,
+   "title_ns": 2.237,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetSamplerState_AddressW",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B1988",
    "tdu": "0x82667998",
    "forza2": "0x82370B20",
    "sonic06": "0x82543450"
   },
-  "note": "returns CLAMP_Z (the stage's fetch constant)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.28 ns a call against the title's 2.22 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns CLAMP_Z (the stage's fetch constant)",
+  "measured": {
+   "ns": 2.281,
+   "title_ns": 2.221,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetSamplerState_BorderColor",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B1890",
    "tdu": "0x826678A0",
@@ -1828,12 +2043,17 @@
    "mirrorsedge": "0x82802348",
    "simpsons": "0x8243C160"
   },
-  "note": "returns border_color (the stage's fetch constant)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.21 ns a call against the title's 2.31 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns border_color (the stage's fetch constant)",
+  "measured": {
+   "ns": 2.213,
+   "title_ns": 2.312,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetSamplerState_MaxAnisotropy",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B15E8",
    "mirrorsedge": "0x828020A0",
@@ -1842,12 +2062,17 @@
    "simpsons": "0x8243BEB8",
    "forza2": "0x82370780"
   },
-  "note": "returns the stage's index (the stage's byte)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.26 ns a call against the title's 2.46 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns the stage's index (the stage's byte)",
+  "measured": {
+   "ns": 2.261,
+   "title_ns": 2.464,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetSamplerState_MaxMipLevel",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B17B0",
    "mirrorsedge": "0x82802268",
@@ -1856,19 +2081,29 @@
    "simpsons": "0x8243C080",
    "forza2": "0x82370948"
   },
-  "note": "returns the stage's floor (the stage's byte)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.25 ns a call against the title's 2.47 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns the stage's floor (the stage's byte)",
+  "measured": {
+   "ns": 2.254,
+   "title_ns": 2.466,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GetSamplerState_MipFilter",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B14D0",
    "tdu": "0x826674E0",
    "forza2": "0x82370668",
    "sonic06": "0x82542F98"
   },
-  "note": "returns mip_filter (the stage's fetch constant)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.23 ns a call against the title's 2.11 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns mip_filter (the stage's fetch constant)",
+  "measured": {
+   "ns": 2.234,
+   "title_ns": 2.114,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3DDevice_GpuBeginShaderConstantF4",
@@ -3361,7 +3596,7 @@
  {
   "name": "D3D_GetHiZControlBit2",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B10F0",
    "tdu": "0x82667100",
@@ -3371,12 +3606,17 @@
    "forza2": "0x82370288",
    "sonic06": "0x82542BB8"
   },
-  "note": "returns bit 2 (RB_HIZCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.17 ns a call against the title's 2.15 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns bit 2 (RB_HIZCONTROL)",
+  "measured": {
+   "ns": 2.173,
+   "title_ns": 2.149,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3D_GetHiZControlBit3",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B10C0",
    "tdu": "0x826670D0",
@@ -3386,12 +3626,17 @@
    "forza2": "0x82370258",
    "sonic06": "0x82542B88"
   },
-  "note": "returns bit 3 (RB_HIZCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.27 ns a call against the title's 2.14 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns bit 3 (RB_HIZCONTROL)",
+  "measured": {
+   "ns": 2.266,
+   "title_ns": 2.14,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3D_GetHiZControlBit5",
   "library": "D3D",
-  "any360": "native",
+  "any360": "title_code",
   "titles": {
    "crackdown": "0x826B1120",
    "tdu": "0x82667130",
@@ -3401,7 +3646,12 @@
    "forza2": "0x823702B8",
    "sonic06": "0x82542BE8"
   },
-  "note": "returns bit 5 (RB_HIZCONTROL)"
+  "note": "native written and tested, the title's code kept on purpose (kTitleCode, any360/host/xdk_natives.h): ours 2.19 ns a call against the title's 2.10 ns (docs/perf/archive/2026-12-22-d3d-limits-2). returns bit 5 (RB_HIZCONTROL)",
+  "measured": {
+   "ns": 2.19,
+   "title_ns": 2.104,
+   "archive": "2026-12-22-d3d-limits-2"
+  }
  },
  {
   "name": "D3D_GpuFormatBlock",

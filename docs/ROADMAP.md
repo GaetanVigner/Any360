@@ -10,12 +10,12 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 |---|---:|---:|---:|
 | System calls | 872 | 2,947 | 29.6% |
 | CPU instructions | 0 | 1,842 | 0.0% |
-| XDK library functions | 297 | 339 | 87.6% |
+| XDK library functions | 247 | 289 | 85.5% |
 | GPU (Xenos) | 285 | 286 | 99.7% |
 
 | order | batch | squares left / total | state | ranking source | owner | done when | rule |
 |---:|---|---:|---|---|---|---|---|
-| 1 | XDK library functions | 42 / 339 | native 297, todo 42 | measured calls (profiles) | fn-handler (in-game proof: Ports handler) | unit tests of every output against the title's recompiled code, a bench, 100x or an archived limit proof | docs/NATIVE_FUNCTIONS.md |
+| 1 | XDK library functions | 42 / 289 | native 247, todo 42 | measured calls (profiles) | fn-handler (in-game proof: Ports handler) | unit tests of every output against the title's recompiled code, a bench, 100x or an archived limit proof | docs/NATIVE_FUNCTIONS.md |
 | 2 | CPU instructions used by a known title | 399 / 399 | reference 399 | static (occurrences) | fn-handler (in-game proof: Ports handler) | our translation runs in a title, 0 different | docs/CPU.md |
 | 3 | GPU units | 1 / 286 | native 285, missing 1 | measured uses (captures) | fn-handler (in-game proof: Ports handler) | a native any360::gfx path with a unit test against the reference, 0 different, drawn in a title | docs/GFX.md |
 | 4 | System calls imported by a known title | 9 / 365 | native 356, stub 9 | static (imports) | fn-handler (in-game proof: Ports handler) | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
@@ -88,22 +88,24 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 
 ## Xbox platform functions by title
 
-Counted on 2026-12-23: what each title imports or links from the Xbox platform, not the game's own code nor its middleware. Each cell is ported / in the title (ported: bound to a native of Any360 in the title's port, read from its sources by `tools/library_progress.py --refresh`), with in brackets how many of the ported ones are 100x their original or proved at their theoretical limit (docs/perf/README.md). A function a port binds to its own decompiled copy is not ported: Any360's shared native is to replace it. Titles marked ~ have no `modules.json` yet: their library ranges come from landmarks matched against the other titles, +-10-20%. Source: `db/platform_functions.json`, `db/library_progress.json`.
+Counted on 2026-12-24: what each title imports or links from the Xbox platform, not the game's own code nor its middleware. Each cell is ported / in the title (ported: bound to a native of Any360 in the title's port, read from its sources by `tools/library_progress.py --refresh`), with in brackets how many of the ported ones are 100x their original or proved at their theoretical limit (docs/perf/README.md). A function a port binds to its own decompiled copy is not ported: Any360's shared native is to replace it. Titles marked ~ have no `modules.json` yet: their library ranges come from landmarks matched against the other titles, +-10-20%. Source: `db/platform_functions.json`, `db/library_progress.json`.
 
 | category | crackdown | simpsons | tdu | codbo | mirrorsedge | splitsecond | svr2009 | burnoutparadise | fable2 | farcry3 | forza2 | gta4 | nfsmw | sonic06 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | system calls | 248 / 248 | 317 / 317 | 303 / 327 | 255 / 255 | 275 / 275 | 0 / 245 | 267 / 267 | 294 / 294 | 254 / 254 | 326 / 326 | 265 / 265 | 237 / 237 | 353 / 353 | 156 / 156 |
-| D3D runtime | 144 / 556 (1 100x, 59 limit) | 4 / 1,636 | 25 / 1,436 (1 100x, 11 limit) | 48 / 564 (26 limit) | 38 / 538 (26 limit) | 14 / 1,231 (3 limit) | 37 / 558 (3 limit) | 26 / 1,042 (3 limit) | 10 / 408 (6 limit) | 33 / 639 (2 limit) | 99 / 571 (1 100x, 59 limit) | 90 / 531 (3 limit) | 3 / 1,237 | 43 / 626 (1 100x) |
+| D3D runtime | 146 / 556 (1 100x, 59 limit) | 2 / 1,636 | 4 / 1,436 | 75 / 564 (38 limit) | 39 / 538 (26 limit) | 15 / 1,231 (2 limit) | 38 / 558 (3 limit) | 27 / 1,042 (3 limit) | 10 / 408 (6 limit) | 1 / 639 | 99 / 571 (1 100x, 59 limit) | 1 / 531 | 3 / 1,237 | 43 / 626 (1 100x) |
 | D3DX / XGraphics | 0 / 4,171 | 0 / 10,871 | - | 0 / 272 | 0 / 4,134 | 0 / 4,308 | 0 / 404 | 0 / 601 | 0 / 4,253 | 0 / 357 | 2 / 1,116 | 0 / 21 | 1 / 1,841 | 2 / 4,179 |
-| CRT | 26 / 595 (11 limit) | 22 / 1,091 (5 limit) | 23 / 762 (7 limit) | 6 / 359 (2 limit) | 15 / 389 (3 limit) | 6 / 861 (1 limit) | 9 / 371 (1 limit) | 49 / 924 (13 limit) | 22 / 568 (5 limit) | 21 / 516 (9 limit) | 32 / 564 (8 limit) | 20 / 256 (6 limit) | 47 / 700 (4 limit) | 30 / 513 (2 limit) |
-| XAPI | 3 / 194 (2 limit) | 3 / 357 (1 limit) | 1 / 324 (1 limit) | 0 / 388 | 0 / 195 | 2 / 373 | 2 / 356 | 2 / 560 | 2 / 280 | 7 / 410 (2 limit) | 7 / 225 (2 limit) | 3 / 295 (1 limit) | 5 / 313 (1 limit) | 3 / 134 (1 limit) |
-| audio (XAudio, XMA) | 11 / 484 | 0 / 1,430 | 6 / 1,388 | 0 / 668 | 0 / 331 | 0 / 1,768 | 0 / 479 | 0 / 1,038 | 0 / 478 | 0 / 950 | 5 / 505 | 0 / 459 | 0 / 1,131 | 5 / 474 |
+| CRT | 30 / 595 (11 limit) | 16 / 1,091 (5 limit) | 23 / 762 (7 limit) | 9 / 359 (2 limit) | 17 / 389 (3 limit) | 23 / 861 (8 limit) | 8 / 371 (3 limit) | 27 / 924 (6 limit) | 14 / 568 (4 limit) | 7 / 516 (4 limit) | 22 / 564 (5 limit) | 7 / 256 (3 limit) | 29 / 700 (2 limit) | 24 / 513 (4 limit) |
+| XAPI | 3 / 194 (2 limit) | 3 / 357 (1 limit) | 1 / 324 (1 limit) | 0 / 388 | 0 / 195 | 2 / 373 | 2 / 356 | 2 / 560 | 2 / 280 | 3 / 410 | 5 / 225 | 0 / 295 | 3 / 313 (1 limit) | 3 / 134 (1 limit) |
+| audio (XAudio, XMA) | 13 / 484 | 0 / 1,430 | 6 / 1,388 | 0 / 668 | 2 / 331 | 0 / 1,768 | 2 / 479 | 2 / 1,038 | 5 / 478 | 0 / 950 | 8 / 505 | 0 / 459 | 0 / 1,131 | 10 / 474 |
 | Xbox Live and voice (XOnline, XHV) | 0 / 378 | 0 / 756 | 0 / 956 | 0 / 142 | 0 / 333 | 0 / 257 | 0 / 281 | 0 / 696 | 0 / 387 | 0 / 213 | 0 / 373 | 0 / 360 | 0 / 887 | - |
 | libpng / zlib | 2 / 203 | - | 0 / 67 | 0 / 32 | 0 / 146 | 0 / 416 | 0 / 257 | 0 / 34 | 0 / 383 | 0 / 291 | 0 / 30 | 0 / 23 | - | 0 / 8 |
 | kernel import thunks | 0 / 2 | 0 / 96 | - | - | - | - | - | - | - | - | - | - | - | - |
-| **all** | **434 / 6,831 (6.4%)** | **346 / 16,554 (2.1%)** | **358 / 5,260 (6.8%)** | **309 / 2,680 (11.5%)** | **328 / 6,341 (5.2%)** | **22 / 9,459 (0.2%)** | **315 / 2,973 (10.6%)** | **371 / 5,189 (7.1%)** | **288 / 7,011 (4.1%)** | **387 / 3,702 (10.5%)** | **410 / 3,649 (11.2%)** | **350 / 2,182 (16.0%)** | **409 / 6,462 (6.3%)** | **239 / 6,090 (3.9%)** |
-| bound, proof 100x / limit / open / unmeasured | 1 / 72 / 80 / 33 | 0 / 6 / 16 / 7 | 1 / 19 / 32 / 3 | 0 / 28 / 13 / 13 | 0 / 29 / 22 / 2 | 0 / 4 / 17 / 1 | 0 / 4 / 18 / 26 | 0 / 16 / 37 / 24 | 0 / 11 / 17 / 6 | 0 / 13 / 12 / 36 | 1 / 69 / 62 / 13 | 0 / 10 / 28 / 75 | 0 / 5 / 16 / 35 | 1 / 3 / 31 / 48 |
+| **all** | **442 / 6,831 (6.5%)** | **338 / 16,554 (2.0%)** | **337 / 5,260 (6.4%)** | **339 / 2,680 (12.6%)** | **333 / 6,341 (5.3%)** | **40 / 9,459 (0.4%)** | **317 / 2,973 (10.7%)** | **352 / 5,189 (6.8%)** | **285 / 7,011 (4.1%)** | **337 / 3,702 (9.1%)** | **401 / 3,649 (11.0%)** | **245 / 2,182 (11.2%)** | **389 / 6,462 (6.0%)** | **238 / 6,090 (3.9%)** |
+| bound, proof 100x / limit / open / unmeasured | 1 / 72 / 86 / 35 | 0 / 6 / 9 / 6 | 0 / 8 / 23 / 3 | 0 / 40 / 42 / 2 | 0 / 29 / 25 / 4 | 0 / 10 / 23 / 7 | 0 / 6 / 18 / 26 | 0 / 9 / 36 / 13 | 0 / 10 / 18 / 3 | 0 / 4 / 3 / 4 | 1 / 64 / 63 / 8 | 0 / 3 / 1 / 4 | 0 / 3 / 16 / 17 | 1 / 5 / 38 / 38 |
 | covered by a bound parent | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| bound, waiting for the in-game check (not in use) | 15 | 23 | 23 | 11 | 14 | 16 | 11 | 23 | 8 | 13 | 13 | 4 | 18 | 12 |
+| Any360 build is optional (its switch) | - | SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR) | - | - | - | - | - | - | - | - | - | - | - | - |
 
 Third-party middleware the titles link, functions by title (its ranges in each `modules.json`; not platform code, so outside the counts above). A middleware several titles share is decompiled once, not per title: docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md ranks them.
 
