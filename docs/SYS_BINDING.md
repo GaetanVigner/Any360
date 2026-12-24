@@ -196,6 +196,11 @@ What the game found that the tests could not:
   (`--any360_sys_yield_pacing`, on by default since 2026-12-22); without it, a host yield. Fable II's Bowerstone walk:
   the dev PC 239% -> 163% of a core with the same frame rate and lows; 2 cores and the Radeon, FPS and lows +5-8% and
   180% -> 136% (`docs/perf/archive/2026-12-22-yield-pacing/`).
+- `RtlEnterCriticalSection` yields in a loop while another thread holds its section; it never blocks.
+  `--any360_sys_count_section_waits` (off by default) adds to each frame report how often and how long threads waited, and
+  for which sections; for each one's longest wait, the thread that held it and three guest return addresses of where it
+  entered (the threads group's calls take the binding's slower path meanwhile). The function profiler cannot show it: it leaves out the samples a thread spends in the host's
+  yield. Only an Enter that finds its section held looks at the setting.
 - Waking every wait on each signal (one condition for all) cost 17-22% of the frame rate: a dozen of the title's
   threads woke and queued on the lock for each event. A wait now sleeps on its thread's own condition, listed under
   the objects it waits on, and a signal wakes only those. Same city route, files only against files and objects:

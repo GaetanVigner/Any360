@@ -7,6 +7,8 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 #include "guest.h"
 
@@ -21,6 +23,36 @@ uint32_t RtlInitializeCriticalSectionAndSpinCount(Guest g, uint32_t cs, uint32_t
 void RtlEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs);
 uint32_t RtlTryEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs);
 void RtlLeaveCriticalSection(Guest g, uint32_t pcr, uint32_t cs);
+
+// Diagnostics, off by default: what RtlEnterCriticalSection waits for a section another thread holds. Only an Enter that
+// finds its section held looks at it (an uncontended one runs the same code, on or off). The function profiler
+// (any360/host/profiler.h) does not show these waits: a thread caught in the host's yield counts as waiting.
+struct SectionWaits {
+  uint32_t section = 0;  // its guest address; 0: the sections past the table's kSections, together
+  uint64_t waits = 0, yields = 0, ns = 0, longest_ns = 0;
+  uint64_t under_10us = 0, under_100us = 0, under_1ms = 0;  // the waits shorter than each, the shorter included
+  // The longest wait's threads, as thread ids: who waited, and who held the section as the wait began (others may have
+  // held it before the wait ended; 0: not known, the holder had not written its name yet).
+  uint32_t longest_waiter = 0, longest_owner = 0;
+  // Who held it last before that wait ended (the same thread when one hold lasted all through it), and from where it
+  // entered: guest return addresses, the innermost first. Zeros: not recorded (RecordSectionHolder).
+  static constexpr size_t kCallers = 3;
+  uint32_t last_holder = 0, last_callers[kCallers] = {};
+  static constexpr size_t kSections = 256;
+};
+// Notes who has just entered `cs`, for SectionWaits' last holder: called right after an Enter or a TryEnter, on the
+// same thread, with the caller's link register and r1 (the return addresses further out come from the guest stack: each
+// frame's back chain, and the link register saved 8 bytes under it). Nothing while the counter is off, for a section
+// entered again, nor for a TryEnter that failed. The Enter itself never calls it: the host's binding does, on a path
+// it takes only while counting.
+void RecordSectionHolder(Guest g, uint32_t pcr, uint32_t cs, uint32_t lr, uint32_t sp);
+// Counts from now on, from zero; `on` false: off.
+void CountSectionWaits(bool on);
+// The waits that ended since the last call (or CountSectionWaits), longest total first; the counts start again.
+std::vector<SectionWaits> TakeSectionWaits();
+// The same as lines for the frame report, whose period lasted `seconds`: the totals, then the 8 sections waited for
+// longest. Empty while the counter is off.
+std::vector<std::string> TakeSectionWaitReport(double seconds);
 
 uint32_t KeGetCurrentProcessType(Guest g, uint32_t pcr);
 void KeSetCurrentProcessType(Guest g, uint32_t pcr, uint32_t type);

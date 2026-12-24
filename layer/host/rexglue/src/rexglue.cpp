@@ -66,6 +66,7 @@
 #include "any360/sys/graphics.h"
 #include "any360/sys/guest_writes.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/threading.h"
 #include "any360/sys/xam.h"
 
 #ifdef _WIN32
@@ -686,6 +687,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                   double(now.staging_bytes - l.staging_bytes) / 1048576.0, double(now.ns_staging - l.ns_staging) / 1e6,
                   now.pipelines - l.pipelines);
     log_(text);
+    for (const std::string& line : sys::TakeSectionWaitReport(seconds)) log_("Any360: " + line);
     period_marks_ = now, period_marks_whole_ = true;
   }
   std::string SlowestFrame() const {

@@ -125,6 +125,9 @@ REXCVAR_DEFINE_INT32(any360_sys_default_stack_kb, 0, "Kernel",
 REXCVAR_DEFINE_BOOL(any360_sys_log_threads, false, "Kernel",
                     "Any360 threads group: each thread the title creates (start address, stack) in the log. Threads "
                     "that use more than 3/4 of their stack or run past its end are logged either way");
+REXCVAR_DEFINE_BOOL(any360_sys_count_section_waits, false, "Kernel",
+                    "Any360 threads group: the critical sections threads wait for (how often, how long, which), with "
+                    "each frame report. For a counting run, not for a timed one");
 REXCVAR_DEFINE_BOOL(any360_sys_spin_pacing, true, "Kernel",
                     "Any360 threads group: a thread whose Sleep(0) loop waits at a steady cadence (a frame limiter) "
                     "sleeps until shortly before its wait's predicted end instead of spinning a processor all through "
@@ -671,6 +674,11 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
     }
     if (group == SysGroup::kThreads) {
       any360::sys::Threads().SetDefaultStackSize(uint32_t(std::max(0, REXCVAR_GET(any360_sys_default_stack_kb))) * 1024);
+      if (REXCVAR_GET(any360_sys_count_section_waits)) {
+        any360::sys::CountSectionWaits(true);
+        RecordSectionHolders();
+        REXLOG_INFO("Any360 system: counting the waits for critical sections");
+      }
       any360::sys::Threads().SetIdleBackoff(REXCVAR_GET(any360_sys_idle_backoff));
       any360::sys::Threads().SetYieldPacing(REXCVAR_GET(any360_sys_yield_pacing));
       any360::sys::Threads().SetSpinPacing(REXCVAR_GET(any360_sys_spin_pacing),

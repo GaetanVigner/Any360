@@ -94,6 +94,10 @@ void StopAudio();
 // share state, which does not move from one side to the other.
 void EnableSystemGroup(SysGroup group, bool enabled);
 bool SystemGroupEnabled(SysGroup group);
+// Diagnostics, with any360::sys's CountSectionWaits: the guest callers of each thread that enters a critical section
+// kept, for the report's last holder. The threads group's calls then take the binding's slower path (as traced calls
+// do); never called, every call goes straight as before.
+void RecordSectionHolders();
 
 // The calls that go straight to any360::sys, one word read inline by every override: bit `group` when the binding
 // is started, the group on, no call traced and none kept on the runtime, and not shutting down; bit kDirectHandles

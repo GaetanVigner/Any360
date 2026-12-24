@@ -36,6 +36,7 @@
 #include "any360/sys/memory.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/threading.h"
 #include "any360/sys/xam.h"
 
 namespace any360::host::rexglue {
@@ -62,6 +63,7 @@ std::atomic<uint32_t> g_trace_groups{~0u};  // the groups every-call tracing rep
 std::unordered_set<std::string> g_runtime_calls;
 std::unordered_set<std::string> g_trace_names;  // when not empty, the only calls every-call tracing reports
 std::atomic<bool> g_any_runtime_calls{false};
+std::atomic<bool> g_section_holders{false};  // RecordSectionHolders
 
 void UpdateDirectCalls() {
   uint32_t bits = 0;
@@ -70,6 +72,7 @@ void UpdateDirectCalls() {
     if (!g_any_runtime_calls.load()) {
       for (size_t group = 0; group < size_t(SysGroup::kCount); ++group) bits |= uint32_t(g_enabled[group].load()) << group;
     }
+    if (g_section_holders.load()) bits &= ~(1u << uint32_t(SysGroup::kThreads));
   }
   direct_calls.store(bits);
 }
@@ -114,6 +117,11 @@ bool ParseSysGroup(const std::string& name, SysGroup& group) {
 
 void EnableSystemGroup(SysGroup group, bool enabled) {
   if (group < SysGroup::kCount) g_enabled[size_t(group)] = enabled;
+  UpdateDirectCalls();
+}
+
+void RecordSectionHolders() {
+  g_section_holders = true;
   UpdateDirectCalls();
 }
 
@@ -180,7 +188,12 @@ void CallSystemExport(SysGroup group, const char* name, GuestFunction any360, Gu
                       uint8_t* base) {
   const bool kept = reference && g_any_runtime_calls.load(std::memory_order_relaxed) && g_runtime_calls.count(name);
   if (!reference || (!kept && g_started.load(std::memory_order_relaxed) && g_enabled[size_t(group)].load(std::memory_order_relaxed))) {
+    const uint32_t section = ctx.r3.u32;
     RunAny360(group, name, any360, ctx, base);
+    if (g_section_holders.load(std::memory_order_relaxed) && group == SysGroup::kThreads &&
+        (!std::strcmp(name, "RtlEnterCriticalSection") || !std::strcmp(name, "RtlTryEnterCriticalSection"))) {
+      any360::sys::RecordSectionHolder({base}, ctx.r13.u32, section, uint32_t(ctx.lr), ctx.r1.u32);
+    }
   } else {
     if (TracingRuntime()) TraceRuntime(name, kept ? "kept on the runtime" : std::string("group ") + kGroupNames[size_t(group)] + " off");
     RunReference(group, name, reference, ctx, base);

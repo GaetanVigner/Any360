@@ -2236,6 +2236,130 @@ void CompletionPortTests() {
 }
 
 // Kernel odds and ends: symbolic link objects, address checks, kernel stacks, a thread's stack pointers.
+// The waits RtlEnterCriticalSection counts (CountSectionWaits): none for a free or an owned section, each Enter that
+// finds its section held by another thread, and none once off; the lock's own words the same either way.
+void SectionWaitTests() {
+  using namespace std::chrono;
+  Fresh();
+  constexpr uint32_t kSection = kScratch + 0x400, kOther = kScratch + 0x440, kPcrs = kScratch + 0x1000;
+  const auto pcr = [](uint32_t i) { return kPcrs + i * 0x400; };
+  for (uint32_t i = 0; i < 4; ++i) {
+    g.Store32(pcr(i) + 0x100, 0x7000 + i * 0x200);  // the current KTHREAD
+    g.Store32(0x7000 + i * 0x200 + 0x14C, 0xA0 + i);  // its thread id
+  }
+  RtlInitializeCriticalSection(g, kSection);
+  RtlInitializeCriticalSection(g, kOther);
+  // One wait of about 60 ms: thread 1 asks for the section while thread 0 holds it.
+  const auto one_wait = [&](uint32_t section) {
+    RtlEnterCriticalSection(g, pcr(0), section);
+    std::atomic<bool> asking{false};
+    std::thread waiter([&] {
+      asking = true;
+      RtlEnterCriticalSection(g, pcr(1), section);
+      CHECK(g.Load32(section + 0x18) == 0x7200 && g.Load32(section + 0x14) == 1);
+      RtlLeaveCriticalSection(g, pcr(1), section);
+    });
+    while (!asking) std::this_thread::yield();
+    std::this_thread::sleep_for(milliseconds(60));
+    RtlLeaveCriticalSection(g, pcr(0), section);
+    waiter.join();
+    CHECK(g.Load32(section + 0x18) == 0 && g.Load32(section + 0x14) == 0);
+  };
+  one_wait(kSection);
+  CHECK(TakeSectionWaits().empty() && TakeSectionWaitReport(1).empty());  // off by default
+  CountSectionWaits(true);
+  for (int i = 0; i < 100; ++i) {
+    RtlEnterCriticalSection(g, pcr(0), kSection);
+    RtlEnterCriticalSection(g, pcr(0), kSection);
+    RtlLeaveCriticalSection(g, pcr(0), kSection);
+    RtlLeaveCriticalSection(g, pcr(0), kSection);
+  }
+  CHECK(TakeSectionWaits().empty());
+  one_wait(kSection);
+  one_wait(kSection);
+  one_wait(kOther);
+  std::vector<SectionWaits> counts = TakeSectionWaits();
+  CHECK(counts.size() == 2);
+  for (const SectionWaits& w : counts) {
+    CHECK(w.waits == (w.section == kSection ? 2u : 1u) && (w.section == kSection || w.section == kOther));
+    CHECK(w.yields >= w.waits && w.ns >= w.longest_ns && w.longest_ns >= 5'000'000 && w.under_1ms == 0);
+    CHECK(w.longest_waiter == 0xA1 && w.longest_owner == 0xA0);
+  }
+  CHECK(TakeSectionWaits().empty());  // taken: the next period starts from zero
+  one_wait(kOther);
+  const std::vector<std::string> lines = TakeSectionWaitReport(10);
+  char address[32];
+  std::snprintf(address, sizeof(address), "section %08X: 1 waits", kOther);
+  CHECK(lines.size() == 2 && lines[0].find("over 10.0 s: 1 waits on 1 sections") != std::string::npos);
+  CHECK(lines.size() == 2 && lines[1].find(address) != std::string::npos &&
+        lines[1].find("(thread 000000A1, held by 000000A0 as it began, last by 00000000 from ") != std::string::npos);
+  CHECK(TakeSectionWaitReport(10).size() == 1);  // on, nothing waited: the totals only
+  // The holder's callers: the link register, then two frames of its stack (0x6000-0x7000), whose back chains and saved
+  // link registers a title's functions leave there.
+  const uint32_t stack = 0x6000, inner = stack + 0x800, middle = inner + 0x70, outer = middle + 0x60;
+  for (uint32_t i = 0; i < 2; ++i) g.Store32(pcr(i) + 0x70, 0x7000), g.Store32(pcr(i) + 0x74, stack);
+  g.Store32(inner, middle);
+  g.Store32(middle - 8, 0x82222222);
+  g.Store32(middle, outer);
+  g.Store32(outer - 8, 0x82333333);
+  const auto held_from = [&](uint32_t sp) {
+    TakeSectionWaits();
+    RtlEnterCriticalSection(g, pcr(0), kSection);
+    RecordSectionHolder(g, pcr(0), kSection, 0x82111111, sp);
+    RtlEnterCriticalSection(g, pcr(0), kSection);  // entered again: the first caller stays
+    RecordSectionHolder(g, pcr(0), kSection, 0x82999999, sp);
+    RtlLeaveCriticalSection(g, pcr(0), kSection);
+    std::atomic<bool> asking{false};
+    std::thread waiter([&] {
+      if (!RtlTryEnterCriticalSection(g, pcr(1), kSection)) RecordSectionHolder(g, pcr(1), kSection, 0x82888888, sp);
+      asking = true;
+      RtlEnterCriticalSection(g, pcr(1), kSection);
+      RecordSectionHolder(g, pcr(1), kSection, 0x82777777, sp);
+      RtlLeaveCriticalSection(g, pcr(1), kSection);
+    });
+    while (!asking) std::this_thread::yield();
+    std::this_thread::sleep_for(milliseconds(60));
+    RtlLeaveCriticalSection(g, pcr(0), kSection);
+    waiter.join();
+    const std::vector<SectionWaits> all = TakeSectionWaits();
+    CHECK(all.size() == 1);
+    return all.empty() ? SectionWaits{} : all[0];
+  };
+  SectionWaits w = held_from(inner);
+  CHECK(w.last_holder == 0xA0 && w.longest_owner == 0xA0 && w.longest_waiter == 0xA1);
+  CHECK(w.last_callers[0] == 0x82111111 && w.last_callers[1] == 0x82222222 && w.last_callers[2] == 0x82333333);
+  g.Store32(middle, 0);  // the outermost frame: no caller past it
+  w = held_from(inner);
+  CHECK(w.last_callers[1] == 0x82222222 && w.last_callers[2] == 0);
+  g.Store32(inner, 0x7FF00000);  // a chain out of the stack is not followed, nor an r1 out of it
+  w = held_from(inner);
+  CHECK(w.last_callers[0] == 0x82111111 && w.last_callers[1] == 0 && w.last_callers[2] == 0);
+  w = held_from(0x90000000);
+  CHECK(w.last_callers[0] == 0x82111111 && w.last_callers[1] == 0 && w.last_callers[2] == 0);
+  // Four threads on one section: none lost, the counter under it exact.
+  CountSectionWaits(true);
+  uint32_t total = 0;
+  std::vector<std::thread> threads;
+  for (uint32_t i = 0; i < 4; ++i) {
+    threads.emplace_back([&, i] {
+      for (int n = 0; n < 5000; ++n) {
+        RtlEnterCriticalSection(g, pcr(i), kSection);
+        ++total;
+        RtlLeaveCriticalSection(g, pcr(i), kSection);
+      }
+    });
+  }
+  for (std::thread& t : threads) t.join();
+  CHECK(total == 20000);
+  counts = TakeSectionWaits();
+  CHECK(counts.size() <= 1 && (counts.empty() || counts[0].waits <= 20000));
+  std::printf("sys_object_tests: critical section waits: %llu of 20000 Enters on 4 threads waited\n",
+              (unsigned long long)(counts.empty() ? 0 : counts[0].waits));
+  CountSectionWaits(false);
+  one_wait(kSection);
+  CHECK(TakeSectionWaits().empty());
+}
+
 void KernelOddsTests() {
   Fresh();
   Memory().Reset({{0x40000, 0x40000, 0x1000, false}});
@@ -6350,6 +6474,7 @@ int main(int argc, char** argv) {
   SonicTests();
   XamTests();
   FileTests();
+  SectionWaitTests();
   KernelOddsTests();
   CompletionPortTests();
   LocaleTests();

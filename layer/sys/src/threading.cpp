@@ -6,10 +6,14 @@
 #include <algorithm>
 #include <atomic>
 #include <bit>
+#include <chrono>
 #include <condition_variable>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
+#include <string>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 namespace any360::sys {
@@ -17,8 +21,9 @@ namespace any360::sys {
 namespace {
 
 constexpr uint32_t kPcrIrql = 0x18, kPcrDpcProcessType = 0xC, kPrcbCurrentThread = 0x100,
-                   kPrcbDpcActive = 0x100 + 0x50;
-constexpr uint32_t kThreadTls = 0x68, kThreadProcessType = 0x73, kThreadProcess = 0x84, kThreadApcDisable = 0xB0;
+                   kPrcbDpcActive = 0x100 + 0x50, kPcrStackBase = 0x70, kPcrStackEnd = 0x74;
+constexpr uint32_t kThreadTls = 0x68, kThreadProcessType = 0x73, kThreadProcess = 0x84, kThreadApcDisable = 0xB0,
+                   kThreadId = 0x14C;
 constexpr uint32_t kProcessType = 0x2F, kProcessTlsBitmap = 0x30;
 constexpr uint32_t kCsLockCount = 0x10, kCsRecursion = 0x14, kCsOwner = 0x18;
 constexpr uint8_t kIrqlDispatch = 2;
@@ -55,7 +60,139 @@ void Acquire(Guest g, uint32_t pcr, uint32_t lock) {
   }
 }
 
+std::atomic<bool> g_count_section_waits{false};
+struct SectionWaitTable {
+  std::mutex mutex;
+  std::unordered_map<uint32_t, SectionWaits> sections;
+};
+SectionWaitTable& WaitTable() {
+  static SectionWaitTable& table = *new SectionWaitTable;  // threads may still wait while the process ends
+  return table;
+}
+
+// The last holder of each section, by address. A holder's record is written and read by threads that hold the section,
+// so the section itself orders them; only claiming a slot is shared.
+struct SectionHolder {
+  std::atomic<uint32_t> section{0};
+  uint32_t thread = 0, callers[SectionWaits::kCallers] = {};
+};
+constexpr uint32_t kHolderSlots = 16384, kHolderProbes = 32;
+std::atomic<SectionHolder*> g_section_holders{nullptr};  // made by the first CountSectionWaits(true), then kept
+
+SectionHolder* HolderOf(uint32_t cs, bool claim) {
+  SectionHolder* slots = g_section_holders.load(std::memory_order_acquire);
+  if (!slots || !cs) return nullptr;
+  uint32_t at = (cs * 0x9E3779B1u) >> 18;  // 14 bits: kHolderSlots
+  for (uint32_t i = 0; i < kHolderProbes; ++i, at = (at + 1) % kHolderSlots) {
+    uint32_t section = slots[at].section.load(std::memory_order_relaxed);
+    if (!section && claim && slots[at].section.compare_exchange_strong(section, cs)) return &slots[at];
+    if (section == cs) return &slots[at];
+    if (!section) return nullptr;
+  }
+  return nullptr;
+}
+
+void RecordSectionWait(uint32_t cs, uint32_t waiter, uint32_t owner, uint64_t yields, uint64_t ns) {
+  SectionWaitTable& table = WaitTable();
+  std::lock_guard lock(table.mutex);
+  const bool room = table.sections.size() < SectionWaits::kSections || table.sections.contains(cs);
+  SectionWaits& w = table.sections[room ? cs : 0];
+  w.section = room ? cs : 0;
+  ++w.waits, w.yields += yields, w.ns += ns;
+  w.under_10us += ns < 10'000, w.under_100us += ns < 100'000, w.under_1ms += ns < 1'000'000;
+  if (ns < w.longest_ns) return;
+  w.longest_ns = ns, w.longest_waiter = waiter, w.longest_owner = owner;
+  // The waiter has the section and has not recorded itself yet: the record is still its predecessor's.
+  const SectionHolder* holder = HolderOf(cs, false);
+  w.last_holder = holder ? holder->thread : 0;
+  for (size_t i = 0; i < SectionWaits::kCallers; ++i) w.last_callers[i] = holder ? holder->callers[i] : 0;
+}
+
+// The section is held by another thread: yields until it is taken (the scheduler's wait comes later).
+[[gnu::noinline]] void WaitForSection(Guest g, std::atomic<int32_t>& count, uint32_t cs, uint32_t thread) {
+  const bool counted = g_count_section_waits.load(std::memory_order_relaxed);
+  const uint32_t owner = counted ? g.Load32(cs + kCsOwner) : 0;
+  const auto began = counted ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+  uint64_t yields = 0;
+  int32_t expected;
+  do {
+    std::this_thread::yield();
+    ++yields;
+    expected = -1;
+  } while (!count.compare_exchange_strong(expected, 0));
+  if (!counted) return;
+  // With the section held: its holds are a little longer while counting.
+  const auto waited = std::chrono::steady_clock::now() - began;
+  RecordSectionWait(cs, g.Load32(thread + kThreadId), owner ? g.Load32(owner + kThreadId) : 0, yields,
+                    uint64_t(std::chrono::nanoseconds(waited).count()));
+}
+
 }  // namespace
+
+void RecordSectionHolder(Guest g, uint32_t pcr, uint32_t cs, uint32_t lr, uint32_t sp) {
+  if (!g_count_section_waits.load(std::memory_order_relaxed)) return;
+  const uint32_t thread = CurrentThread(g, pcr);
+  if (g.Load32(cs + kCsOwner) != thread || g.Load32(cs + kCsRecursion) != 1) return;
+  SectionHolder* holder = HolderOf(cs, true);
+  if (!holder) return;
+  holder->thread = g.Load32(thread + kThreadId);
+  holder->callers[0] = lr;
+  // Outwards, inside the thread's own stack only.
+  const uint32_t base = g.Load32(pcr + kPcrStackBase), end = g.Load32(pcr + kPcrStackEnd);
+  const auto inside = [&](uint32_t frame) { return frame % 4 == 0 && frame >= end && frame < base && base - frame >= 4; };
+  for (size_t i = 1; i < SectionWaits::kCallers; ++i) {
+    const uint32_t outer = inside(sp) ? g.Load32(sp) : 0;
+    const bool frame = outer > sp && outer - sp >= 16 && outer <= base && outer % 4 == 0;
+    holder->callers[i] = frame ? g.Load32(outer - 8) : 0;
+    sp = frame ? outer : 0;
+  }
+}
+
+void CountSectionWaits(bool on) {
+  SectionWaitTable& table = WaitTable();
+  std::lock_guard lock(table.mutex);
+  table.sections.clear();
+  if (on && !g_section_holders.load()) g_section_holders.store(new SectionHolder[kHolderSlots], std::memory_order_release);
+  g_count_section_waits.store(on, std::memory_order_relaxed);
+}
+
+std::vector<SectionWaits> TakeSectionWaits() {
+  std::unordered_map<uint32_t, SectionWaits> sections;
+  {
+    SectionWaitTable& table = WaitTable();
+    std::lock_guard lock(table.mutex);
+    sections.swap(table.sections);
+  }
+  std::vector<SectionWaits> all;
+  all.reserve(sections.size());
+  for (const auto& [address, waits] : sections) all.push_back(waits);
+  std::sort(all.begin(), all.end(), [](const SectionWaits& a, const SectionWaits& b) { return a.ns > b.ns; });
+  return all;
+}
+
+std::vector<std::string> TakeSectionWaitReport(double seconds) {
+  if (!g_count_section_waits.load(std::memory_order_relaxed)) return {};
+  const std::vector<SectionWaits> sections = TakeSectionWaits();
+  uint64_t waits = 0, yields = 0, ns = 0;
+  for (const SectionWaits& w : sections) waits += w.waits, yields += w.yields, ns += w.ns;
+  std::vector<std::string> lines;
+  char line[400];
+  std::snprintf(line, sizeof(line), "critical sections over %.1f s: %llu waits on %zu sections, %.1f ms waited (%.2f%% of "
+                "a thread), %llu yields", seconds, (unsigned long long)waits, sections.size(), double(ns) / 1e6,
+                seconds > 0 ? double(ns) / seconds / 1e7 : 0.0, (unsigned long long)yields);
+  lines.push_back(line);
+  for (size_t i = 0; i < std::min<size_t>(sections.size(), 8); ++i) {
+    const SectionWaits& w = sections[i];
+    std::snprintf(line, sizeof(line), "critical section %08X: %llu waits, %.3f ms in all, longest %.3f ms (thread %08X, "
+                  "held by %08X as it began, last by %08X from %08X < %08X < %08X); %.1f yields a wait; %llu under 10 us, %llu under 100 us, %llu under 1 ms",
+                  w.section, (unsigned long long)w.waits, double(w.ns) / 1e6, double(w.longest_ns) / 1e6,
+                  w.longest_waiter, w.longest_owner, w.last_holder, w.last_callers[0], w.last_callers[1],
+                  w.last_callers[2], double(w.yields) / double(w.waits),
+                  (unsigned long long)w.under_10us, (unsigned long long)w.under_100us, (unsigned long long)w.under_1ms);
+    lines.push_back(line);
+  }
+  return lines;
+}
 
 void RtlInitializeCriticalSection(Guest g, uint32_t cs) { InitializeCriticalSection(g, cs, 0); }
 
@@ -75,11 +212,8 @@ void RtlEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs) {
     g.Store32(cs + kCsRecursion, g.Load32(cs + kCsRecursion) + 1);
     return;
   }
-  for (;;) {
-    int32_t expected = -1;
-    if (count.compare_exchange_strong(expected, 0)) break;
-    std::this_thread::yield();  // the scheduler's wait comes later
-  }
+  int32_t expected = -1;
+  if (!count.compare_exchange_strong(expected, 0)) [[unlikely]] WaitForSection(g, count, cs, thread);
   g.Store32(cs + kCsOwner, thread);
   g.Store32(cs + kCsRecursion, 1);
 }
