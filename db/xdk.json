@@ -192,7 +192,8 @@
    "tdu": "0x82641378",
    "simpsons": "0x82A42810",
    "forza2": "0x82417300",
-   "sonic06": "0x826E02A8"
+   "sonic06": "0x826E02A8",
+   "gta4": "0x829914D0"
   },
   "note": "The C runtime's asin: a rational polynomial in x*x, past 0.5 in (1 - |x|) / 2 through a square root; the build's table (Crackdown: 0x82BA3C20). Any360: xdk::CrtAsin (the same bits), bound in Crackdown"
  },
@@ -228,7 +229,9 @@
    "tdu": "0x82641D30",
    "simpsons": "0x82A3E528",
    "forza2": "0x82413D68",
-   "sonic06": "0x826E0460"
+   "sonic06": "0x826E0460",
+   "gta4": "0x8298FD78",
+   "nfsmw": "0x826B9870"
   },
   "note": "The C runtime's atan2(y, x): the ratio of the smaller to the larger magnitude, past tan(pi/12) reduced by pi/6, a rational polynomial, the octant's offset; the build's table (Crackdown: 0x82BA3B68); leaves y and x in the caller's parameter words. Any360: xdk::CrtAtan2 (the same bits; NaN arguments declined), bound in Crackdown"
  },
@@ -312,9 +315,10 @@
    "svr2009": "0x8257E470",
    "fable2": "0x8222C3E8",
    "forza2": "0x82414080",
-   "gta4": "0x8298FF50"
+   "gta4": "0x8298FF50",
+   "codbo": "0x825F82E0"
   },
-  "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; Fable II's build (Mirror's Edge's instructions, not matched by tools/xdk_crt.py: its address-half offsets): 0 different off-game on every bit pattern, 3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
+  "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; Fable II's build (Mirror's Edge's instructions, not matched by tools/xdk_crt.py: its address-half offsets): 0 different off-game on every bit pattern, 3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised); Black Ops: Mirror's Edge's instructions and constants (1.0, 1e18), not matched by tools/xdk_crt.py either, not bound yet"
  },
  {
   "name": "isalnum",
@@ -714,7 +718,8 @@
    "fable2": "0x822CD828",
    "farcry3": "0x836101A8",
    "codbo": "0x825F9288",
-   "sonic06": "0x826DFCE0"
+   "sonic06": "0x826DFCE0",
+   "gta4": "0x8298FEF0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncpy, bound in the three; Fable II's build: 0 different against its recompiled code off-game (counts past the end and edge counts), 1.8-53x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
@@ -735,7 +740,8 @@
    "farcry3": "0x83611AA0",
    "forza2": "0x82416970",
    "gta4": "0x829915A0",
-   "sonic06": "0x826DFBF0"
+   "sonic06": "0x826DFBF0",
+   "nfsmw": "0x826BD840"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrrchr, bound in the three"
  },
@@ -801,9 +807,10 @@
   "library": "CRT",
   "any360": "native",
   "titles": {
-   "simpsons": "0x82B676E8"
+   "simpsons": "0x82B676E8",
+   "fable2": "0x82D519A8"
   },
-  "note": "the strtol core, unsigned, base 0, no end pointer. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the strtol core, unsigned, base 0, no end pointer. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; Fable II: the same three instructions, ending in its strtoul (0x82CA6300), so in its bound core; no line of its own yet"
  },
  {
   "name": "strtoul",
@@ -816,9 +823,10 @@
    "simpsons": "0x82A41618",
    "tdu": "0x8264E4D8",
    "svr2009": "0x825804B8",
-   "splitsecond": "0x888BFE08"
+   "splitsecond": "0x888BFE08",
+   "fable2": "0x82CA6300"
   },
-  "note": "the strtol core with the global locale, unsigned. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A41638; tdu 0x8264E4F8). Split/Second: in SPLITSECOND1.DLL"
+  "note": "the strtol core with the global locale, unsigned. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A41638; tdu 0x8264E4F8). Split/Second: in SPLITSECOND1.DLL. Fable II: the same instructions, ending in its strtol core (0x82CA5FF0, bound by a hand line); no line of its own yet, tools/xdk_crt.py does not match that core"
  },
  {
   "name": "tolower",
@@ -846,7 +854,8 @@
    "crackdown": "0x82AB6A08",
    "simpsons": "0x827418C0",
    "tdu": "0x82644140",
-   "forza2": "0x82757FC0"
+   "forza2": "0x82757FC0",
+   "burnoutparadise": "0x82790458"
   },
   "note": "the same instructions in the three titles (the C locale's). Any360: xdk::CrtToupper, bound in Test Drive Unlimited and Crackdown (63,383 calls checked on its city route, 0 different; The Simpsons Game: no run has called it)"
  },

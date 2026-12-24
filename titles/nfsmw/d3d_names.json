@@ -44,5 +44,6 @@
   "D3DDevice_CreateVertexDeclaration",
   "builds a declaration object",
   "87% the same as crackdown's"
- ]
+ ],
+ "0x825A23A8": ["D3D_FlushCpuCacheRange", "dcbf over [r3, r3 + r4) then sync (no-ops recompiled)", "read with its operands: the same instructions as GTA IV 0x829DE2F0; Crackdown 0x826C4C70 is the same function of another build, which also keeps its locals in its stack"]
 }
