@@ -208,6 +208,13 @@ target_link_libraries(gfx_draw_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_draw_bench PRIVATE -Wall -Wextra)
 add_test(NAME gfx_draw_bench COMMAND gfx_draw_bench)
 
+# Half-float targets resolved to k_2_10_10_10 at the sizes titles resolve: the CPU path against the compute pass, every
+# texel compared; --bench N: ms of the calling thread, GPU ms and allocations a resolve on each path.
+add_executable(gfx_resolve_bench tests/gfx_resolve_bench.cpp)
+target_link_libraries(gfx_resolve_bench PRIVATE any360_gfx_vulkan any360_sys)
+target_compile_options(gfx_resolve_bench PRIVATE -Wall -Wextra)
+add_test(NAME gfx_resolve_bench COMMAND gfx_resolve_bench)
+
 # The renderer's per-draw bookkeeping (MarkWritten, ...) against reference models of its earlier code, random states;
 # --bench: ns and allocations a call of each against its reference model.
 add_executable(gfx_draw_path_tests tests/gfx_draw_path_tests.cpp)

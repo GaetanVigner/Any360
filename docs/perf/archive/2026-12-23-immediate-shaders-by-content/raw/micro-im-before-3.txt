@@ -1,0 +1,8 @@
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  IM_LOAD (64 dwords, reloaded)                          20.23     0.00   (3 dwords, 6.74 ns a dword)
+  IM_LOAD (256 dwords, reloaded)                         37.46     0.00   (3 dwords, 12.49 ns a dword)
+  IM_LOAD_IMMEDIATE (64 dwords, 6 shaders)              493.65     0.00   (67 dwords, 7.37 ns a dword)
+  IM_LOAD_IMMEDIATE (64 dwords, all different)          484.27     0.00   (67 dwords, 7.23 ns a dword)
+  IM_LOAD_IMMEDIATE (128 dwords, 6 shaders)             769.26     0.00   (131 dwords, 5.87 ns a dword)
+  IM_LOAD_IMMEDIATE (128 dwords, all different)         763.79     0.00   (131 dwords, 5.83 ns a dword)
+gfx_cp_packet_tests: 0 failing checks

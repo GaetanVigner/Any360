@@ -46,7 +46,9 @@
 //   imageStore(dest, dest + ivec2(p), floor(clamp(value, 0.0, 1.0) * 255.0 + 0.5) / 255.0);  // to 8 bits (.zyxw swapped)
 //
 // A half-float target into a k_8_8_8_8 texture, as the CPU path converts it: the pixel's samples summed, times
-// 2^bias / samples, clamped to 0...1 and rounded to 8 bits as above (.zyxw swapped).
+// 2^bias / samples, clamped to 0...1 and rounded to 8 bits as above (.zyxw swapped). Into a k_2_10_10_10 texture
+// (dest rgb10_a2, red in the low bits): the same with vec4(1023.0, 1023.0, 1023.0, 3.0) in place of 255.0, the swap
+// before the rounding.
 //
 // A k_8_8_8_8 target into a k_1_5_5_5 texture, as the CPU path converts it (resolve_cpu.cpp, the unorm conversion):
 // each selected sample's bytes times 1/255 summed in order, times 2^bias / samples (pushed as the CPU computes it),
@@ -75,10 +77,12 @@ namespace any360::gfx::vk {
 std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
   // Fixed16Mode (renderer.h): 0 k_16_16_16_16 to 16-bit unorm, 1 half floats, 2 k_16_16_16_16 to half floats,
   // 3 k_16_16_16_16 to 8-bit unorm, 4 the same with red and blue swapped, 5 k_8_8_8_8 to k_1_5_5_5, 6 the same with
-  // red and blue swapped, 7 half floats to 8-bit unorm, 8 the same with red and blue swapped.
+  // red and blue swapped, 7 half floats to 8-bit unorm, 8 the same with red and blue swapped,
+  // 9 half floats to 10:10:10:2 unorm, 10 the same with red and blue swapped.
   const bool to_1555 = mode == 5 || mode == 6;
   const bool half_float = mode == 1 || mode >= 7, fixed_float = mode >= 2 && mode <= 4, to_half = mode == 1 || mode == 2;
-  const bool to_8 = mode == 3 || mode == 4 || mode >= 7;
+  const bool to_8 = mode == 3 || mode == 4 || mode == 7 || mode == 8;
+  const bool to_10 = mode == 9 || mode == 10;
   spv::SpvBuildLogger logger;
   spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
   b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
@@ -104,6 +108,7 @@ std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
                                  : b.makeImageType(t_float, spv::Dim2D, false, false, false, 2,
                                                    to_half ? spv::ImageFormatRgba16f
                                                    : to_8  ? spv::ImageFormatRgba8
+                                                   : to_10 ? spv::ImageFormatRgb10A2
                                                            : spv::ImageFormatRgba16);
   const spv::Id dest = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_dest, "dest");
   b.addDecoration(dest, spv::DecorationDescriptorSet, 0);
@@ -221,7 +226,18 @@ std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
       const spv::Id factor = exact(spv::OpFDiv, t_float, member(6), count);
       spv::Id value = exact(spv::OpFMul, t_vec4, b.createLoad(sum_f, spv::NoPrecision),
                             b.createCompositeConstruct(t_vec4, {factor, factor, factor, factor}));
-      if (to_8) {
+      if (to_10) {
+        value = call(GLSLstd450FClamp, {value, splat(0.0f), splat(1.0f)});
+        if (mode == 10) {
+          value = b.createOp(spv::OpVectorShuffle, t_vec4,
+                             std::vector<spv::IdImmediate>{{true, value}, {true, value}, {false, 2}, {false, 1}, {false, 0}, {false, 3}});
+        }
+        const spv::Id c1023 = b.makeFloatConstant(1023.0f), c3 = b.makeFloatConstant(3.0f);
+        const spv::Id most = b.makeCompositeConstant(t_vec4, {c1023, c1023, c1023, c3});
+        value = exact(spv::OpFDiv, t_vec4,
+                      call(GLSLstd450Floor, {exact(spv::OpFAdd, t_vec4, exact(spv::OpFMul, t_vec4, value, most), splat(0.5f))}),
+                      most);
+      } else if (to_8) {
         value = exact(spv::OpFDiv, t_vec4,
                       call(GLSLstd450Floor,
                            {exact(spv::OpFAdd, t_vec4,

@@ -115,6 +115,8 @@ struct RendererStats {
   uint64_t depth_copy_draws = 0;       // depth and stencil copied between layers, or rows and layers, by a draw (stencil export)
   uint64_t colour_copy_draws = 0;      // colour copied between a 2x surface's rows and its layers by a draw (ViewsCopyDraw)
   uint64_t depth_word_draws = 0;       // colour words written into depth by a draw (stencil export, CopyColourWords)
+  uint64_t colour_words_fused = 0;     // of those, read from the colour surface and converted in the same draw
+  uint64_t colour_words_layers = 0;    // and also written into the depth surface's 2x layers (not loaded again)
   uint64_t host_queries = 0;  // host occlusion queries begun: one for a guest query's consecutive draws in a command buffer
   uint32_t view_copies_by_rows = 0;    // of those, copies outside a batch (a region a pixel row's sample: slow)
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
@@ -140,6 +142,7 @@ struct RendererStats {
   uint32_t resolves_on_gpu = 0, resolves_read_back = 0, resolves_depth = 0;  // kinds of resolves among them
   uint32_t resolves_biased_on_gpu = 0;  // GPU resolves with an exponent bias (ScaleOnGpu)
   uint32_t resolves_half_to_8_on_gpu = 0;  // half-float targets into k_8_8_8_8, converted by a compute pass
+  uint32_t resolves_half_to_10_on_gpu = 0;  // half-float targets into k_2_10_10_10, converted by a compute pass
   uint32_t resolves_fixed16_on_gpu = 0;  // k_16_16_16_16 resolves converted on the GPU (Fixed16OnGpu)
   uint32_t resolves_fixed16_converted = 0;  // among them, to k_16_16_16_16_FLOAT or k_8_8_8_8 textures
   uint32_t resolves_1555_on_gpu = 0;  // 8_8_8_8 targets into k_1_5_5_5 converted on the GPU (R16_UINT images)
@@ -327,6 +330,8 @@ class VulkanRenderer : public gfx::Renderer {
   void SetCpuResolves(bool on) { cpu_resolves_ = on; }
   // Whether k_1_5_5_5 resolves from k_8_8_8_8 targets can be converted on the GPU (R16_UINT storage images).
   bool Converts1555OnGpu() const { return storage_1555_; }
+  // Whether k_2_10_10_10 resolves from half-float targets can be converted on the GPU (A2B10G10R10 storage images).
+  bool ConvertsHalfTo10OnGpu() const { return storage_10_; }
   // A count for this machine: what its cores leave after the title's threads and the command processor's.
   // `allowed`: the processors the process may run on (0: not known, the machine's are counted).
   static uint32_t AutoRecordThreads(uint32_t allowed = 0);
@@ -417,6 +422,23 @@ class VulkanRenderer : public gfx::Renderer {
   bool ClearDepthStencil(const SurfaceKey& key, float depth, uint32_t stencil);
   // A width x height corner of a colour surface, as the host format's bytes, row after row.
   bool ReadBack(const SurfaceKey& key, uint32_t width, uint32_t height, std::vector<uint8_t>& bytes);
+  // A colour surface's EDRAM words written into a depth surface (CopyColourWords): read and converted by one draw
+  // (`fused`, where the device exports stencil), also into the depth surface's 2x layers when they matched its rows
+  // (`layers`); else copied out, converted by a compute pass and drawn or copied in. The constructor's defaults are
+  // both on; Initialize takes ANY360_COLOUR_WORDS_PASSES=3: neither, =2: fused without the layers (A/B).
+  void SetColourWordsPasses(bool fused, bool layers) { colour_words_fused_ = fused, colour_words_layers_ = layers; }
+  // For tests: `bytes` (the host format's, row after row) into rows [top, top + height) of a colour surface's image,
+  // as they are.
+  bool WriteRowsForTests(const SurfaceKey& key, uint32_t top, uint32_t width, uint32_t height, const std::vector<uint8_t>& bytes);
+  // For tests: a depth surface's 2x layers made and loaded from its rows (UseViews), then drawn as rows again.
+  bool MakeViewsForTests(const SurfaceKey& key);
+  // For tests: CopyColourWords from `colour`'s tile rows into `depth`'s, as SyncColourIntoDepth calls it, run and
+  // waited for; then, with `load_views`, the depth surface's layers loaded from its rows where they are stale.
+  bool CopyColourWordsForTests(const SurfaceKey& colour, const SurfaceKey& depth, uint32_t colour_row, uint32_t depth_row,
+                               uint32_t rows, bool load_views);
+  // For tests: a depth surface's rows image, or its two layers one after the other (`layers`), read back: the depth
+  // aspect's 4 bytes a texel (D24: the depth's 24 bits, the rest zero; D32: the float) and the stencil's byte.
+  bool ReadDepthStencilForTests(const SurfaceKey& key, bool layers, std::vector<uint32_t>& depth, std::vector<uint8_t>& stencil);
 
   void Draw(const DrawCall& draw) override;
   // Draws are recorded into one command buffer, the render pass kept open while the targets stay the same; Flush
@@ -1147,6 +1169,20 @@ class VulkanRenderer : public gfx::Renderer {
   // tiles): without it the depth surface kept the last tile's depth, and the light volumes tested against it.
   bool SyncColourIntoDepth(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom);
   bool CopyColourWords(Surface& colour, Surface& depth, uint32_t colour_row, uint32_t depth_row, uint32_t rows);
+  // CopyColourWords' one draw (SetColourWordsPasses): the colour surface's host rows from `colour_top` read and written
+  // as depth and stencil into the depth surface's rows from `depth_top` (or its layers' rows of the same pixels,
+  // `layers`), `width` x `height` host texels. False, with nothing recorded, when the pipeline or a descriptor set is
+  // not there.
+  struct ColourWordsDraw {
+    VkPipeline rows = VK_NULL_HANDLE, layers = VK_NULL_HANDLE;  // layers: null when not asked for or not made
+    VkDescriptorSet set = VK_NULL_HANDLE;                        // the colour image, sampled
+  };
+  bool PrepareColourWordsDraw(Surface& colour, Surface& depth, bool layers, ColourWordsDraw& out);
+  void RecordColourWordsDraw(VkCommandBuffer cb, const ColourWordsDraw& draw, Surface& colour, Surface& depth, int32_t colour_top,
+                             int32_t depth_top, uint32_t width, uint32_t height, bool layers);
+  bool colour_words_fused_ = true, colour_words_layers_ = true;
+  VkPipelineLayout colour_words_pipeline_layout_ = VK_NULL_HANDLE;
+  std::map<uint32_t, VkPipeline> colour_words_pipelines_;  // by depth format << 1 | layers
   // EDRAM a 32-bit colour surface of another format wrote last, under a 32-bit colour surface of the same pitch: its
   // EDRAM words, as the other format reads them. The console's EDRAM holds the words, whatever format drew them: Far
   // Cry 3 draws its scene as k_2_10_10_10_FLOAT and resolves the same tiles as k_2_10_10_10, whose surface kept what
@@ -1273,7 +1309,7 @@ class VulkanRenderer : public gfx::Renderer {
   // k_16_16_16_16_FLOAT image (half floats) or a k_8_8_8_8 one (8-bit unorm, red and blue swapped or not), converted
   // as the reference's resolve converts it; a k_8_8_8_8 target into a k_1_5_5_5 image (an R16_UINT image holding
   // A1R5G5B5 words, red and blue swapped or not), converted as the CPU path converts it; a half-float target into a
-  // k_8_8_8_8 image, red and blue swapped or not, as the CPU path converts it.
+  // k_8_8_8_8 or a k_2_10_10_10 image, red and blue swapped or not, as the CPU path converts it.
   enum Fixed16Mode : uint32_t {
     kFixed16ToUnorm16,
     kHalfToHalf,
@@ -1284,6 +1320,8 @@ class VulkanRenderer : public gfx::Renderer {
     kRgba8To1555Swapped,
     kHalfToUnorm8,
     kHalfToUnorm8Swapped,
+    kHalfToUnorm10,
+    kHalfToUnorm10Swapped,
     kFixed16Modes
   };
   bool Fixed16Pass(Fixed16Mode mode);
@@ -1298,6 +1336,7 @@ class VulkanRenderer : public gfx::Renderer {
   std::map<VkFormat, bool> views_resolve_formats_;  // ViewsResolveFormat's answers
   bool fixed16_storage_ = false;
   bool storage_1555_ = false;  // R16_UINT resolve images written by a compute pass (k_1_5_5_5 on the GPU)
+  bool storage_10_ = false;  // A2B10G10R10 resolve images written by a compute pass (half floats to k_2_10_10_10)
   VkPipelineLayout fixed16_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline fixed16_pipelines_[kFixed16Modes] = {};
   std::vector<VkImageBlit> one_sample_regions_;  // a one-sample resolve's rows, kept between resolves

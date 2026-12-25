@@ -1636,3 +1636,20 @@ Cost (`gfx_replay --bench --repeat 4`, pass 3, GPU ms a frame, before -> after):
 
 Using a draw is cheaper than the copy on the Radeon iGPU: the partial copy into a compressed depth image cost about
 30 ms a frame in Far Cry 3. The other rows are within run-to-run noise.
+
+### Half-float targets resolved to k_8_8_8_8 and k_2_10_10_10 on the GPU (2026-12-25)
+
+A half-float target (k_2_10_10_10_FLOAT, k_16_16_16_16_FLOAT, k_2_10_10_10_FLOAT_AS_16_16_16_16: host RGBA16F) resolved
+to a k_8_8_8_8 or a k_2_10_10_10 texture is converted by the resolve compute pass (`Fixed16Pass`, `kHalfToUnorm8` and
+`kHalfToUnorm10`, each with its red/blue swapped form) with the arithmetic of the CPU path: the pixel's samples summed,
+times 2^bias / samples, clamped to 0...1, red and blue swapped when asked, rounded (255, or 1023 and 3 for the alpha).
+
+- k_2_10_10_10 goes into an A2B10G10R10 image, the swapped components in it as they are in guest memory. It needs storage
+  writes on that format; a device without them keeps the CPU path. One sample of a 2x surface keeps it too.
+- A front buffer resolved this way with the red/blue swap is presented from guest memory, as the image's order is not the
+  one `Swap` presents in place; no known title does it.
+- `EnsureResolveImage` takes a spare image up again only when it has every usage asked for: a k_2_10_10_10 image made by
+  a blit has no storage writes.
+- Tests: `gfx_render_tests` "half floats to k_8_8_8_8 and k_2_10_10_10 on the GPU against the CPU path" and "... at scale
+  2"; `gfx_resolve_bench` compares and times both paths at Forza Motorsport 2's sizes.
+- Results: docs/perf/archive/2026-12-25-half-to-10-resolve/NOTES.md.

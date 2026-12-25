@@ -256,7 +256,7 @@ try {
         $env:VK_INSTANCE_LAYERS = 'VK_LAYER_KHRONOS_validation'
         try {
             foreach ($gpu in $Gpus) {
-                foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_submit_tests', 'gfx_draw_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests', 'gfx_fsr_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
+                foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_submit_tests', 'gfx_draw_bench', 'gfx_resolve_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests', 'gfx_fsr_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
                     $suiteCovered += $test
                     $test_args = @(); if ($gpu) { $test_args += $gpu }
                     # gfx_render_tests and gfx_submit_tests under synchronization validation too: a missing barrier is reported every time

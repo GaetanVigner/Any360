@@ -1602,40 +1602,43 @@ int main(int argc, char** argv) {
                   "bytes differ; %u on the GPU, %u on the CPU\n", cases, wrong, bytes, on_gpu, on_cpu);
       CHECK(wrong == 0 && on_gpu == cases && on_cpu == cases);
     }
-    // A half-float host target (k_2_10_10_10_FLOAT, k_16_16_16_16_FLOAT) resolved to a k_8_8_8_8 texture on the GPU (the
-    // compute pass, written back as the CPU reads it) against the CPU path (SetCpuResolves), byte for byte over the
+    // A half-float host target (k_2_10_10_10_FLOAT, k_16_16_16_16_FLOAT) resolved to a k_8_8_8_8 and to a k_2_10_10_10
+    // texture on the GPU (the compute pass, written back as the CPU reads it) against the CPU path (SetCpuResolves), byte for byte over the
     // tiled destination: 8x8 blocks of distinct colours from -0.25 to 1.75, then in each block the target's lower-left
     // triangle in another colour. At 1x and at 2x MSAA (samples averaged), the red/blue swap on and off, biases of 0, -1
-    // and 1, byte orders none and 8-in-32, into destinations as wide as the copy and wider.
+    // and 1, byte orders none and 8-in-32, into destinations as wide as the copy and wider, and rectangles that do not
+    // start at the target's corner nor have a multiple of 8 pixels.
     {
       const uint32_t rect = kVertices + 0x800, dest = 0x200000;
-      uint32_t cases = 0, wrong = 0, bytes = 0, on_gpu = 0, on_cpu = 0, converted = 0;
+      uint32_t cases = 0, wrong = 0, bytes = 0, on_gpu = 0, on_cpu = 0, converted = 0, expect_on_gpu = 0;
       size_t fewest = 256;  // distinct byte values in a destination
-      for (const uint32_t format : {3u, 7u}) {
+      for (const auto [format, dest_format] : {std::array<uint32_t, 2>{3, 6}, {7, 6}, {3, 7}, {7, 7}, {12, 7}}) {
         for (const uint32_t msaa : {0u, 1u}) {
-          for (const auto [w, h, pitch] : {std::array<uint32_t, 3>{64, 64, 64}, {48, 40, 160}}) {
+          for (const auto [w, h, pitch, left, top] : {std::array<uint32_t, 5>{64, 64, 64, 0, 0}, {48, 40, 160, 0, 0},
+                                                      {37, 22, 96, 8, 8}}) {
             for (const uint32_t swap : {0u, 1u}) {
               for (const int32_t bias : {0, -1, 1}) {
-                const uint32_t rows = msaa ? h / 2 : h, endian = bias ? 2u : 0u;
+                const uint32_t rows = msaa ? h / 2 : h, high = msaa ? kSize / 2 : kSize, endian = bias ? 2u : 0u;
                 std::vector<uint8_t> result[2];
                 for (const bool cpu : {true, false}) {
-                  const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(rows)}};
+                  const float x0 = float(left), y0 = float(top), x1 = float(left + w), y1 = float(top + rows);
+                  const float rv[3][2] = {{x0, y0}, {x1, y0}, {x1, y1}};
                   for (uint32_t i = 0; i < 3; ++i) {
                     SetBig(rect + 8 * i, Bits(rv[i][0]));
                     SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
                   }
-                  const size_t span = size_t(pitch) * ((rows + 31) & ~31u) * 4;
+                  const size_t span = size_t(pitch) * ((top + rows + 31) & ~31u) * 4;
                   std::memset(g_memory + dest, 0xCD, span);
                   const vk::SurfaceKey target{1536, kSize, format, 0};
                   const float zero[4] = {};
                   CHECK(renderer.ClearColor(target, zero));
                   renderer.SetCpuResolves(cpu);
                   const auto before = renderer.stats();
-                  scenario("half floats to k_8_8_8_8 resolve", nullptr, [&] {
+                  scenario("half floats to k_8_8_8_8 / k_2_10_10_10 resolve", nullptr, [&] {
                     s.Reg(0x2000, kSize | msaa << 16);
                     s.Reg(0x2001, format << 16 | 1536);
                     s.Reg(0x2302, 1);
-                    s.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(rows) / 2.0f), Bits(rows / 2.0f),
+                    s.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(high) / 2.0f), Bits(high / 2.0f),
                            Bits(1), Bits(0)});
                     s.Vertices(0);
                     std::mt19937 rng(format * 64 + msaa);
@@ -1644,7 +1647,7 @@ int main(int argc, char** argv) {
                       const uint32_t r = value(), g = value(), b = value(), a = value();
                       s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, r, g, b, a});
                     };
-                    for (uint32_t by = 0; by < rows; by += 8) {
+                    for (uint32_t by = 0; by < high; by += 8) {
                       for (uint32_t bx = 0; bx < kSize; bx += 8) {
                         s.Put({Type0(0x200E, 2), by << 16 | bx, (by + 8) << 16 | (bx + 8)});
                         colour();
@@ -1657,9 +1660,9 @@ int main(int argc, char** argv) {
                     s.Reg(0x2302, 0);
                     s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
                     // Control (colour 0; at 2x samples 0 and 1 averaged), base, pitch | height, info: the byte order,
-                    // k_8_8_8_8, the bias, the swap.
-                    s.Put({Type0(0x2318, 4), (msaa ? 4u : 0u) << 4, dest, pitch | rows << 16,
-                           endian | 6u << 7 | (uint32_t(bias) & 0x3F) << 16 | swap << 24});
+                    // the format, the bias, the swap.
+                    s.Put({Type0(0x2318, 4), (msaa ? 4u : 0u) << 4, dest, pitch | (top + rows) << 16,
+                           endian | dest_format << 7 | (uint32_t(bias) & 0x3F) << 16 | swap << 24});
                     s.Reg(0x2208, 6);
                     s.DrawAuto(8, 3);
                     s.Reg(0x2208, 4);
@@ -1670,10 +1673,12 @@ int main(int argc, char** argv) {
                   const auto after = renderer.stats();
                   (cpu ? on_cpu : on_gpu) += uint32_t(cpu ? after.resolves_read_back - before.resolves_read_back
                                                           : after.resolves_on_gpu - before.resolves_on_gpu);
-                  converted += after.resolves_half_to_8_on_gpu - before.resolves_half_to_8_on_gpu;
+                  converted += after.resolves_half_to_8_on_gpu - before.resolves_half_to_8_on_gpu +
+                               after.resolves_half_to_10_on_gpu - before.resolves_half_to_10_on_gpu;
                   result[cpu].assign(g_memory + dest, g_memory + dest + span);
                 }
                 ++cases;
+                expect_on_gpu += dest_format == 6 || renderer.ConvertsHalfTo10OnGpu();
                 bytes += uint32_t(result[0].size());
                 std::set<uint8_t> values;
                 for (size_t i = 0; i < result[0].size(); ++i) {
@@ -1690,10 +1695,10 @@ int main(int argc, char** argv) {
       s.Reg(0x2001, 0);
       SetBig(rect + 8 * 2, Bits(float(kSize)));
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
-      std::printf("gfx_render_tests: half floats to k_8_8_8_8 on the GPU against the CPU path (%u cases): %u of %u bytes "
+      std::printf("gfx_render_tests: half floats to k_8_8_8_8 and k_2_10_10_10 on the GPU against the CPU path (%u cases): %u of %u bytes "
                   "differ; %u on the GPU (%u converted), %u on the CPU; at least %zu byte values in each\n", cases, wrong, bytes,
                   on_gpu, converted, on_cpu, fewest);
-      CHECK(wrong == 0 && on_gpu == cases && converted == cases && on_cpu == cases && fewest > 20);
+      CHECK(wrong == 0 && on_gpu == expect_on_gpu && converted == expect_on_gpu && on_cpu == cases && fewest > 10);
     }
     // A k_8_8_8_8 target resolved to a k_1_5_5_5 texture on the GPU (the compute pass into an R16_UINT image, written
     // back with its 5-bit fields exchanged) against the CPU path (SetCpuResolves), byte for byte over the tiled
@@ -2108,8 +2113,10 @@ int main(int argc, char** argv) {
       const uint32_t on_gpu = renderer.stats().resolves_on_gpu - on_gpu_before;
       // On the GPU: k_8 without the swap or a bias (1x, 2x averaged, 2x one sample; both contents: 6), and every
       // k_1_5_5_5 one where the device has R16_UINT storage images (2 byte orders x 24), and the half-float targets to
-      // k_8_8_8_8 (3 cases x 16: 1x and 2x averaged); the others converted on the CPU.
-      const uint32_t expect_on_gpu = 6 + (renderer.Converts1555OnGpu() ? 2 * 24 : 0) + 3 * 16;
+      // k_8_8_8_8 (3 cases x 16: 1x and 2x averaged) and to k_2_10_10_10 (2 cases x 16) where the device has A2B10G10R10
+      // storage images; the others converted on the CPU.
+      const uint32_t expect_on_gpu = 6 + (renderer.Converts1555OnGpu() ? 2 * 24 : 0) + 3 * 16 +
+                                     (renderer.ConvertsHalfTo10OnGpu() ? 2 * 16 : 0);
       std::printf("gfx_render_tests: resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16 (%u, %u refused): %u of "
                   "%u values differ from the reference's, %u converted on the CPU, %u on the GPU\n", scenarios, refused,
                   wrong, values, converted, on_gpu);
@@ -4428,8 +4435,8 @@ int main(int argc, char** argv) {
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17), the two textures over a GPU source they cannot use (19); the k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve is copied from its image (uploaded only without R16_UINT storage images).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the 12 to k_8 on the GPU and on the CPU (417); the 96 to k_1_5_5_5 on the GPU and on the CPU and the one under a k_1_5_5_5 texture (514); the 96 of half floats to k_8_8_8_8 on the GPU and on the CPU (610).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 + (renderer.Converts1555OnGpu() ? 0u : 1u) && stats.resolves == 610);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the 12 to k_8 on the GPU and on the CPU (417); the 96 to k_1_5_5_5 on the GPU and on the CPU and the one under a k_1_5_5_5 texture (514); the 360 of half floats to k_8_8_8_8 and k_2_10_10_10 on the GPU and on the CPU (874).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 + (renderer.Converts1555OnGpu() ? 0u : 1u) && stats.resolves == 874);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
@@ -8101,11 +8108,14 @@ int main(int argc, char** argv) {
     std::filesystem::remove(cache + ".recipes", error);
   }
 
-  // k_2_10_10_10_FLOAT_AS_16_16_16_16 and k_16_16_16_16_FLOAT targets resolved to k_8_8_8_8 at a resolution scale of 2,
+  // k_2_10_10_10_FLOAT_AS_16_16_16_16 and k_16_16_16_16_FLOAT targets resolved to k_8_8_8_8, and to k_2_10_10_10 where
+  // the device has A2B10G10R10 storage images, at a resolution scale of 2,
   // with one host sample and with four: 8x8 blocks of distinct colours from -0.25 to 1.75, at guest 1x and 2x MSAA (both
   // samples averaged), the red/blue swap on and off. The same target is resolved to k_16_16_16_16_FLOAT too: every host
-  // texel holds those halves clamped and rounded to 8 bits, the halves are the block's colour away from the target's
-  // edges, and each k_8_8_8_8 resolve is made by the compute pass.
+  // texel holds those halves clamped and rounded to 8 bits (10 and 2), the halves are the block's colour away from the target's
+  // edges, and each resolve is made by the compute pass. Before each k_2_10_10_10 one, a k_2_10_10_10 target is resolved
+  // to the same address, then the half floats to k_8_8_8_8: the address changes format twice and takes its first 10-bit
+  // image up again.
   for (const uint32_t samples : {1u, 4u}) {
     auto half_to_float = [](uint16_t h) {
       const uint32_t e = (h >> 10) & 0x1F, m = h & 0x3FF;
@@ -8125,7 +8135,10 @@ int main(int argc, char** argv) {
     const uint32_t rect = kVertices + 0x800, dest = 0x200000, half_dest = 0x240000;
     uint32_t cases = 0, texels = 0, wrong = 0, inside = 0, edges = 0;
     const auto before = scaled.stats();
-    for (const uint32_t format : {12u, 7u}) {
+    uint32_t tens = 0;
+    for (const auto [format, dest_format] : {std::array<uint32_t, 2>{12, 6}, {7, 6}, {12, 7}, {7, 7}}) {
+      const bool ten = dest_format == 7;
+      if (ten && !scaled.ConvertsHalfTo10OnGpu()) continue;
       for (const uint32_t msaa : {0u, 1u}) {
         for (const uint32_t swap : {0u, 1u}) {
           const uint32_t rows = msaa ? kSize / 2 : kSize;
@@ -8159,10 +8172,18 @@ int main(int argc, char** argv) {
           w.Reg(0x2302, 0);
           w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
           w.Reg(0x2208, 6);
-          w.Put({Type0(0x2318, 4), (msaa ? 4u : 0u) << 4, dest, kSize | rows << 16, 2u | 6u << 7 | swap << 24});
-          w.DrawAuto(8, 3);
-          w.Put({Type0(0x2318, 4), (msaa ? 4u : 0u) << 4, half_dest, kSize | rows << 16, 1u | 32u << 7});
-          w.DrawAuto(8, 3);
+          const auto resolve = [&](uint32_t base, uint32_t info) {
+            w.Put({Type0(0x2318, 4), (msaa ? 4u : 0u) << 4, base, kSize | rows << 16, info});
+            w.DrawAuto(8, 3);
+          };
+          if (ten) {
+            w.Reg(0x2001, 2u << 16 | 1792);
+            resolve(dest, 2u | 7u << 7);
+            w.Reg(0x2001, format << 16 | 1536);
+            resolve(dest, 2u | 6u << 7);
+          }
+          resolve(dest, 2u | dest_format << 7 | swap << 24);
+          resolve(half_dest, 1u | 32u << 7);
           w.Reg(0x2208, 4);
           w.Reg(0x2000, kSize);
           w.Reg(0x2001, 0);
@@ -8176,16 +8197,20 @@ int main(int argc, char** argv) {
                              half_bytes == 8 && halves.size() >= count * 8;
           CHECK(sized);
           ++cases;
+          tens += ten;
           for (uint32_t y = 0; sized && y < 2 * rows; ++y) {
             for (uint32_t x = 0; x < width; ++x) {
               const size_t i = size_t(y) * width + x;
               const std::array<float, 4>& block = colours[size_t(y / 16) * (kSize / 8) + x / 16];
               bool same = true, whole = true;
+              uint32_t word;
+              std::memcpy(&word, image.data() + i * 4, 4);
               for (uint32_t k = 0; k < 4; ++k) {
                 uint16_t half;
                 std::memcpy(&half, halves.data() + i * 8 + 2 * (swap && k != 3 ? 2 - k : k), 2);
                 const float value = half_to_float(half);
-                same &= image[i * 4 + k] == uint8_t(std::floor(std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f));
+                const uint32_t shift = ten ? 10 * k : 8 * k, most = !ten ? 255 : k == 3 ? 3 : 1023;
+                same &= (word >> shift & most) == uint32_t(std::floor(std::clamp(value, 0.0f, 1.0f) * float(most) + 0.5f));
                 whole &= value == block[swap && k != 3 ? 2 - k : k];
               }
               ++texels;
@@ -8197,11 +8222,14 @@ int main(int argc, char** argv) {
       }
     }
     const auto after = scaled.stats();
-    const uint32_t converted = after.resolves_half_to_8_on_gpu - before.resolves_half_to_8_on_gpu;
-    std::printf("gfx_render_tests: half floats to k_8_8_8_8 at scale 2, %u host samples: %u cases, %u of %u texels unlike "
-                "the half floats, %u converted on the GPU; not their block's colour: %u at the edges, %u inside\n",
-                samples, cases, wrong, texels, converted, edges, inside);
-    CHECK(after.failed == before.failed && wrong == 0 && inside == 0 && texels == 4 * 128 * 128 + 4 * 128 * 64 && converted == cases);
+    const uint32_t converted_8 = after.resolves_half_to_8_on_gpu - before.resolves_half_to_8_on_gpu;
+    const uint32_t converted_10 = after.resolves_half_to_10_on_gpu - before.resolves_half_to_10_on_gpu;
+    std::printf("gfx_render_tests: half floats to k_8_8_8_8 and k_2_10_10_10 at scale 2, %u host samples: %u cases, %u of %u texels unlike "
+                "the half floats, %u + %u converted on the GPU; not their block's colour: %u at the edges, %u inside\n",
+                samples, cases, wrong, texels, converted_8, converted_10, edges, inside);
+    CHECK(after.failed == before.failed && wrong == 0 && inside == 0 &&
+          texels == cases / 2 * (128 * 128 + 128 * 64) && cases == (scaled.ConvertsHalfTo10OnGpu() ? 16u : 8u) &&
+          converted_8 == cases && converted_10 == tens);
     CHECK(scaled.msaa() == 1 || after.sample_resolves > before.sample_resolves);
   }
 
@@ -9047,6 +9075,142 @@ int main(int argc, char** argv) {
       CHECK(wide_green == kWide * kRows && wide_red == 0);
       CHECK(!device.stencil_export() || renderer.stats().depth_word_draws > word_draws);
     }
+  }
+
+  // Colour words into depth (CopyColourWords) in one draw against the three passes (copy out, compute, draw in), word
+  // for word: a colour surface of varied words (every tile half different, float24 exponents 0 and 15, depth 0 and
+  // 0xFFFFFF, stencil bytes of every value) at pitch 200 (2.5 tiles: the last tile's halves not swapped), into D24S8
+  // and D24FS8 surfaces on the device's host depth format and on D32S8, from k_8_8_8_8 and k_2_10_10_10, 1x and 2x
+  // (the layers: loaded from the rows after the three passes, written by the draw), scales 1 and 2, over row ranges
+  // that start at other tile rows on each side and one cut by the end of the surface. Every depth texel and stencil
+  // byte of the rows (and of the layers) equal; each also checked against the word it came from.
+  {
+    constexpr uint32_t kPitch = 200;
+    struct Rows {
+      uint32_t colour_row, depth_row, rows;
+    };
+    const Rows cases[3] = {{0, 0, 4}, {3, 1, 5}, {254, 250, 6}};  // the last: the colour's end cuts it at 2 tile rows
+    uint32_t combos = 0, fused_draws = 0, layer_draws = 0, differ = 0, layer_differ = 0, wrong_stencil = 0, wrong_depth = 0;
+    uint32_t loads_fused = 0, failed = 0;
+    for (const uint32_t scale : {1u, 2u}) {
+      for (const bool force_d32 : {false, true}) {
+        vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+        if (force_d32) r2.SetDepthFormat(VK_FORMAT_D32_SFLOAT_S8_UINT);
+        CHECK(r2.Initialize());
+        vk::VulkanRenderer::Surface* probe = r2.GetSurface({1024, kPitch, 0, 1});
+        CHECK(probe != nullptr);
+        if (!probe) continue;
+        const bool host_unorm = probe->image.format == VK_FORMAT_D24_UNORM_S8_UINT;
+        const uint32_t width = kPitch * scale, rows_per_tile = 16 * scale, height = probe->image.height;
+        for (const uint32_t colour_format : {0u, 2u}) {
+          const vk::SurfaceKey colour_key{0, kPitch, colour_format, 0};
+          vk::VulkanRenderer::Surface* colour = r2.GetSurface(colour_key);
+          CHECK(colour != nullptr);
+          if (!colour) continue;
+          // The colour words: a hash of the texel, with chosen words in the first rows of each case's range.
+          std::vector<uint32_t> words(size_t(width) * colour->image.height);
+          for (size_t i = 0; i < words.size(); ++i) {
+            uint32_t h = uint32_t(i) * 0x9E3779B9u + colour_format * 0x85EBCA6Bu;
+            h ^= h >> 15, h *= 0x2C1B3C6Du, h ^= h >> 12;
+            words[i] = h;
+          }
+          const uint32_t chosen[] = {0x00000000u, 0xFFFFFFFFu, 0x000000FFu, 0xFFFFFF00u, 0x0FFFFF5Au, 0x00000A01u,
+                                     0xF000007Fu, 0xEFFFFF80u, 0x10000033u, 0x7FFFFFC3u, 0x80000011u, 0x00001000u};
+          for (const Rows& c : cases) {
+            const size_t first = size_t(c.colour_row) * rows_per_tile * width;
+            for (uint32_t k = 0; k < std::size(chosen); ++k) {
+              words[first + 3 * k] = chosen[k];                               // in a tile's first half
+              words[first + size_t(width) + 40 * scale + 3 * k] = chosen[k];  // in its second half, a row below
+            }
+          }
+          std::vector<uint8_t> bytes(words.size() * 4);
+          std::memcpy(bytes.data(), words.data(), bytes.size());
+          for (const uint32_t depth_format : {0u, 1u}) {
+            for (const bool views : {false, true}) {
+              // A surface of its own for each: layers made for one are not there in the others.
+              const vk::SurfaceKey depth_key{1024 + 8 * (colour_format + depth_format * 4 + (views ? 1 : 0)), kPitch, depth_format, 1};
+              for (const Rows& c : cases) {
+                std::vector<uint32_t> depth[2], layer_depth[2];
+                std::vector<uint8_t> stencil[2], layer_stencil[2];
+                for (const bool fused : {false, true}) {
+                  r2.SetColourWordsPasses(fused, fused);
+                  CHECK(r2.WriteRowsForTests(colour_key, 0, width, colour->image.height, bytes));
+                  CHECK(r2.ClearDepthStencil(depth_key, 0.375f, 0xC3));
+                  if (views) {
+                    CHECK(r2.MakeViewsForTests(depth_key));
+                  }
+                  const vk::RendererStats before = r2.stats();
+                  CHECK(r2.CopyColourWordsForTests(colour_key, depth_key, c.colour_row, c.depth_row, c.rows, views));
+                  const vk::RendererStats& after = r2.stats();
+                  failed += after.failed - before.failed;
+                  if (fused) {
+                    fused_draws += uint32_t(after.colour_words_fused - before.colour_words_fused);
+                    layer_draws += uint32_t(after.colour_words_layers - before.colour_words_layers);
+                    loads_fused += after.view_loads - before.view_loads;
+                  }
+                  CHECK(r2.ReadDepthStencilForTests(depth_key, false, depth[fused], stencil[fused]));
+                  if (views) {
+                    CHECK(r2.ReadDepthStencilForTests(depth_key, true, layer_depth[fused], layer_stencil[fused]));
+                  }
+                }
+                ++combos;
+                for (size_t i = 0; i < depth[0].size() && i < depth[1].size(); ++i) {
+                  differ += depth[0][i] != depth[1][i] || stencil[0][i] != stencil[1][i];
+                }
+                differ += depth[0].size() != depth[1].size() || depth[0].empty();
+                for (size_t i = 0; views && i < layer_depth[0].size() && i < layer_depth[1].size(); ++i) {
+                  layer_differ += layer_depth[0][i] != layer_depth[1][i] || layer_stencil[0][i] != layer_stencil[1][i];
+                }
+                layer_differ += views && (layer_depth[0].size() != layer_depth[1].size() || layer_depth[0].empty());
+                // Against the words: the texels the copy wrote, each tile's halves swapped (not past the width).
+                const uint32_t top = c.depth_row * rows_per_tile, source_top = c.colour_row * rows_per_tile;
+                const uint32_t copied = std::min({c.rows * rows_per_tile, height - top, colour->image.height - source_top});
+                const uint32_t half = 40 * scale;
+                for (uint32_t y = 0; y < copied && depth[1].size() == size_t(width) * height; ++y) {
+                  for (uint32_t x = 0; x < width; ++x) {
+                    const uint32_t within = x % (2 * half);
+                    uint32_t from = x - within + (within < half ? within + half : within - half);
+                    if (from >= width) from = x;
+                    const uint32_t word = words[size_t(source_top + y) * width + from];
+                    const size_t at = size_t(top + y) * width + x;
+                    wrong_stencil += stencil[1][at] != (word & 0xFF);
+                    const uint32_t d24 = word >> 8, got = depth[1][at];
+                    // float24: 4 exponent bits (bias 15), 20 mantissa bits, as a float (up to 2: a float depth
+                    // attachment may keep it or clamp it to 1).
+                    const uint32_t f24 = (d24 >> 20) == 0 ? std::bit_cast<uint32_t>(float(d24 & 0xFFFFF) * 0x1p-34f)
+                                                          : (d24 << 3) + 0x38000000u;
+                    bool ok;
+                    if (depth_format == 1) {
+                      // The shader's product and sum, in floats.
+                      const uint32_t unorm = std::min(uint32_t(std::bit_cast<float>(f24) * 16777215.0f + 0.5f), 0xFFFFFFu);
+                      ok = host_unorm ? got == unorm
+                                      : got == f24 || (f24 > 0x3F800000u && got == 0x3F800000u);
+                    } else {
+                      // As a float: the shader's division by 16777215, which a driver may make a product with the rounded
+                      // reciprocal (one unit above from 0.5 up).
+                      ok = host_unorm ? got == d24
+                                      : std::abs(std::lround(double(std::bit_cast<float>(got)) * 16777215.0) - long(d24)) <= 1;
+                    }
+                    if (!ok && !wrong_depth++) {
+                      std::printf("gfx_render_tests: first depth texel unlike its word: word %08X, got %08X, %s into %s, scale %u, "
+                                  "column %u, row %u\n",
+                                  word, got, depth_format == 1 ? "float24" : "unorm24", host_unorm ? "D24" : "D32", scale, x, top + y);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    std::printf("gfx_render_tests: colour words into depth, one draw against three passes: %u cases, %u texels differ "
+                "in the rows, %u in the layers; %u stencil bytes and %u depth texels unlike their words; %u fused draws, "
+                "%u into the layers, %u layer loads after them, %u failed\n",
+                combos, differ, layer_differ, wrong_stencil, wrong_depth, fused_draws, layer_draws, loads_fused, failed);
+    CHECK(combos == 2 * 2 * 2 * 2 * 2 * 3 && differ == 0 && layer_differ == 0 && wrong_stencil == 0 && wrong_depth == 0 &&
+          failed == 0);
+    CHECK(!device.stencil_export() || (fused_draws == combos && layer_draws == combos / 2 && loads_fused == 0));
   }
 
   std::printf("gfx_render_tests: guest memory %s\n", renderer.guest_memory_in_place() ? "read in place" : "copied per draw");

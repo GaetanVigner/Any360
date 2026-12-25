@@ -1,0 +1,20 @@
+gfx_write_back_tests: depth with stencil, endian 0: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 1: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 2: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 3: 0 of 3737 words wrong
+write-back 1280x720 colour: first version 2.038 ms, now 0.143 ms (14.3x)
+write-back 1280x720 colour: first version 1.758 ms, now 0.127 ms (13.8x)
+write-back 1280x720 colour: first version 1.614 ms, now 0.142 ms (11.4x)
+write-back 1280x720 depth: first version 4.975 ms, now 0.630 ms (7.9x)
+write-back 1280x720 depth: first version 4.493 ms, now 0.602 ms (7.5x)
+write-back 1280x720 depth: first version 4.384 ms, now 0.628 ms (7.0x)
+write-back 1280x720 depth with stencil: first version 4.616 ms, now 0.570 ms (8.1x)
+write-back 1280x720 depth with stencil: first version 4.385 ms, now 0.877 ms (5.0x)
+write-back 1280x720 depth with stencil: first version 4.282 ms, now 0.468 ms (9.2x)
+write-back bound, 512x128 colour cold (256 KB): WriteBackTiled 26.8 us, memcpy of its bytes 13.5 us (1.99x the bound, 9.8 GB/s against 19.5)
+write-back bound, 512x128 colour warm (256 KB): WriteBackTiled 10.9 us, memcpy of its bytes 4.6 us (2.38x the bound, 24.1 GB/s against 57.4)
+write-back bound, 1280x720 colour cold (3600 KB): WriteBackTiled 301.8 us, memcpy of its bytes 148.8 us (2.03x the bound, 12.2 GB/s against 24.8)
+write-back bound, 1280x720 colour warm (3600 KB): WriteBackTiled 141.7 us, memcpy of its bytes 125.1 us (1.13x the bound, 26.0 GB/s against 29.5)
+write-back bound, 1280x720 depth cold (3600 KB): WriteBackTiled 638.2 us, memcpy of its bytes 173.4 us (3.68x the bound, 5.8 GB/s against 21.3)
+write-back bound, 1280x720 depth warm (3600 KB): WriteBackTiled 713.6 us, memcpy of its bytes 124.9 us (5.71x the bound, 5.2 GB/s against 29.5)
+gfx_write_back_tests: 3492 checks, 0 failing

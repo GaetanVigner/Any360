@@ -1,0 +1,89 @@
+shapes-carselect.txt 0 write-backs
+shapes-city.txt 100 write-backs
+      128x128 8 B colour         x62       8.8 us  memcpy      4.1 us
+      320x184 4 B depth float24  x5       63.5 us  memcpy      7.7 us
+      320x184 4 B colour         x18      14.6 us  memcpy      8.0 us
+      640x120 4 B colour         x5       20.4 us  memcpy     10.9 us
+      128x128 4 B colour         x10       4.9 us  memcpy      2.2 us
+shapes-interior.txt 100 write-backs
+      128x128 8 B colour         x66       9.7 us  memcpy      3.9 us
+      320x184 4 B colour         x16      15.8 us  memcpy      8.1 us
+      320x184 4 B depth float24  x4       53.2 us  memcpy     13.4 us
+      640x120 4 B colour         x4       17.2 us  memcpy     10.3 us
+      128x128 4 B colour         x10       5.5 us  memcpy      2.2 us
+shapes-me.txt 0 write-backs
+shapes-race.txt 0 write-backs
+wb-bower-avx2-1.txt 0 write-backs
+wb-bower-avx2-2.txt 0 write-backs
+wb-bower-avx2-3.txt 0 write-backs
+wb-bower-sse-1.txt 0 write-backs
+wb-bower-sse-2.txt 0 write-backs
+wb-bower-sse-3.txt 0 write-backs
+wb8-bower-avx2-1.txt 100 write-backs
+      280x184 4 B colour         x83      24.7 us  memcpy      6.4 us
+      560x360 4 B colour         x9       78.9 us  memcpy     29.8 us
+      256x256 4 B colour         x8       20.4 us  memcpy     38.7 us
+wb8-bower-avx2-2.txt 100 write-backs
+      280x184 4 B colour         x83      25.2 us  memcpy      6.0 us
+      560x360 4 B colour         x9       68.1 us  memcpy     26.8 us
+      256x256 4 B colour         x8       21.8 us  memcpy      9.2 us
+wb8-bower-avx2-3.txt 100 write-backs
+      280x184 4 B colour         x83      26.2 us  memcpy      6.7 us
+      560x360 4 B colour         x9       66.9 us  memcpy     31.0 us
+      256x256 4 B colour         x8       37.5 us  memcpy     10.1 us
+wb8-bower-sse-1.txt 100 write-backs
+      280x184 4 B colour         x83      30.0 us  memcpy      6.4 us
+      560x360 4 B colour         x9       74.3 us  memcpy     31.0 us
+      256x256 4 B colour         x8       28.0 us  memcpy     12.1 us
+wb8-bower-sse-2.txt 100 write-backs
+      280x184 4 B colour         x83      31.0 us  memcpy      8.2 us
+      560x360 4 B colour         x9       96.9 us  memcpy     37.0 us
+      256x256 4 B colour         x8       29.4 us  memcpy     13.7 us
+wb8-bower-sse-3.txt 100 write-backs
+      280x184 4 B colour         x83      27.7 us  memcpy      5.9 us
+      560x360 4 B colour         x9       65.4 us  memcpy     25.3 us
+      256x256 4 B colour         x8       19.7 us  memcpy      7.5 us
+wb8-city-avx2-1.txt 100 write-backs
+      128x128 8 B colour         x62       9.1 us  memcpy      3.9 us
+      320x184 4 B colour         x18      14.9 us  memcpy      7.2 us
+      320x184 4 B depth float24  x5       40.7 us  memcpy      7.2 us
+      640x120 4 B colour         x5       20.4 us  memcpy     12.4 us
+      128x128 4 B colour         x10       4.8 us  memcpy      1.7 us
+wb8-city-sse-1.txt 100 write-backs
+      128x128 8 B colour         x62       9.0 us  memcpy      3.6 us
+      320x184 4 B colour         x18      16.0 us  memcpy      8.1 us
+      320x184 4 B depth float24  x5       54.6 us  memcpy      7.1 us
+      640x120 4 B colour         x5       20.7 us  memcpy     12.6 us
+      128x128 4 B colour         x10       4.6 us  memcpy      2.1 us
+wb8-interior-avx2-1.txt 100 write-backs
+      128x128 8 B colour         x66       9.5 us  memcpy      3.6 us
+      320x184 4 B colour         x16      19.1 us  memcpy      7.8 us
+      320x184 4 B depth float24  x4       37.9 us  memcpy      7.8 us
+      640x120 4 B colour         x4       21.7 us  memcpy     12.2 us
+      128x128 4 B colour         x10       4.5 us  memcpy      1.8 us
+wb8-interior-sse-1.txt 100 write-backs
+      128x128 8 B colour         x66      20.1 us  memcpy      8.1 us
+      320x184 4 B colour         x16      41.5 us  memcpy     15.8 us
+      320x184 4 B depth float24  x4       75.2 us  memcpy     15.5 us
+      640x120 4 B colour         x4       51.9 us  memcpy     37.2 us
+      128x128 4 B colour         x10      10.3 us  memcpy      4.9 us
+wb8-me-avx2-1.txt 0 write-backs
+wb8-me-sse-1.txt 0 write-backs
+wb8-race-avx2-1.txt 100 write-backs
+      768x384 4 B colour         x3      102.0 us  memcpy     61.5 us
+      320x168 4 B colour         x18      15.4 us  memcpy      7.0 us
+       160x88 8 B colour         x18       9.8 us  memcpy      4.8 us
+      384x192 4 B colour         x3       22.9 us  memcpy     12.5 us
+        16x16 4 B colour         x49       1.1 us  memcpy      0.3 us
+      1024x32 4 B colour         x3       13.0 us  memcpy      3.4 us
+       192x96 4 B colour         x3        5.3 us  memcpy      2.7 us
+        96x48 4 B colour         x3        2.3 us  memcpy      1.3 us
+wb8-race-sse-1.txt 100 write-backs
+      320x168 4 B colour         x18      16.0 us  memcpy      7.5 us
+      768x384 4 B colour         x3       77.3 us  memcpy     45.9 us
+       160x88 8 B colour         x18       9.3 us  memcpy      4.7 us
+      384x192 4 B colour         x3       21.0 us  memcpy     14.7 us
+        16x16 4 B colour         x49       1.2 us  memcpy      0.2 us
+      1024x32 4 B colour         x3       12.5 us  memcpy      4.5 us
+       192x96 4 B colour         x3        6.2 us  memcpy      2.8 us
+        96x48 4 B colour         x3        2.8 us  memcpy      1.7 us

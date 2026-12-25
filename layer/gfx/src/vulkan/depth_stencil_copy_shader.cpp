@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "SPIRV/GLSL.std.450.h"
 #include "SPIRV/SpvBuilder.h"
 
 namespace any360::gfx::vk {
@@ -470,6 +471,155 @@ std::vector<uint32_t> BuildDepthWordsFragmentShader() {
   const spv::Id s = op(spv::OpBitwiseAnd, t_uint, op(spv::OpShiftRightLogical, t_uint, bytes, shift), u(0xFF));
   b.createStore(depth, frag_depth);
   b.createStore(b.createUnaryOp(spv::OpBitcast, t_int, s), frag_stencil);
+  b.makeReturn(true);
+  b.leaveFunction();
+  std::vector<unsigned int> words;
+  b.dump(words);
+  return std::vector<uint32_t>(words.begin(), words.end());
+}
+
+// The pass that writes a colour surface's EDRAM words into a depth surface by a draw (CopyColourWords in one pass),
+// where the device exports stencil: each fragment reads the colour texel of its row (`shift` rows away) with the
+// tile's halves swapped as BuildDepthWordsFragmentShader swaps them, rebuilds the word from the unorm channels
+// (k_8_8_8_8: R in the low byte; k_2_10_10_10 when mode & 4: R in the low 10 bits), and converts depth << 8 | stencil
+// as depth_word_shader.cpp's modes 4-7 and BuildDepthWordsFragmentShader do, op for op. `layers`: into a 2x surface's
+// layers (multiview), a layer's row read from the rows image's row of its sample. In GLSL terms:
+//
+//   layout(set = 0, binding = 0) uniform texture2D colour;
+//   layout(push_constant) uniform Region { uint width, half; int shift; uint mode, scale; };  // mode: 1 float24, 2 unorm host, 4 ten-bit
+//   void main() {
+//     uint x = uint(gl_FragCoord.x), y = uint(gl_FragCoord.y);
+//     if (layers) y = y / scale * 2 * scale + uint(gl_ViewIndex) * scale + y % scale;
+//     uint within = x % (2 * half), from = x - within + (within < half ? within + half : within - half);
+//     if (from >= width) from = x;
+//     vec4 c = texelFetch(colour, ivec2(from, int(y) + shift), 0);
+//     bool ten = (mode & 4) != 0;
+//     uvec4 q = uvec4(c * (ten ? vec4(1023, 1023, 1023, 3) : vec4(255)) + 0.5);
+//     uint word = ten ? q.x | q.y << 10 | q.z << 20 | q.w << 30 : q.x | q.y << 8 | q.z << 16 | q.w << 24;
+//     uint d24 = word >> 8;
+//     uint f24 = (d24 >> 20) == 0 ? floatBitsToUint(float(d24 & 0xFFFFF) * 0x1p-34) : (d24 << 3) + 0x38000000;
+//     uint raw = (mode & 2) != 0 ? ((mode & 1) != 0 ? min(uint(uintBitsToFloat(f24) * 16777215 + 0.5), 0xFFFFFF) : d24)
+//                                : ((mode & 1) != 0 ? f24 : floatBitsToUint(float(d24) / 16777215));
+//     float u = float(raw & 0xFFFFFF);
+//     gl_FragDepth = (mode & 2) != 0 ? u * 0x1p-24 + u * 0x1p-48 : uintBitsToFloat(raw);
+//     gl_FragStencilRefARB = int(word & 0xFF);
+//   }
+std::vector<uint32_t> BuildColourWordsFragmentShader(bool layers) {
+  spv::SpvBuildLogger logger;
+  spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
+  b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
+  b.addCapability(spv::CapabilityShader);
+  if (layers) {
+    b.addCapability(spv::CapabilityMultiView);
+    b.addExtension("SPV_KHR_multiview");
+  }
+  b.addCapability(spv::CapabilityStencilExportEXT);
+  b.addExtension("SPV_EXT_shader_stencil_export");
+  const spv::Id glsl = b.import("GLSL.std.450");
+
+  const spv::Id t_bool = b.makeBoolType();
+  const spv::Id t_int = b.makeIntType(32), t_uint = b.makeUintType(32), t_float = b.makeFloatType(32);
+  const spv::Id t_vec4 = b.makeVectorType(t_float, 4), t_ivec2 = b.makeVectorType(t_int, 2);
+
+  const spv::Id frag_coord = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_vec4, "gl_FragCoord");
+  b.addDecoration(frag_coord, spv::DecorationBuiltIn, spv::BuiltInFragCoord);
+  spv::Id view_index = 0;
+  if (layers) {
+    view_index = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_int, "gl_ViewIndex");
+    b.addDecoration(view_index, spv::DecorationBuiltIn, spv::BuiltInViewIndex);
+    b.addDecoration(view_index, spv::DecorationFlat);
+  }
+  const spv::Id frag_depth = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_float, "gl_FragDepth");
+  b.addDecoration(frag_depth, spv::DecorationBuiltIn, spv::BuiltInFragDepth);
+  const spv::Id frag_stencil = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_int, "gl_FragStencilRefARB");
+  b.addDecoration(frag_stencil, spv::DecorationBuiltIn, spv::BuiltInFragStencilRefEXT);
+
+  const spv::Id t_image = b.makeImageType(t_float, spv::Dim2D, false, false, false, 1, spv::ImageFormatUnknown);
+  const spv::Id colour = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_image, "colour");
+  b.addDecoration(colour, spv::DecorationDescriptorSet, 0);
+  b.addDecoration(colour, spv::DecorationBinding, 0);
+  const spv::Id t_region = b.makeStructType({t_uint, t_uint, t_int, t_uint, t_uint}, "Region");
+  for (uint32_t i = 0; i < 5; ++i) b.addMemberDecoration(t_region, i, spv::DecorationOffset, int(4 * i));
+  b.addDecoration(t_region, spv::DecorationBlock);
+  const spv::Id region = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_region, "region");
+
+  spv::Function* main = b.makeEntryPoint("main");
+  spv::Instruction* entry = b.addEntryPoint(spv::ExecutionModelFragment, main, "main");
+  for (spv::Id v : {frag_coord, frag_depth, frag_stencil}) entry->addIdOperand(v);
+  if (layers) entry->addIdOperand(view_index);
+  b.addExecutionMode(main, spv::ExecutionModeOriginUpperLeft);
+  b.addExecutionMode(main, spv::ExecutionModeDepthReplacing);
+  b.addExecutionMode(main, spv::ExecutionModeStencilRefReplacingEXT);
+
+  auto member = [&](int i) {
+    return b.createLoad(b.createAccessChain(spv::StorageClassPushConstant, region, {b.makeIntConstant(i)}), spv::NoPrecision);
+  };
+  auto u = [&](uint32_t v) { return b.makeUintConstant(v); };
+  auto op = [&](spv::Op o, spv::Id type, spv::Id l, spv::Id r) { return b.createBinOp(o, type, l, r); };
+  auto uop = [&](spv::Op o, spv::Id l, spv::Id r) { return b.createBinOp(o, t_uint, l, r); };
+  auto select = [&](spv::Id type, spv::Id condition, spv::Id x, spv::Id y) { return b.createTriOp(spv::OpSelect, type, condition, x, y); };
+  auto flag = [&](spv::Id mode, uint32_t bit) { return op(spv::OpINotEqual, t_bool, uop(spv::OpBitwiseAnd, mode, u(bit)), u(0)); };
+
+  const spv::Id width = member(0), half = member(1), shift = member(2), mode = member(3);
+  const spv::Id coord = b.createLoad(frag_coord, spv::NoPrecision);
+  const spv::Id x = b.createUnaryOp(spv::OpConvertFToU, t_uint, b.createCompositeExtract(coord, t_float, 0));
+  spv::Id y = b.createUnaryOp(spv::OpConvertFToU, t_uint, b.createCompositeExtract(coord, t_float, 1));
+  if (layers) {
+    const spv::Id scale = member(4);
+    const spv::Id view = b.createUnaryOp(spv::OpBitcast, t_uint, b.createLoad(view_index, spv::NoPrecision));
+    const spv::Id pixel_row = uop(spv::OpIMul, uop(spv::OpIMul, uop(spv::OpUDiv, y, scale), u(2)), scale);
+    y = uop(spv::OpIAdd, uop(spv::OpIAdd, pixel_row, uop(spv::OpIMul, view, scale)), uop(spv::OpUMod, y, scale));
+  }
+  const spv::Id within = uop(spv::OpUMod, x, uop(spv::OpIMul, half, u(2)));
+  const spv::Id swapped = select(t_uint, op(spv::OpULessThan, t_bool, within, half), uop(spv::OpIAdd, within, half),
+                                 uop(spv::OpISub, within, half));
+  const spv::Id paired = uop(spv::OpIAdd, uop(spv::OpISub, x, within), swapped);
+  const spv::Id from = select(t_uint, op(spv::OpULessThan, t_bool, paired, width), paired, x);
+  const spv::Id at = b.createCompositeConstruct(
+      t_ivec2, {b.createUnaryOp(spv::OpBitcast, t_int, from), op(spv::OpIAdd, t_int, b.createUnaryOp(spv::OpBitcast, t_int, y), shift)});
+  const spv::Id texel = b.createOp(spv::OpImageFetch, t_vec4,
+                                   std::vector<spv::IdImmediate>{{true, b.createLoad(colour, spv::NoPrecision)}, {true, at},
+                                                                 {false, spv::ImageOperandsLodMask}, {true, b.makeIntConstant(0)}});
+  // The word from the unorm channels, each rounded to its integer.
+  const spv::Id ten = flag(mode, 4);
+  const spv::Id ten_bits = select(t_float, ten, b.makeFloatConstant(1023.0f), b.makeFloatConstant(255.0f));
+  const spv::Id alpha_bits = select(t_float, ten, b.makeFloatConstant(3.0f), b.makeFloatConstant(255.0f));
+  const spv::Id channel_shift = select(t_uint, ten, u(10), u(8));
+  spv::Id word = u(0);
+  for (uint32_t c = 0; c < 4; ++c) {
+    const spv::Id value = b.createCompositeExtract(texel, t_float, c);
+    const spv::Id scaled = op(spv::OpFAdd, t_float, op(spv::OpFMul, t_float, value, c == 3 ? alpha_bits : ten_bits),
+                              b.makeFloatConstant(0.5f));
+    const spv::Id q = b.createUnaryOp(spv::OpConvertFToU, t_uint, scaled);
+    word = uop(spv::OpBitwiseOr, word, c ? uop(spv::OpShiftLeftLogical, q, uop(spv::OpIMul, channel_shift, u(c))) : q);
+  }
+  // depth_word_shader.cpp's modes 4-7.
+  const spv::Id d24 = uop(spv::OpShiftRightLogical, word, u(8));
+  const spv::Id exponent = uop(spv::OpShiftRightLogical, d24, u(20));
+  const spv::Id f24_normal = uop(spv::OpIAdd, uop(spv::OpShiftLeftLogical, d24, u(3)), u(0x38000000u));
+  const spv::Id f24_denormal = b.createUnaryOp(
+      spv::OpBitcast, t_uint,
+      op(spv::OpFMul, t_float, b.createUnaryOp(spv::OpConvertUToF, t_float, uop(spv::OpBitwiseAnd, d24, u(0xFFFFF))),
+         b.makeFloatConstant(5.820766091346741e-11f)));  // 2^-34
+  const spv::Id f24 = select(t_uint, op(spv::OpIEqual, t_bool, exponent, u(0)), f24_denormal, f24_normal);
+  const spv::Id unorm_as_float =
+      op(spv::OpFDiv, t_float, b.createUnaryOp(spv::OpConvertUToF, t_float, d24), b.makeFloatConstant(16777215.0f));
+  const spv::Id f24_scaled = op(spv::OpFAdd, t_float,
+                                op(spv::OpFMul, t_float, b.createUnaryOp(spv::OpBitcast, t_float, f24), b.makeFloatConstant(16777215.0f)),
+                                b.makeFloatConstant(0.5f));
+  const spv::Id f24_unorm =
+      b.createBuiltinCall(t_uint, glsl, GLSLstd450UMin, {b.createUnaryOp(spv::OpConvertFToU, t_uint, f24_scaled), u(0xFFFFFF)});
+  const spv::Id float24 = flag(mode, 1), unorm = flag(mode, 2);
+  const spv::Id raw = select(t_uint, unorm, select(t_uint, float24, f24_unorm, d24),
+                             select(t_uint, float24, f24, b.createUnaryOp(spv::OpBitcast, t_uint, unorm_as_float)));
+  // BuildDepthWordsFragmentShader's depth.
+  const spv::Id value = b.createUnaryOp(spv::OpConvertUToF, t_float, uop(spv::OpBitwiseAnd, raw, u(0xFFFFFF)));
+  const spv::Id high = op(spv::OpFMul, t_float, value, b.makeFloatConstant(0x1p-24f));
+  const spv::Id low = op(spv::OpFMul, t_float, value, b.makeFloatConstant(0x1p-48f));
+  const spv::Id sum = op(spv::OpFAdd, t_float, high, low);
+  for (spv::Id id : {high, low, sum}) b.addDecoration(id, spv::DecorationNoContraction);
+  b.createStore(select(t_float, unorm, sum, b.createUnaryOp(spv::OpBitcast, t_float, raw)), frag_depth);
+  b.createStore(b.createUnaryOp(spv::OpBitcast, t_int, uop(spv::OpBitwiseAnd, word, u(0xFF))), frag_stencil);
   b.makeReturn(true);
   b.leaveFunction();
   std::vector<unsigned int> words;

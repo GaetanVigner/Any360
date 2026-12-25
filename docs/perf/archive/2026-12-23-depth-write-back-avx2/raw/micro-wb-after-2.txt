@@ -1,0 +1,36 @@
+gfx_write_back_tests: depth with stencil, endian 0: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 1: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 2: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 3: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 0: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 1: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 2: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 3: 0 of 3737 words wrong
+write-back 1280x720 colour: first version 1.741 ms, now 0.135 ms (12.9x)
+write-back 1280x720 colour: first version 1.930 ms, now 0.127 ms (15.2x)
+write-back 1280x720 colour: first version 1.864 ms, now 0.154 ms (12.1x)
+write-back 1280x720 depth: first version 4.091 ms, now 0.438 ms (9.3x)
+write-back 1280x720 depth unorm24: SSSE3 0.636 ms, AVX2 0.410 ms (1.55x)
+write-back 1280x720 depth float24: SSSE3 0.697 ms, AVX2 0.500 ms (1.39x)
+write-back 1280x720 depth: first version 4.443 ms, now 0.556 ms (8.0x)
+write-back 1280x720 depth unorm24: SSSE3 0.724 ms, AVX2 0.384 ms (1.89x)
+write-back 1280x720 depth float24: SSSE3 0.749 ms, AVX2 0.382 ms (1.96x)
+write-back 1280x720 depth: first version 4.235 ms, now 0.459 ms (9.2x)
+write-back 1280x720 depth unorm24: SSSE3 0.609 ms, AVX2 0.405 ms (1.51x)
+write-back 1280x720 depth float24: SSSE3 0.758 ms, AVX2 0.425 ms (1.78x)
+write-back 1280x720 depth with stencil: first version 4.638 ms, now 0.528 ms (8.8x)
+write-back 1280x720 depth with stencil unorm24: SSSE3 0.564 ms, AVX2 0.767 ms (0.74x)
+write-back 1280x720 depth with stencil float24: SSSE3 0.779 ms, AVX2 0.438 ms (1.78x)
+write-back 1280x720 depth with stencil: first version 4.291 ms, now 0.480 ms (8.9x)
+write-back 1280x720 depth with stencil unorm24: SSSE3 0.571 ms, AVX2 0.397 ms (1.44x)
+write-back 1280x720 depth with stencil float24: SSSE3 0.752 ms, AVX2 0.398 ms (1.89x)
+write-back 1280x720 depth with stencil: first version 4.313 ms, now 0.500 ms (8.6x)
+write-back 1280x720 depth with stencil unorm24: SSSE3 0.619 ms, AVX2 0.487 ms (1.27x)
+write-back 1280x720 depth with stencil float24: SSSE3 0.936 ms, AVX2 0.543 ms (1.73x)
+write-back bound, 512x128 colour cold (256 KB): WriteBackTiled 21.1 us, memcpy of its bytes 10.9 us (1.94x the bound, 12.4 GB/s against 24.1)
+write-back bound, 512x128 colour warm (256 KB): WriteBackTiled 11.2 us, memcpy of its bytes 7.2 us (1.56x the bound, 23.5 GB/s against 36.7)
+write-back bound, 1280x720 colour cold (3600 KB): WriteBackTiled 314.9 us, memcpy of its bytes 154.0 us (2.04x the bound, 11.7 GB/s against 23.9)
+write-back bound, 1280x720 colour warm (3600 KB): WriteBackTiled 136.7 us, memcpy of its bytes 119.4 us (1.14x the bound, 27.0 GB/s against 30.9)
+write-back bound, 1280x720 depth cold (3600 KB): WriteBackTiled 574.6 us, memcpy of its bytes 148.2 us (3.88x the bound, 6.4 GB/s against 24.9)
+write-back bound, 1280x720 depth warm (3600 KB): WriteBackTiled 386.2 us, memcpy of its bytes 122.2 us (3.16x the bound, 9.5 GB/s against 30.2)
+gfx_write_back_tests: 7000 checks, 0 failing
