@@ -9,10 +9,10 @@ generated files, on a clean tree, then:
     python -I tools/push_data.py --dry-run  does all but the push, and leaves the commits as they were
 
 A round: origin/main fetched; each commit's source files put on it, the files of one entry a line (ENTRIES) merged entry
-by entry and field by field, the others by lines; the generators run (GENERATORS), the tests (TESTS), and tools/push.py. A
-main that moved during the round starts another. Two sides that give one field two values stop it, the commits left as they
-were; so does a push refused on a main that has not moved. One session of this machine pushes data at a time (a lock in the
-repository's common folder). Merge commits are refused."""
+by entry and field by field, the others by lines; the generators run (GENERATORS), the tests (TESTS, and NAME_TESTS when a
+title's names change), and tools/push.py. A main that moved during the round starts another. Two sides that give one field
+two values stop it, the commits left as they were; so do a failing test and a push refused on a main that has not moved. One
+session of this machine pushes data at a time (a lock in the repository's common folder). Merge commits are refused."""
 import argparse
 import contextlib
 import ctypes
@@ -35,6 +35,10 @@ GENERATED = ('db/system_calls.json', 'db/instructions.json', 'db/xdk.json', 'db/
              'docs/progress.svg', 'docs/history.json')
 GENERATORS = ('build_db.py', 'native_catalogue.py', 'progress_page.py')
 TESTS = ('test_native_proofs.py', 'test_native_catalogue.py', 'test_library_progress.py')
+# The names choose the functions the benches' reference models are made from and the layout mapper pairs: a change to one
+# runs these tests too (some four minutes: the mapper runs on every title).
+NAME_FILES = ('d3d_names.json', 'crt_names.json')
+NAME_TESTS = ('test_d3d_title_rows.py', 'test_d3d_layout_map.py')
 # The files kept one entry a line, and what tells an entry from another.
 ENTRIES = {'db/native_proofs.json': ('native', 'title', 'address', 'kind', 'version', 'note'),
            'db/xdk_seed.json': ('name',), 'db/native_bindings.json': ('native', 'handler', 'definition', 'file', 'commit')}
@@ -321,7 +325,12 @@ def push(base, root=ROOT, tool=(sys.executable, '-I', str(ROOT / 'tools' / 'push
     return 'done' if git('rev-parse', 'HEAD', root=root) == tip else 'pushed'
 
 
-def one_round(commits, dry_run):
+def tests_for(paths):
+    named = any(p.startswith('titles/') and p.rsplit('/', 1)[1] in NAME_FILES for p in paths)
+    return TESTS + NAME_TESTS if named else TESTS
+
+
+def one_round(commits, tests, dry_run):
     """'done', 'moved' (main moved before the push) or 'pushed' (it moved during tools/push.py, which put the commits on
     the new main: the generated files are to make again)."""
     git('fetch', '--quiet', '--tags', 'origin')
@@ -329,7 +338,7 @@ def one_round(commits, dry_run):
     git('reset', '--quiet', '--hard', base)
     replay(commits)
     run_tools(GENERATORS)
-    run_tools(TESTS)
+    run_tools(tests)
     git('add', '--', *GENERATED)
     if subprocess.run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet']).returncode:
         if git('rev-parse', 'HEAD').decode().strip() == base:
@@ -363,11 +372,12 @@ def main():
         commits = commits_to_push()
     except Conflict as e:
         sys.exit(f'push_data: {e}')
+    tests = tests_for({p for c in commits for p in changed_files(c)})
     state = 'moved'
     try:
         with Lock(Path(git('rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()) / 'any360-push-data.lock'):
             for n in range(ROUNDS):
-                now = one_round(commits, args.dry_run)
+                now = one_round(commits, tests, args.dry_run)
                 if now == 'pushed':
                     commits, before = [], git('rev-parse', 'HEAD').decode().strip()
                 state = 'done' if now == 'done' else 'pushed' if 'pushed' in (state, now) else 'moved'

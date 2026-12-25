@@ -81,8 +81,9 @@ It puts the commits on the latest main, merging the entries, makes the generated
 `native_catalogue.py`, `progress_page.py`), runs their tests and pushes; it starts again when main moves. It stops,
 the commits left as they were, when main and the commit give one field two values. In `titles/` it takes only the
 files no native and no title build is compiled from (`TITLE_FILES`: the names, the modules, the inventories); a commit that changes anything else
-(`d3d_layout.json`, `pipeline.json`, `progress.json`, code) goes through the suite and `tools/push.py`. Merge commits are
-refused: rebase first.
+(`d3d_layout.json`, `pipeline.json`, `progress.json`, code) goes through the suite and `tools/push.py`. A change to
+`d3d_names.json` or `crt_names.json` also runs `test_d3d_title_rows.py` and `test_d3d_layout_map.py` (some four minutes).
+Merge commits are refused: rebase first.
 
 ## What the oracle gives
 

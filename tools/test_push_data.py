@@ -147,6 +147,21 @@ def test_data_files():
     assert pd.not_data(data + built) == built
 
 
+def test_tests_for_names():
+    assert pd.tests_for(['db/xdk_seed.json', 'titles/tdu/modules.json', 'docs/d3d_names.json']) == pd.TESTS
+    for name in ('d3d_names.json', 'crt_names.json'):
+        assert pd.tests_for(['db/xdk_seed.json', f'titles/tdu/{name}']) == pd.TESTS + pd.NAME_TESTS
+    assert all((pd.ROOT / 'tools' / t).exists() for t in pd.TESTS + pd.NAME_TESTS)
+
+
+def test_a_failing_test_stops():
+    with scratch() as tmp:
+        name = Path(tmp).name + '/fails.py'
+        (Path(tmp) / 'fails.py').write_text('import sys; sys.exit("a wrong name")')
+        said = conflict(pd.run_tools, [name])
+        assert 'fails.py fails' in said and 'a wrong name' in said
+
+
 def test_commits_to_push():
     with scratch() as tmp:
         r = Repository(tmp)
