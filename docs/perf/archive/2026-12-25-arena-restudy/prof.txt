@@ -1,0 +1,33 @@
+== fable2 [0.1.1413 RTX] NVIDIA GeForce RTX 5070 Ti log=prof-play.log start=2026-12-25 17:34:43.029000 fps=64.8 over 115s; 120s, cpu 214709 ms title 95236
+   HOST heap 4623 ms = 2.15% cpu = 38.52 ms/s = 0.5943 ms/frame : {'RtlSizeHeap': 2176, 'RtlFreeHeap': 1751, 'operator new': 265, 'RtlAllocateHeap': 164, 'free_base': 128, 'free': 58, 'malloc_base': 42, 'malloc': 30, 'operator delete': 9}
+   GUEST heap own 0.0 ms = 0.000% cpu = 0.000 ms/s = 0.0000 ms/frame lock/called {} entry edges {} crt {}
+== fable2 [0.1.1325 unc] NVIDIA GeForce RTX 5070 Ti log=prof-unc.log start=2026-12-25 05:20:45.079000 fps=66.7 over 120s; 120s, cpu 159521 ms title 79644
+   HOST heap 3316 ms = 2.08% cpu = 27.64 ms/s = 0.4142 ms/frame : {'RtlSizeHeap': 1724, 'RtlFreeHeap': 924, 'operator new': 343, 'free_base': 138, 'RtlAllocateHeap': 80, 'free': 47, 'malloc_base': 39, 'malloc': 21}
+   GUEST heap own 0.0 ms = 0.000% cpu = 0.000 ms/s = 0.0000 ms/frame lock/called {} entry edges {} crt {}
+== gta4 [RTX] NVIDIA GeForce RTX 5070 Ti log=RTX_000454.log start=None fps=None over 0s; 120s, cpu 202275 ms title 74672
+   HOST heap 1217 ms = 0.60% cpu = 10.14 ms/s = ? /frame : {'RtlSizeHeap': 602, 'RtlFreeHeap': 413, 'operator new': 70, 'free_base': 60, 'RtlAllocateHeap': 35, 'malloc_base': 22, 'malloc': 6, 'free': 6, 'operator delete': 3}
+   GUEST heap own 0.0 ms = 0.000% cpu = 0.000 ms/s = ? /frame lock/called {} entry edges {} crt {}
+== gta4 [RTX] NVIDIA GeForce RTX 5070 Ti log=RTX_010220.log start=2026-12-25 00:58:48.547000 fps=24.0 over 120s; 120s, cpu 202275 ms title 74672
+   HOST heap 1217 ms = 0.60% cpu = 10.14 ms/s = 0.4226 ms/frame : {'RtlSizeHeap': 602, 'RtlFreeHeap': 413, 'operator new': 70, 'free_base': 60, 'RtlAllocateHeap': 35, 'malloc_base': 22, 'malloc': 6, 'free': 6, 'operator delete': 3}
+   GUEST heap own 0.0 ms = 0.000% cpu = 0.000 ms/s = 0.0000 ms/frame lock/called {} entry edges {} crt {}
+== gta4 [Radeon] AMD Radeon(TM) Graphics log=Radeon_010734.log start=2026-12-25 01:04:01.863000 fps=12.1 over 116s; 120s, cpu 132069 ms title 64388
+   HOST heap 648 ms = 0.49% cpu = 5.40 ms/s = 0.4478 ms/frame : {'RtlSizeHeap': 397, 'RtlFreeHeap': 159, 'operator new': 34, 'RtlAllocateHeap': 25, 'free_base': 18, 'malloc_base': 10, 'free': 3, 'malloc': 3}
+   GUEST heap own 0.0 ms = 0.000% cpu = 0.000 ms/s = 0.0000 ms/frame lock/called {} entry edges {} crt {}
+== sonic06 [1391] AMD Radeon(TM) Graphics log=log.txt start=2026-12-25 16:06:07.484000 fps=13.5 over 86s; 90s, cpu 18593 ms title 10041
+   HOST heap 521 ms = 2.80% cpu = 5.79 ms/s = 0.4295 ms/frame : {'RtlFreeHeap': 293, 'RtlSizeHeap': 216, 'free_base': 7, 'malloc_base': 3, 'operator new': 3}
+   GUEST heap addresses not identified
+== crackdown [prof1324 noreverb] AMD Radeon(TM) Graphics log=noreverb-p2-crackdown_018.log start=2026-12-25 01:43:36.529000 fps=25.2 over 35s; 40s, cpu 32562 ms title 19967
+   HOST heap 232 ms = 0.71% cpu = 5.79 ms/s = 0.2303 ms/frame : {'RtlSizeHeap': 136, 'RtlFreeHeap': 71, 'free_base': 17, 'malloc_base': 4, 'RtlAllocateHeap': 3}
+   GUEST heap own 0.0 ms = 0.000% cpu = 0.000 ms/s = 0.0000 ms/frame lock/called {} entry edges {} crt {}
+== crackdown [prof1324 skipexp] AMD Radeon(TM) Graphics log=skipexp-p2-crackdown_019.log start=2026-12-25 01:45:53.807000 fps=25.2 over 35s; 40s, cpu 30834 ms title 18799
+   HOST heap 190 ms = 0.62% cpu = 4.76 ms/s = 0.1885 ms/frame : {'RtlSizeHeap': 129, 'RtlFreeHeap': 28, 'free_base': 22, 'malloc_base': 5, 'operator delete': 3, 'RtlAllocateHeap': 3}
+   GUEST heap own 0.0 ms = 0.000% cpu = 0.000 ms/s = 0.0000 ms/frame lock/called {} entry edges {} crt {}
+== mirrorsedge [bench2] NVIDIA GeForce RTX 5070 Ti log=mirrorsedge_014.log start=2026-12-24 02:41:41.947000 fps=127.2 over 40s; 40s, cpu 111048 ms title 62261
+   HOST heap 566 ms = 0.51% cpu = 14.14 ms/s = 0.1112 ms/frame : {'RtlSizeHeap': 250, 'RtlFreeHeap': 231, 'free_base': 29, 'RtlAllocateHeap': 22, 'operator new': 19, 'malloc': 9, 'free': 6}
+   GUEST heap own 3.6 ms = 0.003% cpu = 0.089 ms/s = 0.0007 ms/frame lock/called {} entry edges {} crt {}
+== codbo [after] NVIDIA GeForce RTX 5070 Ti log=logs\codbo_014.log start=2026-12-24 01:59:41.026000 fps=59.4 over 55s; 60s, cpu 216480 ms title 176270
+   HOST heap 674 ms = 0.31% cpu = 11.24 ms/s = 0.1893 ms/frame : {'RtlSizeHeap': 348, 'RtlFreeHeap': 187, 'free_base': 63, 'operator new': 50, 'malloc_base': 11, 'RtlAllocateHeap': 10, 'free': 3, 'malloc': 3}
+   GUEST heap addresses not identified
+== svr2009 [verify] NVIDIA GeForce RTX 5070 Ti log=verify.log start=2026-12-23 20:47:35.758000 fps=60.0 over 140s; 150s, cpu 53709 ms title 42165
+   HOST heap 6237 ms = 11.61% cpu = 41.58 ms/s = 0.6930 ms/frame : {'RtlSizeHeap': 3559, 'RtlFreeHeap': 1593, 'operator new': 391, 'RtlAllocateHeap': 286, 'malloc_base': 118, 'free': 109, 'malloc': 83, 'free_base': 83, 'operator delete': 17}
+   GUEST heap own 0.0 ms = 0.000% cpu = 0.000 ms/s = 0.0000 ms/frame lock/called {} entry edges {} crt {}

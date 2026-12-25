@@ -1,0 +1,13 @@
+fable2       fps 62.3 slept/s 723 = 11.6 a frame; taken at once/s 99 (17 lines)
+gta4         fps 25.0 slept/s 2196 = 87.8 a frame; taken at once/s 2424 (15 lines)
+sonic06      fps 14.6 slept/s 861 = 59.1 a frame; taken at once/s 263 (14 lines)
+crackdown    fps 204.4 slept/s 1668 = 8.2 a frame; taken at once/s 2367 (7 lines)
+mirrorsedge  fps 155.0 slept/s 1001 = 6.5 a frame; taken at once/s 465 (6 lines)
+codbo        fps 54.1 slept/s 801 = 14.8 a frame; taken at once/s 531 (7 lines)
+svr2009      fps 257.8 slept/s 1729 = 6.7 a frame; taken at once/s 2976 (9 lines)
+splitsecond  fps 61.9 slept/s 6815 = 110.0 a frame; taken at once/s 20378 (12 lines)
+nfsmw        fps 34.4 slept/s 585 = 17.0 a frame; taken at once/s 2468 (15 lines)
+forza2       fps 20.0 slept/s 876 = 43.9 a frame; taken at once/s 80 (60 lines)
+burnoutparadise fps 51.5 slept/s 5046 = 98.0 a frame; taken at once/s 1945 (28 lines)
+tdu wait lines 0 fps lines 0
+simpsons     fps 2039.7 slept/s 3046 = 1.5 a frame; taken at once/s 4968 (10 lines)

@@ -1,0 +1,8 @@
+city frames/pass 21.0 allocs/frame 911 MB/frame 9.3 draws ('79357', '6072', '0') last-pass ms [('4.256', '71.656', '198.344')] uploads run1/run3 248 248 []
+ssrace frames/pass 5.0 allocs/frame 2056 MB/frame 50.4 draws ('10816', '9369', '0') last-pass ms [('2.214', '171.533', '224.428')] uploads run1/run3 498 714 []
+bowerstone frames/pass 14.0 allocs/frame 5069 MB/frame 15.8 draws ('26221', '5511', '0') last-pass ms [('1.150', '76.652', '201.631')] uploads run1/run3 415 503 []
+drive frames/pass 1.0 allocs/frame 1642 MB/frame 337.2 draws ('8949', '0', '0') last-pass ms [('3.039', '37.216', '230.573')] uploads run1/run3 292 314 []
+coop frames/pass 2.0 allocs/frame 3466 MB/frame 79.1 draws ('1851', '0', '0') last-pass ms [('0.911', '47.227', '50.061')] uploads run1/run3 105 113 []
+elev frames/pass 12.0 allocs/frame 1011 MB/frame 15.4 draws ('34967', '577', '0') last-pass ms [('1.791', '33.016', '149.079')] uploads run1/run3 584 592 []
+lamp frames/pass 2.0 allocs/frame 1055 MB/frame 193.2 draws ('3338', '194', '0') last-pass ms [('0.486', '116.032', '136.282')] uploads run1/run3 179 179 []
+fc3 frames/pass 8.0 allocs/frame 2580 MB/frame 62.1 draws ('14118', '1137', '0') last-pass ms [('1.640', '140.981', '169.587')] uploads run1/run3 843 1941 []
