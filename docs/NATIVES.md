@@ -14,7 +14,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 
 | Family | Natives | Proven | To review | Proven before its last change | To prove | Title's code kept | Wrong or slower for a title |
 |---|---|---|---|---|---|---|---|
-| D3D | 211 | 112 | 0 | 2 | 47 | 50 | 31 |
+| D3D | 211 | 112 | 0 | 2 | 47 | 50 | 30 |
 | C runtime | 59 | 59 | 0 | 0 | 0 | 0 | 5 |
 | XAPI and fibers | 10 | 7 | 0 | 0 | 3 | 0 | 0 |
 | XAudio | 11 | 10 | 0 | 0 | 1 | 0 | 1 |
@@ -45,13 +45,13 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_ChainSegment` | to prove | - | - | 0.1.568, 0.1.568 | 1.98x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ChainSegmentOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_ClearDraw` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | inside D3D_InternalClearDraw |
 | `D3D_ClearRects` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | inside D3D_InternalClearDraw |
-| `D3D_CopyPatchedShader` | to prove | - | - | 0.1.568, 0.1.1466 | unknown | inside D3D_FlushShaders |
-| `D3D_EmptyShaderExports` | to prove | - | - | 0.1.568, 0.1.1466 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
+| `D3D_CopyPatchedShader` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
+| `D3D_EmptyShaderExports` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
 | `D3D_EndTiledRecording` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, EndTiledRecordingOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_EndVizQuery` | proven | simpsons | - | 0.1.568, 0.1.1298 | 1.66x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::EndVizQuery>)`<br>needs `d3d_layout` |
 | `D3D_FlushCpuCacheRange` | proven | crackdown, forza2, gta4, nfsmw, sonic06, tdu | - | 0.1.568, 0.1.568 | 356.77x; 0 B; 100x | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::FlushCpuRange>)`<br>needs `d3d_layout` |
 | `D3D_FlushFetchConstants` | proven | crackdown, gta4 | - | 0.1.568, 0.1.1298 | 3.39x; 0 B; limit open | `ANY360_D3D_BIND(<address>, FlushFetchConstantsOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3D_FlushShaders` | to prove | - | - | 0.1.568, 0.1.1466 | unknown | `ANY360_D3D_BIND(<address>, FlushShadersOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3D_FlushShaders` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | `ANY360_D3D_BIND(<address>, FlushShadersOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_FlushStateGroup` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, FlushStateOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_FlushWaitGroup` | proven | crackdown, gta4 | - | 0.1.568, 0.1.1298 | 3.73x; 0 B; limit open | `ANY360_D3D_BIND(<address>, FlushWaitGroupOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_GetHiZControlBit2` | title's code kept | codbo, crackdown, forza2, tdu | - | 0.1.568, 0.1.1298 | 0.99x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Field<any360::xdk::d3d_fields::kGetHiZControlBit2>>)`<br>needs `d3d_layout` |
@@ -62,12 +62,12 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_InsertFenceInterrupt` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, FenceOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_InternalClearDraw` | to prove | - | - | 0.1.568, 0.1.1298 | 1.94x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ClearTargetOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_KickOff` | to prove | - | - | 0.1.568, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, SegmentSubmitOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3D_LinkShaders` | proven before its last change | codbo (before its last change, 0.1.1466), farcry3 (before its last change, 0.1.1466) | burnoutparadise (wrong), gta4 (wrong), mirrorsedge (wrong), simpsons (wrong), svr2009 (wrong) | 0.1.568, 0.1.1466 | 1.66x; 0 B; limit open | `ANY360_D3D_BIND(<address>, LinkShadersWith<<first register>, <no-link byte>, <counts word>, <first output word>>)`<br>`ANY360_D3D_BIND(<address>, LinkShadersOrOriginal)`<br>written by `python -I tools/d3d_link_shaders.py --generated <generated folder>`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3D_LinkShaders` | proven before its last change | codbo (before its last change, 0.1.1476), farcry3 (before its last change, 0.1.1476) | - | 0.1.568, 0.1.1476 | 1.66x; 0 B; limit open | `ANY360_D3D_BIND(<address>, LinkShadersWith<<first register>, <no-link byte>, <counts word>, <first output word>>)`<br>`ANY360_D3D_BIND(<address>, LinkShadersOrOriginal)`<br>written by `python -I tools/d3d_link_shaders.py --generated <generated folder>`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_LoadShaderLiterals` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, ConstantListOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_OcclusionQueryBeginEnd` | to prove | - | - | 0.1.568, 0.1.1298 | 1.36x; 0 B; limit open | `ANY360_D3D_BIND(<address>, QueryOcclusionOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3D_PatchedShaderCache` | to prove | - | - | 0.1.568, 0.1.1466 | unknown | inside D3D_FlushShaders |
-| `D3D_PatchVertexFetches` | to prove | - | - | 0.1.568, 0.1.1466 | unknown | inside D3D_FlushShaders |
-| `D3D_RemapShaderExports` | to prove | - | - | 0.1.568, 0.1.1466 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
+| `D3D_PatchedShaderCache` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
+| `D3D_PatchVertexFetches` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
+| `D3D_RemapShaderExports` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
 | `D3D_ReplayCommandBuffer` | to prove | - | - | 0.1.568, 0.1.1298 | 1.09x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ReplayCommandBufferOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_RingAlloc` | proven | burnoutparadise, simpsons, sonic06, tdu | - | 0.1.568, 0.1.568 | 2.26x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Reserve>)`<br>needs `d3d_layout` |
 | `D3D_RingMakeSpace` | to prove | - | - | 0.1.846, 0.1.1298 | 1.09x; 0 B; at its limit | `ANY360_D3D_BIND(<address>, KickOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
@@ -87,7 +87,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_TextureLevelBytes` | proven | burnoutparadise, crackdown, forza2, gta4, nfsmw, simpsons, sonic06, tdu | - | 0.1.568, 0.1.1324 | 3.67x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::TextureLevelBytes>)`<br>`ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::TextureLevelBytes32>)`<br>needs `d3d_layout` |
 | `D3D_TileOps` | to prove | - | - | 0.1.568, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, TileOpsOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_TileSelect` | to prove | - | - | 0.1.568, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, TileSelectOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3D_UpdateShaderControl` | to prove | - | - | 0.1.568, 0.1.1466 | unknown | inside D3D_FlushShaders |
+| `D3D_UpdateShaderControl` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
 | `D3D_WindowScissorPackets` | to prove | - | - | 0.1.568, 0.1.1298 | 1.65x; 0 B; limit open | `ANY360_D3D_BIND(<address>, WindowScissorPacketsOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_BeginIndexedVertices` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, BeginIndexedVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_BeginTiling` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, BeginTilingOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
@@ -237,10 +237,10 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3DQuery_Issue` | to prove | - | - | 0.1.568, 0.1.1298 | 1.25x; 0 B; limit open | `ANY360_D3D_BIND(<address>, QueryIssueOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DResource_AddRef` | proven | burnoutparadise, codbo, crackdown, farcry3, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.692 | 3.67x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResourceAddRefOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DResource_GetType` | proven | burnoutparadise, codbo, crackdown, fable2, farcry3, forza2, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.568 | 1.21x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::ResourceType>)`<br>needs `d3d_layout` |
-| `D3DResource_LockCpu` | to prove | - | - | 0.1.568, 0.1.1466 | 0.95x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResourceLockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DResource_LockCpu` | to prove | - | - | 0.1.568, 0.1.1476 | 0.95x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResourceLockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DResource_Release` | proven | burnoutparadise, codbo, crackdown, farcry3, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.692 | 2.99x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResourceReleaseOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DResource_Unlock` | to prove | - | - | 0.1.846, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, ResourceUnlockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3DVertexBuffer_Lock` | to prove | - | - | 0.1.846, 0.1.1466 | 1.6x; 0 B; limit open | `ANY360_D3D_BIND(<address>, VertexBufferLockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DVertexBuffer_Lock` | to prove | - | - | 0.1.846, 0.1.1476 | 1.6x; 0 B; limit open | `ANY360_D3D_BIND(<address>, VertexBufferLockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DVertexBuffer_Unlock` | proven | burnoutparadise, crackdown, farcry3, forza2, gta4, simpsons, splitsecond, svr2009, tdu | - | 0.1.692, 0.1.846 | 5x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::VertexBufferUnlock>)`<br>`ANY360_D3D_BIND(<address>, VertexBufferUnlockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 
 ### D3D: builds and traps
@@ -250,11 +250,11 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 - `D3D_FlushFetchConstants`, wrong (simpsons 0x8245EB08, fixed in 0.1.1298): the layout gave the fetch constants at 1172, this build has them at 1152
 - `D3D_FlushStateGroup`, wrong (burnoutparadise 0x886971A8, fixed in 0.1.1298): this build tests bit 0x20 of the tiling options, the native tested 0x40
 - `D3D_FlushStateGroup`, wrong (gta4, fixed in 0.1.1298): this build tests bit 0x20 of the tiling options, the native tested 0x40
-- `D3D_LinkShaders`, wrong (burnoutparadise 0x886981D8, open): this build takes its arguments in r4 to r7, the native reads r3 to r6
-- `D3D_LinkShaders`, wrong (gta4 0x829DA8D0, open): this build takes its arguments in r4 to r7, the native reads r3 to r6
-- `D3D_LinkShaders`, wrong (mirrorsedge 0x82816A00, open): the native also returns at once for a shader whose byte +8 ends in 7; this build links it
-- `D3D_LinkShaders`, wrong (simpsons 0x8245F560, open): this build takes its arguments in r4 to r7, the native reads r3 to r6
-- `D3D_LinkShaders`, wrong (svr2009 0x8225D750, open): this build takes its arguments in r4 to r7, the native reads r3 to r6
+- `D3D_LinkShaders`, wrong (burnoutparadise 0x886981D8, fixed in 0.1.1476): this build takes its arguments in r4 to r7, the native reads r3 to r6
+- `D3D_LinkShaders`, wrong (gta4 0x829DA8D0, fixed in 0.1.1476): this build takes its arguments in r4 to r7, the native reads r3 to r6
+- `D3D_LinkShaders`, wrong (mirrorsedge 0x82816A00, fixed in 0.1.1476): the native also returns at once for a shader whose byte +8 ends in 7; this build links it
+- `D3D_LinkShaders`, wrong (simpsons 0x8245F560, fixed in 0.1.1476): this build takes its arguments in r4 to r7, the native reads r3 to r6
+- `D3D_LinkShaders`, wrong (svr2009 0x8225D750, fixed in 0.1.1476): this build takes its arguments in r4 to r7, the native reads r3 to r6
 - `D3D_RingAlloc`, trap (sonic06 0x8253E260, fixed in 0.1.1391): every call was declined in the self-test and none compared: no proof, and the native does nothing there
 - `D3D_TextureDimensions`, wrong (nfsmw, open): 0x82588790 is another form (D3D_TextureDimensions_fetch16): the texture's fetch constant is at +16, the native reads it at +28; a native of this form is to write
 - `D3D_TextureLevelBytes`, wrong (nfsmw 0x82588068, fixed in 0.1.1324): the old runtime rounds every height up to 32 blocks: bind TextureLevelBytes32
