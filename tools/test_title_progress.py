@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""tools/title_progress.py: a system call counts as on any360::sys when the port binds it, not when Any360 has it.
+"""tools/title_progress.py: a system call counts as on any360::sys when the port binds it and
+a plain launch uses it, not when Any360 has it.
 
     python -I tools/test_title_progress.py
 """
@@ -32,14 +33,22 @@ class Bound(unittest.TestCase):
         locked = '#define LOCKED(name) any360_##name(ctx, base);\nLOCKED(XamInputGetState)\n'
         self.assertEqual(bound(SYSTEM, locked), set(EXPORTS))
 
+    def test_the_defaults_of_a_launch(self):
+        every = set(tp.SYSTEM_GROUPS)
+        gpu = 'REXCVAR_DEFINE_BOOL(any360_gpu, {}, "GPU",\nREXCVAR_DEFINE_BOOL(any360_gpu_embed, true, "GPU",'
+        self.assertEqual(tp.defaults(['SetDefaultSystemGroups("all");', gpu.format('true')]), (every, True))
+        self.assertEqual(tp.defaults(['SetDefaultSystemGroups("files, xam");']), ({'files', 'xam'}, False))
+        self.assertEqual(tp.defaults(['// SetDefaultSystemGroups("all");\nSetDefaultSystemGroups("none");']), (set(), False))
+        self.assertEqual(tp.defaults([gpu.format('false')]), (set(), False))
+
     def test_states(self):
         def state(call, group='files', is_bound=True, bindable=True, gfx=True):
             return tp.call_state(call, group, is_bound, bindable, {'files'}, gfx)
         self.assertEqual(state(NATIVE), 'any360')
-        self.assertEqual(state(NATIVE, 'input'), 'ready')
+        self.assertEqual(state(NATIVE, 'input'), 'opt-in')
         self.assertEqual(state(NATIVE, is_bound=False), 'ready')
         self.assertEqual(state(NATIVE, 'video'), 'any360')
-        self.assertEqual(state(NATIVE, 'video', gfx=False), 'ready')
+        self.assertEqual(state(NATIVE, 'video', gfx=False), 'opt-in')
         self.assertEqual(state(NATIVE, 'video', is_bound=False, bindable=False), 'unbound')
         self.assertEqual(state({'any360': 'missing', 'reference': 'implemented'}, is_bound=False), 'runtime')
         self.assertEqual(state({'reference': 'stub'}), 'stub')

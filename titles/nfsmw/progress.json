@@ -7,5 +7,14 @@
  "generated": "F:/NFSMW/NFSMostWantedRewrite/generated/default",
  "port_src": [
   "F:/NFSMW/NFSMostWantedRewrite/src"
- ]
+ ],
+ "sys": {
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel); the controller calls under Any360's input lock"
+ },
+ "gfx": {
+  "where": "by default (`--any360_gpu=false` for ReXGlue's GPU); intro movies, menus and a Quick Race drawn through `any360::gfx`; the pad prompts on Any360's glyph sets",
+  "todo": [
+   "The uncapped frame rate and its bound are not measured yet on Any360 0.1.1403 or later (the last profile run was capped by vsync)."
+  ]
+ }
 }
