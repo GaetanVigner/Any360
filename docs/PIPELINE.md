@@ -69,8 +69,20 @@ python -I tools/native_proofs.py --add proof.json
 
 A call left to the title's code is `declined`, not `compared`. `count` is `address` for a count by address, `only` when the
 handler has one bound address in the title; a count shared by several addresses proves none and is refused. A wrong or
-slower native goes in with `--add-finding` (`"fixed": "no"`, then the version that fixes it). Then
-`python -I tools/native_catalogue.py` and `python -I tools/progress_page.py`, and the four files in one commit.
+slower native goes in with `--add-finding` (`"fixed": "no"`, then the version that fixes it).
+
+Commit the source files only (`db/native_proofs.json`, `db/xdk_seed.json`, `docs/NATIVES_TRACKING.md`), then:
+
+```powershell
+python -I tools/push_data.py
+```
+
+It puts the commits on the latest main, merging the entries, makes the generated files again (`build_db.py`,
+`native_catalogue.py`, `progress_page.py`), runs their tests and pushes; it starts again when main moves. It stops,
+the commits left as they were, when main and the commit give one field two values. In `titles/` it takes only the
+files no native and no title build is compiled from (`TITLE_FILES`: the names, the modules, the inventories); a commit that changes anything else
+(`d3d_layout.json`, `pipeline.json`, `progress.json`, code) goes through the suite and `tools/push.py`. Merge commits are
+refused: rebase first.
 
 ## What the oracle gives
 
