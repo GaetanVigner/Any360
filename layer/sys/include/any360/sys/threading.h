@@ -3,10 +3,13 @@
 // the process type to report during a DPC at +0xC), the KTHREAD (TLS block at +0x68, process type at +0x73, process at
 // +0x84, APC disable count at +0xB0, host-order) and the KPROCESS (TLS slot bitmap at +0x30). Critical sections,
 // spinlocks and IRQL follow the kernel's own in-memory protocol, so threads of the layer and of a static recompilation
-// interoperate. Waiting on a contended object belongs to the scheduler, which comes later: the contended paths spin.
+// interoperate. A held critical section is waited for on the event in its header; a held spinlock is spun on.
 #pragma once
 
+#include <chrono>
 #include <cstdint>
+#include <functional>
+#include <string>
 
 #include "guest.h"
 
@@ -18,9 +21,19 @@ constexpr uint32_t kTlsSlots = 1024;  // the slots a thread gets when the title'
 // lock count -1 (host order), recursion count 0, no owner.
 void RtlInitializeCriticalSection(Guest g, uint32_t cs);
 uint32_t RtlInitializeCriticalSectionAndSpinCount(Guest g, uint32_t cs, uint32_t spin_count);
-void RtlEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs);
+// Enter on a section another thread holds: spin count * 256 tries, then the lock count goes up and the thread is listed
+// on the section's event, in one step. Leave with waiters counted signals that event: the section passes to the one that
+// has waited longest, and the thread that leaves cannot take it back first. The lock count never goes back to -1 in
+// between, and neither an Enter nor a TryEnter takes it on the way.
+// `caller`: where the guest's return address is kept, read only for SetSectionLog's line.
+void RtlEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs, const uint64_t* caller = nullptr);
 uint32_t RtlTryEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs);
 void RtlLeaveCriticalSection(Guest g, uint32_t pcr, uint32_t cs);
+// How long the first waiter of a section looks for its holder's signal before it sleeps (5 us; 0: sleeps at once).
+void SetSectionSpin(std::chrono::nanoseconds spin);
+// Says once a section (the first 64) that a thread has to wait on one whose header is not a synchronization event
+// (type 1): the section's address, the type, the caller's return address. The wait makes it one (header byte 0).
+void SetSectionLog(std::function<void(const std::string&)> log);
 
 uint32_t KeGetCurrentProcessType(Guest g, uint32_t pcr);
 void KeSetCurrentProcessType(Guest g, uint32_t pcr, uint32_t type);

@@ -10,6 +10,7 @@
 #include <rex/system/xmemory.h>
 #include <rex/system/xthread.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -84,6 +85,8 @@ struct Case {
   const char* name;
   Function native, reference;
   Prepare prepare;
+  // The oracle keeps the event of block A in a host object: its name in the wait list (+8, +12), its state (+4) there.
+  bool host_event_in_header = false;
 };
 
 Function Native(const char* name) {
@@ -96,8 +99,9 @@ Function Native(const char* name) {
 
 #define CASE(name, ...) {#name, Native(#name), &__imp__##name, __VA_ARGS__}
 
-// A critical section at block A: free, or owned by this thread (recursion n, lock count n - 1), or owned by another.
-void CriticalSection(Scene& s, std::mt19937& rng, int owner) {
+// A critical section at block A: free, or owned by this thread (recursion n, lock count n - 1), or owned by another;
+// `waiters`: up to 3 threads counted as waiting for it too.
+void CriticalSection(Scene& s, std::mt19937& rng, int owner, bool waiters = false) {
   s.Word(s.a + 0, 0x01000000u | (rng() % 4 << 16));
   s.Word(s.a + 4, 0);
   uint32_t recursion = 0, count = 0xFFFFFFFF, thread = 0;
@@ -106,6 +110,7 @@ void CriticalSection(Scene& s, std::mt19937& rng, int owner) {
     count = recursion - 1;
     thread = owner == 1 ? s.thread : s.b + 0x100;
   }
+  if (waiters) count += rng() % 4;
   std::memcpy(s.base + s.a + 0x10, &count, 4);  // host order
   s.Word(s.a + 0x14, recursion);
   s.Word(s.a + 0x18, thread);
@@ -190,13 +195,24 @@ const Case kCases[] = {
       ctx.r3.u64 = s.a;
     }),
     CASE(RtlTryEnterCriticalSection, [](Scene& s, PPCContext& ctx, std::mt19937& rng) {
-      CriticalSection(s, rng, int(rng() % 3));
+      const int owner = int(rng() % 3);
+      CriticalSection(s, rng, owner, owner != 0);
       ctx.r3.u64 = s.a;
     }),
     CASE(RtlLeaveCriticalSection, [](Scene& s, PPCContext& ctx, std::mt19937& rng) {
-      CriticalSection(s, rng, 1);
+      CriticalSection(s, rng, 1, true);
+      if (s.Read(s.a + 0x14) == 1) CriticalSection(s, rng, 1);  // the last Leave has nobody to signal
       ctx.r3.u64 = s.a;
     }),
+    // The last Leave with waiters counted: the section's event is set, the lock count stays above -1.
+    CASE(RtlLeaveCriticalSection, [](Scene& s, PPCContext& ctx, std::mt19937& rng) {
+      CriticalSection(s, rng, 1);
+      const uint32_t waiting = 1 + rng() % 3;
+      std::memcpy(s.base + s.a + 0x10, &waiting, 4);
+      s.Word(s.a + 0x14, 1);
+      s.Word(s.a + 8, 0), s.Word(s.a + 12, 0);
+      ctx.r3.u64 = s.a;
+    }, true),
     CASE(KeEnterCriticalRegion, nullptr),
     CASE(KeLeaveCriticalRegion, [](Scene& s, PPCContext&, std::mt19937& rng) {
       const int32_t count = -int32_t(1 + rng() % 3);
@@ -355,6 +371,10 @@ void Entry(PPCContext& ctx, uint8_t* base) {
       Snapshot reference;
       Capture(scene, reference);
       reference.r3 = ctx.r3.u64;
+      if (c.host_event_in_header) {
+        if (native.a[7] != 1) std::printf("%s: trial %d: the event is not set\n", c.name, trial), ok = false;
+        std::copy_n(reference.a.begin() + 4, 12, native.a.begin() + 4);
+      }
 
       if (native.r3 != reference.r3) {
         std::printf("%s: trial %d: r3 native %#llx, reference %#llx\n", c.name, trial, (unsigned long long)native.r3,

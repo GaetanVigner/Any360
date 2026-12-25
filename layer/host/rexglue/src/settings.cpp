@@ -24,6 +24,7 @@
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/threading.h"
 #include "any360/sys/stop_signals.h"
 #include "any360/sys/timer_resolution.h"
 #include "any360/sys/exit_trace.h"
@@ -684,6 +685,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
     }
     if (group == SysGroup::kThreads) {
       any360::sys::Threads().SetDefaultStackSize(uint32_t(std::max(0, REXCVAR_GET(any360_sys_default_stack_kb))) * 1024);
+      any360::sys::SetSectionLog([](const std::string& line) { REXLOG_WARN("Any360 system: {}", line); });
       any360::sys::Threads().SetIdleBackoff(REXCVAR_GET(any360_sys_idle_backoff));
       any360::sys::Threads().SetYieldPacing(REXCVAR_GET(any360_sys_yield_pacing));
       any360::sys::Threads().SetSpinPacing(REXCVAR_GET(any360_sys_spin_pacing),

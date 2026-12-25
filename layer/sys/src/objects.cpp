@@ -13,11 +13,23 @@
 #include <string>
 #include <thread>
 
+#if defined(__x86_64__) || defined(_M_X64)
+#include <immintrin.h>
+#endif
+
 namespace any360::sys {
 
 namespace {
 
 constexpr uint32_t kStatusSuccess = 0;
+
+void CpuPause() {
+#if defined(__x86_64__) || defined(_M_X64)
+  _mm_pause();
+#elif defined(__aarch64__)
+  __asm__ __volatile__("yield");
+#endif
+}
 
 // Object header stores made while dispatcher_mutex_ is held: written through Guest::unwatched, the ranges written past
 // a watch told to the host (TellGuestWritten) when the thread's outermost HeaderScope ends, after the lock.
@@ -784,7 +796,7 @@ class ObjectManager::WaitRegistration {
     waiter_.count = count;
     waiter_.wait_type = wait_type;
     waiter_.thread = thread;
-    waiter_.released = -1;
+    waiter_.released.store(-1, std::memory_order_relaxed);
     waiter_.order = manager.next_wait_++;
     for (uint32_t i = 0; i < count; ++i) manager.waiters_.emplace(objects[i], &waiter_);
     if (thread) manager.thread_waits_[thread] = &waiter_;
@@ -818,7 +830,7 @@ class ObjectManager::WaitRegistration {
   bool woken() const { return waiter_.woken; }
   // The index of the object an event's signal ended the wait with (0 for a wait on all), its objects already taken;
   // -1 while none has.
-  int32_t released() const { return waiter_.released; }
+  int32_t released() const { return waiter_.released.load(std::memory_order_acquire); }
 
  private:
   ObjectManager& manager_;
@@ -860,7 +872,7 @@ bool ObjectManager::Release(Guest g, Waiter& waiter, uint32_t signalled) {
   for (uint32_t i = first; i < last; ++i) {
     if (waiter.objects[i] != signalled) TrySatisfy(g, waiter.objects[i], waiter.thread);
   }
-  waiter.released = index;
+  waiter.released.store(index, std::memory_order_release);
   waiter.woken = true;
   waiter.ready.notify_one();
   return true;
@@ -1088,6 +1100,40 @@ uint32_t ObjectManager::WaitForObject(Guest g, uint32_t object, uint32_t thread,
       return kStatusTimeout;
     }
   }
+}
+
+void ObjectManager::WaitForSection(Guest g, uint32_t cs, uint32_t thread, std::atomic<int32_t>& lock_count,
+                                   std::chrono::nanoseconds spin) {
+  Threads().ReportStacks(g);
+  const HeaderScope headers;
+  std::unique_lock lock(dispatcher_mutex_);
+  ReportWaits();
+  Poll(g);
+  const WaitRegistration registration(*this, &cs, 1, kWaitAny, thread, false);
+  const int32_t before = lock_count.fetch_add(1);
+  if (before == -1 || TrySatisfy(g, cs, thread)) {
+    ++wait_counts_.immediate;
+    return;
+  }
+  ++wait_counts_.slept;
+  SysActivity().waits_slept.fetch_add(1, std::memory_order_relaxed);
+  const WaitScope waits(WaitCause::kObject);
+  if (before == 0 && spin.count() > 0) {
+    lock.unlock();
+    const auto until = std::chrono::steady_clock::now() + spin;
+    while (registration.released() < 0 && std::chrono::steady_clock::now() < until) CpuPause();
+    lock.lock();
+  }
+  auto look = first_look_;
+  while (registration.released() < 0) {
+    SleepInWait(g, lock, registration, look, nullptr);
+    Poll(g);
+    if (registration.released() < 0 && TrySatisfy(g, cs, thread)) {
+      CountWait(g, registration.woken(), cs);
+      return;
+    }
+  }
+  ++wait_counts_.on_signal;
 }
 
 uint32_t ObjectManager::WaitForHandle(Guest g, uint32_t handle, uint32_t thread, const int64_t* timeout, bool alertable) {

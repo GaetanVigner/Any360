@@ -72,6 +72,12 @@ target_link_libraries(sys_event_release_tests PRIVATE any360_sys)
 target_compile_options(sys_event_release_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_event_release_tests COMMAND sys_event_release_tests)
 set_tests_properties(sys_event_release_tests PROPERTIES TIMEOUT 300)
+# Critical sections between real threads: the hand-over to a waiter, the states on the way (--bench: waits, ns a call).
+add_executable(sys_section_tests tests/sys_section_tests.cpp)
+target_link_libraries(sys_section_tests PRIVATE any360_sys)
+target_compile_options(sys_section_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_section_tests COMMAND sys_section_tests)
+set_tests_properties(sys_section_tests PROPERTIES TIMEOUT 300)
 # Guest fibers on host fibers (include/any360/sys/fibers.h): switching, 1000 fibers, deletion, a fiber ended by an
 # exception, a host thread's end, a resume from a thread that does not own the fiber.
 add_executable(sys_fiber_tests tests/sys_fiber_tests.cpp)

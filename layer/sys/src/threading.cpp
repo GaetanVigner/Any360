@@ -6,11 +6,19 @@
 #include <algorithm>
 #include <atomic>
 #include <bit>
+#include <chrono>
 #include <condition_variable>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <thread>
+#include <unordered_set>
+#include <utility>
 #include <vector>
+
+#if defined(__x86_64__) || defined(_M_X64)
+#include <immintrin.h>
+#endif
 
 namespace any360::sys {
 
@@ -55,7 +63,63 @@ void Acquire(Guest g, uint32_t pcr, uint32_t lock) {
   }
 }
 
+void CpuPause() {
+#if defined(__x86_64__) || defined(_M_X64)
+  _mm_pause();
+#elif defined(__aarch64__)
+  __asm__ __volatile__("yield");
+#endif
+}
+
+std::atomic<int64_t> g_section_spin_ns{5000};
+
+struct SectionLog {
+  static constexpr size_t kSections = 64;
+  std::mutex mutex;
+  std::function<void(const std::string&)> log;
+  std::unordered_set<uint32_t> said;
+};
+SectionLog& Sections() {
+  static SectionLog& sections = *new SectionLog;  // threads may still wait while the process ends
+  return sections;
+}
+
+void SayOddSection(uint32_t cs, uint8_t type, uint32_t caller) {
+  SectionLog& sections = Sections();
+  std::lock_guard lock(sections.mutex);
+  if (!sections.log || sections.said.size() >= SectionLog::kSections || !sections.said.insert(cs).second) return;
+  char line[200];
+  std::snprintf(line, sizeof line, "critical section %08X waited for from %08X has a header of type %u, not 1: taken as 1", cs, caller, type);
+  sections.log(line);
+}
+
+// The section is held: the tries its spin count gives, then a place among its waiters. Returns with the section taken.
+[[gnu::noinline]] void EnterHeldSection(Guest g, std::atomic<int32_t>& count, uint32_t cs, uint32_t thread,
+                                         const uint64_t* caller) {
+  for (uint32_t tries = g.Load8(cs + 1) * 256u; tries; --tries) {
+    int32_t expected = -1;
+    if (count.load(std::memory_order_relaxed) == -1 && count.compare_exchange_strong(expected, 0)) return;
+    CpuPause();
+  }
+  // The event is one that resets as it lets a waiter in, whatever the header said: before this waiter is counted, so
+  // before a Leave can signal it.
+  if (const uint8_t type = g.Load8(cs); type != kSynchronizationEvent) {
+    g.Store8(cs, kSynchronizationEvent);
+    SayOddSection(cs, type, caller ? uint32_t(*caller) : 0);
+  }
+  Objects().WaitForSection(g, cs, thread, count, std::chrono::nanoseconds(g_section_spin_ns.load(std::memory_order_relaxed)));
+}
+
 }  // namespace
+
+void SetSectionSpin(std::chrono::nanoseconds spin) { g_section_spin_ns.store(spin.count(), std::memory_order_relaxed); }
+
+void SetSectionLog(std::function<void(const std::string&)> log) {
+  SectionLog& sections = Sections();
+  std::lock_guard lock(sections.mutex);
+  sections.log = std::move(log);
+  sections.said.clear();
+}
 
 void RtlInitializeCriticalSection(Guest g, uint32_t cs) { InitializeCriticalSection(g, cs, 0); }
 
@@ -67,7 +131,7 @@ uint32_t RtlInitializeCriticalSectionAndSpinCount(Guest g, uint32_t cs, uint32_t
   return 0;
 }
 
-void RtlEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs) {
+void RtlEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs, const uint64_t* caller) {
   const uint32_t thread = CurrentThread(g, pcr);
   std::atomic<int32_t>& count = LockCount(g, cs);
   if (g.Load32(cs + kCsOwner) == thread) {
@@ -75,11 +139,8 @@ void RtlEnterCriticalSection(Guest g, uint32_t pcr, uint32_t cs) {
     g.Store32(cs + kCsRecursion, g.Load32(cs + kCsRecursion) + 1);
     return;
   }
-  for (;;) {
-    int32_t expected = -1;
-    if (count.compare_exchange_strong(expected, 0)) break;
-    std::this_thread::yield();  // the scheduler's wait comes later
-  }
+  int32_t expected = -1;
+  if (!count.compare_exchange_strong(expected, 0)) [[unlikely]] EnterHeldSection(g, count, cs, thread, caller);
   g.Store32(cs + kCsOwner, thread);
   g.Store32(cs + kCsRecursion, 1);
 }
@@ -110,7 +171,7 @@ void RtlLeaveCriticalSection(Guest g, uint32_t, uint32_t cs) {
     return;
   }
   g.Store32(cs + kCsOwner, 0);
-  count.fetch_sub(1);  // a waiter, if any, is woken by the scheduler later
+  if (count.fetch_sub(1) != 0) [[unlikely]] Objects().SetEvent(g, cs);  // the section goes to a waiter
 }
 
 uint32_t KeGetCurrentProcessType(Guest g, uint32_t pcr) {

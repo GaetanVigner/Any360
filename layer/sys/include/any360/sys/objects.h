@@ -119,6 +119,10 @@ class ObjectManager {
   // (a system time) until then; zero, or an absolute time already past, does not wait. Returns STATUS_SUCCESS when the object was (or became) signalled and consumed, STATUS_TIMEOUT otherwise. An
   // alertable wait ends with STATUS_USER_APC once a user APC is queued on the thread (the caller delivers it).
   uint32_t WaitForObject(Guest g, uint32_t object, uint32_t thread, const int64_t* timeout, bool alertable = false);
+  // A critical section's waiter: counted in `lock_count` and listed on the section's event `cs` in one step, so a
+  // SetEvent made for a counted waiter always finds one to give the section to. Returns with the section: it was free
+  // (the count was -1), or a signal gave it. The first waiter looks for that signal for `spin` before it sleeps.
+  void WaitForSection(Guest g, uint32_t cs, uint32_t thread, std::atomic<int32_t>& lock_count, std::chrono::nanoseconds spin);
   uint32_t WaitForHandle(Guest g, uint32_t handle, uint32_t thread, const int64_t* timeout, bool alertable = false);
   // Several objects: wait-any returns the index of the object taken, wait-all 0; STATUS_TIMEOUT otherwise.
   uint32_t WaitForObjects(Guest g, uint32_t count, const uint32_t* objects, uint32_t wait_type, uint32_t thread,
@@ -264,7 +268,7 @@ class ObjectManager {
     bool alertable = false;
     const uint32_t* objects = nullptr;
     uint32_t count = 0, wait_type = 0, thread = 0;
-    int32_t released = -1;  // the index the wait ended with
+    std::atomic<int32_t> released{-1};  // the index the wait ended with; read without the lock by a waiter that spins
     uint64_t order = 0;     // smaller: waiting for longer
   };
   std::unordered_multimap<uint32_t, Waiter*> waiters_;  // object -> the waits on it
