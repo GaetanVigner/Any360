@@ -34,13 +34,15 @@
   "game": "not started (the count is in the table above)"
  },
  "run": [
-  "Both bindings are opt-in:",
+  "Any360 system groups / GPU are opt-in by flag; ReXGlue by default (the switch to Any360 by default is on the work branch, not proven yet):",
   "",
   "```",
   "tdu.exe --any360_gpu=true --any360_sys_groups=stateless,files,objects,threads,memory,xam,input,audio",
   "```",
   "",
-  "`--any360_gpu=true` draws the whole game through `any360::gfx` (`--any360_gpu_scale=2 --any360_gpu_msaa=4`; `--any360_gpu_vblank_hz=240` for frame rates above 60); `--any360_sys_groups` puts the Xbox system calls on `any360::sys` (checked to the title screen; driving, saves and sound still to check). The library functions run on `any360::xdk` by default (`--any360_xdk_natives=false` runs the game's own; `--any360_xdk_verify=true` runs both on every call and compares them)."
+  "`--any360_gpu=true` draws the whole game through `any360::gfx` (`--any360_gpu_scale=2 --any360_gpu_msaa=4`; `--any360_gpu_vblank_hz=240` for frame rates above 60); `--any360_sys_groups` puts the Xbox system calls on `any360::sys` (checked to the title screen; driving, saves and sound still to check). The library functions run on `any360::xdk` by default (`--any360_xdk_natives=false` runs the game's own; `--any360_xdk_verify=true` runs both on every call and compares them).",
+  "",
+  "What still runs on ReXGlue with both flags: the runtime base (the recompiled code's context and memory, startup, logging, settings); 13 video calls Any360 has but no binding of it binds yet (VdEnableDisableClockGating, VdGetCurrentDisplayGamma, VdGetCurrentDisplayInformation, VdIsHSIOTrainingSucceeded, VdPersistDisplay, VdQuerySystemCommandBuffer, VdQueryVideoFlags, VdQueryVideoMode, VdRetrainEDRAM, VdRetrainEDRAMWorker, VdSetDisplayMode, VdSetSystemCommandBuffer, XGetVideoMode); and 28 calls the runtime only stubs, 24 of them the `NetDll_Xnp*` network calls (online play only)."
  ],
  "build": [
   "Windows, Visual Studio 2022 with the C++ and Clang tools, an install of the ReXGlue SDK v0.10.0 (`-Sdk`, the folder with `bin\\rexglue.exe`, `include\\` and `lib\\`) and an [Any360](https://github.com/GaetanVigner/Any360) checkout (`-Any360`).",
