@@ -3917,7 +3917,8 @@
    "gta4": "0x829DA8D0",
    "sonic06": "0x8253FEB8",
    "svr2009": "0x8225D750",
-   "simpsons": "0x8245F560"
+   "simpsons": "0x8245F560",
+   "nfsmw": "0x825A34B0"
   },
   "note": "the vertex shader's exports matched to the pixel shader's inputs (unread ones emptied, registers remapped)"
  },
