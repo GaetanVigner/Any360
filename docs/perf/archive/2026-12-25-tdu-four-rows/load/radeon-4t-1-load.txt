@@ -1,0 +1,25 @@
+11 s: outside top5  cores: 
+21 s: outside top5 2,89 cores: crackdown 1,66, xdk_crt_limit_bench 0,97, Taskmgr 0,15, cmake 0,07, powershell 0,05
+31 s: outside top5 2,15 cores: crackdown 1,68, claude 0,20, Taskmgr 0,15, cmake 0,06, claude 0,05
+41 s: outside top5 2,10 cores: crackdown 1,62, Taskmgr 0,16, powershell 0,15, claude 0,10, cmake 0,08
+51 s: outside top5 2,03 cores: crackdown 1,65, Taskmgr 0,20, cmake 0,07, powershell 0,05, claude 0,05
+61 s: outside top5 1,96 cores: crackdown 1,62, Taskmgr 0,16, claude 0,07, powershell 0,07, powershell 0,05
+71 s: outside top5 2,12 cores: crackdown 1,67, Taskmgr 0,16, claude 0,16, claude 0,08, powershell 0,05
+81 s: outside top5 0,32 cores: Taskmgr 0,15, cmake 0,06, powershell 0,05, claude 0,04, powershell 0,02
+91 s: outside top5 0,40 cores: Taskmgr 0,18, powershell 0,07, powershell 0,05, cmake 0,05, claude 0,04
+101 s: outside top5 1,99 cores: splitsecond 1,57, Taskmgr 0,20, msedge 0,09, explorer 0,07, powershell 0,05
+111 s: outside top5 1,85 cores: splitsecond 1,51, Taskmgr 0,17, powershell 0,06, claude 0,06, cmake 0,05
+121 s: outside top5 2,94 cores: splitsecond 1,87, clang++ 0,79, Taskmgr 0,16, powershell 0,06, powershell 0,06
+131 s: outside top5 2,86 cores: splitsecond 2,57, Taskmgr 0,15, powershell 0,06, powershell 0,05, claude 0,03
+142 s: outside top5 3,44 cores: splitsecond 3,16, Taskmgr 0,14, powershell 0,06, powershell 0,05, claude 0,03
+152 s: outside top5 4,13 cores: splitsecond 3,80, Taskmgr 0,17, powershell 0,07, powershell 0,07, claude 0,03
+162 s: outside top5 2,89 cores: splitsecond 2,60, Taskmgr 0,14, powershell 0,06, powershell 0,05, claude 0,04
+172 s: outside top5 3,75 cores: splitsecond 3,43, Taskmgr 0,13, claude 0,10, powershell 0,05, powershell 0,04
+182 s: outside top5 3,33 cores: splitsecond 3,04, Taskmgr 0,15, powershell 0,06, powershell 0,04, claude 0,04
+192 s: outside top5 3,32 cores: splitsecond 3,04, Taskmgr 0,13, powershell 0,06, claude 0,05, powershell 0,05
+202 s: outside top5 3,44 cores: splitsecond 3,08, Taskmgr 0,13, claude 0,13, powershell 0,06, powershell 0,05
+212 s: outside top5 3,50 cores: splitsecond 3,12, Taskmgr 0,15, claude 0,12, powershell 0,05, powershell 0,05
+222 s: outside top5 3,49 cores: splitsecond 3,05, Taskmgr 0,14, claude 0,13, powershell 0,10, powershell 0,06
+232 s: outside top5 3,30 cores: splitsecond 3,00, Taskmgr 0,13, powershell 0,09, powershell 0,04, powershell 0,04
+243 s: outside top5 3,32 cores: splitsecond 3,07, Taskmgr 0,13, powershell 0,05, powershell 0,05, claude 0,03
+253 s: outside top5 3,30 cores: splitsecond 3,02, Taskmgr 0,13, claude 0,05, powershell 0,05, powershell 0,05

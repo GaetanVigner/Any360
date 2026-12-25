@@ -1,0 +1,25 @@
+10 s: outside top5  cores: 
+20 s: outside top5 6,25 cores: forza2 3,40, clang++ 0,93, clang++ 0,92, clang++ 0,91, Taskmgr 0,10
+30 s: outside top5 7,20 cores: forza2 3,70, clang++ 0,89, clang++ 0,88, clang++ 0,88, clang++ 0,86
+40 s: outside top5 4,89 cores: forza2 3,77, clang++ 0,92, Taskmgr 0,10, powershell 0,05, powershell 0,05
+50 s: outside top5 6,15 cores: forza2 3,23, clang++ 0,95, clang++ 0,94, clang++ 0,93, Taskmgr 0,10
+60 s: outside top5 3,22 cores: forza2 2,09, clang++ 0,93, Taskmgr 0,10, powershell 0,05, powershell 0,05
+70 s: outside top5 3,17 cores: forza2 1,99, clang++ 0,93, Taskmgr 0,11, powershell 0,07, powershell 0,06
+81 s: outside top5 4,13 cores: forza2 2,11, clang++ 0,94, clang++ 0,94, Taskmgr 0,09, powershell 0,05
+91 s: outside top5 2,29 cores: forza2 2,03, Taskmgr 0,11, powershell 0,06, powershell 0,05, nvcontainer 0,03
+101 s: outside top5 2,33 cores: forza2 2,09, Taskmgr 0,11, powershell 0,05, powershell 0,05, powershell 0,02
+111 s: outside top5 2,10 cores: forza2 1,87, Taskmgr 0,11, powershell 0,06, powershell 0,05, audiodg 0,01
+121 s: outside top5 2,98 cores: forza2 1,84, clang++ 0,93, Taskmgr 0,09, powershell 0,06, powershell 0,05
+131 s: outside top5 3,17 cores: forza2 2,05, clang++ 0,90, Taskmgr 0,12, powershell 0,06, powershell 0,05
+141 s: outside top5 2,07 cores: forza2 1,84, Taskmgr 0,11, powershell 0,05, powershell 0,04, powershell 0,03
+151 s: outside top5 2,35 cores: forza2 2,10, Taskmgr 0,11, powershell 0,06, powershell 0,05, powershell 0,03
+161 s: outside top5 2,19 cores: forza2 1,94, Taskmgr 0,11, powershell 0,06, powershell 0,05, powershell 0,03
+171 s: outside top5 2,26 cores: forza2 2,02, Taskmgr 0,11, powershell 0,07, powershell 0,05, powershell 0,01
+181 s: outside top5 0,21 cores: Taskmgr 0,09, powershell 0,06, powershell 0,02, audiodg 0,02, claude 0,02
+191 s: outside top5 0,22 cores: Taskmgr 0,11, powershell 0,05, powershell 0,02, claude 0,02, claude 0,02
+202 s: outside top5 1,16 cores: clang++ 0,95, Taskmgr 0,12, powershell 0,06, audiodg 0,02, powershell 0,02
+212 s: outside top5 0,22 cores: Taskmgr 0,10, powershell 0,06, claude 0,03, powershell 0,02, audiodg 0,01
+222 s: outside top5 2,00 cores: python3.8 0,93, python3.8 0,92, Taskmgr 0,09, powershell 0,05, powershell 0,02
+232 s: outside top5 1,09 cores: python3.8 0,86, Taskmgr 0,11, powershell 0,06, claude 0,04, powershell 0,02
+242 s: outside top5 1,09 cores: python3.8 0,86, Taskmgr 0,10, powershell 0,05, find 0,04, claude 0,03
+252 s: outside top5 1,09 cores: python3.8 0,61, powershell 0,17, powershell 0,12, Taskmgr 0,12, find 0,08

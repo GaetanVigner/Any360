@@ -1,0 +1,25 @@
+10 s: outside top5  cores: 
+20 s: outside top5 3,48 cores: splitsecond 3,06, Taskmgr 0,17, claude 0,13, powershell 0,07, claude 0,06
+30 s: outside top5 3,09 cores: splitsecond 2,74, Taskmgr 0,16, powershell 0,07, cmake 0,07, powershell 0,06
+40 s: outside top5 0,38 cores: Taskmgr 0,14, cmake 0,07, cmake 0,07, powershell 0,05, powershell 0,05
+50 s: outside top5 0,39 cores: Taskmgr 0,15, cmake 0,07, cmake 0,07, powershell 0,05, powershell 0,05
+60 s: outside top5 0,72 cores: find 0,42, Taskmgr 0,13, cmake 0,06, powershell 0,06, cmake 0,05
+70 s: outside top5 0,34 cores: Taskmgr 0,13, cmake 0,06, powershell 0,05, powershell 0,05, cmake 0,05
+81 s: outside top5 0,34 cores: Taskmgr 0,15, cmake 0,07, powershell 0,05, powershell 0,05, powershell 0,02
+91 s: outside top5 2,18 cores: llvm-objdump 0,97, python3.8 0,95, Taskmgr 0,13, powershell 0,07, powershell 0,05
+101 s: outside top5 1,32 cores: llvm-objdump 0,98, Taskmgr 0,16, powershell 0,06, powershell 0,06, cmake 0,06
+111 s: outside top5 0,33 cores: Taskmgr 0,15, cmake 0,05, powershell 0,05, powershell 0,05, claude 0,03
+121 s: outside top5 0,31 cores: Taskmgr 0,15, cmake 0,06, powershell 0,05, powershell 0,03, powershell 0,02
+131 s: outside top5 0,35 cores: Taskmgr 0,13, powershell 0,06, cmake 0,06, powershell 0,06, claude 0,03
+141 s: outside top5 0,35 cores: Taskmgr 0,16, cmake 0,06, powershell 0,06, powershell 0,05, powershell 0,03
+151 s: outside top5 0,37 cores: Taskmgr 0,18, cmake 0,07, powershell 0,06, powershell 0,05, claude 0,02
+161 s: outside top5 0,33 cores: Taskmgr 0,15, cmake 0,05, powershell 0,05, powershell 0,05, claude 0,04
+171 s: outside top5 0,35 cores: Taskmgr 0,14, cmake 0,06, powershell 0,06, powershell 0,06, powershell 0,04
+181 s: outside top5 1,32 cores: python3.8 0,93, Taskmgr 0,14, claude 0,10, cmake 0,08, powershell 0,06
+191 s: outside top5 0,34 cores: Taskmgr 0,14, cmake 0,06, powershell 0,05, powershell 0,04, claude 0,04
+201 s: outside top5 0,44 cores: Taskmgr 0,18, claude 0,10, cmake 0,06, powershell 0,05, powershell 0,05
+212 s: outside top5 0,44 cores: Taskmgr 0,14, cmake 0,10, claude 0,08, powershell 0,06, powershell 0,06
+222 s: outside top5 0,38 cores: Taskmgr 0,15, cmake 0,07, cmake 0,06, powershell 0,05, powershell 0,05
+232 s: outside top5 0,39 cores: Taskmgr 0,16, cmake 0,06, cmake 0,06, powershell 0,06, powershell 0,05
+242 s: outside top5 0,38 cores: Taskmgr 0,15, cmake 0,07, cmake 0,06, powershell 0,05, powershell 0,04
+252 s: outside top5 0,40 cores: Taskmgr 0,16, cmake 0,08, cmake 0,07, powershell 0,05, claude 0,04

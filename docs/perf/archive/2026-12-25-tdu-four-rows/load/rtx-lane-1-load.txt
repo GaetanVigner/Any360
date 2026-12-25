@@ -1,0 +1,25 @@
+10 s: outside top5  cores: 
+20 s: outside top5 1,02 cores: gta4 0,75, Taskmgr 0,13, powershell 0,06, powershell 0,05, claude 0,03
+30 s: outside top5 1,13 cores: gta4 0,91, Taskmgr 0,11, powershell 0,05, powershell 0,04, claude 0,03
+40 s: outside top5 1,41 cores: gta4 1,14, Taskmgr 0,11, powershell 0,06, powershell 0,05, claude 0,04
+50 s: outside top5 0,90 cores: gta4 0,66, Taskmgr 0,11, powershell 0,05, powershell 0,05, claude 0,03
+60 s: outside top5 1,86 cores: python3.8 0,96, gta4 0,61, Taskmgr 0,11, powershell 0,11, powershell 0,06
+70 s: outside top5 1,83 cores: python3.8 0,95, gta4 0,57, Taskmgr 0,13, powershell 0,12, powershell 0,05
+80 s: outside top5 1,81 cores: python3.8 0,97, gta4 0,56, powershell 0,12, Taskmgr 0,10, powershell 0,06
+91 s: outside top5 1,87 cores: python3.8 0,92, gta4 0,60, powershell 0,13, Taskmgr 0,12, claude 0,11
+101 s: outside top5 0,98 cores: gta4 0,59, Taskmgr 0,12, claude 0,11, powershell 0,10, claude 0,06
+111 s: outside top5 0,89 cores: gta4 0,62, Taskmgr 0,11, powershell 0,06, powershell 0,06, claude 0,03
+121 s: outside top5 0,84 cores: gta4 0,63, Taskmgr 0,09, powershell 0,05, powershell 0,04, claude 0,04
+131 s: outside top5 0,88 cores: gta4 0,61, Taskmgr 0,11, powershell 0,06, powershell 0,05, claude 0,04
+141 s: outside top5 0,86 cores: gta4 0,60, Taskmgr 0,11, powershell 0,06, powershell 0,05, claude 0,04
+151 s: outside top5 0,91 cores: gta4 0,59, Taskmgr 0,11, find 0,08, claude 0,07, powershell 0,06
+161 s: outside top5 0,91 cores: gta4 0,60, Taskmgr 0,13, claude 0,07, powershell 0,07, powershell 0,06
+171 s: outside top5 0,91 cores: gta4 0,60, Taskmgr 0,11, find 0,08, powershell 0,06, powershell 0,05
+181 s: outside top5 0,83 cores: gta4 0,57, Taskmgr 0,11, powershell 0,06, powershell 0,05, find 0,03
+191 s: outside top5 0,89 cores: gta4 0,63, Taskmgr 0,11, powershell 0,06, powershell 0,05, find 0,04
+201 s: outside top5 0,90 cores: gta4 0,62, Taskmgr 0,11, powershell 0,06, claude 0,06, powershell 0,05
+211 s: outside top5 0,85 cores: gta4 0,63, Taskmgr 0,10, powershell 0,05, powershell 0,05, powershell 0,02
+221 s: outside top5 0,75 cores: gta4 0,49, Taskmgr 0,10, powershell 0,06, find 0,05, powershell 0,05
+232 s: outside top5 0,75 cores: gta4 0,51, Taskmgr 0,09, powershell 0,06, powershell 0,05, find 0,04
+242 s: outside top5 0,82 cores: gta4 0,57, Taskmgr 0,11, powershell 0,06, powershell 0,05, find 0,04
+252 s: outside top5 0,73 cores: gta4 0,52, Taskmgr 0,11, powershell 0,05, powershell 0,04, powershell 0,01

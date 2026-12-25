@@ -1,0 +1,25 @@
+10 s: outside top5  cores: 
+20 s: outside top5 4,94 cores: forza2 2,21, python3.8 0,88, python3.8 0,87, python3.8 0,87, Taskmgr 0,11
+30 s: outside top5 4,80 cores: forza2 2,25, python3.8 0,82, python3.8 0,82, python3.8 0,80, Taskmgr 0,11
+40 s: outside top5 4,60 cores: forza2 2,20, python3.8 0,77, python3.8 0,75, python3.8 0,75, Taskmgr 0,13
+50 s: outside top5 3,50 cores: python3.8 0,86, python3.8 0,86, python3.8 0,84, python3.8 0,83, Taskmgr 0,12
+60 s: outside top5 4,65 cores: forza2 1,57, python3.8 0,78, python3.8 0,77, python3.8 0,77, python3.8 0,76
+71 s: outside top5 4,20 cores: forza2 1,53, python3.8 0,86, python3.8 0,86, python3.8 0,84, Taskmgr 0,10
+81 s: outside top5 5,33 cores: forza2 1,88, python3.8 0,87, python3.8 0,87, python3.8 0,87, python3.8 0,84
+91 s: outside top5 4,80 cores: forza2 2,29, python3.8 0,80, python3.8 0,80, python3.8 0,79, claude 0,12
+101 s: outside top5 5,10 cores: forza2 3,24, python3.8 0,85, python3.8 0,84, Taskmgr 0,09, powershell 0,07
+111 s: outside top5 6,23 cores: forza2 3,43, python3.8 0,91, python3.8 0,90, python3.8 0,89, Taskmgr 0,10
+121 s: outside top5 7,03 cores: forza2 3,45, python3.8 0,90, python3.8 0,90, python3.8 0,90, python3.8 0,89
+131 s: outside top5 7,07 cores: forza2 3,80, python3.8 0,83, python3.8 0,83, python3.8 0,81, python3.8 0,79
+141 s: outside top5 6,40 cores: forza2 3,60, python3.8 0,90, python3.8 0,89, python3.8 0,89, Taskmgr 0,11
+151 s: outside top5 5,46 cores: forza2 2,78, python3.8 0,87, python3.8 0,85, python3.8 0,85, Taskmgr 0,10
+161 s: outside top5 5,27 cores: forza2 2,56, python3.8 0,88, python3.8 0,87, python3.8 0,86, Taskmgr 0,10
+171 s: outside top5 6,09 cores: forza2 2,76, python3.8 0,84, python3.8 0,83, python3.8 0,83, python3.8 0,83
+181 s: outside top5 5,59 cores: forza2 2,75, python3.8 0,92, python3.8 0,92, python3.8 0,91, Taskmgr 0,09
+191 s: outside top5 6,19 cores: forza2 2,51, python3.8 0,93, python3.8 0,91, python3.8 0,91, python3.8 0,91
+202 s: outside top5 6,17 cores: forza2 2,46, python3.8 0,94, python3.8 0,93, python3.8 0,92, python3.8 0,91
+212 s: outside top5 5,40 cores: forza2 2,51, python3.8 0,93, python3.8 0,93, python3.8 0,92, Taskmgr 0,10
+222 s: outside top5 6,09 cores: forza2 2,43, python3.8 0,93, python3.8 0,92, python3.8 0,91, python3.8 0,90
+232 s: outside top5 5,34 cores: forza2 2,51, python3.8 0,92, python3.8 0,92, python3.8 0,90, Taskmgr 0,10
+242 s: outside top5 5,30 cores: forza2 2,44, python3.8 0,93, python3.8 0,92, python3.8 0,90, Taskmgr 0,10
+252 s: outside top5 4,51 cores: forza2 2,54, python3.8 0,91, python3.8 0,89, Taskmgr 0,11, powershell 0,06

@@ -1,0 +1,30 @@
+radeon-4t: 2 launches
+  radeon-4t-1.log: dip 1% low 6 FPS, slowest 161.0 ms, 40 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 8-8
+  radeon-4t-2.log: dip 1% low 6 FPS, slowest 153.5 ms, 43 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 8-8
+  steady (11 periods): FPS mean 8.3 (median 8.3, min 8.0), 10% low mean 7.7 (median 7.7, min 7.3), 1% low mean 6.8 (median 6.8, min 6.4); process private memory mean 3797 MB, max 3839 MB
+  usage: CPU% of a core mean 27 (median 28) [4 processors allowed, mask 0xF000]; CPU% of the allowed mean 7 (median 7); GPU% mean 98 (median 98); FPS per CPU% mean 0.31 (median 0.30); FPS per GPU% mean 0.08 (median 0.08)
+  dips (2): 1% low mean 6.3, slowest frame mean 157.2 ms, over 16.7 ms mean 41.5, texture loading mean 0.00 ms a frame
+rtx-4t: 2 launches
+  rtx-4t-1.log: dip 1% low 21 FPS, slowest 66.0 ms, 11 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 104-112
+  rtx-4t-2.log: dip 1% low 21 FPS, slowest 68.5 ms, 14 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 110-111
+  steady (10 periods): FPS mean 109.6 (median 110.1, min 104.4), 10% low mean 113.6 (median 114.9, min 106.4), 1% low mean 23.4 (median 22.9, min 21.1); process private memory mean 3771 MB, max 3775 MB
+  usage: CPU% of a core mean 145 (median 145) [4 processors allowed, mask 0xF00]; CPU% of the allowed mean 36 (median 36); GPU% mean 87 (median 87); FPS per CPU% mean 0.76 (median 0.75); FPS per GPU% mean 1.27 (median 1.27)
+  dips (2): 1% low mean 20.9, slowest frame mean 67.2 ms, over 16.7 ms mean 12.5, texture loading mean 0.00 ms a frame
+rtx-lane: 2 launches
+  rtx-lane-1.log: dip 1% low 17 FPS, slowest 76.3 ms, 9 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 106-108
+  rtx-lane-2.log: dip 1% low 16 FPS, slowest 81.0 ms, 9 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 107-109
+  steady (10 periods): FPS mean 107.6 (median 107.5, min 106.1), 10% low mean 112.3 (median 112.0, min 110.6), 1% low mean 18.4 (median 18.3, min 16.5); process private memory mean 3767 MB, max 3771 MB
+  usage: CPU% of a core mean 138 (median 137) [12 processors allowed, mask 0xFFF]; CPU% of the allowed mean 12 (median 11); GPU% mean 86 (median 85); FPS per CPU% mean 0.78 (median 0.79); FPS per GPU% mean 1.26 (median 1.26)
+  dips (2): 1% low mean 16.6, slowest frame mean 78.7 ms, over 16.7 ms mean 9.0, texture loading mean 0.00 ms a frame
+small-2t: 2 launches
+  small-2t-1.log: dip 1% low 5 FPS, slowest 202.3 ms, 38 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 8-8
+  small-2t-2.log: dip 1% low 6 FPS, slowest 176.9 ms, 43 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 8-8
+  steady (10 periods): FPS mean 8.0 (median 8.1, min 7.6), 10% low mean 7.2 (median 7.2, min 6.8), 1% low mean 6.3 (median 6.5, min 4.9); process private memory mean 3770 MB, max 3773 MB
+  usage: CPU% of a core mean 21 (median 20) [2 processors allowed, mask 0x5000]; CPU% of the allowed mean 11 (median 10); GPU% mean 98 (median 98); FPS per CPU% mean 0.38 (median 0.39); FPS per GPU% mean 0.08 (median 0.08)
+  dips (2): 1% low mean 5.3, slowest frame mean 189.6 ms, over 16.7 ms mean 40.5, texture loading mean 0.00 ms a frame
+radeon-4t against rtx-4t: steady fps z -3.87, p10 z -3.87, p1 z -3.87; dips 1% low z -1.55, slowest z +1.55
+radeon-4t against rtx-4t: usage cpu z -3.87, gpu z +3.87, fps_per_cpu z -3.87, fps_per_gpu z -3.87
+radeon-4t against rtx-lane: steady fps z -3.87, p10 z -3.87, p1 z -3.87; dips 1% low z -1.55, slowest z +1.55
+radeon-4t against rtx-lane: usage cpu z -3.87, gpu z +3.87, fps_per_cpu z -3.87, fps_per_gpu z -3.87
+radeon-4t against small-2t: steady fps z +0.70, p10 z +2.64, p1 z +1.51; dips 1% low z +1.55, slowest z -1.55
+radeon-4t against small-2t: usage cpu z +3.59, gpu z +1.27, fps_per_cpu z -3.17, fps_per_gpu z +0.46

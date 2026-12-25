@@ -1,0 +1,25 @@
+10 s: outside top5  cores: 
+20 s: outside top5 1,86 cores: mirrorsedge 1,55, Taskmgr 0,16, powershell 0,06, powershell 0,05, cmake 0,05
+30 s: outside top5 0,41 cores: Taskmgr 0,15, claude 0,09, cmake 0,06, powershell 0,05, powershell 0,05
+40 s: outside top5 0,74 cores: mirrorsedge 0,39, Taskmgr 0,14, claude 0,09, cmake 0,07, powershell 0,05
+50 s: outside top5 1,26 cores: mirrorsedge 0,94, Taskmgr 0,16, cmake 0,06, powershell 0,05, powershell 0,05
+61 s: outside top5 1,53 cores: mirrorsedge 1,23, Taskmgr 0,14, powershell 0,06, powershell 0,05, claude 0,05
+71 s: outside top5 1,45 cores: mirrorsedge 1,08, Taskmgr 0,19, powershell 0,07, explorer 0,06, powershell 0,05
+81 s: outside top5 1,27 cores: mirrorsedge 0,96, Taskmgr 0,16, powershell 0,05, powershell 0,05, powershell 0,05
+91 s: outside top5 1,38 cores: mirrorsedge 1,09, Taskmgr 0,15, claude 0,05, powershell 0,05, powershell 0,04
+101 s: outside top5 2,24 cores: mirrorsedge 1,10, xdk_d3d_state_tests 0,88, Taskmgr 0,16, powershell 0,05, svchost 0,04
+111 s: outside top5 2,41 cores: mirrorsedge 1,21, xdk_d3d_state_tests 0,96, Taskmgr 0,15, powershell 0,05, powershell 0,04
+121 s: outside top5 2,19 cores: mirrorsedge 0,90, xdk_d3d_state_tests 0,75, claude 0,22, Taskmgr 0,18, claude 0,15
+131 s: outside top5 2,07 cores: xdk_d3d_state_tests 0,88, mirrorsedge 0,78, claude 0,15, Taskmgr 0,13, claude 0,13
+141 s: outside top5 3,18 cores: mirrorsedge 1,06, clang++ 0,93, xdk_d3d_state_tests 0,86, Taskmgr 0,17, claude 0,16
+151 s: outside top5 2,40 cores: mirrorsedge 0,92, xdk_d3d_state_tests 0,85, claude 0,30, claude 0,19, Taskmgr 0,15
+161 s: outside top5 2,27 cores: mirrorsedge 1,02, xdk_d3d_state_tests 0,71, claude 0,20, claude 0,18, Taskmgr 0,16
+171 s: outside top5 3,93 cores: mirrorsedge 1,28, clang++ 0,93, xdk_d3d_state_tests 0,84, opera 0,45, opera 0,44
+182 s: outside top5 4,12 cores: mirrorsedge 1,25, clang++ 0,94, xdk_d3d_state_tests 0,83, opera 0,61, opera 0,49
+192 s: outside top5 2,62 cores: mirrorsedge 1,26, xdk_d3d_state_tests 0,90, claude 0,21, Taskmgr 0,15, opera 0,11
+202 s: outside top5 2,61 cores: mirrorsedge 1,35, xdk_d3d_state_tests 0,93, Taskmgr 0,15, claude 0,13, powershell 0,05
+212 s: outside top5 1,40 cores: xdk_d3d_state_tests 0,83, claude 0,22, Taskmgr 0,15, claude 0,14, powershell 0,06
+222 s: outside top5 1,27 cores: xdk_d3d_state_tests 0,95, Taskmgr 0,14, powershell 0,10, powershell 0,05, audiodg 0,03
+232 s: outside top5 1,99 cores: xdk_d3d_state_tests 0,97, simpsons 0,79, Taskmgr 0,13, powershell 0,06, powershell 0,05
+242 s: outside top5 2,20 cores: simpsons 0,94, xdk_d3d_state_tests 0,93, Taskmgr 0,15, claude 0,10, claude 0,08
+252 s: outside top5 3,09 cores: simpsons 1,74, xdk_d3d_state_tests 0,89, claude 0,21, Taskmgr 0,14, claude 0,11
