@@ -496,6 +496,15 @@
   "note": "the same instructions in the three titles: the C locale's, a byte is a character. Any360: xdk::CrtMbtowc, bound in Crackdown; not in Test Drive Unlimited (39 calls checked, 0.8x); The Simpsons Game: no run has called it. Test Drive Unlimited: 0x8265D078 is called with a locale (_mbtowc_l), 0x8265D0C0 is the entry without one, the same body (also at: tdu 0x8265D0C0). The Simpsons Game: 0x82A5A5F0 is called with a locale (_mbtowc_l), 0x82A5A638 is the entry without one, the same body (also at: simpsons 0x82A5A638). Need for Speed: Most Wanted: called without a locale; 0x826D34F8 is the same body before it, _mbtowc_l (also at: nfsmw 0x826D34F8)"
  },
  {
+  "name": "mbtowc (second copy)",
+  "library": "CRT",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x8265D0C0"
+  },
+  "note": "the same instructions as the one at 0x8265D078 and the thirteen other titles' mbtowc"
+ },
+ {
   "name": "memcpy",
   "library": "CRT",
   "any360": "native",
@@ -3032,6 +3041,15 @@
   "note": "sets CLAMP_X (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686808). The Simpsons Game: read with operands (fetch constants at 1152, fetch dirty bits as Crackdown's); its place in the runtime's sampler state table at 0x82CD2D78 agrees"
  },
  {
+  "name": "D3DDevice_SetSamplerState_AddressU (second copy)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82686808"
+  },
+  "note": "the same instructions as the one at 0x826678C0"
+ },
+ {
   "name": "D3DDevice_SetSamplerState_AddressV",
   "library": "D3D",
   "any360": "native",
@@ -3044,6 +3062,15 @@
   "note": "sets CLAMP_Y (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686840). The Simpsons Game: read with operands (fetch constants at 1152, fetch dirty bits as Crackdown's); its place in the runtime's sampler state table at 0x82CD2D78 agrees"
  },
  {
+  "name": "D3DDevice_SetSamplerState_AddressV (second copy)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82686840"
+  },
+  "note": "the same instructions as the one at 0x82667910"
+ },
+ {
   "name": "D3DDevice_SetSamplerState_AddressW",
   "library": "D3D",
   "any360": "native",
@@ -3054,6 +3081,15 @@
    "simpsons": "0x8243C220"
   },
   "note": "sets CLAMP_Z (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686878). The Simpsons Game: read with operands (fetch constants at 1152, fetch dirty bits as Crackdown's); its place in the runtime's sampler state table at 0x82CD2D78 agrees"
+ },
+ {
+  "name": "D3DDevice_SetSamplerState_AddressW (second copy)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82686878"
+  },
+  "note": "the same instructions as the one at 0x82667960"
  },
  {
   "name": "D3DDevice_SetSamplerState_BorderColor",
@@ -3079,6 +3115,15 @@
    "simpsons": "0x8243C2C8"
   },
   "note": "sets grad_exp_adjust_h (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686968). The Simpsons Game: read with operands (fetch constants at 1152, fetch dirty bits as Crackdown's); its place in the runtime's sampler state table at 0x82CD2D78 agrees (also at: simpsons 0x823FFC40, 0x82466688, 0x82C1DA70: uncalled copies)"
+ },
+ {
+  "name": "D3DDevice_SetSamplerState_HGradientExpAdjust (second copy)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82686968"
+  },
+  "note": "sets grad_exp_adjust_h (the stage's fetch constant) and its dirty bits, as the one at 0x82667A08: the same instructions but that the 1024 of the fetch constants is in the load and the store (1040) and not added first"
  },
  {
   "name": "D3DDevice_SetSamplerState_LodByteBit0",
@@ -3156,6 +3201,15 @@
   "note": "sets mip_filter (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x826868B0). The Simpsons Game: read with operands (fetch constants at 1152, fetch dirty bits as Crackdown's); its place in the runtime's sampler state table at 0x82CD2D78 agrees (also at: simpsons 0x823FFB88, 0x824665D0, 0x82C1D9B8: uncalled copies)"
  },
  {
+  "name": "D3DDevice_SetSamplerState_MipFilter (second copy)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x826868B0"
+  },
+  "note": "sets mip_filter (the stage's fetch constant) and its dirty bits, as the one at 0x826674A0: the same instructions but that the 1024 of the fetch constants is in the load and the store (1036) and not added first"
+ },
+ {
   "name": "D3DDevice_SetSamplerState_SeparateZFilterEnable",
   "library": "D3D",
   "any360": "todo",
@@ -3179,6 +3233,15 @@
   "note": "sets tri_clamp (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x82686930). The Simpsons Game: read with operands (fetch constants at 1152, fetch dirty bits as Crackdown's); its place in the runtime's sampler state table at 0x82CD2D78 agrees (also at: simpsons 0x823FFC08, 0x82466650, 0x82C1DA38: uncalled copies)"
  },
  {
+  "name": "D3DDevice_SetSamplerState_TrilinearThreshold (second copy)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82686930"
+  },
+  "note": "sets tri_clamp (the stage's fetch constant) and its dirty bits, as the one at 0x826679B0: the same instructions but that the 1024 of the fetch constants is in the load and the store (1044) and not added first"
+ },
+ {
   "name": "D3DDevice_SetSamplerState_VGradientExpAdjust",
   "library": "D3D",
   "any360": "native",
@@ -3189,6 +3252,15 @@
    "simpsons": "0x8243C320"
   },
   "note": "sets grad_exp_adjust_v (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x826869A0). The Simpsons Game: read with operands (fetch constants at 1152, fetch dirty bits as Crackdown's); its place in the runtime's sampler state table at 0x82CD2D78 agrees (also at: simpsons 0x823FFC78, 0x824666C0, 0x82C1DAA8: uncalled copies)"
+ },
+ {
+  "name": "D3DDevice_SetSamplerState_VGradientExpAdjust (second copy)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x826869A0"
+  },
+  "note": "sets grad_exp_adjust_v (the stage's fetch constant) and its dirty bits, as the one at 0x82667A60: the same instructions but that the 1024 of the fetch constants is in the load and the store (1040) and not added first"
  },
  {
   "name": "D3DDevice_SetStreamSource",
@@ -4040,6 +4112,15 @@
    "simpsons": "0x8243C378"
   },
   "note": "sets force_bc_w_to_max (the stage's fetch constant) and its dirty bits. Test Drive Unlimited: the same function of an older runtime (its fetch dirty bits are 43 - stage at +16, not 31 - stage at +24; read with operands, its place in the runtime's sampler state table at 0x82BA8060 agrees): do not bind Any360's native from the name (also at: tdu 0x826869D8). The Simpsons Game: read with operands (fetch constants at 1152, fetch dirty bits as Crackdown's); its place in the runtime's sampler state table at 0x82CD2D78 agrees (also at: simpsons 0x823FFCB0, 0x824666F8, 0x82C1DAE0: uncalled copies)"
+ },
+ {
+  "name": "D3D_SetSamplerForceBorderWToMax (second copy)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x826869D8"
+  },
+  "note": "sets force_bc_w_to_max (the stage's fetch constant) and its dirty bits, as the one at 0x82667AB8: the same instructions but that the 1024 of the fetch constants is in the load and the store (1044) and not added first"
  },
  {
   "name": "D3D_SetViewportFloats",

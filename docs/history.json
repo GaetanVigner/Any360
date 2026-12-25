@@ -1036,7 +1036,7 @@
   "xdk": {
    "native": 250,
    "ported": 0,
-   "total": 300
+   "total": 309
   },
   "gpu": {
    "native": 285,
