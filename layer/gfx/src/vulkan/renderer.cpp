@@ -1,3 +1,4 @@
+#include "views_stencil.h"
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/gfx/vulkan/guest_indices.h"
 #include "any360/gfx/vulkan/resolve_cpu.h"
@@ -1327,8 +1328,8 @@ std::vector<uint32_t> BuildDepthStencilCopyVertexShader();    // depth_stencil_c
 std::vector<uint32_t> BuildDepthStencilCopyFragmentShader(bool layers);  // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildDepthWordsFragmentShader();        // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildClearFragmentShader(bool depth);   // depth_stencil_copy_shader.cpp
-std::vector<uint32_t> BuildDepthStencilViewsLoadFragmentShader();  // depth_stencil_copy_shader.cpp
-std::vector<uint32_t> BuildDepthStencilViewsBackFragmentShader();  // depth_stencil_copy_shader.cpp
+std::vector<uint32_t> BuildDepthStencilViewsLoadFragmentShader(ViewsStencil out);  // depth_stencil_copy_shader.cpp
+std::vector<uint32_t> BuildDepthStencilViewsBackFragmentShader(ViewsStencil out);  // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildColourViewsCopyFragmentShader(bool into_views);  // depth_stencil_copy_shader.cpp
 
 bool VulkanRenderer::DepthCopyLayouts() {
@@ -1341,7 +1342,7 @@ bool VulkanRenderer::DepthCopyLayouts() {
     layout_info.bindingCount = 2;
     layout_info.pBindings = bindings;
     if (f.vkCreateDescriptorSetLayout(d, &layout_info, nullptr, &depth_copy_layout_) != VK_SUCCESS) return false;
-    const VkPushConstantRange push{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 8};
+    const VkPushConstantRange push{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 12};
     VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     pipeline_layout_info.setLayoutCount = 1;
     pipeline_layout_info.pSetLayouts = &depth_copy_layout_;
@@ -1398,7 +1399,7 @@ VkPipeline VulkanRenderer::ClearPipeline(VkFormat format) {
 }
 
 VkPipeline VulkanRenderer::DepthReplacePipeline(VkFormat format, VkPipelineLayout layout, const std::vector<uint32_t>& fragment,
-                                                uint32_t view_mask, bool stencil_reference) {
+                                                uint32_t view_mask, bool stencil_reference, bool stencil_bit) {
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
   VkShaderModule modules[2] = {};
@@ -1433,6 +1434,10 @@ VkPipeline VulkanRenderer::DepthReplacePipeline(VkFormat format, VkPipelineLayou
   depth.depthCompareOp = VK_COMPARE_OP_ALWAYS;
   depth.stencilTestEnable = VK_TRUE;
   depth.front = {VK_STENCIL_OP_REPLACE, VK_STENCIL_OP_REPLACE, VK_STENCIL_OP_REPLACE, VK_COMPARE_OP_ALWAYS, 0xFF, 0xFF, 0};
+  if (stencil_bit) {  // ViewsStencil::kBit: the stencil alone, under the write mask set with the draw
+    depth.depthTestEnable = depth.depthWriteEnable = VK_FALSE;
+    depth.front.reference = 0xFF;
+  }
   depth.back = depth.front;
   // A colour format: the fragment's colour written as it is, no depth or stencil.
   const bool colour = format != VK_FORMAT_D32_SFLOAT_S8_UINT && format != VK_FORMAT_D24_UNORM_S8_UINT;
@@ -1441,9 +1446,10 @@ VkPipeline VulkanRenderer::DepthReplacePipeline(VkFormat format, VkPipelineLayou
   write_all.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
   VkPipelineColorBlendStateCreateInfo blend{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
   if (colour) blend.attachmentCount = 1, blend.pAttachments = &write_all;
-  const VkDynamicState dynamic[3] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_STENCIL_REFERENCE};
+  const VkDynamicState dynamic[3] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR,
+                                     stencil_bit ? VK_DYNAMIC_STATE_STENCIL_WRITE_MASK : VK_DYNAMIC_STATE_STENCIL_REFERENCE};
   VkPipelineDynamicStateCreateInfo dynamic_state{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
-  dynamic_state.dynamicStateCount = stencil_reference && !colour ? 3 : 2;
+  dynamic_state.dynamicStateCount = (stencil_reference || stencil_bit) && !colour ? 3 : 2;
   dynamic_state.pDynamicStates = dynamic;
   VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
   rendering.viewMask = view_mask;
@@ -1610,21 +1616,38 @@ bool VulkanRenderer::ViewsCopyDraw(VkCommandBuffer cb, Surface& s, int32_t left,
                                    bool into_views) {
   const bool depth = s.key.depth != 0;
   if (!depth_copy_draw_ || right <= left || bottom <= top) return false;
-  if (depth ? !device_.stencil_export()
-            : s.image.format != VK_FORMAT_R8G8B8A8_UNORM && s.image.format != VK_FORMAT_A2B10G10R10_UNORM_PACK32) {
+  // Half floats too where they hold the console's 10-bit floats (formats 3 and 12: never a NaN, whose bits a float
+  // fetch and a colour write need not keep), not a title's own half floats.
+  const bool ten_bit_floats = s.image.format == VK_FORMAT_R16G16B16A16_SFLOAT && (s.key.format == 3 || s.key.format == 12);
+  if (!depth && s.image.format != VK_FORMAT_R8G8B8A8_UNORM && s.image.format != VK_FORMAT_A2B10G10R10_UNORM_PACK32 && !ten_bit_floats) {
     return false;
   }
   if (!(s.views.usage & VK_IMAGE_USAGE_SAMPLED_BIT) || !(s.image.usage & VK_IMAGE_USAGE_SAMPLED_BIT)) return false;
   if (!DepthCopyLayouts()) return false;
   const uint32_t mask = into_views ? (one_sample_2x_ ? 0b01 : 0b11) : 0;
-  VkPipeline& pipeline = views_copy_pipelines_[uint32_t(s.views.format) << 3 | (into_views ? 0u : 4u) | mask];
+  const uint32_t key = uint32_t(s.views.format) << 3 | (into_views ? 0u : 4u) | mask;
+  const bool stencil_bits = depth && !device_.stencil_export();
+  const ViewsStencil stencil_out = stencil_bits ? ViewsStencil::kZero : ViewsStencil::kExport;
+  VkPipeline& pipeline = views_copy_pipelines_[key];
   if (!pipeline) {
     pipeline = DepthReplacePipeline(s.views.format, depth_copy_pipeline_layout_,
                                     !depth       ? BuildColourViewsCopyFragmentShader(into_views)
-                                    : into_views ? BuildDepthStencilViewsLoadFragmentShader()
-                                                 : BuildDepthStencilViewsBackFragmentShader(),
+                                    : into_views ? BuildDepthStencilViewsLoadFragmentShader(stencil_out)
+                                                 : BuildDepthStencilViewsBackFragmentShader(stencil_out),
                                     mask);
     if (!pipeline) return false;
+  }
+  VkPipeline bit_pipeline = VK_NULL_HANDLE;
+  if (stencil_bits) {
+    VkPipeline& known = views_copy_pipelines_[key | 1u << 31];
+    if (!known) {
+      known = DepthReplacePipeline(s.views.format, depth_copy_pipeline_layout_,
+                                   into_views ? BuildDepthStencilViewsLoadFragmentShader(ViewsStencil::kBit)
+                                              : BuildDepthStencilViewsBackFragmentShader(ViewsStencil::kBit),
+                                   mask, false, true);
+      if (!known) return false;
+    }
+    bit_pipeline = known;
   }
   if (!DepthPass()) return false;
   const Functions& f = device_.fn();
@@ -1690,12 +1713,21 @@ bool VulkanRenderer::ViewsCopyDraw(VkCommandBuffer cb, Surface& s, int32_t left,
   f.vkCmdBeginRendering(cb, &rendering);
   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, depth_copy_pipeline_layout_, 0, 1, &set, 0, nullptr);
-  const int32_t push[2] = {sc, one_sample_2x_ ? 0 : 1};
+  int32_t push[3] = {sc, one_sample_2x_ ? 0 : 1, 0};
   f.vkCmdPushConstants(cb, depth_copy_pipeline_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), push);
   const VkViewport vp{0, 0, float(to.width), float(to.height), 0, 1};
   f.vkCmdSetViewport(cb, 0, 1, &vp);
   f.vkCmdSetScissor(cb, 0, 1, &rendering.renderArea);
   f.vkCmdDraw(cb, 3, 1, 0, 0);
+  if (bit_pipeline) {
+    f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, bit_pipeline);
+    for (uint32_t bit = 1; bit <= 0x80; bit <<= 1) {
+      push[2] = int32_t(bit);
+      f.vkCmdPushConstants(cb, depth_copy_pipeline_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), push);
+      f.vkCmdSetStencilWriteMask(cb, VK_STENCIL_FACE_FRONT_AND_BACK, bit);
+      f.vkCmdDraw(cb, 3, 1, 0, 0);
+    }
+  }
   f.vkCmdEndRendering(cb);
   recorded_.valid = false;
   ++(depth ? stats_.depth_copy_draws : stats_.colour_copy_draws);

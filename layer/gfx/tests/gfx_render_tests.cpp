@@ -7146,7 +7146,9 @@ int main(int argc, char** argv) {
       for (uint32_t round = 0; round < kRounds; ++round) {
         auto quad = [&](uint32_t q, uint32_t msaa, uint32_t depth_control) {
           w.Reg(0x2000, kSize | msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
-          w.Reg(kRbDepthControl, depth_control);
+          // A stencil of its own for each quad and round where it passes, every bit used: the layers' copies keep it.
+          w.Reg(kRbDepthControl, depth_control | 1u | 7u << 8 | 2u << 14);  // stencil_enable, ALWAYS, REPLACE on pass
+          w.Reg(0x210D, ((0xA5u >> q | 0xA5u << (8 - q)) ^ 0x1Bu * round) & 0xFF | 0xFFu << 8 | 0xFFu << 16);
           const float colour[4] = {0.1f + 0.3f * float(q), 0.5f + 0.01f * float(round), 1.0f - 0.25f * float(q), 1.0f};
           w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(colour[0]), Bits(colour[1]), Bits(colour[2]), Bits(colour[3])});
           w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 64 * q) | 3, 2u | 16u << 2});
@@ -7205,12 +7207,19 @@ int main(int argc, char** argv) {
     const size_t round_words = 2 * kSize * kSize;
     uint32_t differ = 0, rounds_differ = 0, untouched = 0;
     std::map<uint32_t, uint32_t> values;
+    std::set<uint32_t> stencils;
     for (size_t i = 0; i < words[0].size(); ++i) {
       differ += words[0][i] != words[1][i];
-      if (i >= 2 * round_words) rounds_differ += words[0][i] != words[0][round_words + i % round_words];
+      if (i >= 2 * round_words) rounds_differ += (words[0][i] ^ words[0][round_words + i % round_words]) & std::byteswap(0xFFFFFF00u);  // the depth
       untouched += words[0][i] == 0xCDCDCDCDu;
       ++values[std::byteswap(words[0][i]) >> 8];
+      stencils.insert(std::byteswap(words[0][i]) & 0xFF);
     }
+    uint32_t stencil_bits_seen = 0;
+    for (const uint32_t value : stencils) stencil_bits_seen |= value;
+    std::printf("gfx_render_tests: 2x stencil layers at scale %u%s: %zu values, bits %02X, %llu depth and stencil draws, %u words differ\n",
+                scale, above_one ? " (D24FS8)" : "", stencils.size(), stencil_bits_seen, (unsigned long long)load_draws[0], differ);
+    CHECK(stencils.size() >= 4 && stencil_bits_seen == 0xFF && load_draws[0] > 0);  // drawn on every device
     uint32_t colour_differ = 0, colour_untouched = 0;
     std::set<uint32_t> colours;
     for (size_t i = 0; i < colour_words[0].size(); ++i) {
