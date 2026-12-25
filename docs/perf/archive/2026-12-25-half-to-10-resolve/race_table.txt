@@ -1,0 +1,4 @@
+before-1: 8 race periods; FPS 16.9, median frame 55.0 ms, 10% low 14.2, 1% low 9.3, slowest 122.2 ms, frames over 50 ms a period 83.5, private 2842.0 MB, CPU 218.0% of a core, GPU 12.0%
+before-2: 8 race periods; FPS 16.7, median frame 54.0 ms, 10% low 10.8, 1% low 8.4, slowest 131.3 ms, frames over 50 ms a period 80.0, private 2776.0 MB, CPU 192.0% of a core, GPU 12.0%
+after-1: 8 race periods; FPS 78.8, median frame 11.2 ms, 10% low 78.3, 1% low 18.7, slowest 82.3 ms, frames over 50 ms a period 6.5, private 2817.0 MB, CPU 239.5% of a core, GPU 24.0%
+after-2: 8 race periods; FPS 77.8, median frame 11.6 ms, 10% low 76.1, 1% low 18.3, slowest 75.5 ms, frames over 50 ms a period 6.0, private 2754.0 MB, CPU 250.5% of a core, GPU 23.5%

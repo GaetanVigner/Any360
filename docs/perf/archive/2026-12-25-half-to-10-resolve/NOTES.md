@@ -94,4 +94,21 @@ CPU path (before) and by the compute pass (after); last, the compute pass's ms o
 
 ## Not done
 
-- Frame rate in Forza Motorsport 2: measured by the port, 2 + 2 launches.
+- Frame rate in Forza Motorsport 2: below, measured by the port.
+
+## In game (published in 0.1.1413)
+
+Forza Motorsport 2, the race route, RTX, render scale 1, no MSAA, 4 threads (0xF00), vsync off, 0 frames presented on every
+side, 2 launches a variant, alternating: 0.1.1391 against 0.1.1391 plus this change (520c36e1).
+
+| | 0.1.1391 | with the change |
+|---|---|---|
+| FPS | 16.9 / 16.7 | 78.8 / 77.8 |
+| 10% low | 14.2 / 10.8 | 78.3 / 76.1 |
+| 1% low | 9.3 / 8.4 | 18.7 / 18.3 |
+| resolves, calling thread | 47.9 ms | 1.4 ms |
+| private memory | 2842 / 2776 MB | 2817 / 2754 MB |
+
+The 1% low stays far below the average: frames of 52 to 128 ms remain, their cause not settled at this date.
+Not measured: render scale 2 with MSAA 4x, and the Radeon in game. `race_table.txt`, `launches.txt`,
+`race_table.py`: the table, the launches and the script that reads their logs (kept in the port).

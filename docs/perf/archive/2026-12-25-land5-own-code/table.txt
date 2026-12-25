@@ -1,0 +1,725 @@
+title	address	function	calls	taken	different	state
+crackdown	826BBEE0	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+crackdown	827427F0	XMemCpy (XMemCpy, bench)	12000	6108	0	ok
+crackdown	82742E80	XMemSet (XMemSet, bench)	9000	9000	0	ok
+crackdown	8281BE00	ZlibInflateFast (ZlibInflateFast, candidate)	6000	5543	0	ok
+crackdown	8294DFC8	CrtStrcmp (CrtStrcmp, bench)	9000	9000	0	ok
+crackdown	8294DFF8	CrtStrlen (CrtStrlen, bench)	6000	6000	0	ok
+crackdown	82A88378	ZlibInflateFast (ZlibInflateFast, candidate)	6000	5528	0	ok
+crackdown	82AB5268	CrtMbtowc (CrtMbtowc, bench)	4000	4000	0	ok
+crackdown	82AB57F8	pow (CrtPowNative, automatic)	60000	56758	0	ok
+crackdown	82AB5EA8	atoi (CrtParseNative, automatic)	30000	25182	0	ok
+crackdown	82AB5EB8	_atoi64 (CrtParseNative, automatic)	30000	28071	0	ok
+crackdown	82AB5EC8	floor (CrtFloorNative, automatic)	20000	20000	0	ok
+crackdown	82AB5F10	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+crackdown	82AB5FD0	ceil (CrtCeilNative, automatic)	20000	20000	0	ok
+crackdown	82AB6010	CrtSin (CrtSin, bench)	20000	19876	0	ok
+crackdown	82AB60E0	CrtCos (CrtCos, bench)	20000	19880	0	ok
+crackdown	82AB61B8	CrtWcslen (CrtWcslen, bench)	6000	6000	0	ok
+crackdown	82AB61F0	memcpy_s (CrtMemcpySNative, automatic)	9000	7387	0	ok
+crackdown	82AB62C8	memmove_s (CrtMemmoveSNative, automatic)	9000	8338	0	ok
+crackdown	82AB64C0	CrtAtan2 (CrtAtan2, bench)	30000	28292	0	ok
+crackdown	82AB65F0	asin / acos core (CrtAsinAcosNative, automatic)	20000	19521	0	ok
+crackdown	82AB66E8	CrtAsin (CrtAsin, bench)	20000	20000	0	ok
+crackdown	82AB6918	CrtStrncpy (CrtStrncpy, bench)	9000	9000	0	ok
+crackdown	82AB6A08	CrtToupper (CrtToupper, bench)	6000	6000	0	ok
+crackdown	82AB9380	CrtStrchr (CrtStrchr, bench)	9000	9000	0	ok
+crackdown	82AB93C0	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+crackdown	82AB9440	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+crackdown	82AB97F8	CrtStrncat (CrtStrncat, bench)	9000	9000	0	ok
+crackdown	82AB9C18	CrtFinite (CrtFinite, bench)	12000	12000	0	ok
+crackdown	82AB9C38	CrtIsnan (CrtIsnan, bench)	12000	12000	0	ok
+crackdown	82AB9D58	wcschr (CrtWcschrNative, automatic)	9000	9000	0	ok
+crackdown	82AB9D98	CrtWcscmp (CrtWcscmp, bench)	9000	9000	0	ok
+crackdown	82AB9DE0	CrtWcsncpy (CrtWcsncpy, bench)	9000	9000	0	ok
+crackdown	82ABA4F0	CrtStrrchr (CrtStrrchr, bench)	9000	9000	0	ok
+crackdown	82ABA9D8	CrtTolower (CrtTolower, bench)	6000	6000	0	ok
+crackdown	82ABAED0	_wcsicmp (CrtWcsicmpNative, automatic)	12000	11949	0	ok
+crackdown	82ABB320	strtol core (CrtParseNative, automatic)	30000	23419	0	ok
+crackdown	82ABB618	strtol (CrtParseNative, automatic)	30000	23267	0	ok
+crackdown	82ABB638	strtoul (CrtParseNative, automatic)	30000	23490	0	ok
+crackdown	82ABBCE8	CrtWcscpy (CrtWcscpy, bench)	9000	8164	0	ok
+crackdown	82ABCFB8	wcsstr (CrtWcsstrNative, automatic)	12000	12000	0	ok
+crackdown	82ABD120	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+crackdown	82ABDE40	memset (CrtMemset, automatic)	9000	9000	0	ok
+crackdown	82ABDF90	memcpy (CrtMemcpy, automatic)	9000	7922	0	ok
+crackdown	82ABE3B0	copy_forward (CrtCopyForward, automatic)	9000	7998	0	ok
+crackdown	82ABF498	isalpha (CrtCtypeNative, automatic)	3072	3072	0	ok
+crackdown	82ABF4B8	isdigit (CrtCtypeNative, automatic)	3072	3072	0	ok
+crackdown	82ABF4D8	isxdigit (CrtCtypeNative, automatic)	3072	3072	0	ok
+crackdown	82ABF4F8	isspace (CrtCtypeNative, automatic)	3072	3072	0	ok
+crackdown	82ABF518	isalnum (CrtCtypeNative, automatic)	3072	3072	0	ok
+crackdown	82AC2BB0	unsigned 64-bit to double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+crackdown	82AC3D40	strlen (words) (CrtStrlenWordsNative, automatic)	6000	6000	0	ok
+crackdown	82AC4430	CrtSetExp (CrtSetExp, bench)	12000	12000	0	ok
+crackdown	82AC4458	CrtGetExp (CrtGetExp, bench)	12000	12000	0	ok
+crackdown	82AC4470	CrtAddExp (CrtAddExp, bench)	12000	12000	0	ok
+crackdown	82AC44A8	CrtSptype (CrtSptype, bench)	12000	12000	0	ok
+crackdown	82AC4618	_strtoi64 core (CrtParseNative, automatic)	30000	27016	0	ok
+crackdown	82AC48F0	_strtoi64 (CrtParseNative, automatic)	30000	26961	0	ok
+mirrorsedge	827FF5D0	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+mirrorsedge	828106A0	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+mirrorsedge	829E37C0	memcpy (CrtMemcpy, automatic)	9000	7963	0	ok
+mirrorsedge	829E3C48	copy_forward (CrtCopyForward, automatic)	9000	7976	0	ok
+mirrorsedge	829E3F18	CrtWcscpy (CrtWcscpy, bind)	9000	8163	0	ok
+mirrorsedge	829E3F38	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+mirrorsedge	829E3F60	_wcsicmp_unchecked (CrtWcsicmpUncheckedNative, automatic)	12000	11939	0	ok
+mirrorsedge	829E55B0	memset (CrtMemset, automatic)	9000	9000	0	ok
+mirrorsedge	829E59A8	floor (CrtFloorNative, automatic)	20000	20000	0	ok
+mirrorsedge	829E5BA8	exp (CrtExpNative, automatic)	20000	19873	0	ok
+mirrorsedge	829E5DD0	CrtWcscmp (CrtWcscmp, bind)	9000	9000	0	ok
+mirrorsedge	829E5E18	wcsstr (CrtWcsstrNative, automatic)	12000	12000	0	ok
+mirrorsedge	829E5F50	asin_acos (CrtAsinAcosNative, automatic)	20000	19528	0	ok
+mirrorsedge	829E6438	ceil (CrtCeilNative, automatic)	20000	20000	0	ok
+mirrorsedge	829E6738	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+mirrorsedge	829E67A0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+mirrorsedge	829E6C30	strtol entry (CrtParseNative, automatic)	30000	25078	0	ok
+mirrorsedge	829E7000	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+mirrorsedge	829E7BA8	CrtTolower (CrtTolower, bench)	6000	6000	0	ok
+mirrorsedge	829E7BC0	CrtStrchr (CrtStrchr, candidate)	9000	9000	0	ok
+mirrorsedge	829E7C00	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+mirrorsedge	829E7C20	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+mirrorsedge	829E7C40	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+mirrorsedge	829E7C60	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+mirrorsedge	829E7C80	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+mirrorsedge	829E7CA0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+mirrorsedge	829E7E60	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+mirrorsedge	829E7EB0	strtol core (CrtParseNative, automatic)	30000	23299	0	ok
+mirrorsedge	829E81A0	strtol entry (CrtParseNative, automatic)	30000	23244	0	ok
+mirrorsedge	829E81C0	strtol entry (CrtParseNative, automatic)	30000	23451	0	ok
+mirrorsedge	829E8420	wcschr (CrtWcschrNative, automatic)	9000	9000	0	ok
+mirrorsedge	829E8940	CrtWcsncpy (CrtWcsncpy, bind)	9000	9000	0	ok
+mirrorsedge	829E8DB8	CrtFinite (CrtFinite, bind)	12000	12000	0	ok
+mirrorsedge	829E8DD8	CrtIsnan (CrtIsnan, bind)	12000	12000	0	ok
+mirrorsedge	829E9650	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+mirrorsedge	829EE070	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+mirrorsedge	829F40C0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+mirrorsedge	829F4F48	CrtMbtowc (CrtMbtowc, bind)	4000	4000	0	ok
+mirrorsedge	82A01278	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+mirrorsedge	82A012C8	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+mirrorsedge	82B5A5C0	pow (CrtPowNative, automatic)	60000	56749	0	ok
+mirrorsedge	82B5BDD0	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+simpsons	82452018	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+simpsons	82A3C440	memset (CrtMemset, automatic)	9000	9000	0	ok
+simpsons	82A3C638	strtol entry (CrtParseNative, automatic)	30000	25181	0	ok
+simpsons	82A3C648	_atoi_l (CrtParseNative, automatic)	30000	25079	0	ok
+simpsons	82A3C658	atol (CrtParseNative, automatic)	30000	25013	0	ok
+simpsons	82A3C668	_atoi_l (CrtParseNative, automatic)	30000	25091	0	ok
+simpsons	82A3C688	_strtoi64 entry (CrtParseNative, automatic)	30000	28112	0	ok
+simpsons	82A3CD80	memcpy (CrtMemcpy, automatic)	9000	7946	0	ok
+simpsons	82A3D1D8	copy_forward (CrtCopyForward, automatic)	9000	7978	0	ok
+simpsons	82A3D280	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+simpsons	82A3D790	floor (CrtFloorNative, automatic)	20000	20000	0	ok
+simpsons	82A3DDA8	pow (CrtPowNative, automatic)	60000	56745	0	ok
+simpsons	82A3E2B0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+simpsons	82A3EB40	strlen_words (CrtStrlenWordsNative, automatic)	6000	6000	0	ok
+simpsons	82A3EF20	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+simpsons	82A3EFB0	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+simpsons	82A3F030	CrtStrncat (CrtStrncat, bind)	9000	9000	0	ok
+simpsons	82A3FE90	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+simpsons	82A3FED0	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+simpsons	82A3FF90	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A40040	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A40098	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A400F0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A40148	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A401A0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A401F8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A40250	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A402A8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A40300	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+simpsons	82A41268	CrtWcscpy (CrtWcscpy, bind)	9000	8164	0	ok
+simpsons	82A412E0	strtol core (CrtParseNative, automatic)	30000	23399	0	ok
+simpsons	82A415D8	strtol entry (CrtParseNative, automatic)	30000	23202	0	ok
+simpsons	82A415F8	strtol entry (CrtParseNative, automatic)	30000	23225	0	ok
+simpsons	82A41618	strtol entry (CrtParseNative, automatic)	30000	23508	0	ok
+simpsons	82A41638	strtol entry (CrtParseNative, automatic)	30000	23506	0	ok
+simpsons	82A419A0	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+simpsons	82A426F0	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+simpsons	82A428E0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+simpsons	82A42E88	CrtFinite (CrtFinite, bind)	12000	12000	0	ok
+simpsons	82A42EA8	CrtIsnan (CrtIsnan, bind)	12000	12000	0	ok
+simpsons	82A43B38	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+simpsons	82A43B50	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+simpsons	82A44170	memcpy_s (CrtMemcpySNative, automatic)	9000	7430	0	ok
+simpsons	82A44248	memmove_s (CrtMemmoveSNative, automatic)	9000	8335	0	ok
+simpsons	82A486E0	_strtoi64 core (CrtParseNative, automatic)	30000	27025	0	ok
+simpsons	82A489B8	_strtoi64 entry (CrtParseNative, automatic)	30000	26897	0	ok
+simpsons	82A489D8	_strtoi64 entry (CrtParseNative, automatic)	30000	26958	0	ok
+simpsons	82A489F8	_strtoi64 entry (CrtParseNative, automatic)	30000	27022	0	ok
+simpsons	82A48A18	_strtoi64 entry (CrtParseNative, automatic)	30000	27091	0	ok
+simpsons	82A48B08	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+simpsons	82A48B30	_get_exp (CrtGetExp, bind)	12000	12000	0	ok
+simpsons	82A48B48	CrtAddExp (CrtAddExp, bind)	12000	12000	0	ok
+simpsons	82A48BA8	CrtSptype (CrtSptype, bind)	12000	12000	0	ok
+simpsons	82A5A5F0	CrtMbtowc (CrtMbtowc, bind)	4000	4000	0	ok
+simpsons	82B676E8	strtol entry (CrtParseNative, automatic)	30000	24665	0	ok
+simpsons	82B74110	XMemCpy (XMemCpy, bind)	12000	6027	0	ok
+simpsons	82BFA728	PngReadFilterRow (PngReadFilterRow, candidate)	12000	9923	0	ok
+simpsons	82C16628	ZlibInflateFast (ZlibInflateFast, candidate)	6000	5542	0	ok
+simpsons	82C6E870	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+simpsons	82C6E940	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+simpsons	82C6E9A8	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+simpsons	82C6EA10	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+simpsons	82C6EA78	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+simpsons	82CADF80	CrtWcscmp (CrtWcscmp, bind)	9000	9000	0	ok
+simpsons	82CADFC8	CrtWcsncpy (CrtWcsncpy, bind)	9000	9000	0	ok
+codbo	824A0378	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+codbo	824B3F38	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+codbo	824DD5D8	XapiSetLastError (XapiSetLastError, candidate)	4000	4000	0	ok
+codbo	824DD628	XapiGetLastError (XapiGetLastError, candidate)	4000	4000	0	ok
+codbo	825F82E0	CrtFloorNative (CrtFloorNative, bind)	20000	20000	0	ok
+codbo	825F8550	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+codbo	825F87D0	CrtTolower (CrtTolower, bench)	6000	6000	0	ok
+codbo	825F88E0	strtol entry (CrtParseNative, automatic)	30000	25064	0	ok
+codbo	825F8A40	memcpy (CrtMemcpy, automatic)	9000	7939	0	ok
+codbo	825F8EC8	copy_forward (CrtCopyForward, automatic)	9000	7980	0	ok
+codbo	825F90C0	asin_acos (CrtAsinAcosNative, automatic)	20000	19554	0	ok
+codbo	825F9538	pow (CrtPowNative, automatic)	60000	56810	0	ok
+codbo	825F9A20	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+codbo	825FA6B0	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+codbo	825FAC10	ceil (CrtCeilNative, automatic)	20000	20000	0	ok
+codbo	825FAC50	strtol core (CrtParseNative, automatic)	30000	23338	0	ok
+codbo	825FAF28	strtol entry (CrtParseNative, automatic)	30000	23178	0	ok
+codbo	825FB0C0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+codbo	825FB230	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+codbo	825FB250	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+codbo	825FB270	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+codbo	825FB290	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+codbo	825FB2B0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+codbo	825FB2D0	memset (CrtMemset, automatic)	9000	9000	0	ok
+codbo	825FB670	exp (CrtExpNative, automatic)	20000	19861	0	ok
+codbo	825FD3B0	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+codbo	825FD628	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+codbo	82600200	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+codbo	82609B58	CrtMbtowc (CrtMbtowc, bind)	4000	4000	0	ok
+fable2	8217AB30	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+fable2	821E6388	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+fable2	821EE9E8	CrtTolower (CrtTolower, bench)	6000	6000	0	ok
+fable2	821FAFF8	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+fable2	821FDE30	exp (CrtExpNative, automatic)	20000	19878	0	ok
+fable2	821FE2F0	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+fable2	821FE378	pow (CrtPowNative, automatic)	60000	56891	0	ok
+fable2	82200D48	CrtFinite (CrtFinite, bind)	12000	12000	0	ok
+fable2	822050E0	CrtIsnan (CrtIsnan, bind)	12000	12000	0	ok
+fable2	8222C3E8	CrtFloorNative (CrtFloorNative, bind)	20000	20000	0	ok
+fable2	822955C0	CrtCeilNative (CrtCeilNative, bind)	20000	20000	0	ok
+fable2	822CD828	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+fable2	82B9BF90	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+fable2	82CA2C60	memcpy (CrtMemcpy, automatic)	9000	7975	0	ok
+fable2	82CA30E8	copy_forward (CrtCopyForward, automatic)	9000	7983	0	ok
+fable2	82CA3190	memset (CrtMemset, automatic)	9000	9000	0	ok
+fable2	82CA3920	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+fable2	82CA3980	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+fable2	82CA3B30	CrtParseNative (CrtParseNative, bind)	30000	25102	0	ok
+fable2	82CA3BF0	wcsstr (CrtWcsstrNative, automatic)	12000	12000	0	ok
+fable2	82CA3FC8	asin_acos (CrtAsinAcosNative, automatic)	20000	19511	0	ok
+fable2	82CA5FF0	CrtParseNative (CrtParseNative, bind)	30000	23345	0	ok
+fable2	82CA62E0	CrtParseNative (CrtParseNative, bind)	30000	23162	0	ok
+fable2	82CA6300	CrtParseNative (CrtParseNative, candidate)	30000	23373	0	ok
+fable2	82CA6320	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+fable2	82CA64D0	wcschr (CrtWcschrNative, automatic)	9000	9000	0	ok
+fable2	82CA6AB0	character class test, mask 0x103 (CrtCtypeNative, automatic)	3072	3072	0	ok
+fable2	82CA6AF0	character class test, mask 0x2 (CrtCtypeNative, automatic)	3072	3072	0	ok
+fable2	82CA6B10	character class test, mask 0x4 (CrtCtypeNative, automatic)	3072	3072	0	ok
+fable2	82CA6B30	character class test, mask 0x80 (CrtCtypeNative, automatic)	3072	3072	0	ok
+fable2	82CA6B50	character class test, mask 0x8 (CrtCtypeNative, automatic)	3072	3072	0	ok
+fable2	82CA6B70	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+fable2	82CA6B90	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+fable2	82CA6BB0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+fable2	82CA70C0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+fable2	82CA99C8	CrtStrncat (CrtStrncat, bind)	9000	9000	0	ok
+fable2	82CA9A18	CrtWcscmp (CrtWcscmp, bind)	9000	9000	0	ok
+fable2	82CAA2E0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+fable2	82CAAAC8	CrtWcsncpy (CrtWcsncpy, bind)	9000	9000	0	ok
+fable2	82CAAB60	CrtWcscpy (CrtWcscpy, candidate)	9000	8159	0	ok
+fable2	82CB81C8	CrtMbtowc (CrtMbtowc, candidate)	4000	4000	0	ok
+fable2	82CC1C20	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+fable2	82CC1C70	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+fable2	82D519A8	CrtParseNative (CrtParseNative, candidate)	30000	24757	0	ok
+fable2	82FFFB40	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+fable2	83002270	strlen_words (CrtStrlenWordsNative, automatic)	6000	6000	0	ok
+fable2	83002710	_wcsicmp_unchecked (CrtWcsicmpUncheckedNative, automatic)	12000	11956	0	ok
+forza2	82369340	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+forza2	8236A340	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+forza2	82376FE8	FlushCpuRange (FlushCpuRange, bind)	6000	6000	0	ok
+forza2	823B1050	PngReadFilterRow (PngReadFilterRow, bind)	12000	9911	0	ok
+forza2	823C58B8	ZlibInflateFast (ZlibInflateFast, bind)	6000	5589	0	ok
+forza2	823F3CD0	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+forza2	823F3DA0	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+forza2	823F3E08	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+forza2	823F3E70	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+forza2	823F3ED8	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+forza2	8240BAA8	XMemCpy (XMemCpy, bind)	12000	6105	0	ok
+forza2	8240BDF0	XMemSet (XMemSet, bind)	9000	9000	0	ok
+forza2	824117D0	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+forza2	82411820	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+forza2	82412F68	memcpy_s (CrtMemcpySNative, automatic)	9000	7379	0	ok
+forza2	82413040	memmove_s (CrtMemmoveSNative, automatic)	9000	8364	0	ok
+forza2	82413620	memcpy (CrtMemcpy, automatic)	9000	7921	0	ok
+forza2	82413A40	copy_forward (CrtCopyForward, automatic)	9000	7941	0	ok
+forza2	82413D68	CrtAtan2 (CrtAtan2, bind)	30000	28187	0	ok
+forza2	82413E98	CrtCeilNative (CrtCeilNative, bind)	20000	20000	0	ok
+forza2	82413ED8	CrtSin (CrtSin, bind)	20000	19881	0	ok
+forza2	82413FA8	CrtCos (CrtCos, bind)	20000	19883	0	ok
+forza2	82414080	CrtFloorNative (CrtFloorNative, bind)	20000	20000	0	ok
+forza2	82414530	memset (CrtMemset, automatic)	9000	9000	0	ok
+forza2	824145D0	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+forza2	82415758	pow (CrtPowNative, automatic)	60000	56671	0	ok
+forza2	82415C58	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+forza2	82415E70	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+forza2	82415FC8	strtol entry (CrtParseNative, automatic)	30000	25104	0	ok
+forza2	82416150	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+forza2	82416438	_wcsicmp (CrtWcsicmpNative, automatic)	12000	11931	0	ok
+forza2	82416500	strtol core (CrtParseNative, automatic)	30000	23391	0	ok
+forza2	824167F8	strtol entry (CrtParseNative, automatic)	30000	23153	0	ok
+forza2	82416818	strtol entry (CrtParseNative, automatic)	30000	23461	0	ok
+forza2	82416948	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+forza2	82416970	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+forza2	82416B60	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+forza2	82416D10	CrtWcscpy (CrtWcscpy, candidate)	9000	8172	0	ok
+forza2	82416D30	_strtoi64 core (CrtParseNative, automatic)	30000	26974	0	ok
+forza2	82417008	_strtoi64 entry (CrtParseNative, automatic)	30000	27059	0	ok
+forza2	82417180	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+forza2	824171C0	CrtWcscmp (CrtWcscmp, bind)	9000	9000	0	ok
+forza2	82417208	asin_acos (CrtAsinAcosNative, automatic)	20000	19547	0	ok
+forza2	82417300	CrtAsin (CrtAsin, bind)	20000	20000	0	ok
+forza2	82417AF0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+forza2	82418630	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+forza2	82418670	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+forza2	82418690	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+forza2	824186B0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+forza2	8241CFB8	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+forza2	8241CFE0	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+forza2	8241CFF8	CrtAddExp (CrtAddExp, candidate)	12000	12000	0	ok
+forza2	8241D030	CrtSptype (CrtSptype, bind)	12000	12000	0	ok
+forza2	8241DE18	CrtTolower (CrtTolower, bind)	6000	6000	0	ok
+forza2	82424ED8	CrtMbtowc (CrtMbtowc, candidate)	4000	4000	0	ok
+forza2	82757FC0	CrtToupper (CrtToupper, bind)	6000	6000	0	ok
+forza2	82758708	CrtStrncat (CrtStrncat, bind)	9000	9000	0	ok
+forza2	82803690	strlen_words (CrtStrlenWordsNative, automatic)	6000	6000	0	ok
+forza2	82803C98	wcschr (CrtWcschrNative, automatic)	9000	9000	0	ok
+forza2	82803CE8	CrtWcsncpy (CrtWcsncpy, bind)	9000	9000	0	ok
+svr2009	8224BE28	XMemCpy (XMemCpy, bench)	12000	6068	0	ok
+svr2009	8224C590	XMemSet (XMemSet, bench)	9000	9000	0	ok
+svr2009	8224CFD8	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+svr2009	8224D028	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+svr2009	82253350	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+svr2009	82257958	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+svr2009	8257B820	memcpy (CrtMemcpy, automatic)	9000	7945	0	ok
+svr2009	8257BCA8	copy_forward (CrtCopyForward, automatic)	9000	7948	0	ok
+svr2009	8257BDA0	memset (CrtMemset, automatic)	9000	9000	0	ok
+svr2009	8257C510	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+svr2009	8257C560	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+svr2009	8257C6A8	CrtAtan2 (CrtAtan2, bind)	30000	28291	0	ok
+svr2009	8257C7D8	CrtSin (CrtSin, bench)	20000	19887	0	ok
+svr2009	8257C8B8	CrtCos (CrtCos, bench)	20000	19874	0	ok
+svr2009	8257CB30	asin_acos (CrtAsinAcosNative, automatic)	20000	19512	0	ok
+svr2009	8257CE78	strtol entry (CrtParseNative, automatic)	30000	25124	0	ok
+svr2009	8257D090	pow (CrtPowNative, automatic)	60000	56717	0	ok
+svr2009	8257DDC0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+svr2009	8257E230	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+svr2009	8257E258	ceil (CrtCeilNative, automatic)	20000	20000	0	ok
+svr2009	8257E470	floor (CrtFloorNative, automatic)	20000	20000	0	ok
+svr2009	8257E4B0	CrtStrrchr (CrtStrrchr, candidate)	9000	9000	0	ok
+svr2009	8257E508	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+svr2009	8257E548	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+svr2009	8257E568	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+svr2009	8257E588	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+svr2009	8257E5A8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+svr2009	8257E5C8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+svr2009	8257E5E8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+svr2009	8257E608	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+svr2009	8257E628	CrtWcslen (CrtWcslen, candidate)	6000	6000	0	ok
+svr2009	8257E6B0	CrtWcsncpy (CrtWcsncpy, candidate)	9000	9000	0	ok
+svr2009	8257E8F8	CrtWcscmp (CrtWcscmp, candidate)	9000	9000	0	ok
+svr2009	8257E940	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+svr2009	8257E9C0	CrtTolower (CrtTolower, bench)	6000	6000	0	ok
+svr2009	8257EC00	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+svr2009	825801A8	strtol core (CrtParseNative, automatic)	30000	23348	0	ok
+svr2009	82580498	strtol entry (CrtParseNative, automatic)	30000	23265	0	ok
+svr2009	825804B8	strtol entry (CrtParseNative, automatic)	30000	23451	0	ok
+svr2009	82580678	CrtStrncat (CrtStrncat, candidate)	9000	9000	0	ok
+svr2009	82581368	exp (CrtExpNative, automatic)	20000	19889	0	ok
+svr2009	82586940	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+svr2009	8258F980	CrtMbtowc (CrtMbtowc, candidate)	4000	4000	0	ok
+gta4	8298EB90	memset (CrtMemset, automatic)	9000	9000	0	ok
+gta4	8298EE20	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+gta4	8298F040	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+gta4	8298F098	CrtSin (CrtSin, bind)	20000	19889	0	ok
+gta4	8298F168	CrtCos (CrtCos, bind)	20000	19863	0	ok
+gta4	8298F378	strtol entry (CrtParseNative, automatic)	30000	25110	0	ok
+gta4	8298FD78	CrtAtan2 (CrtAtan2, bind)	30000	28289	0	ok
+gta4	8298FEF0	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+gta4	8298FF50	CrtFloorNative (CrtFloorNative, bind)	20000	20000	0	ok
+gta4	82990020	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+gta4	82990830	memcpy (CrtMemcpy, automatic)	9000	7993	0	ok
+gta4	82990CB8	copy_forward (CrtCopyForward, automatic)	9000	7968	0	ok
+gta4	82990D60	CrtCeilNative (CrtCeilNative, bind)	20000	20000	0	ok
+gta4	829914D0	CrtAsin (CrtAsin, bind)	20000	20000	0	ok
+gta4	829915A0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+gta4	829917F0	pow (CrtPowNative, automatic)	60000	56778	0	ok
+gta4	82991E00	CrtStrncat (CrtStrncat, bind)	9000	9000	0	ok
+gta4	82991F30	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+gta4	829928A0	strtol core (CrtParseNative, automatic)	30000	23351	0	ok
+gta4	82992B98	strtol entry (CrtParseNative, automatic)	30000	23252	0	ok
+gta4	82992BB8	strtol entry (CrtParseNative, automatic)	30000	23379	0	ok
+gta4	82992D08	CrtToupper (CrtToupper, bind)	6000	6000	0	ok
+gta4	82993598	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+gta4	829939F0	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+gta4	82993FD8	CrtTolower (CrtTolower, bind)	6000	6000	0	ok
+gta4	82993FF0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+gta4	82994010	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+gta4	82994030	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+gta4	82995D18	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+gta4	82995D40	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+gta4	82995D58	CrtAddExp (CrtAddExp, bind)	12000	12000	0	ok
+gta4	82995D90	CrtSptype (CrtSptype, bind)	12000	12000	0	ok
+gta4	8299C248	CrtMbtowc (CrtMbtowc, bind)	4000	4000	0	ok
+gta4	829A0EA8	XMemCpy (XMemCpy, bind)	12000	6022	0	ok
+gta4	829A9250	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+gta4	829A92A0	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+gta4	829CFED0	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+gta4	829D1AC0	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+gta4	829DE2F0	FlushCpuRange (FlushCpuRange, bind)	6000	6000	0	ok
+farcry3	82346CB0	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+farcry3	82346D00	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+farcry3	8360D4B0	memcpy (CrtMemcpy, automatic)	9000	7989	0	ok
+farcry3	8360D938	copy_forward (CrtCopyForward, automatic)	9000	8014	0	ok
+farcry3	8360D9E0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+farcry3	8360DD80	memset (CrtMemset, automatic)	9000	9000	0	ok
+farcry3	8360E510	exp (CrtExpNative, automatic)	20000	19874	0	ok
+farcry3	8360EC58	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+farcry3	8360EC98	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+farcry3	8360ECB8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+farcry3	8360ECD8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+farcry3	8360ECF8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+farcry3	8360ED18	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+farcry3	8360ED38	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+farcry3	8360ED58	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+farcry3	8360EF30	CrtFinite (CrtFinite, bench)	12000	12000	0	ok
+farcry3	8360EF50	CrtIsnan (CrtIsnan, bind)	12000	12000	0	ok
+farcry3	8360FAD0	asin_acos (CrtAsinAcosNative, automatic)	20000	19535	0	ok
+farcry3	8360FC98	CrtCeilNative (CrtCeilNative, candidate)	20000	20000	0	ok
+farcry3	8360FCD8	CrtSin (CrtSin, bench)	20000	19894	0	ok
+farcry3	8360FDB8	CrtCos (CrtCos, bench)	20000	19874	0	ok
+farcry3	83610150	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+farcry3	836101A8	CrtStrncpy (CrtStrncpy, bench)	9000	9000	0	ok
+farcry3	83610210	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+farcry3	83610588	CrtAtan2 (CrtAtan2, bind)	30000	28265	0	ok
+farcry3	836109E0	pow (CrtPowNative, automatic)	60000	56733	0	ok
+farcry3	83610FB0	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+farcry3	83611A70	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+farcry3	83611AA0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+farcry3	83611AF8	CrtWcsstrNative (CrtWcsstrNative, bind)	12000	12000	0	ok
+farcry3	83611B70	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+farcry3	83611D88	CrtFloorNative (CrtFloorNative, bind)	20000	20000	0	ok
+farcry3	83611FA0	CrtTolower (CrtTolower, bench)	6000	6000	0	ok
+farcry3	8361A2E0	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+farcry3	8361A2F8	CrtAddExp (CrtAddExp, bind)	12000	12000	0	ok
+farcry3	8361A330	CrtSptype (CrtSptype, bind)	12000	12000	0	ok
+farcry3	83625210	CrtMbtowc (CrtMbtowc, candidate)	4000	4000	0	ok
+farcry3	8362ACA0	XMemCpy (XMemCpy, bench)	12000	6039	0	ok
+farcry3	8362B990	XMemSet (XMemSet, bench)	9000	9000	0	ok
+farcry3	83655798	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+farcry3	83657888	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+farcry3	83844EE8	CrtStrcmp (CrtStrcmp, candidate)	9000	9000	0	ok
+farcry3	83D48B60	CrtMemmoveSNative (CrtMemmoveSNative, bind)	9000	8392	0	ok
+splitsecond	888BBF58	strtol entry (CrtParseNative, automatic)	30000	25036	0	ok
+splitsecond	888BC0D0	memcpy (CrtMemcpy, automatic)	9000	7956	0	ok
+splitsecond	888BC558	copy_forward (CrtCopyForward, automatic)	9000	7930	0	ok
+splitsecond	888BC6E0	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+splitsecond	888BCCE0	memset (CrtMemset, automatic)	9000	9000	0	ok
+splitsecond	888BCD80	ceil (CrtCeilNative, automatic)	20000	20000	0	ok
+splitsecond	888BD178	pow (CrtPowNative, automatic)	60000	56756	0	ok
+splitsecond	888BD660	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+splitsecond	888BD7A0	asin_acos (CrtAsinAcosNative, automatic)	20000	19518	0	ok
+splitsecond	888BD968	floor (CrtFloorNative, automatic)	20000	20000	0	ok
+splitsecond	888BDB30	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+splitsecond	888BDC20	strlen_words (CrtStrlenWordsNative, automatic)	6000	6000	0	ok
+splitsecond	888BDEE0	exp (CrtExpNative, automatic)	20000	19870	0	ok
+splitsecond	888BE110	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+splitsecond	888BE8B0	CrtIsnan (CrtIsnan, bind)	12000	12000	0	ok
+splitsecond	888BF930	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+splitsecond	888BFB10	strtol core (CrtParseNative, automatic)	30000	23243	0	ok
+splitsecond	888BFE00	strtol entry (CrtParseNative, automatic)	30000	23213	0	ok
+splitsecond	888BFE08	strtol entry (CrtParseNative, automatic)	30000	23455	0	ok
+splitsecond	888C0580	CrtTolower (CrtTolower, bench)	6000	6000	0	ok
+splitsecond	888C0700	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+splitsecond	888C07C0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+splitsecond	888C0800	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+splitsecond	888C0820	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+splitsecond	888C0840	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+splitsecond	888C0860	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+splitsecond	888C2410	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+splitsecond	888C5DC0	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+splitsecond	888CEDC8	CrtMbtowc (CrtMbtowc, candidate)	4000	4000	0	ok
+splitsecond	888D1B28	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+splitsecond	888E0A70	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+splitsecond	888FD538	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+splitsecond	888FD588	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+splitsecond	88C7AEA8	strtol entry (CrtParseNative, automatic)	30000	24612	0	ok
+splitsecond	92005CD0	memset (CrtMemset, automatic)	9000	9000	0	ok
+splitsecond	92007430	memcpy (CrtMemcpy, automatic)	9000	7960	0	ok
+splitsecond	9200B000	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+splitsecond	9804B778	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+splitsecond	980C6040	memset (CrtMemset, automatic)	9000	9000	0	ok
+splitsecond	980C67A0	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+splitsecond	980C6870	memcpy (CrtMemcpy, automatic)	9000	7967	0	ok
+splitsecond	980C6CF8	copy_forward (CrtCopyForward, automatic)	9000	7938	0	ok
+splitsecond	980C6DA0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+splitsecond	980C7200	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+splitsecond	980C79D0	strtol entry (CrtParseNative, automatic)	30000	25082	0	ok
+splitsecond	980C8898	exp (CrtExpNative, automatic)	20000	19903	0	ok
+splitsecond	980C9AA0	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+splitsecond	980CD338	strtol core (CrtParseNative, automatic)	30000	23379	0	ok
+splitsecond	980CD628	strtol entry (CrtParseNative, automatic)	30000	23196	0	ok
+splitsecond	980CF9A8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+splitsecond	980CF9C8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+splitsecond	980CF9E8	tolower (CrtTolower, bench)	6000	6000	0	ok
+burnoutparadise	825C1FD8	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+burnoutparadise	8278DB10	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+burnoutparadise	8278DB68	atoi (CrtParseNative, automatic)	30000	25196	0	ok
+burnoutparadise	8278EC08	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+burnoutparadise	8278ED90	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+burnoutparadise	8278EDE0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+burnoutparadise	8278F150	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+burnoutparadise	8278FE30	memmove_s (CrtMemmoveSNative, automatic)	9000	8377	0	ok
+burnoutparadise	82790458	CrtToupper (CrtToupper, candidate)	6000	6000	0	ok
+burnoutparadise	82791330	memcpy (CrtMemcpy, automatic)	9000	7967	0	ok
+burnoutparadise	827917B8	copy_forward (CrtCopyForward, automatic)	9000	7950	0	ok
+burnoutparadise	82791860	memset (CrtMemset, automatic)	9000	9000	0	ok
+burnoutparadise	827922C0	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+burnoutparadise	82793750	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+burnoutparadise	82793770	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+burnoutparadise	82793790	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+burnoutparadise	827937B0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+burnoutparadise	827938A0	strtol core (CrtParseNative, automatic)	30000	23235	0	ok
+burnoutparadise	82793B98	strtol entry (CrtParseNative, automatic)	30000	23234	0	ok
+burnoutparadise	82793BB8	strtol entry (CrtParseNative, automatic)	30000	23520	0	ok
+burnoutparadise	82795FE0	strlen_words (CrtStrlenWordsNative, automatic)	6000	6000	0	ok
+burnoutparadise	8279B9C0	memcpy_s (CrtMemcpySNative, automatic)	9000	7445	0	ok
+burnoutparadise	8867B360	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+burnoutparadise	8867B3B0	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+burnoutparadise	88689DD0	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+burnoutparadise	88690510	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+burnoutparadise	8885C4B8	pow (CrtPowNative, automatic)	60000	56755	0	ok
+burnoutparadise	8885CEE0	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+burnoutparadise	8885CF38	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+burnoutparadise	8885CF98	atoi (CrtParseNative, automatic)	30000	25091	0	ok
+burnoutparadise	8885CFA8	_atoi64 (CrtParseNative, automatic)	30000	28005	0	ok
+burnoutparadise	8885D380	CrtCeilNative (CrtCeilNative, bind)	20000	20000	0	ok
+burnoutparadise	8885D4D0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+burnoutparadise	8885D968	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+burnoutparadise	8885D9F0	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+burnoutparadise	8885DA40	CrtFloorNative (CrtFloorNative, bind)	20000	20000	0	ok
+burnoutparadise	8885DA80	CrtStrncat (CrtStrncat, bind)	9000	9000	0	ok
+burnoutparadise	8885EFE0	memmove_s (CrtMemmoveSNative, automatic)	9000	8290	0	ok
+burnoutparadise	8885F988	toupper (CrtToupper, bind)	6000	6000	0	ok
+burnoutparadise	88860820	memcpy (CrtMemcpy, automatic)	9000	7961	0	ok
+burnoutparadise	88860CA8	copy_forward (CrtCopyForward, automatic)	9000	7945	0	ok
+burnoutparadise	88860D50	memset (CrtMemset, automatic)	9000	9000	0	ok
+burnoutparadise	88861000	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+burnoutparadise	88861208	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+burnoutparadise	888623A8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+burnoutparadise	888623C8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+burnoutparadise	888623E8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+burnoutparadise	88862408	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+burnoutparadise	88862428	strtol core (CrtParseNative, automatic)	30000	23465	0	ok
+burnoutparadise	88862720	strtol entry (CrtParseNative, automatic)	30000	23198	0	ok
+burnoutparadise	88862740	strtol entry (CrtParseNative, automatic)	30000	23390	0	ok
+burnoutparadise	88864CB0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+burnoutparadise	88864FC0	strlen_words (CrtStrlenWordsNative, automatic)	6000	6000	0	ok
+burnoutparadise	88867990	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+burnoutparadise	888679B8	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+burnoutparadise	888679D0	CrtAddExp (CrtAddExp, bind)	12000	12000	0	ok
+burnoutparadise	88867A08	CrtSptype (CrtSptype, bind)	12000	12000	0	ok
+burnoutparadise	88867BB0	_strtoi64 core (CrtParseNative, automatic)	30000	26962	0	ok
+burnoutparadise	88867E88	_strtoi64 entry (CrtParseNative, automatic)	30000	26944	0	ok
+burnoutparadise	88869538	memcpy_s (CrtMemcpySNative, automatic)	9000	7408	0	ok
+burnoutparadise	88870BC0	CrtMbtowc (CrtMbtowc, bind)	4000	4000	0	ok
+sonic06	82537D48	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+sonic06	82537D98	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+sonic06	82538DD0	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+sonic06	8253E798	FlushCpuRange (FlushCpuRange, bind)	6000	6000	0	ok
+sonic06	8253EA08	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+sonic06	82566A88	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+sonic06	82566B58	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+sonic06	82566BC0	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+sonic06	82566C28	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+sonic06	82566C90	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+sonic06	826DE940	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+sonic06	826DEA00	memcpy_s (CrtMemcpySNative, automatic)	9000	7436	0	ok
+sonic06	826DEAD8	memmove_s (CrtMemmoveSNative, automatic)	9000	8359	0	ok
+sonic06	826DF680	memcpy (CrtMemcpy, automatic)	9000	7941	0	ok
+sonic06	826DFAA0	copy_forward (CrtCopyForward, automatic)	9000	7961	0	ok
+sonic06	826DFBF0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+sonic06	826DFCE0	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+sonic06	826DFD40	memset (CrtMemset, automatic)	9000	9000	0	ok
+sonic06	826E01B0	asin_acos (CrtAsinAcosNative, automatic)	20000	19525	0	ok
+sonic06	826E02A8	CrtAsin (CrtAsin, bind)	20000	20000	0	ok
+sonic06	826E0460	CrtAtan2 (CrtAtan2, bind)	30000	28243	0	ok
+sonic06	826E14C0	pow (CrtPowNative, automatic)	60000	56807	0	ok
+sonic06	826E1CE8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+sonic06	826E1D08	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+sonic06	826E1D28	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+sonic06	826E1D48	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+sonic06	826E1D68	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+sonic06	826E1D88	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+sonic06	826E2100	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+sonic06	826E2278	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+sonic06	826E2440	atoi (CrtParseNative, automatic)	30000	25165	0	ok
+sonic06	826E3030	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+sonic06	826E3080	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+sonic06	826E42E0	CrtTolower (CrtTolower, bind)	6000	6000	0	ok
+sonic06	826E44B8	CrtToupper (CrtToupper, bind)	6000	6000	0	ok
+sonic06	826E49D0	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+sonic06	826E4BD0	strtol core (CrtParseNative, automatic)	30000	23441	0	ok
+sonic06	826E4EC8	strtol entry (CrtParseNative, automatic)	30000	23255	0	ok
+sonic06	826E4EE8	strtol entry (CrtParseNative, automatic)	30000	23595	0	ok
+sonic06	826E54B8	CrtStrncat (CrtStrncat, bind)	9000	9000	0	ok
+sonic06	826E6BB0	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+sonic06	826E7CC8	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+sonic06	826E7CF0	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+sonic06	826E7D40	CrtSptype (CrtSptype, bind)	12000	12000	0	ok
+sonic06	826F1330	CrtFinite (CrtFinite, bind)	12000	12000	0	ok
+sonic06	826F1350	CrtIsnan (CrtIsnan, bind)	12000	12000	0	ok
+sonic06	826F2F78	_strtoi64 core (CrtParseNative, automatic)	30000	26950	0	ok
+sonic06	826F3250	_strtoi64 entry (CrtParseNative, automatic)	30000	26939	0	ok
+sonic06	826F3270	_strtoi64 entry (CrtParseNative, automatic)	30000	27103	0	ok
+sonic06	826FC568	XMemCpy (XMemCpy, bind)	12000	6040	0	ok
+sonic06	82723230	PngReadFilterRow (PngReadFilterRow, bind)	12000	9902	0	ok
+sonic06	8272F088	ZlibInflateFast (ZlibInflateFast, bind)	6000	5538	0	ok
+sonic06	82914C78	CrtWcsncpy (CrtWcsncpy, bind)	9000	9000	0	ok
+nfsmw	82587C80	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+nfsmw	825A23A8	FlushCpuRange (FlushCpuRange, candidate)	6000	6000	0	ok
+nfsmw	825A5B20	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+nfsmw	8262ECA0	XapiSetLastError (XapiSetLastError, bind)	4000	4000	0	ok
+nfsmw	8262ECF0	XapiGetLastError (XapiGetLastError, bind)	4000	4000	0	ok
+nfsmw	8267BB08	PngReadFilterRow (PngReadFilterRow, candidate)	12000	9926	0	ok
+nfsmw	826B7358	memmove_s (CrtMemmoveSNative, automatic)	9000	8310	0	ok
+nfsmw	826B9330	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+nfsmw	826B93B0	atoi (CrtParseNative, automatic)	30000	25085	0	ok
+nfsmw	826B93C0	_atoi_l (CrtParseNative, automatic)	30000	25133	0	ok
+nfsmw	826B93D0	atoi (CrtParseNative, automatic)	30000	25079	0	ok
+nfsmw	826B93E0	_atoi_l (CrtParseNative, automatic)	30000	25163	0	ok
+nfsmw	826B9400	_atoi64_l (CrtParseNative, automatic)	30000	28134	0	ok
+nfsmw	826B9458	CrtTolower (CrtTolower, bind)	6000	6000	0	ok
+nfsmw	826B9470	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+nfsmw	826B94D0	_get_exp (CrtGetExp, bind)	12000	12000	0	ok
+nfsmw	826B94E8	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+nfsmw	826B9870	CrtAtan2 (CrtAtan2, candidate)	30000	28223	0	ok
+nfsmw	826B99B0	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+nfsmw	826B9A70	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+nfsmw	826BB0B0	CrtFinite (CrtFinite, candidate)	12000	12000	0	ok
+nfsmw	826BB0D0	CrtIsnan (CrtIsnan, bind)	12000	12000	0	ok
+nfsmw	826BB468	CrtStrncat (CrtStrncat, candidate)	9000	9000	0	ok
+nfsmw	826BB4F0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB5A0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB5F8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB650	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB6A8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB700	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB758	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB7B0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB808	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BB860	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+nfsmw	826BC0C0	CrtStrchr (CrtStrchr, candidate)	9000	9000	0	ok
+nfsmw	826BD840	CrtStrrchr (CrtStrrchr, candidate)	9000	9000	0	ok
+nfsmw	826BDBA0	memcpy (CrtMemcpy, automatic)	9000	7945	0	ok
+nfsmw	826BDFC0	copy_forward (CrtCopyForward, automatic)	9000	7955	0	ok
+nfsmw	826BE420	memset (CrtMemset, automatic)	9000	9000	0	ok
+nfsmw	826C0558	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+nfsmw	826C0580	_get_exp (CrtGetExp, bind)	12000	12000	0	ok
+nfsmw	826C05F8	CrtSptype (CrtSptype, candidate)	12000	12000	0	ok
+nfsmw	826C2E38	strtol core (CrtParseNative, automatic)	30000	23381	0	ok
+nfsmw	826C3130	strtol entry (CrtParseNative, automatic)	30000	23177	0	ok
+nfsmw	826C3150	strtol entry (CrtParseNative, automatic)	30000	23279	0	ok
+nfsmw	826C3170	strtol entry (CrtParseNative, automatic)	30000	23447	0	ok
+nfsmw	826C3190	strtol entry (CrtParseNative, automatic)	30000	23472	0	ok
+nfsmw	826C31B0	_strtoi64 core (CrtParseNative, automatic)	30000	27039	0	ok
+nfsmw	826C3488	_strtoi64 entry (CrtParseNative, automatic)	30000	26853	0	ok
+nfsmw	826C34A8	_strtoi64 entry (CrtParseNative, automatic)	30000	26908	0	ok
+nfsmw	826C34C8	_strtoi64 entry (CrtParseNative, automatic)	30000	27117	0	ok
+nfsmw	826C34E8	_strtoi64 entry (CrtParseNative, automatic)	30000	27128	0	ok
+nfsmw	828501A0	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+nfsmw	828501F8	CrtWcslen (CrtWcslen, candidate)	6000	6000	0	ok
+nfsmw	82850270	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+nfsmw	828502E0	CrtToupper (CrtToupper, candidate)	6000	6000	0	ok
+nfsmw	828502F8	CrtWcsncpy (CrtWcsncpy, candidate)	9000	9000	0	ok
+nfsmw	82850588	CrtWcscmp (CrtWcscmp, candidate)	9000	9000	0	ok
+nfsmw	828612E8	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+nfsmw	82861350	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+nfsmw	828613B8	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+nfsmw	82861420	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+nfsmw	82861488	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+nfsmw	828614F0	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+nfsmw	82861558	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+nfsmw	8289DB70	XMemSet (XMemSet, candidate)	9000	9000	0	ok
+tdu	8263FF40	strncmp (CrtStrncmp, automatic)	12000	12000	0	ok
+tdu	826401C8	CrtStrncpy (CrtStrncpy, bind)	9000	9000	0	ok
+tdu	82640228	CrtStrncat (CrtStrncat, bind)	9000	9000	0	ok
+tdu	82640938	CrtTolower (CrtTolower, bind)	6000	6000	0	ok
+tdu	82640DC0	CrtWcscpy (CrtWcscpy, bind)	9000	8145	0	ok
+tdu	82640DE0	CrtStrrchr (CrtStrrchr, bind)	9000	9000	0	ok
+tdu	82640E38	strtol entry (CrtParseNative, automatic)	30000	25201	0	ok
+tdu	82640E48	_atoi_l (CrtParseNative, automatic)	30000	25093	0	ok
+tdu	82640E58	atoi (CrtParseNative, automatic)	30000	25105	0	ok
+tdu	82640E68	_atoi_l (CrtParseNative, automatic)	30000	25138	0	ok
+tdu	82640E88	_strtoi64 entry (CrtParseNative, automatic)	30000	27995	0	ok
+tdu	82641280	asin_acos (CrtAsinAcosNative, automatic)	20000	19520	0	ok
+tdu	82641378	CrtAsin (CrtAsin, candidate)	20000	20000	0	ok
+tdu	82641450	CrtStrchr (CrtStrchr, bind)	9000	9000	0	ok
+tdu	82642460	pow (CrtPowNative, automatic)	60000	56722	0	ok
+tdu	826431B0	CrtWcslen (CrtWcslen, bind)	6000	6000	0	ok
+tdu	82644078	strstr (CrtStrstr, automatic)	12000	12000	0	ok
+tdu	82644140	CrtToupper (CrtToupper, bind)	6000	6000	0	ok
+tdu	82644158	CrtWcsncpy (CrtWcsncpy, bind)	9000	9000	0	ok
+tdu	826441B8	wcsstr (CrtWcsstrNative, automatic)	12000	12000	0	ok
+tdu	826446A0	wcschr (CrtWcschrNative, automatic)	9000	9000	0	ok
+tdu	82644930	memmove (CrtMemmove, automatic)	9000	9000	0	ok
+tdu	82645BF0	memcpy (CrtMemcpy, automatic)	9000	7912	0	ok
+tdu	82646010	copy_forward (CrtCopyForward, automatic)	9000	7954	0	ok
+tdu	826460C0	memset (CrtMemset, automatic)	9000	9000	0	ok
+tdu	82646760	uint64_to_double (CrtUint64ToDoubleNative, automatic)	12000	12000	0	ok
+tdu	82646788	_get_exp (CrtGetExp, bind)	12000	12000	0	ok
+tdu	826467A0	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+tdu	8264C8F8	CrtSetExp (CrtSetExp, bind)	12000	12000	0	ok
+tdu	8264C920	CrtGetExp (CrtGetExp, bind)	12000	12000	0	ok
+tdu	8264C998	CrtSptype (CrtSptype, bind)	12000	12000	0	ok
+tdu	8264CB40	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CBF0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CC48	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CCA0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CCF8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CD50	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CDA8	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CE00	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CE58	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264CEB0	ctype (CrtCtypeNative, automatic)	3072	3072	0	ok
+tdu	8264E1A0	strtol core (CrtParseNative, automatic)	30000	23375	0	ok
+tdu	8264E498	strtol entry (CrtParseNative, automatic)	30000	23344	0	ok
+tdu	8264E4B8	strtol entry (CrtParseNative, automatic)	30000	23280	0	ok
+tdu	8264E4D8	strtol entry (CrtParseNative, automatic)	30000	23369	0	ok
+tdu	8264E4F8	strtol entry (CrtParseNative, automatic)	30000	23465	0	ok
+tdu	8264E518	_strtoi64 core (CrtParseNative, automatic)	30000	26950	0	ok
+tdu	8264E7F0	_strtoi64 entry (CrtParseNative, automatic)	30000	26858	0	ok
+tdu	8264E810	_strtoi64 entry (CrtParseNative, automatic)	30000	26933	0	ok
+tdu	8264E830	_strtoi64 entry (CrtParseNative, automatic)	30000	27026	0	ok
+tdu	8264E850	_strtoi64 entry (CrtParseNative, automatic)	30000	27091	0	ok
+tdu	82654378	CrtIsnan (CrtIsnan, bind)	12000	12000	0	ok
+tdu	82658AF8	memcpy_s (CrtMemcpySNative, automatic)	9000	7428	0	ok
+tdu	82670E48	FormatBlock (FormatBlock, bind)	4224	4224	0	ok
+tdu	826737B8	d3d_wait_step (D3dGpuWaitStep, automatic)	8000	8000	0	ok
+tdu	8268F160	FlushCpuRange (FlushCpuRange, bind)	6000	6000	0	ok
+tdu	82696950	XMemCpy (XMemCpy, bind)	12000	6007	0	ok
+tdu	826B9DD0	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+tdu	826B9E38	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+tdu	826B9EA0	XAudioFill (XAudioFill, candidate)	1500	1500	0	ok
+tdu	826B9F08	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+tdu	826B9F70	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+tdu	826B9FD8	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+tdu	826BA040	XAudioFill (XAudioFill, bind)	1500	1500	0	ok
+tdu	827834F0	_stricmp (CrtStricmp, automatic)	12000	12000	0	ok
+tdu	82783FC8	CrtWcscmp (CrtWcscmp, bind)	9000	9000	0	ok
+tdu	82784130	_wcsicmp (CrtWcsicmpNative, automatic)	12000	11930	0	ok
