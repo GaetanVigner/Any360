@@ -23,7 +23,7 @@ fn-handler: "landing N" is the order in which the fixes reach main; the version 
 | TDU | 8268E7C0 82679F88 8268DD90 | LinkShaders, QueryOcclusion, FlushFetchConstants (d3d_draw) | unproven: d3d_draw handlers ignore the skip and are not covered by xdk_verify (86c4ec1) | fn-handler (verdict) | ? | waiting for fn-handler's verdict |
 | TDU | 8267FE48 8267FF28 | segment natives (tdu_segment_natives, ring_submit hook) | unproven, as above (86c4ec1) | fn-handler (verdict) | ? | waiting for fn-handler's verdict |
 | TDU | 826B9DD0 826B9EA0 | XAudio fills | held by fn-handler | fn-handler | ? | held |
-| TDU | 826B2260 | XAudio I3DL2 reverb (kFused) | 0 calls on our route (65ac7c3) | TDU: a route that reaches it, or a test on the title's code | - | needs a proof |
+| TDU | 826B2260 | XAudio I3DL2 reverb (kD, kFused) | bound on no branch since 65ac7c3 (2026-12-23): 0 calls on our route | TDU: to bind again | 0.1.1324 | proven on TDU's own code: 252 frames, 0 different, on 0.1.1324 (docs/perf/archive/2026-12-25-xaudio-i3dl2-own-code); not bound yet: ANY360_XDK_BIND_XAUDIO_I3DL2(826B2260, kD, kFused) |
 | TDU | 82640E88 8264E518 8264E7F0 8264E810 8264E830 8264E850 | _strtoi64 core and entries (CrtParse) | 0 calls on our route (65ac7c3) | TDU / fn-handler | - | needs a proof |
 | TDU | 826441B8 | wcsstr | 0 calls on our route (65ac7c3) | TDU / fn-handler | - | needs a proof |
 | TDU | 82784130 | _wcsicmp | 0 calls on our route (65ac7c3) | TDU / fn-handler | - | needs a proof |
@@ -433,6 +433,16 @@ D3D_UpdateShaderControl): their bound parents run them natively.
 | Field GetWrap3 | 0x826B0A30 | title code (Any360 ef03a0c2) | left to the title's code for speed: 0.1-0.3 ns slower than the title's (d3d-limits-1/-2), a build-time layout gains nothing | an Any360 getter faster than the title's code | 2026-12-24 |
 | Field GetWrap5 | 0x826B0A50 | title code (Any360 ef03a0c2) | left to the title's code for speed: 0.1-0.3 ns slower than the title's (d3d-limits-1/-2), a build-time layout gains nothing | an Any360 getter faster than the title's code | 2026-12-24 |
 | Field GetWrap7 | 0x826B0A70 | title code (Any360 ef03a0c2) | left to the title's code for speed: 0.1-0.3 ns slower than the title's (d3d-limits-1/-2), a build-time layout gains nothing | an Any360 getter faster than the title's code | 2026-12-24 |
+
+### Title update 6 (src/guest_bindings_tu6.cpp)
+
+Addresses of the title update's code only: in the base game's they fall inside other functions.
+
+| native | address | state | why | closes when | opened |
+|---|---|---|---|---|---|
+| memmove (title update 6, CrtMemmove) | 0x82B3F930 | to prove | bound without a proof: generated/tu6 is not on this machine | fn-handler: a test on the title's code, once Crackdown has made generated/tu6 again | 2026-12-25 |
+| memset (title update 6, CrtMemset) | 0x82B47460 | to prove | bound without a proof: generated/tu6 is not on this machine | fn-handler: a test on the title's code, once Crackdown has made generated/tu6 again | 2026-12-25 |
+| memcpy (title update 6, CrtMemcpy) | 0x82B475B0 | to prove | bound without a proof: generated/tu6 is not on this machine | fn-handler: a test on the title's code, once Crackdown has made generated/tu6 again | 2026-12-25 |
 
 ### Closed
 

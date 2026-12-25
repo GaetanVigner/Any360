@@ -4,7 +4,7 @@
 
 **A proof in one title proves nothing in another.** "Proven" always names its titles; in a new port nothing is proven yet, and each native it binds is still to prove on its own code.
 
-300 natives: 171 proven in at least one game, 1 proven but to review, 8 proven before their last change only, 70 still to prove in any game, 50 written but left to the title's own code, measured faster.
+300 natives: 170 proven in at least one game, 1 proven but to review, 8 proven before their last change only, 71 still to prove in any game, 50 written but left to the title's own code, measured faster.
 
 A native is **proven** by a run on a title's own code with calls compared and 0 different results ([db/native_proofs.json](../db/native_proofs.json)). **Proven before its last change** (with the version of the change): the native's code, or code it calls, changed after the proof, which is to make again. **To review**: only its file is known to have changed since, or a version is not known; it is not a sign that the native is wrong. The code of the verify is not followed: a native-mode call never runs it, so a change there leaves the proofs as they are. One exception: when a version corrects the verify because it compared too little, the proofs made by the old one are to review by hand, for what it did not compare. A change of a native read by hand as having no effect (code moved, the same body) leaves its proofs too: `no_effect` in [db/native_bindings.json](../db/native_bindings.json) lists each with its commit and the reason. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) today. "unknown" is a value no source gives; the versions are tagged from 0.1.568 on, which stands for "then or before".
 
@@ -17,7 +17,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | D3D | 211 | 109 | 0 | 3 | 49 | 50 | 12 |
 | C runtime | 59 | 42 | 0 | 3 | 14 | 0 | 5 |
 | XAPI and fibers | 10 | 5 | 0 | 2 | 3 | 0 | 0 |
-| XAudio | 11 | 11 | 0 | 0 | 0 | 0 | 1 |
+| XAudio | 11 | 10 | 0 | 0 | 1 | 0 | 1 |
 | Engines | 5 | 2 | 1 | 0 | 2 | 0 | 0 |
 | Third-party libraries | 4 | 2 | 0 | 0 | 2 | 0 | 1 |
 
@@ -394,10 +394,10 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `XAudio fill 4096` | proven | crackdown, forza2, tdu | - | 0.1.568, 0.1.640 | 15.7x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, XAudioFill, 4096)` |
 | `XAudio fill 512` | proven | crackdown, forza2, tdu | - | 0.1.568, 0.1.640 | 14.66x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, XAudioFill, 512)` |
 | `XAudio I3DL2 process` | proven | crackdown, fable2 | - | 0.1.1123, 0.1.1123 | 5.54-5.8x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_I3DL2_PROCESS(<address>, <lock>, <reverb address>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
-| `XAudio I3DL2 reverb` | proven | fable2, forza2 (before its last change, 0.1.1324), gta4 (before its last change, 0.1.1324), mirrorsedge (before its last change, 0.1.1324), simpsons (before its last change, 0.1.1324), sonic06 (before its last change, 0.1.1324), svr2009 (before its last change, 0.1.1324), tdu (before its last change, 0.1.1324) | - | 0.1.1022, 0.1.1324 | 5.35-9.06x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_I3DL2(<address>, <kA to kE>, <kFused or kSplit>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
+| `XAudio I3DL2 reverb` | proven | crackdown, fable2, forza2, gta4, mirrorsedge, simpsons, sonic06, svr2009, tdu | - | 0.1.1022, 0.1.1324 | 5.35-9.06x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_I3DL2(<address>, <kA to kE>, <kFused or kSplit>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
 | `XAudio mix` | proven | crackdown, fable2, forza2, gta4, mirrorsedge, sonic06, svr2009, tdu, simpsons (before its last change, 0.1.1203) | - | 0.1.1019, 0.1.1203 | 6.25-13.05x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_MIX(<address>, <lock>, <fill step>, <kFused or kSplit>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
 | `XAudio mix ramp` | proven | crackdown, fable2, forza2, sonic06, svr2009, tdu | gta4 (wrong) | 0.1.568, 0.1.1123 | 7.63-7.72x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_MIX_RAMP(<address>, <kA or kB>, <kFused or kSplit>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
-| `XAudio reverb` | proven | crackdown | - | 0.1.568, 0.1.1324 | unknown | `ANY360_XDK_BIND(<address>, XAudioReverb)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
+| `XAudio reverb` | to prove | - | - | 0.1.568, 0.1.1324 | unknown | `ANY360_XDK_BIND(<address>, XAudioReverb)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
 | `XAudio XMA submit` | proven | burnoutparadise, crackdown, fable2, gta4, sonic06 | - | 0.1.1123, 0.1.1123 | 3.04-9.52x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(<address>, <kNone, kFlushLocals or kSpills>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
 
 ### XAudio: builds and traps
