@@ -26,7 +26,7 @@
  "own_copy": "You need your own copy of the Xbox 360 game; the game runs only with data installed from an ISO of your own disc.",
  "state": {
   "recompiled": "the whole game plays, as upstream's port does",
-  "library": "five memory functions (`memcpy`, its forward copy, `memmove`, `memset`, the vector copy), compared with the game's own code on 83 M calls in a level; the vector copy alone is called 170,000 times a second",
+  "library": "86 functions bound in the port and on by default (`--simpsons_ready_natives=false` runs the game's own): the D3D runtime's render state, sampler and shader setters, viewport and scissor, command buffer writers and DrawVerticesUP, the C runtime's string and math functions, XAudio's mix; each proven in this game, by its own D3D self-test case (84 cases, 0 different) or the in-game verify (87 M calls compared, 0 different), on Any360 0.1.1391. The natives no run has called yet stay behind `--simpsons_unproven_natives=true`",
   "game": "the first functions replaced by host code (the count is in the table above)"
  },
  "run": [
