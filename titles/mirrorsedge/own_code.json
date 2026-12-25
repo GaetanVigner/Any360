@@ -1,0 +1,9 @@
+{
+  "_comment": "Addresses the port asks a proof for before it binds them (tools/own_code_checks.py): the handler and the parameter of the bind line, as it is to be written.",
+  "candidates": {
+    "0x829E7BC0": ["CrtStrchr", ""],
+    "0x829E8DB8": ["CrtFinite", ""],
+    "0x82A012C8": ["XapiGetLastError", ""],
+    "0x82A01278": ["XapiSetLastError", ""]
+  }
+}

@@ -455,6 +455,44 @@ float RandomFloat(std::mt19937_64& rng) {
                                        0x7F800001u, 0x00000001u, 0x80000001u, 0x7F800000u, 0x3A83126Fu};
   return std::bit_cast<float>(rng() % 3 ? kBits[rng() % 10] : uint32_t(rng()));
 }
+// The Power ISA's lfs and stfs on a word's bits (Book I, 4.6.2 "Floating-Point Load Instructions" and 4.6.3
+// "Floating-Point Store Instructions"): a NaN keeps its sign, its quiet bit and its payload in the double and back.
+uint64_t LoadSingle(uint32_t w) {
+  const uint64_t sign = uint64_t(w >> 31) << 63, fraction = w & 0x7FFFFFu;
+  const uint32_t exponent = (w >> 23) & 0xFFu;
+  if (exponent == 0 && fraction) {
+    int e = -126;
+    uint64_t f = fraction;
+    while (!(f & 0x800000u)) f <<= 1, --e;
+    return sign | uint64_t(e + 1023) << 52 | (f & 0x7FFFFFu) << 29;
+  }
+  const uint64_t wide = exponent == 0 ? 0 : exponent == 0xFF ? 0x7FF : exponent + 896u;
+  return sign | wide << 52 | fraction << 29;
+}
+uint32_t StoreSingle(uint64_t d) {
+  const uint32_t exponent = uint32_t(d >> 52) & 0x7FFu;
+  if (exponent > 896 || !(d << 1)) return (uint32_t(d >> 32) & 0xC0000000u) | (uint32_t(d >> 29) & 0x3FFFFFFFu);
+  const uint64_t f = (d & 0xFFFFFFFFFFFFFull) | 1ull << 52;
+  return uint32_t(d >> 63) << 31 | uint32_t(f >> (29 + 897 - exponent));
+}
+// SetRenderState_DepthBias stores what lfs then stfs make of the bias, by that rule: the input's own bits, in both
+// polygon offsets. With both scales 0, the offsets' enables are off for -0 and on for a denormal, an infinity or a NaN.
+void TestDepthBiasBits(xdk::D3dLayout l) {
+  constexpr uint32_t kBits[] = {0x7F800001u, 0xFF800001u, 0x7FBFFFFFu, 0xFFBFFFFFu, 0x7FA00000u, 0x7FC00000u, 0xFFC00000u,
+                                0x7FFFFFFFu, 0xFFFFFFFFu, 0x7F800000u, 0xFF800000u, 0x80000000u, 0x00000000u, 0x00000001u,
+                                0x80000001u, 0x007FFFFFu, 0x00800000u, 0x3F800000u};
+  l.zero_float = 0x50000;
+  for (const uint32_t bits : kBits) {
+    CHECK(StoreSingle(LoadSingle(bits)) == bits);
+    Pair p(1);
+    Put32Both(p, l.zero_float, 0);
+    for (const uint32_t scale : {0u, 8u}) Put32Both(p, kDevice + l.poly_offset + scale, 0);
+    CHECK(xdk::D3dSetDepthBias(p.a, l, kDevice, bits, kStackPointer + 28));
+    CHECK(xdk::detail::Get32(p.a, kDevice + l.poly_offset + 4) == bits);
+    CHECK(xdk::detail::Get32(p.a, kDevice + l.poly_offset + 12) == bits);
+    CHECK((xdk::detail::Get32(p.a, kDevice + l.mode_control) & 0x1800u) == ((bits << 1) ? 0x1800u : 0u));
+  }
+}
 void TestRenderStates(xdk::D3dLayout l, uint32_t seed) {
   std::mt19937_64 rng(seed);
   l.zero_float = 0x50000;
@@ -1693,6 +1731,8 @@ int main() {
   TestRenderStateFields(shifted, 2400);
   TestSurfaceSetters(standard, 2100);
   TestSurfaceSetters(shifted, 2200);
+  TestDepthBiasBits(standard);
+  TestDepthBiasBits(shifted);
   TestRenderStates(standard, 1900);
   TestRenderStates(shifted, 2000);
   TestBlend(standard, 100);

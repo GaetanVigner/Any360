@@ -649,21 +649,29 @@ int main(int argc, char** argv) {
   ctx.r3.u64 = kJobFiber;
   XapiDeleteFiber(ctx, Base(), &DeleteFiberOwn);
 
-  // A started fiber's host floating-point control: the rounding and flush bits the context holds (flush on, round
-  // toward zero), not the host's default.
+  // A started fiber's host floating-point control: the rounding mode of its structure's fpscr doubleword (up) with
+  // flush off, not the switching side's (flush on, toward zero), which comes back with it; the doubleword of a fiber
+  // that left holds its own mode.
   {
     constexpr uint32_t kCsrFiber = 0x4400;
     ctx.fpscr.enableFlushModeUnconditional();
     ctx.fpscr.storeFromGuest(1);
-    const uint32_t want = ctx.fpscr.csr & decltype(ctx.fpscr)::GuestMask;
+    const uint32_t mine = ctx.fpscr.csr & decltype(ctx.fpscr)::GuestMask;
+    PPCContext expected = ctx;
+    expected.fpscr.disableFlushMode();
+    expected.fpscr.storeFromGuest(2);
+    const uint32_t want = expected.fpscr.csr & decltype(ctx.fpscr)::GuestMask;
+    ctx.fpscr.setcsr(ctx.fpscr.csr);
     CreateFiberCoroutine(kCsrFiber, kCsrProbe, 0, 0);
+    G().Store64(kCsrFiber + 304, 0xFFF8000000000002ull);
     Switch(ctx, kCsrFiber);
     CHECK(g_csr_runs == 1);
-    CHECK(g_csr_context == want);
+    CHECK(want != mine && g_csr_context == want);
     CHECK(g_csr_host == want);
+    CHECK(G().Load64(kCsrFiber + 304) == 2 && G().Load64(kMainFiber + 304) == 1);
     Switch(ctx, kCsrFiber);
     CHECK(g_csr_runs == 2 && g_csr_host == want);
-    CHECK((ctx.fpscr.getcsr() & decltype(ctx.fpscr)::GuestMask) == want);
+    CHECK((ctx.fpscr.getcsr() & decltype(ctx.fpscr)::GuestMask) == mine);
     ctx.fpscr.disableFlushModeUnconditional();
     ctx.fpscr.storeFromGuest(0);
     ctx.r3.u64 = kCsrFiber;

@@ -423,6 +423,65 @@ if(WIN32)
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_xapi_fiber_create_tests>")
     endforeach()
     add_test(NAME host_xapi_fiber_create_tests COMMAND host_xapi_fiber_create_tests)
+    # XAPI's SwitchToFiber, DeleteFiber and ConvertFiberToThread bindings against the titles' own functions.
+    set(_fiber_switch_out "${CMAKE_CURRENT_BINARY_DIR}/xapi_fiber_switch_models")
+    add_custom_command(OUTPUT "${_fiber_switch_out}/xapi_fiber_switch_models.h"
+      COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xapi_fiber_models.py" --switch
+              "${_fiber_switch_out}" ${_fiber_titles}
+      COMMAND ${CMAKE_COMMAND} -E touch "${_fiber_switch_out}/xapi_fiber_switch_models.h"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xapi_fiber_models.py" "${ANY360_XAPI_FIBERS_TOOL}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" ${_fiber_inputs}
+      COMMENT "The titles' SwitchToFiber models (tools/xapi_fiber_models.py)" VERBATIM)
+    add_executable(host_xapi_fiber_switch_tests tests/host_xapi_fiber_switch_tests.cpp
+                   "${_fiber_switch_out}/xapi_fiber_switch_models.h")
+    target_include_directories(host_xapi_fiber_switch_tests PRIVATE "${_fiber_switch_out}")
+    target_link_libraries(host_xapi_fiber_switch_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_xapi_fiber_switch_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_xapi_fiber_switch_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_xapi_fiber_switch_tests>")
+    endforeach()
+    add_test(NAME host_xapi_fiber_switch_tests COMMAND host_xapi_fiber_switch_tests)
+    # The XMem decompression context's bindings against the titles' own functions, the allocator a recording stand-in: the
+    # title, XMemCreateDecompressionContext, XMemDestroyDecompressionContext, then its allocator and its free (0x...).
+set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
+    foreach(_build ${HOST_XMEM_CONTEXT_BUILDS})
+      separate_arguments(_build)
+      list(GET _build 0 _t)
+      list(GET _build 1 _create)
+      list(GET _build 2 _destroy)
+      list(GET _build 3 _alloc)
+      list(GET _build 4 _free)
+      file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_t}/pipeline.json" _pipeline)
+      string(JSON _generated ERROR_VARIABLE _no_generated GET "${_pipeline}" generated)
+      if(_no_generated OR NOT EXISTS "${_generated}")
+        message(STATUS "host_xmem_context_tests_${_t}: skipped, no generated code of ${_t} on this machine")
+        continue()
+      endif()
+      file(GLOB _sources CONFIGURE_DEPENDS "${_generated}/*_recomp.*.cpp")
+      set(_out "${CMAKE_CURRENT_BINARY_DIR}/xmem_context_models/${_t}")
+      file(MAKE_DIRECTORY "${_out}")
+      add_custom_command(OUTPUT "${_out}/xmem_context_model.h"
+        COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" --external ${_alloc}
+                --external ${_free} "${_generated}" xmem_context "${_out}/xmem_context_model.h" ${_create} ${_destroy}
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" ${_sources}
+        COMMENT "${_t}'s XMem decompression context models (tools/ppc_model.py)" VERBATIM)
+      add_executable(host_xmem_context_tests_${_t} tests/host_xmem_context_tests.cpp "${_out}/xmem_context_model.h")
+      target_include_directories(host_xmem_context_tests_${_t} PRIVATE "${_out}")
+      target_compile_definitions(host_xmem_context_tests_${_t} PRIVATE ANY360_XMEM_CREATE=sub_${_create}
+                                 ANY360_XMEM_DESTROY=sub_${_destroy} ANY360_XMEM_ALLOC=${_alloc}u ANY360_XMEM_FREE=${_free}u)
+      target_link_libraries(host_xmem_context_tests_${_t} PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                            "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+      target_compile_options(host_xmem_context_tests_${_t} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                             -Wno-unused-but-set-variable -Wno-unused-parameter)
+      foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_xmem_context_tests_${_t} POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_xmem_context_tests_${_t}>")
+      endforeach()
+      add_test(NAME host_xmem_context_tests_${_t} COMMAND host_xmem_context_tests_${_t})
+    endforeach()
     # D3DDevice_CreateTexture's native against the titles' own functions through the ABI (every module's recompiled
     # CreateTexture made into a model by tools/d3d_texture_models.py into the build folder, for the titles whose
     # generated code is on this machine), the handler's modes; --bench times them. Each module's binding

@@ -553,8 +553,8 @@ inline bool D3dSetViewportEnable(const Memory& m, const D3dLayout& l, uint32_t d
 }
 
 // SetRenderState_DepthBias (Crackdown sub_826B0488): `value` a float's bits, kept in the caller's parameter area
-// (`stack_word`, the caller's r1 + 28) as the runtime does, then as the front and back polygon offsets (through a
-// double, as its lfs/stfs); PA_SU_SC_MODE_CNTL's poly_offset_front_enable (bit 11) and back_enable (bit 12) set unless
+// (`stack_word`, the caller's r1 + 28) as the runtime does, then as the front and back polygon offsets (its lfs / stfs
+// copy every bit, a signalling NaN's too); PA_SU_SC_MODE_CNTL's poly_offset_front_enable (bit 11) and back_enable (bit 12) set unless
 // that side's scale and the offset both equal the runtime's 0.0f (a float comparison: -0 is 0, NaN never equal); the
 // dirty bits 42 and 44 of the word at constant_dirty and 0x40 of the state's. The caller runs it with the host's
 // denormals kept (the runtime's code turns their flush off first). Declined: memory not plain, or the parameter area
@@ -570,9 +570,8 @@ inline bool D3dSetDepthBias(const Memory& m, const D3dLayout& l, uint32_t device
   const double zero = double(std::bit_cast<float>(detail::Get32(m, l.zero_float)));
   const double front_scale = double(std::bit_cast<float>(detail::At32(d + l.poly_offset)));
   const double bias = double(std::bit_cast<float>(value));
-  const uint32_t stored = std::bit_cast<uint32_t>(float(bias));
-  detail::Set32(d + l.poly_offset + 4, stored);
-  detail::Set32(d + l.poly_offset + 12, stored);
+  detail::Set32(d + l.poly_offset + 4, value);
+  detail::Set32(d + l.poly_offset + 12, value);
   const double back_scale = double(std::bit_cast<float>(detail::At32(d + l.poly_offset + 8)));
   const bool front = !(front_scale == zero) || !(bias == zero);
   const bool back = !(back_scale == zero) || !(bias == zero);

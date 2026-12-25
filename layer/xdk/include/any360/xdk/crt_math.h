@@ -209,6 +209,10 @@ inline bool CrtAsin(const Memory& memory, const CrtAsinBuild& b, double x, doubl
       result = x;
       return true;
     }
+    if (std::isnan(x)) {  // the NaN made quiet and negative
+      result = std::bit_cast<double>(std::bit_cast<uint64_t>(x) | 0xFFF8000000000000ull);
+      return true;
+    }
     u = ax;
     index = 0;
   }

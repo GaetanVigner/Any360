@@ -4,6 +4,9 @@
 //   self-test's memory (every other page faults) and that memory is put back;
 // - a call the two sides leave different is run again: a planted fault counts as different, a byte written once from
 //   outside counts apart; declines and allocations are those of the first run;
+// - SetRenderState_DepthBias on its real inputs: a call that differs by a signalling NaN's quiet bit alone (the native
+//   keeps the input's bits, the translation sets it) is counted as expected; any other difference on such an input, and
+//   the quiet bit on another input, as different;
 // - the physical memory is compared for the cases that say they use it, and left alone for the others;
 // - DrawPrimitiveUP's inputs never enter the title's shader or state helper;
 // - DrawVerticesUP ends as the title's form says (g_draw_up_form): r3, the tail and its frame, the cursor; no form, no
@@ -473,6 +476,104 @@ void TestCompared() {
     CHECK(r.calls == 0 && g_runs == 0 && g_base[kScratch + 16] == 0);
   }
 }
+// The case's inputs, seed and native, its original played by the native's result with a signalling NaN made quiet, as
+// the recompiled lfs / stfs leave it.
+enum class Fault { kNone, kNativeBit, kNativeOneWord, kNativeOther, kNativeBoth, kOriginalBit, kOriginalKeeps, kQuietElsewhere };
+Fault g_fault = Fault::kNone;
+using DepthBiasKind = d3d::State<hx::d3d_state::DepthBias, d3d::state::DepthBias>;
+void TranslatedDepthBias(PPCContext& ctx, uint8_t* base) {
+  const uint32_t bits = ctx.r4.u32, offsets = kDevice + D3dLayout{}.poly_offset;
+  DepthBiasKind::Native(ctx, base);
+  if (d3d::SignallingNan(bits) && g_fault != Fault::kOriginalKeeps) {
+    for (uint32_t at : {offsets + 4, offsets + 12}) base[at + 1] |= 0x40;
+    if (g_fault == Fault::kOriginalBit) base[offsets + 15] ^= 1;
+  }
+}
+bool PlantedDepthBias(PPCContext& ctx, uint8_t* base) {
+  const uint32_t bits = ctx.r4.u32, offsets = kDevice + D3dLayout{}.poly_offset;
+  if (!DepthBiasKind::Native(ctx, base)) return false;
+  if (g_fault == Fault::kQuietElsewhere && !d3d::SignallingNan(bits)) base[offsets + 5] ^= 0x40;
+  if (!d3d::SignallingNan(bits)) return true;
+  if (g_fault == Fault::kNativeBit) base[offsets + 7] ^= 1;
+  if (g_fault == Fault::kNativeOneWord) base[offsets + 5] |= 0x40;
+  if (g_fault == Fault::kNativeOther) base[kDevice + D3dLayout{}.mode_control] ^= 1;
+  if (g_fault == Fault::kNativeBoth) base[offsets + 7] ^= 1, base[offsets + 15] ^= 1;
+  return true;
+}
+void TestSignallingNan() {
+  for (uint32_t bits : {0x7F800001u, 0xFF800001u, 0x7FBFFFFFu}) CHECK(d3d::SignallingNan(bits));
+  for (uint32_t bits : {0x7F800000u, 0xFF800000u, 0x7FC00000u, 0xFFFFFFFFu, 0x00000001u, 0x3F800000u}) CHECK(!d3d::SignallingNan(bits));
+  D3dLayout layout;
+  layout.zero_float = kShader;
+  std::memset(g_base + kShader, 0, 4);
+  hx::UseD3dLayout(layout);
+  d3d::Case c;
+  c.name = "D3DDevice_SetRenderState_DepthBias";
+  c.original = &TranslatedDepthBias, c.native = &PlantedDepthBias, c.setup = &DepthBiasKind::Setup;
+  c.differs = DepthBiasKind::Differs, c.copied = d3d::CopiedOf<DepthBiasKind>();
+  CHECK(c.copied != nullptr && d3d::CopiedOf<d3d::state::ViewportEnable>() == nullptr);
+  // The numbers the self-test draws for this case: its seed, the scratch's words before each call's inputs.
+  std::mt19937_64 rng;
+  rng.seed(0x5EED0000u ^ uint32_t(std::hash<std::string>{}(c.name)));
+  std::vector<uint32_t> drawn;
+  uint32_t signalling = 0;
+  {
+    std::mt19937_64 self_test = rng;
+    d3d::CallSetup s = NewSetup();
+    s.rng = &self_test;
+    for (uint32_t i = 0; i < c.calls; ++i) {
+      self_test.discard(d3d::kScratchBytes / 8);
+      PPCContext call = Seed();
+      c.setup(s, call);
+      drawn.push_back(call.r4.u32);
+      signalling += d3d::SignallingNan(call.r4.u32);
+    }
+  }
+  std::printf("  %s, seed %08X: %u signalling NaNs in %zu calls\n", c.name,
+              0x5EED0000u ^ uint32_t(std::hash<std::string>{}(c.name)), signalling, drawn.size());
+#ifdef _WIN32
+  CHECK(signalling == 232);
+#endif
+  const auto play = [&](Fault fault) {
+    g_fault = fault;
+    ClearDevice();
+    std::mt19937_64 inputs(99);
+    d3d::CallSetup s = NewSetup();
+    s.rng = &inputs;
+    d3d::Result r;
+    r.name = c.name;
+    const d3d::CallMemory memory = d3d::MemoryOf(c, s);
+    uint32_t nans = 0;
+    for (uint32_t i = 0; i < 300; ++i) {
+      PPCContext call = Seed();
+      c.setup(s, call);
+      call.r4.u64 = drawn[i];
+      nans += d3d::SignallingNan(drawn[i]);
+      d3d::CompareCall(c, s, g_base, memory, call, i, r);
+    }
+    CHECK(nans > 5 && r.calls == 300 && r.declined == 0 && r.once == 0);
+    CHECK(r.different + r.expected >= nans || fault == Fault::kOriginalKeeps);
+    return std::pair{r, nans};
+  };
+  auto [right, nans] = play(Fault::kNone);
+  CHECK(right.different == 0 && right.expected == nans);
+  CHECK(d3d::ReportLine(right).find("0 different, " + std::to_string(nans) +
+                                    " expected (signalling NaN: the console keeps the bits, the translation makes it quiet);") !=
+        std::string::npos);
+  for (Fault fault : {Fault::kNativeBit, Fault::kNativeOneWord, Fault::kNativeOther, Fault::kNativeBoth, Fault::kOriginalBit}) {
+    const auto [r, all] = play(fault);
+    CHECK(r.different == all && r.expected == 0);
+  }
+  // Two sides that keep the bits are the same; the quiet bit on an input that is no signalling NaN is a difference.
+  CHECK(play(Fault::kOriginalKeeps).first.expected == 0 && play(Fault::kOriginalKeeps).first.different == 0);
+  const auto [elsewhere, few] = play(Fault::kQuietElsewhere);
+  CHECK(elsewhere.expected == few && elsewhere.different == 300 - few);
+  // Without the rule, each is different.
+  c.copied = nullptr;
+  const auto [plain, count] = play(Fault::kNone);
+  CHECK(plain.different == count && plain.expected == 0);
+  g_fault = Fault::kNone;
+}
 void TestPhysical() {
   using d3d::Compared;
   static_assert(d3d::UsesPhysical<d3d::state::Queries>());
@@ -882,6 +983,7 @@ int main() {
   RUN(TestMissingFields);
   RUN(TestMovedDirty);
   RUN(TestCompared);
+  RUN(TestSignallingNan);
   RUN(TestPhysical);
   RUN(TestHelpersEntered);
   RUN(TestDrawUpForms);

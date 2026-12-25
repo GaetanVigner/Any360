@@ -71,7 +71,8 @@ NOINLINE uint32_t BeforeBackward(const Call& c) {
   return 1;
 }
 NOINLINE uint32_t NowBackward(const Call& c) {
-  return uint32_t(xdk::CrtMemmove(g_memory, c.dest, c.source, c.size, kStack));
+  uint64_t r3;
+  return uint32_t(xdk::CrtMemmove(g_memory, c.dest, c.source, c.size, kStack, r3));
 }
 NOINLINE uint32_t BeforeXMemCpy(const Call& c) {
   if (!xdk::XMemCpyAccepts(c.dest, c.source, c.size, true)) return 0;

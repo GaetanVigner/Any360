@@ -181,10 +181,11 @@ inline void CrtMemset(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   SlowCall<Function::kMemset>(ctx, base, original);
 }
 
-// r3 destination, r4 source, r5 size; returns the destination. Below the source it is memcpy.
+// r3 destination, r4 source, r5 size; returns the destination (crt.h: its register's upper half). Below the source it
+// is memcpy.
 inline void CrtMemmove(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (any360::xdk::CrtMemmove(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u32, ctx.r1.u32)) [[likely]] return;
+    if (any360::xdk::CrtMemmove(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u64, ctx.r1.u32, ctx.r3.u64)) [[likely]] return;
     original(ctx, base);
     return;
   }

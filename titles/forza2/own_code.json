@@ -1,0 +1,10 @@
+{
+  "_comment": "Addresses the port asks a proof for before it binds them (tools/own_code_checks.py): the handler and the parameter of the bind line, as it is to be written.",
+  "candidates": {
+    "0x823B1050": ["PngReadFilterRow", ""],
+    "0x823C58B8": ["ZlibInflateFast", ""],
+    "0x8241CFF8": ["CrtAddExp", ""],
+    "0x82424ED8": ["CrtMbtowc", ""],
+    "0x82416D10": ["CrtWcscpy", ""]
+  }
+}

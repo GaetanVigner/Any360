@@ -1,0 +1,11 @@
+{
+  "_comment": "Addresses the port asks a proof for before it binds them (tools/own_code_checks.py): the handler and the parameter of the bind line, as it is to be written.",
+  "candidates": {
+    "0x8360FC98": ["CrtCeilNative", ""],
+    "0x83625210": ["CrtMbtowc", ""],
+    "0x83844EE8": ["CrtStrcmp", ""]
+  },
+  "r3_left": {
+    "0x833657D8": "an event handler: its exits leave in r3 the last callee's result, an address of its own frame, a word it registered on entry (83365904) or its object less 4 (83365A4C, the argument of a call not made); no exit sets a result"
+  }
+}

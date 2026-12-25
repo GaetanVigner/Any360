@@ -156,6 +156,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_d3d_textures_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_textures.py)
   # The C runtime functions found in a title's generated code, their bindings written (tools/xdk_crt.py).
   add_test(NAME tools_xdk_crt_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xdk_crt.py)
+  # The rows of a title's own-code check: its binds, their parameters, the counted branches (tools/own_code_checks.py).
+  add_test(NAME tools_own_code_checks_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_own_code_checks.py)
   # The D3D runtime's GPU wait step found in a title's generated code, its binding written (tools/xdk_d3d_wait.py).
   add_test(NAME tools_xdk_d3d_wait_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xdk_d3d_wait.py)
   # What a guest DLL module's natives call in the executable (module_host.inc), against the natives' headers.
@@ -183,6 +185,10 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_library_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_progress.py)
   # The proofs of the natives in the titles: their shape and what makes one (db/native_proofs.json).
   add_test(NAME tools_native_proofs_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_proofs.py)
+  # The C runtime names of the titles: their form, and a function of the title at each address (titles/<title>/crt_names.json).
+  add_test(NAME tools_crt_names_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_crt_names.py)
+  # Data commits put on a main that moved: the source files merged entry by entry (tools/push_data.py).
+  add_test(NAME tools_push_data_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_push_data.py)
   # The catalogue of the natives a game can use: every handler in it, bind lines that exist, files up to date.
   add_test(NAME tools_native_catalogue_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_catalogue.py)
   # Every library function a title links, one entry a function shared by the titles (tools/library_inventory.py).

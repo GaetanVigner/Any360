@@ -48,6 +48,18 @@ constexpr uint32_t kPhysicalBytes = 16u << 10;
 // The device's bytes compared and put back (the runtime's device is under 16 KB in the titles read).
 constexpr uint32_t kDeviceBytes = 32u << 10;
 
+// A float a function copies from its input to two words. The console's lfs and stfs keep a signalling NaN's bits; the
+// recompiled code converts to a double and back, which sets the quiet bit. A call that differs by that alone is
+// counted apart ("expected"), never as the same.
+struct CopiedFloat {
+  uint32_t bits = 0;
+  uint32_t at[2] = {};
+};
+constexpr uint32_t kQuietBit = 0x00400000u;
+constexpr bool SignallingNan(uint32_t bits) {
+  return (bits & 0x7F800000u) == 0x7F800000u && (bits & 0x007FFFFFu) != 0 && !(bits & kQuietBit);
+}
+
 struct Case {
   const char* name = nullptr;
   GuestFunction original = nullptr;
@@ -64,6 +76,8 @@ struct Case {
   // The case uses the self-test's physical memory (CallSetup::physical); for the others it is neither given, compared
   // nor put back.
   bool physical = false;
+  // The float the call copies (lfs, stfs) and where: see CopiedFloat. Null: none.
+  CopiedFloat (*copied)(CallSetup& s, const PPCContext& call) = nullptr;
   uint32_t calls = 3000;
 };
 
@@ -85,6 +99,13 @@ template <class Kind>
 constexpr bool UsesPhysical() {
   if constexpr (requires { Kind::kPhysical; }) return Kind::kPhysical;
   return false;
+}
+
+using CopiedFunction = CopiedFloat (*)(CallSetup&, const PPCContext&);
+template <class Kind>
+constexpr CopiedFunction CopiedOf() {
+  if constexpr (requires { Kind::Copied; }) return Kind::Copied;
+  return nullptr;
 }
 
 // Registers a case (from a static initializer).
@@ -115,4 +136,5 @@ ANY360_IMAGE_LOCAL_END
       {name_text, &original_function, &::any360::host::rexglue::d3d::__VA_ARGS__::Native,               \
        &::any360::host::rexglue::d3d::__VA_ARGS__::Setup, ::any360::host::rexglue::d3d::__VA_ARGS__::Differs,    \
        ::any360::host::rexglue::d3d::NormalizeOf<::any360::host::rexglue::d3d::__VA_ARGS__>(),                    \
-       ::any360::host::rexglue::d3d::UsesPhysical<::any360::host::rexglue::d3d::__VA_ARGS__>()})
+       ::any360::host::rexglue::d3d::UsesPhysical<::any360::host::rexglue::d3d::__VA_ARGS__>(),                   \
+       ::any360::host::rexglue::d3d::CopiedOf<::any360::host::rexglue::d3d::__VA_ARGS__>()})

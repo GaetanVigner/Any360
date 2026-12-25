@@ -89,8 +89,9 @@ void MemoryCalls(Side& s, uint32_t frame) {
       ref::Memset(s.m, d + size / 2, frame & 0xFF, size / 4);
     } else {
       s.Take(xdk::CrtMemcpy(s.m, d, src, size, s.sp));
-      s.Take(xdk::CrtMemmove(s.m, d + 5, d, size - 8, s.sp));
-      s.Take(xdk::CrtMemmove(s.m, d, d + 3, size - 8, s.sp));
+      uint64_t r3;
+      s.Take(xdk::CrtMemmove(s.m, d + 5, d, size - 8, s.sp, r3));
+      s.Take(xdk::CrtMemmove(s.m, d, d + 3, size - 8, s.sp, r3));
       s.Take(xdk::CrtMemset(s.m, d + size / 2, frame & 0xFF, size / 4));
     }
   }

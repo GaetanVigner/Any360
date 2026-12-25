@@ -28,15 +28,17 @@ inline void Memcpy(const Memory& memory, uint64_t dest_register, uint32_t source
 // memmove of the XDK's CRT, as its code does it: nothing for a destination that is the source; memcpy (above) for a
 // destination below the source, the two addresses compared as signed; otherwise the bytes from the last to the
 // first.
-inline void Memmove(const Memory& memory, uint64_t dest_register, uint32_t source, uint32_t size,
-                    uint32_t stack_pointer) {
-  const uint32_t dest = uint32_t(dest_register);
-  if (dest == source) return;
+inline uint64_t Memmove(const Memory& memory, uint64_t dest_register, uint32_t source, uint64_t size_register,
+                        uint32_t stack_pointer) {
+  const uint32_t dest = uint32_t(dest_register), size = uint32_t(size_register);
+  if (dest == source) return dest_register;
   if (int32_t(dest) < int32_t(source)) {
     Memcpy(memory, dest_register, source, size, stack_pointer);
-    return;
+    return dest_register;
   }
-  for (uint32_t i = size; i-- > 0;) *memory.Host(dest + i) = *memory.Host(source + i);
+  uint64_t r3 = dest_register + size_register;
+  for (uint32_t i = size; i-- > 0; --r3) *memory.Host(dest + i) = *memory.Host(source + i);
+  return r3;
 }
 
 // memset: the low byte of `value`, `size` times.

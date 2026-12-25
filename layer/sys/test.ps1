@@ -396,6 +396,10 @@ try {
     Invoke-PythonTest 'test_library_inventory.py' 'tools_library_inventory_tests'
     # The proofs of the natives in the titles: their shape and what makes one (db/native_proofs.json).
     Invoke-PythonTest 'test_native_proofs.py' 'tools_native_proofs_tests'
+    # The C runtime names of the titles: their form, and a function of the title at each address (titles/<title>/crt_names.json).
+    Invoke-PythonTest 'test_crt_names.py' 'tools_crt_names_tests'
+    # Data commits put on a main that moved: the source files merged entry by entry (tools/push_data.py).
+    Invoke-PythonTest 'test_push_data.py' 'tools_push_data_tests'
     # The catalogue of the natives a game can use: every handler in it, bind lines that exist, files up to date.
     Invoke-PythonTest 'test_native_catalogue.py' 'tools_native_catalogue_tests'
     # CTest's tests none of the above runs by name.

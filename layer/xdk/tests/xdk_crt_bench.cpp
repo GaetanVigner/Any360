@@ -61,7 +61,8 @@ NOINLINE bool FirstMemmove(const Memory& m, uint32_t dest, uint32_t source, uint
   return true;
 }
 NOINLINE bool NowMemmove(const Memory& m, uint32_t dest, uint32_t source, uint32_t size, uint32_t stack_pointer) {
-  return xdk::CrtMemmove(m, dest, source, size, stack_pointer);
+  uint64_t r3;
+  return xdk::CrtMemmove(m, dest, source, size, stack_pointer, r3);
 }
 
 }  // namespace

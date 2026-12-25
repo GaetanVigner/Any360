@@ -42,6 +42,7 @@ enum Function { kMemcpy, kCopyForward, kMemset, kMemmove };
 // destination's register (memcpy saves the whole register).
 bool Call(Pair& p, Function f, uint32_t dest, uint32_t source_or_value, uint32_t size, uint32_t upper = 0) {
   bool accepted = false;
+  uint64_t r3 = 0;
   switch (f) {
     case kMemcpy:
       accepted = xdk::CrtMemcpy(p.a, uint64_t(upper) << 32 | dest, source_or_value, size, kStack);
@@ -56,8 +57,10 @@ bool Call(Pair& p, Function f, uint32_t dest, uint32_t source_or_value, uint32_t
       if (accepted) xdk::reference::Memset(p.b, dest, source_or_value, size);
       break;
     case kMemmove:
-      accepted = xdk::CrtMemmove(p.a, uint64_t(upper) << 32 | dest, source_or_value, size, kStack);
-      if (accepted) xdk::reference::Memmove(p.b, uint64_t(upper) << 32 | dest, source_or_value, size, kStack);
+      accepted = xdk::CrtMemmove(p.a, uint64_t(upper) << 32 | dest, source_or_value, uint64_t(~upper) << 32 | size, kStack, r3);
+      if (accepted) {
+        CHECK(r3 == xdk::reference::Memmove(p.b, uint64_t(upper) << 32 | dest, source_or_value, uint64_t(~upper) << 32 | size, kStack));
+      }
       break;
   }
   return accepted;
@@ -122,9 +125,10 @@ void Moves() {
   }
   // Not plain memory: declined on both sides, nothing touched.
   const Memory nowhere{};
+  uint64_t r3;
   for (uint32_t address : {0x7F000000u, 0x7FC80000u, 0x7EFFFFF8u}) {
-    CHECK(!xdk::CrtMemmove(nowhere, address, 0x1000, 64, kStack));
-    CHECK(!xdk::CrtMemmove(nowhere, 0x1000, address, 64, kStack));
+    CHECK(!xdk::CrtMemmove(nowhere, address, 0x1000, 64, kStack, r3));
+    CHECK(!xdk::CrtMemmove(nowhere, 0x1000, address, 64, kStack, r3));
   }
 }
 

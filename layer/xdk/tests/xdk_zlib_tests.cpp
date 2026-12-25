@@ -77,22 +77,6 @@ bool RunCase(const Case& c, uint32_t seed, uint32_t hand_back_at = 0xFFFFFFFFu, 
   return true;
 }
 
-void RandomWindow(Case& c, std::mt19937& rng) {
-  c.window_size = (rng() % 2) ? 0x8000 : 0x200 << (rng() % 7);
-  if (c.window_size < 600) c.window_size = 600;
-  const uint32_t mode = rng() % 3;
-  if (mode == 0) {  // writing up to the end
-    c.write = rng() % (c.window_size - 258);
-    c.read = rng() % (c.write + 1);
-  } else if (mode == 1) {  // the read pointer ahead
-    c.write = rng() % (c.window_size - 300);
-    c.read = c.write + 259 + rng() % (c.window_size - c.write - 259);
-  } else {
-    c.write = c.window_size - 258 - rng() % 64;
-    c.read = 0;
-  }
-}
-
 }  // namespace
 
 int main() {

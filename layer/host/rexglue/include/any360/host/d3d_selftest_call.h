@@ -51,6 +51,33 @@ inline bool FirstDifference(const std::vector<Region>& regions, const std::vecto
   return false;
 }
 
+// Whether two sides whose bytes differ do so by a signalling NaN's quiet bit alone (CopiedFloat): the replacement has
+// the input's bits in both words, the original the same bits and the quiet bit, every other byte is equal.
+inline bool QuietBitAlone(const std::vector<Region>& regions, const CopiedFloat& copied, std::vector<uint8_t> original,
+                          const std::vector<uint8_t>& replacement) {
+  if (!SignallingNan(copied.bits)) return false;
+  for (const uint32_t word : copied.at) {
+    size_t at = 0;
+    const Region* in = nullptr;
+    for (const Region& r : regions) {
+      if (word >= r.at && word - r.at + 4 <= r.bytes) {
+        in = &r;
+        break;
+      }
+      at += r.bytes;
+    }
+    if (!in) return false;
+    at += word - in->at;
+    for (uint32_t i = 0; i < 4; ++i) {
+      const uint32_t shift = 24 - 8 * i;
+      if (replacement[at + i] != uint8_t(copied.bits >> shift)) return false;
+      if (original[at + i] != uint8_t((copied.bits | kQuietBit) >> shift)) return false;
+      original[at + i] = replacement[at + i];
+    }
+  }
+  return original == replacement;
+}
+
 inline const char* R3Differs(const PPCContext& a, const PPCContext& b) { return a.r3.u64 != b.r3.u64 ? "r3" : nullptr; }
 
 // The memory of a case's calls.
@@ -75,6 +102,7 @@ struct Result {
   uint64_t calls = 0, declined = 0;
   uint64_t different = 0;  // each time the call is run, or in one of the runs again
   uint64_t once = 0;       // different the first time, the same each time the call is run again
+  uint64_t expected = 0;   // different by a signalling NaN's quiet bit alone (QuietBitAlone), in no other count
   double original_ns = 0, native_ns = 0;
   // Host heap allocations of each side over its compared calls (any360/sys/alloc_meter.h), a call's first run only; the
   // title's guest heap is guest memory, not counted here.
@@ -165,7 +193,7 @@ inline std::string DescribeDifference(uint32_t number, const PPCContext& call, b
 // run again kReruns times from the same memory and registers.
 constexpr int kReruns = 3;
 constexpr uint32_t kNextListed = 16;
-enum class Compared { kSame, kDifferent, kOnce, kDeclined, kNotRun };
+enum class Compared { kSame, kDifferent, kOnce, kExpected, kDeclined, kNotRun };
 // A replacement that declines leaves the memory and the registers of the call as they were: the title's code runs on
 // them next. The first register of the call it left different, or null.
 inline const char* LeftDifferent(const PPCContext& a, const PPCContext& b) {
@@ -217,6 +245,10 @@ inline Compared CompareCall(const Case& c, CallSetup& s, uint8_t* base, const Ca
   const bool bytes_differ = FirstDifference(memory.compared, own.bytes, mine.bytes, where);
   const char* const reg = differs(mine.after, own.after);
   if (!bytes_differ && !reg) return Compared::kSame;
+  if (!reg && c.copied && QuietBitAlone(memory.compared, c.copied(s, call), own.bytes, mine.bytes)) {
+    ++r.expected;
+    return Compared::kExpected;
+  }
   bool again = false;
   for (int i = 0; i < kReruns && !again; ++i) {
     SideResult own_again, mine_again;
@@ -255,6 +287,10 @@ inline std::string ReportLine(Result& r) {
                 static_cast<unsigned long long>(r.calls), static_cast<unsigned long long>(r.declined),
                 static_cast<unsigned long long>(r.different));
   std::string out = line;
+  if (r.expected) {
+    out += ", " + std::to_string(r.expected) +
+           " expected (signalling NaN: the console keeps the bits, the translation makes it quiet)";
+  }
   if (r.once) {
     std::snprintf(line, sizeof line, ", %llu different once, the same when run again", static_cast<unsigned long long>(r.once));
     out += line;

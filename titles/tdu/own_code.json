@@ -1,0 +1,8 @@
+{
+  "_comment": "Addresses the port asks a proof for before it binds them (tools/own_code_checks.py): the handler and the parameter of the bind line, as it is to be written.",
+  "candidates": {
+    "0x82641378": ["CrtAsin", "{0x82BA6770u}"],
+    "0x826B9DD0": ["XAudioFill", "16384"],
+    "0x826B9EA0": ["XAudioFill", "128"]
+  }
+}

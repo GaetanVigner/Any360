@@ -899,7 +899,25 @@ std::vector<Case> Cases() {
                      x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
                      return RunReference(ANY360_CRT_REF_MEMMOVE, x);
                    },
-                   [](const Call& c) -> uint64_t { return xdk::CrtMemmove(g_memory, c.dest, c.source, c.size, kStack) ? c.dest : ~0ull; },
+                   [](const Call& c) -> uint64_t {
+                     return Returned([&](uint64_t& r3) { return xdk::CrtMemmove(g_memory, c.dest, c.source, c.size, kStack, r3); });
+                   },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
+  cases.push_back({"memmove (destination below)", kBytes, "bytes",
+                   [](uint32_t size) {
+                     std::vector<Call> calls = SpreadCalls(size + 8, size * 5 + 3);
+                     for (Call& c : calls) c.dest = c.source, c.source += 8, c.size = size;
+                     return calls;
+                   },
+                   nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMMOVE, x);
+                   },
+                   [](const Call& c) -> uint64_t {
+                     return Returned([&](uint64_t& r3) { return xdk::CrtMemmove(g_memory, c.dest, c.source, c.size, kStack, r3); });
+                   },
                    [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
 #endif
 #if defined(ANY360_CRT_REF_MEMCPY_S)
@@ -1212,6 +1230,18 @@ std::vector<Case> Cases() {
            return RunReference(ANY360_CRT_REF_TOUPPER, x);
          },
          [](const Call& c) { return xdk::CrtToupper(64 + (c.source & 63)); });
+#endif
+#if defined(ANY360_CRT_REF_MBTOWC)
+  scalar("mbtowc", [](const Call& c) {
+           Ctx& x = Fresh();
+           x.r3.u64 = c.dest, x.r4.u64 = c.dest + 0x2000 + (c.source & 255), x.r5.u64 = 1;
+           return RunReference(ANY360_CRT_REF_MBTOWC, x);
+         },
+         [](const Call& c) {
+           return Returned([&](uint64_t& r3) {
+             return xdk::CrtMbtowc(g_memory, c.dest, c.dest + 0x2000 + (c.source & 255), 1, r3);
+           });
+         });
 #endif
   auto dbl = [](const Call& c) {
     const uint32_t k = c.source % 8;
@@ -1777,7 +1807,9 @@ std::vector<Case> Cases() {
   const auto move_register = [](const Call& c) -> uint64_t {
     return (c.source & 4 ? 0x1234567800000000ull : 0) | (c.dest + 256);
   };
-  (void)move_calls, (void)put_move, (void)move_register;
+  // The size's register, its upper half not 0 in half the calls.
+  const auto size_register = [](const Call& c) -> uint64_t { return (c.source & 8 ? 0x9ABCDEF000000000ull : 0) | c.size; };
+  (void)move_calls, (void)put_move, (void)move_register, (void)size_register;
 #if defined(ANY360_CRT_REF_MEMCPY)
   // The long copy on the same sizes, then on long ones at any alignment: random to 300,000 bytes, 14,864 and 262,160 (the
   // copies onto a stack that --any360_xdk_verify found different in two titles) among them.
@@ -1833,11 +1865,13 @@ std::vector<Case> Cases() {
   cases.push_back({"memmove (both directions, edge sizes)", edge_seeds, "check", move_calls(true), put_move,
                    [=](const Call& c) {
                      Ctx& x = Fresh();
-                     x.r3.u64 = move_register(c), x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     x.r3.u64 = move_register(c), x.r4.u64 = c.source, x.r5.u64 = size_register(c);
                      return RunReference(ANY360_CRT_REF_MEMMOVE, x);
                    },
                    [=](const Call& c) -> uint64_t {
-                     return xdk::CrtMemmove(g_memory, move_register(c), c.source, c.size, kStack) ? move_register(c) : ~0ull;
+                     return Returned([&](uint64_t& r3) {
+                       return xdk::CrtMemmove(g_memory, move_register(c), c.source, size_register(c), kStack, r3);
+                     });
                    },
                    nullptr, nullptr, 8192 + 448});
 #endif
@@ -2618,8 +2652,9 @@ std::vector<MathCase> MathEdges() {
   return cases;
 }
 
-void MeasureMath(const Latency& l) {
+void MeasureMath(const Latency& l, const std::string& only) {
   for (const MathCase& m : MathEdges()) {
+    if (!only.empty() && only != m.name) continue;
     const CaseClock clock(std::string("check ") + m.name + ", " + m.path);
     CheckMath(m);
   }
@@ -2631,6 +2666,7 @@ void MeasureMath(const Latency& l) {
     floor = Chain(Uniform(-1, 1, 0, 0, 9), Identity);
   }
   for (const MathCase& m : MathCases()) {
+    if (!only.empty() && only != m.name) continue;
     const CaseClock clock(std::string("math ") + m.name + ", " + m.path);
     CheckMath(m);
     const double t_ref = Chain(m.args, m.reference);
@@ -2707,7 +2743,7 @@ void MeasureHostParsers(uint32_t repeats) {
 
 int main(int argc, char** argv) {
   if (argc < 2 || !MapGuest(argv[1])) {
-    std::printf("usage: xdk_crt_limit_bench <image.bin of %s> [repeats] [check | math | host | <part of a name>]\n",
+    std::printf("usage: xdk_crt_limit_bench <image.bin of %s> [repeats] [check | math [name] | host | <part of a name>]\n",
                 ANY360_CRT_REF_TITLE);
     return 2;
   }
@@ -2764,7 +2800,7 @@ int main(int argc, char** argv) {
       const CaseClock clock("operation latencies");
       latency = MeasureLatency();
     }
-    MeasureMath(latency);
+    MeasureMath(latency, math_only && argc > 4 ? argv[4] : "");
   }
   xdk_bench::PrintAllocated("xdk_crt_limit_bench");
   std::printf("compared: %d different, %d declined as documented\n", g_failures, g_declined);

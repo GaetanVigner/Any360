@@ -252,6 +252,23 @@ inline Case MakeCase(std::mt19937& rng, bool fixed, uint32_t symbols, uint32_t m
   return c;
 }
 
+// A window of 600 bytes to 32 KB, its write and read pointers leaving room for 258 bytes at least.
+inline void RandomWindow(Case& c, std::mt19937& rng) {
+  c.window_size = (rng() % 2) ? 0x8000 : 0x200 << (rng() % 7);
+  if (c.window_size < 600) c.window_size = 600;
+  const uint32_t mode = rng() % 3;
+  if (mode == 0) {  // writing up to the end
+    c.write = rng() % (c.window_size - 258);
+    c.read = rng() % (c.write + 1);
+  } else if (mode == 1) {  // the read pointer ahead
+    c.write = rng() % (c.window_size - 300);
+    c.read = c.write + 259 + rng() % (c.window_size - c.write - 259);
+  } else {
+    c.write = c.window_size - 258 - rng() % 64;
+    c.read = 0;
+  }
+}
+
 inline void Store32(std::vector<uint8_t>& mem, uint32_t at, uint32_t v) {
   mem[at] = uint8_t(v >> 24), mem[at + 1] = uint8_t(v >> 16), mem[at + 2] = uint8_t(v >> 8), mem[at + 3] = uint8_t(v);
 }

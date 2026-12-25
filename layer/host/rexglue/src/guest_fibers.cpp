@@ -55,8 +55,8 @@ void SetStackPointers(PPCContext& ctx, uint8_t* base, Guest g, uint32_t thread, 
   g_stack_pointers.load(std::memory_order_relaxed)(ctx, base);
 }
 
-// A fiber's first run: the registers CreateFiber left in the guest structure, the host's floating-point control bits
-// set to the context's, then the guest code at its lr slot.
+// A fiber's first run: the registers the guest structure holds, the rounding mode of its fpscr doubleword (low two bits;
+// the host's flush-to-zero off, as the title's own switch leaves it), then the guest code at its lr slot.
 void RunGuest(GuestFiber& self) {
   PPCContext& ctx = *static_cast<PPCContext*>(self.start[0]);
   uint8_t* base = static_cast<uint8_t*>(self.start[1]);
@@ -74,6 +74,8 @@ void RunGuest(GuestFiber& self) {
   }
   ctx.lr = g.Load32(f + l.lr);
   RestoreGuestFpscr(ctx.fpscr, ctx.fpscr.csr);
+  ctx.fpscr.disableFlushMode();
+  ctx.fpscr.storeFromGuest(g.Load32(f + l.fpscr + 4));
   const GuestFunction entry = g_lookup.load()(uint32_t(ctx.lr));
   if (!entry) throw std::runtime_error("guest fiber start address has no function");
   entry(ctx, base);
@@ -96,6 +98,7 @@ void XapiSwitchToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original, c
     original(ctx, base);
     return;
   }
+  g.Store64(from_guest + l.fpscr, ctx.fpscr.loadFromHost());
   if (from_guest == to_guest) return;
 
   GuestFiber& from = fibers::Current(from_guest);

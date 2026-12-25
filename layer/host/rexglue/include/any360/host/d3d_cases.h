@@ -123,6 +123,7 @@ struct State {
   static bool Native(PPCContext& ctx, uint8_t*) { return Kind::Native(SelfTestMemory(), ctx); }
   static void Setup(CallSetup& s, PPCContext& ctx) { Inputs::Setup(s, ctx); }
   static constexpr bool kPhysical = UsesPhysical<Inputs>();
+  static constexpr CopiedFunction Copied = CopiedOf<Inputs>();
   // A function that returns nothing leaves r3 as its code last used it: not compared.
   static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) =
       xdk::KeepsR3<Kind>() ? nullptr : &NoRegisterDiffers;
@@ -337,6 +338,10 @@ struct DepthBias {
     if (rng() % 2) Put32(s, s.device + LayoutOf(s).poly_offset + 8, rng() % 2 ? 0u : Float(rng));
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = Float(rng);
+  }
+  static CopiedFloat Copied(CallSetup& s, const PPCContext& call) {
+    const uint32_t offsets = s.device + LayoutOf(s).poly_offset;
+    return {call.r4.u32, {offsets + 4, offsets + 12}};
   }
 };
 // The bool and integer constants: registers and counts within the bank and now and then past it, a source in the

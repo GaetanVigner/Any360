@@ -1,0 +1,14 @@
+{
+  "_comment": "Addresses the port asks a proof for before it binds them (tools/own_code_checks.py): the handler and the parameter of the bind line, as it is to be written.",
+  "candidates": {
+    "0x8258F980": ["CrtMbtowc", ""],
+    "0x8257E4B0": ["CrtStrrchr", ""],
+    "0x82580678": ["CrtStrncat", ""],
+    "0x8257E8F8": ["CrtWcscmp", ""],
+    "0x8257E628": ["CrtWcslen", ""],
+    "0x8257E6B0": ["CrtWcsncpy", ""],
+    "0x8257E258": ["CrtCeilNative", ""],
+    "0x8257E470": ["CrtFloorNative", ""],
+    "0x8275DD78": ["XAudioI3dl2Reverb", ""]
+  }
+}

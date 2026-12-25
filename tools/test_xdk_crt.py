@@ -160,6 +160,12 @@ class XdkCrtTests(unittest.TestCase):
             self.assertEqual((sig[source]['kind'], sig[source]['length'], sig[source]['registers']),
                              ('strtol', 187, [3, 4, 5, 6]))
 
+    def test_svr2009_core_signature(self):
+        # Crackdown's core in another order of instructions, the locale loaded through its lis: the same arguments.
+        sig = {s['from']: s for s in xdk_crt.load_signatures()['functions']}
+        svr, crackdown = sig['svr2009 0x825801A8'], sig['crackdown 0x82ABB320']
+        self.assertEqual((svr['kind'], svr['length'], svr['registers']), ('strtol', 188, crackdown['registers']))
+
     def test_core_without_locale(self):
         asm = [('mr r10,r3', None) if i[0] == 'lwz r10,17608(r10)' else i for i in CORE_ASM]
         self.write([(CORE, asm)])

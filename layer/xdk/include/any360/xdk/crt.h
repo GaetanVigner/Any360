@@ -460,13 +460,17 @@ inline bool CrtMemset(const Memory& memory, uint32_t dest, uint32_t value, uint3
 // jumps to (so memcpy's save of the destination's register below the stack pointer is made); otherwise a copy from
 // the last byte back to the first, with nothing left on the stack. Declines what memcpy declines on memcpy's side
 // and ranges that are not plain memory on the other.
-inline bool CrtMemmove(const Memory& memory, uint64_t dest_register, uint32_t source, uint32_t size,
-                       uint32_t stack_pointer) {
-  const uint32_t dest = uint32_t(dest_register);
+// r3: the destination's register, plus the upper half of the size's register after a copy from the last byte (the
+// code adds the whole register to r3, then counts it back down a byte or a word at a time).
+inline bool CrtMemmove(const Memory& memory, uint64_t dest_register, uint32_t source, uint64_t size_register,
+                       uint32_t stack_pointer, uint64_t& r3) {
+  const uint32_t dest = uint32_t(dest_register), size = uint32_t(size_register);
   if (!CrtMemmoveAccepts(dest, source, size)) return false;
+  r3 = dest_register;
   if (dest == source) return true;
   if (int32_t(dest) < int32_t(source)) return CrtMemcpy(memory, dest_register, source, size, stack_pointer);
   detail::MoveDescending(memory.Host(dest), memory.Host(source), size);
+  r3 = dest_register + (size_register - size);
   return true;
 }
 
@@ -487,7 +491,7 @@ inline bool CrtMemmoveS(const Memory& memory, uint64_t dest_register, uint32_t s
                         uint32_t stack_pointer, uint64_t& r3) {
   if (count) {
     if (!uint32_t(dest_register) || !source || size < count) return false;
-    if (!CrtMemmove(memory, dest_register, source, count, stack_pointer - 96)) return false;
+    if (!CrtMemmove(memory, dest_register, source, count, stack_pointer - 96, r3)) return false;
   }
   r3 = 0;
   return true;

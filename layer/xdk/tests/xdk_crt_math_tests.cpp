@@ -148,6 +148,11 @@ void Compare(double x) {
       ++g_declined;
       continue;
     }
+    if (std::isnan(x)) {  // asin's NaN, by its bits: quiet, negative, the payload kept
+      CHECK(taken && std::bit_cast<uint64_t>(native) == (std::bit_cast<uint64_t>(x) | 0xFFF8000000000000ull));
+      ++g_compared;
+      continue;
+    }
     model = f == 0   ? xdk::reference::CrtSin(pair.b, trig, kStack, x, kTrigSaved)
             : f == 1 ? xdk::reference::CrtCos(pair.b, trig, kStack, x, kTrigSaved)
                      : xdk::reference::CrtAsin(pair.b, kAsinBuild, x);
@@ -348,6 +353,15 @@ int main() {
     CHECK(!xdk::CrtSin(pair.a, kTrigSavesBuild, kStack, 1.0, r) && !xdk::CrtCos(pair.a, kTrigSavesBuild, kStack, 1.0, r));
     CHECK(!xdk::CrtSin(pair.a, kTrigSavesBuild, 0xE0000010, 1.0, r, &kTrigSaved));
     CHECK(!xdk::CrtAsin(pair.a, {0x7EFFFFC0}, 0.3, r));
+    constexpr uint64_t kNans[][2] = {{0x7FF8000000000000, 0xFFF8000000000000}, {0xFFF8000000000000, 0xFFF8000000000000},
+                                     {0x7FF0000000000001, 0xFFF8000000000001}, {0xFFF0000000000001, 0xFFF8000000000001},
+                                     {0x7FFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF}, {0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF},
+                                     {0x7FF4000000000000, 0xFFFC000000000000}, {0xFFF4000000001234, 0xFFFC000000001234}};
+    for (const auto& [nan, expected] : kNans) {
+      CHECK(xdk::CrtAsin(pair.a, kAsinBuild, std::bit_cast<double>(nan), r) && std::bit_cast<uint64_t>(r) == expected);
+      CHECK(!xdk::CrtAsinAcos(pair.a, kAsinBuild, std::bit_cast<double>(nan), 0, r) &&
+            !xdk::CrtAsinAcos(pair.a, kAsinBuild, std::bit_cast<double>(nan), 1, r));
+    }
     CHECK(!xdk::CrtAtan2(pair.a, kAtan2Build, 0x7EFFFFF8, 1.0, 2.0, r) && !xdk::CrtAtan2(pair.a, {0x7EFFFFC0}, kStack, 1.0, 2.0, r));
     CHECK(!xdk::CrtPow(pair.a, kPowBuild, 0x7EFFFFF8, 3.0, 2.0, r));
     xdk::CrtPowBuild far = kPowBuild;

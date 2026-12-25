@@ -18,7 +18,8 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LINE = re.compile(r'^(?P<name>.+?)\s+(?P<calls>\d+) calls, (?P<declined>\d+) declined, (?P<different>\d+) different; '
+LINE = re.compile(r'^(?P<name>.+?)\s+(?P<calls>\d+) calls, (?P<declined>\d+) declined, (?P<different>\d+) different'
+                  r'(?:, (?P<expected>\d+) expected \([^)]*\))?; '
                   r'median original (?P<original>[\d.]+) ns, native (?P<native>[\d.]+) ns \((?P<ratio>[\d.]+)x faster\)'
                   r'(?:; allocated per call: original (?P<obytes>[\d.]+) B in (?P<ocount>[\d.]+), native '
                   r'(?P<nbytes>[\d.]+) B in (?P<ncount>[\d.]+))?')

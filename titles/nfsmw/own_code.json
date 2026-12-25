@@ -1,0 +1,25 @@
+{
+  "_comment": "Addresses the port asks a proof for before it binds them (tools/own_code_checks.py): the handler and the parameter of the bind line, as it is to be written.",
+  "candidates": {
+    "0x828501F8": ["CrtWcslen", ""],
+    "0x828502F8": ["CrtWcsncpy", ""],
+    "0x82850588": ["CrtWcscmp", ""],
+    "0x826BC0C0": ["CrtStrchr", ""],
+    "0x826BD840": ["CrtStrrchr", ""],
+    "0x826BB468": ["CrtStrncat", ""],
+    "0x828502E0": ["CrtToupper", ""],
+    "0x826BB0B0": ["CrtFinite", ""],
+    "0x826C05F8": ["CrtSptype", ""],
+    "0x826B9870": ["CrtAtan2", "{0x828E1000}"],
+    "0x8289DB70": ["XMemSet", "0x828F28A8"],
+    "0x828613B8": ["XAudioFill", "128"],
+    "0x82861488": ["XAudioFill", "256"],
+    "0x82861350": ["XAudioFill", "512"],
+    "0x828614F0": ["XAudioFill", "1024"],
+    "0x82861420": ["XAudioFill", "2048"],
+    "0x82861558": ["XAudioFill", "4096"],
+    "0x828612E8": ["XAudioFill", "16384"],
+    "0x8267BB08": ["PngReadFilterRow", ""],
+    "0x825A23A8": ["D3dState<::any360::host::rexglue::xdk::d3d_state::FlushCpuRange>", ""]
+  }
+}

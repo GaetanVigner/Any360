@@ -30,6 +30,13 @@ not bound in any title.
 | 4 | the check in game | `--any360_xdk_verify=true` | each title that binds it runs with every call done both ways and compared (the bytes written, the value returned, the stack slot of a leaf function, and the bytes next to the destination, which neither side should change), and its log reports 0 different |
 | 5 | the measure in game | `--any360_xdk_bench=true` | the log gives, size class by size class, the calls and the nanoseconds of the function's own code and of the native one, and the sizes the title passes most |
 
+Every C runtime, XAPI and XAudio fill address a title binds is also compared with that title's own recompiled function,
+without a game: `xdk_own_code_tests_<title>` (rows from `tools/own_code_checks.py`: the automatic picks, the port's
+bind lines, and `titles/<title>/own_code.json` for the lines a port wants proven before it binds them). A row passes
+with 0 different, at least one call taken by the native, and every way of the function's branches taken or explained;
+an address without a row is printed as not proven, with the reason
+(docs/perf/archive/2026-12-24-crt-own-code-checks/NOTES.md).
+
 Then, and only then, optimization:
 
 - A change to a native function is kept when the benchmark shows it faster on the measured titles' mixes (all of

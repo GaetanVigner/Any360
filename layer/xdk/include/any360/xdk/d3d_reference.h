@@ -581,7 +581,8 @@ inline void ViewportEnable(const Memory& m, const D3dLayout& l, uint32_t r3, uin
   dirty |= 128;                                                             // ori r11,r11,128
   std_(m, r3 + l.state_dirty, dirty);
 }
-// SetRenderState_DepthBias (Crackdown sub_826B0488), as its code reads (f registers as doubles, lfs/stfs).
+// SetRenderState_DepthBias (Crackdown sub_826B0488), as its code reads (f registers as doubles; stfs of an lfs's value:
+// the word itself).
 inline void DepthBias(const Memory& m, const D3dLayout& l, uint32_t r3, uint64_t r4, uint32_t r1) {
   auto lfs = [&](uint32_t ea) { return double(std::bit_cast<float>(lwz(m, ea))); };
   stw(m, r1 + 28, uint32_t(r4));                                            // stw r4,28(r1)
@@ -589,8 +590,8 @@ inline void DepthBias(const Memory& m, const D3dLayout& l, uint32_t r3, uint64_t
   const double f0 = lfs(l.zero_float);                                      // lfs f0,8924(r11)
   const bool eq6 = f12 == f0;                                               // fcmpu cr6,f12,f0
   const double f13 = lfs(r1 + 28);                                          // lfs f13,28(r1)
-  stw(m, r3 + l.poly_offset + 4, std::bit_cast<uint32_t>(float(f13)));      // stfs f13,10708(r3)
-  stw(m, r3 + l.poly_offset + 12, std::bit_cast<uint32_t>(float(f13)));     // stfs f13,10716(r3)
+  stw(m, r3 + l.poly_offset + 4, lwz(m, r1 + 28));                          // stfs f13,10708(r3)
+  stw(m, r3 + l.poly_offset + 12, lwz(m, r1 + 28));                         // stfs f13,10716(r3)
   uint32_t r10 = (!eq6 || !(f13 == f0)) ? 1u : 0u;                          // bne / fcmpu f13,f0 / li
   uint32_t r11 = lwz(m, r3 + l.mode_control);                               // lwz r11,10440(r3)
   const double f12b = lfs(r3 + l.poly_offset + 8);                          // lfs f12,10712(r3)

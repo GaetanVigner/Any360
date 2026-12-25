@@ -980,6 +980,39 @@ void ByAddress() {
   CHECK(after.find("floor ") == std::string::npos && single_line.find("floor ") == std::string::npos);
 }
 
+// memmove's r3, the whole register, both directions: after a copy from the last byte the size's upper half is added to
+// it. A wrong upper half counts as different in the verify.
+bool g_wrong_r3 = false;
+void MoveOriginal(PPCContext& ctx, uint8_t*) {
+  ++g_original_calls;
+  ctx.r3.u64 = ax::reference::Memmove(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u64, ctx.r1.u32) ^ (g_wrong_r3 ? 1ull << 32 : 0);
+}
+void Moves() {
+  std::mt19937_64 rng(37);
+  for (Mode mode : {Mode::kNative, Mode::kVerify, Mode::kBench}) {
+    g_mode = mode;
+    for (int i = 0; i < 2000; ++i) {
+      const uint32_t dest = kArena + 0x9000 + uint32_t(rng() % 64), size = uint32_t(rng() % 300);
+      const uint32_t source = dest + uint32_t(rng() % 401) - 200;
+      PPCContext ctx = Entry(rng);
+      ctx.r3.u64 = (rng() << 32) | dest, ctx.r4.u64 = (rng() << 32) | source, ctx.r5.u64 = (rng() << 32) | size;
+      const uint64_t r3 = ctx.r3.u64 + (dest > source ? ctx.r5.u64 - size : 0);
+      std::vector<uint8_t> expected(At(dest) - 64, At(dest) + size + 64);
+      std::memmove(expected.data() + 64, At(source), size);
+      g_wrong_r3 = mode == Mode::kVerify && i % 2;
+      const Counters before = GetCounters();
+      g_original_calls = 0;
+      CrtMemmove(ctx, g_memory.base, &MoveOriginal);
+      if (mode == Mode::kNative) CHECK(g_original_calls == 0);
+      CHECK(ctx.r3.u64 == (r3 ^ (g_wrong_r3 ? 1ull << 32 : 0)));
+      if (mode == Mode::kVerify) CHECK(GetCounters().different - before.different == uint64_t(g_wrong_r3));
+      CHECK(std::memcmp(expected.data(), At(dest) - 64, expected.size()) == 0);
+    }
+  }
+  g_wrong_r3 = false;
+  g_mode = Mode::kNative;
+}
+
 // The error line's bytes: where the sides first differ, how many bytes differ, each side's 8 bytes there and the
 // source's.
 void DifferenceText() {
@@ -1010,6 +1043,7 @@ int main() {
   VerifyAndBench();
   SourceRewritten();
   ByAddress();
+  Moves();
   DifferenceText();
   std::printf("host_xdk_crt_tests: %ld checks, %d failing\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

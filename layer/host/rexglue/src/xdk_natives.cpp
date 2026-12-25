@@ -302,6 +302,7 @@ struct Call {
   // The bytes the call is about to write: [dest, dest + size) for most, found by Accepts for the string functions
   // that write to where a string ends or as far as one goes.
   any360::xdk::Range write;
+  uint64_t size_register;
 };
 
 // Whether the replacement takes the call, known before anything runs: the test the replacement itself makes. Says
@@ -345,7 +346,7 @@ bool Native(Function function, Call& c) {
     case Function::kMemset: return any360::xdk::CrtMemset(g_memory, c.dest, c.second, c.size);
     case Function::kXMemSet:
       return any360::xdk::XMemSet(g_memory, c.dest, c.second, c.size, c.size < 16 || VectorStepIs16(c.value));
-    case Function::kMemmove: return any360::xdk::CrtMemmove(g_memory, c.dest_register, c.second, c.size, c.stack_pointer);
+    case Function::kMemmove: return any360::xdk::CrtMemmove(g_memory, c.dest_register, c.second, c.size_register, c.stack_pointer, c.result);
     case Function::kStrncpy: return any360::xdk::CrtStrncpy(g_memory, c.dest, c.second, c.size);
     case Function::kWcsncpy: return any360::xdk::CrtWcsncpy(g_memory, c.dest, c.second, c.size);
     case Function::kWcscpy: return any360::xdk::CrtWcscpy(g_memory, c.dest, c.second);
@@ -364,7 +365,7 @@ bool IsPure(Function function) {
 // The functions that write and leave a value of their own in r3 (the others that write return r3 as it came).
 bool ReturnsValue(Function function) {
   return function == Function::kMbtowc || function == Function::kFinite || function == Function::kIsnan ||
-         function == Function::kSptype || function == Function::kGetExp;
+         function == Function::kSptype || function == Function::kGetExp || function == Function::kMemmove;
 }
 // The functions that leave a double in f1.
 bool ReturnsDouble(Function function) { return function == Function::kSetExp || function == Function::kAddExp; }
@@ -805,7 +806,7 @@ Frozen RunFrozen(Function function, const Call& live, const PPCContext& ctx, uin
   }
   const bool same = std::memcmp(to, first.data(), size) == 0 &&
                     (!ComparesStackSlot(function) || std::memcmp(slot, slot_first, 8) == 0) &&
-                    uint32_t(call.dest_register) == reference.r3.u32;
+                    (ReturnsValue(function) ? call.result == reference.r3.u64 : uint32_t(call.dest_register) == reference.r3.u32);
   std::memcpy(frame_bytes, frame_before.data(), 2048);
   if (!taken) return Frozen::kNotSettled;
   return same ? Frozen::kSame : Frozen::kDifferent;
@@ -911,7 +912,7 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
   // Both sides start as the function's own code does: with a store of a double, which turns the host's
   // flush-to-zero mode off. Done on the title's registers, so that the copies the sides run on agree with them.
   if (TakesDouble(function)) ctx.fpscr.disableFlushMode();
-  Call call{ctx.r3.u64, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r1.u32, value, ctx.r13.u32, ctx.r3.u64, ctx.f1.u64, ctx.f1.u64, {}};
+  Call call{ctx.r3.u64, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r1.u32, value, ctx.r13.u32, ctx.r3.u64, ctx.f1.u64, ctx.f1.u64, {}, ctx.r5.u64};
   const uint64_t dest_register = call.dest_register;
   const uint32_t second = call.second, stack_pointer = call.stack_pointer;
   uint32_t dest = call.dest, size = call.size;
@@ -1111,7 +1112,8 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
     const uint8_t* own_slot = in_place ? slot : slot_first;
     const uint8_t* native_slot = in_place ? slot_first : slot;
     Frozen frozen = Frozen::kDifferent;
-    if (IsSizedCopy(function) && call.size) {
+    const bool rerun = IsSizedCopy(function) && call.size && !(same_bytes && same_slot);
+    if (rerun) {
       const uint32_t caller = uint32_t(ctx.lr);
       g_differed_live[f].fetch_add(1, std::memory_order_relaxed);
       g_differed_live_total.fetch_add(1, std::memory_order_relaxed);
@@ -1144,7 +1146,7 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
     }
     if (frozen == Frozen::kDifferent && g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
       std::string detail;
-      if (IsSizedCopy(function) && call.size) detail += " (different on a frozen copy of the source too)";
+      if (rerun) detail += " (different on a frozen copy of the source too)";
       if (!same_bytes) {
         detail += " (" + DescribeBytes(own_bytes, native_bytes, size, source.size ? g_memory.Host(source.at) : nullptr) + ")";
       }
