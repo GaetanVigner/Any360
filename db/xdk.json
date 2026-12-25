@@ -11,7 +11,8 @@
    "forza2": "0x8241CFF8",
    "gta4": "0x82995D58",
    "nfsmw": "0x826C0598",
-   "sonic06": "0x826E7D08"
+   "sonic06": "0x826E7D08",
+   "farcry3": "0x8361A2F8"
   },
   "note": "the double with r4 added to its exponent field. Any360: xdk::CrtAddExp, bound in no title (Test Drive Unlimited's self-test: right, 0.86x; Crackdown keeps its own copy)"
  },
@@ -108,7 +109,8 @@
    "forza2": "0x8241D030",
    "gta4": "0x82995D90",
    "nfsmw": "0x826C05F8",
-   "sonic06": "0x826E7D40"
+   "sonic06": "0x826E7D40",
+   "farcry3": "0x8361A330"
   },
   "note": "1 plus infinity, 2 minus infinity, 3 quiet NaN, 4 signalling NaN, 0 otherwise. Any360: xdk::CrtSptype, bound in Test Drive Unlimited (checked by the self-test, 1.25x: its runs do not call it)"
  },
@@ -327,7 +329,8 @@
    "fable2": "0x8222C3E8",
    "forza2": "0x82414080",
    "gta4": "0x8298FF50",
-   "codbo": "0x825F82E0"
+   "codbo": "0x825F82E0",
+   "farcry3": "0x83611D88"
   },
   "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor; bound by tools/xdk_crt.py (by its instructions) in every title listed but Fable II, GTA IV and Black Ops, which bind it by a hand line; Fable II's build (Mirror's Edge's instructions, not matched by tools/xdk_crt.py: its address-half offsets): 0 different off-game on every bit pattern, 3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised); Black Ops: Mirror's Edge's instructions and constants (1.0, 1e18), not matched by tools/xdk_crt.py either, bound by a hand line on the port's work branch since 0.1.1222 (its commit 6755f6e), in-game verify by address 0 different on 0.1.1391"
  },
@@ -590,7 +593,8 @@
    "forza2": "0x82413040",
    "burnoutparadise": "0x8885EFE0",
    "simpsons": "0x82A44248",
-   "sonic06": "0x826DEAD8"
+   "sonic06": "0x826DEAD8",
+   "farcry3": "0x83D48B60"
   },
   "note": "as memcpy_s with memmove from a 96-byte frame. Any360: xdk::CrtMemmoveS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed but The Simpsons Game (not bound yet), run with any360_xdk_unchecked until checked in game. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, then reproduced by the race test xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) its copy is memmove's native copy, so with another thread writing the source a copy could return one of its aligned doublewords or words torn between two values, which the function's own code never does; every title binding it; fixed in: 0.1.1203 (crt.h MoveAscending / MoveDescending: the source read and the destination written in the original's whole aligned pieces; xdk_copy_race_tests beside the title's functions)"
  },
@@ -1030,7 +1034,8 @@
    "crackdown": "0x82ABCFB8",
    "mirrorsedge": "0x829E5E18",
    "fable2": "0x82CA3BF0",
-   "tdu": "0x826441B8"
+   "tdu": "0x826441B8",
+   "farcry3": "0x83611AF8"
   },
   "note": "the first place of a 16-bit string in another: r3 for an empty one, 0 when the string is empty or it is not found. Any360: xdk::CrtWcsstr (one pass on the string's aligned blocks for its end and the places of the needle's first two elements, the needle compared at each element by element; declined past a plain span); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -2304,7 +2309,8 @@
    "codbo": "0x824A8138",
    "simpsons": "0x8243A4A0",
    "forza2": "0x8236EF88",
-   "svr2009": "0x82258750"
+   "svr2009": "0x82258750",
+   "farcry3": "0x8365F310"
   },
   "note": "RB_COLORCONTROL bits 0-2; dirty 0x200"
  },
@@ -2318,7 +2324,8 @@
    "codbo": "0x824A7C78",
    "simpsons": "0x82439F60",
    "forza2": "0x8236EAC0",
-   "svr2009": "0x82258290"
+   "svr2009": "0x82258290",
+   "farcry3": "0x8365EE50"
   },
   "note": "RB_COLORCONTROL bit 3; dirty 0x200, 0x40000"
  },
@@ -2333,7 +2340,8 @@
    "codbo": "0x824A9230",
    "simpsons": "0x8243B7A8",
    "forza2": "0x82370080",
-   "svr2009": "0x82259840"
+   "svr2009": "0x82259840",
+   "farcry3": "0x83660408"
   },
   "note": "sets ALPHA_TO_MASK_ENABLE (RB_COLORCONTROL) and its dirty bits"
  },
@@ -2348,7 +2356,8 @@
    "codbo": "0x824A9260",
    "simpsons": "0x8243B7D8",
    "forza2": "0x823700B0",
-   "svr2009": "0x82259870"
+   "svr2009": "0x82259870",
+   "farcry3": "0x83660438"
   },
   "note": "sets ALPHA_TO_MASK_OFFSET0-3 (RB_COLORCONTROL) and its dirty bits"
  },
@@ -2375,7 +2384,8 @@
    "crackdown": "0x826AF9E0",
    "tdu": "0x826658E8",
    "simpsons": "0x8243A0A0",
-   "forza2": "0x8236EB88"
+   "forza2": "0x8236EB88",
+   "farcry3": "0x8365EF18"
   },
   "note": "blend word bits 5-7"
  },
@@ -2387,7 +2397,8 @@
    "crackdown": "0x826AFB90",
    "tdu": "0x82665A98",
    "simpsons": "0x8243A250",
-   "forza2": "0x8236ED38"
+   "forza2": "0x8236ED38",
+   "farcry3": "0x8365F0C8"
   },
   "note": "blend word bits 21-23"
  },
@@ -2401,7 +2412,8 @@
    "codbo": "0x824A8560",
    "simpsons": "0x8243A8E8",
    "forza2": "0x8236F3A0",
-   "svr2009": "0x82258B78"
+   "svr2009": "0x82258B78",
+   "farcry3": "0x8365F738"
   },
   "note": "sets STENCILFAIL_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2416,7 +2428,8 @@
    "codbo": "0x824A8530",
    "simpsons": "0x8243A8B8",
    "forza2": "0x8236F370",
-   "svr2009": "0x82258B48"
+   "svr2009": "0x82258B48",
+   "farcry3": "0x8365F708"
   },
   "note": "sets STENCILFUNC_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2426,7 +2439,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0318",
-   "forza2": "0x8236F4C0"
+   "forza2": "0x8236F4C0",
+   "farcry3": "0x8365F858"
   },
   "note": "sets STENCILMASK_BF (RB_STENCILREFMASK_BF) and its dirty bits"
  },
@@ -2441,7 +2455,8 @@
    "codbo": "0x824A85D0",
    "simpsons": "0x8243A958",
    "forza2": "0x8236F410",
-   "svr2009": "0x82258BE8"
+   "svr2009": "0x82258BE8",
+   "farcry3": "0x8365F7A8"
   },
   "note": "sets STENCILZPASS_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2451,7 +2466,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B02F8",
-   "forza2": "0x8236F4A0"
+   "forza2": "0x8236F4A0",
+   "farcry3": "0x8365F838"
   },
   "note": "sets STENCILREF_BF (RB_STENCILREFMASK_BF) and its dirty bits"
  },
@@ -2461,7 +2477,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0338",
-   "forza2": "0x8236F4E0"
+   "forza2": "0x8236F4E0",
+   "farcry3": "0x8365F878"
   },
   "note": "sets STENCILWRITEMASK_BF (RB_STENCILREFMASK_BF) and its dirty bits"
  },
@@ -2475,7 +2492,8 @@
    "codbo": "0x824A8598",
    "simpsons": "0x8243A920",
    "forza2": "0x8236F3D8",
-   "svr2009": "0x82258BB0"
+   "svr2009": "0x82258BB0",
+   "farcry3": "0x8365F770"
   },
   "note": "sets STENCILZFAIL_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2501,7 +2519,8 @@
    "codbo": "0x824A7C18",
    "simpsons": "0x82439F00",
    "forza2": "0x8236EA60",
-   "svr2009": "0x82258230"
+   "svr2009": "0x82258230",
+   "farcry3": "0x8365EDF0"
   },
   "note": "PA_SU_SC_MODE_CNTL bits 0-2; dirty 0x40"
  },
@@ -2528,7 +2547,8 @@
    "crackdown": "0x826AFB00",
    "tdu": "0x82665A08",
    "simpsons": "0x8243A1C0",
-   "forza2": "0x8236ECA8"
+   "forza2": "0x8236ECA8",
+   "farcry3": "0x8365F038"
   },
   "note": "blend word bits 8-12"
  },
@@ -2540,7 +2560,8 @@
    "crackdown": "0x826AFC70",
    "tdu": "0x82665B78",
    "simpsons": "0x8243A330",
-   "forza2": "0x8236EE18"
+   "forza2": "0x8236EE18",
+   "farcry3": "0x8365F1A8"
   },
   "note": "blend word bits 24-28"
  },
@@ -2555,7 +2576,8 @@
    "codbo": "0x824A7C48",
    "simpsons": "0x82439F30",
    "forza2": "0x8236EA90",
-   "svr2009": "0x82258260"
+   "svr2009": "0x82258260",
+   "farcry3": "0x8365EE20"
   },
   "note": "sets POLYMODE, FRONT_PTYPE, BACK_PTYPE (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2570,7 +2592,8 @@
    "codbo": "0x824A8890",
    "simpsons": "0x8243AC10",
    "forza2": "0x8236F6C8",
-   "svr2009": "0x82258EA0"
+   "svr2009": "0x82258EA0",
+   "farcry3": "0x8365FA68"
   },
   "note": "sets MSAA_ENABLE (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2585,7 +2608,8 @@
    "codbo": "0x824A91D8",
    "simpsons": "0x8243B750",
    "forza2": "0x82370028",
-   "svr2009": "0x822597E8"
+   "svr2009": "0x822597E8",
+   "farcry3": "0x836603B0"
   },
   "note": "sets MULTI_PRIM_IB_ENA (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2653,7 +2677,8 @@
    "crackdown": "0x826AFA70",
    "tdu": "0x82665978",
    "simpsons": "0x8243A130",
-   "forza2": "0x8236EC18"
+   "forza2": "0x8236EC18",
+   "farcry3": "0x8365EFA8"
   },
   "note": "blend word bits 0-4"
  },
@@ -2665,7 +2690,8 @@
    "crackdown": "0x826AFC00",
    "tdu": "0x82665B08",
    "simpsons": "0x8243A2C0",
-   "forza2": "0x8236EDA8"
+   "forza2": "0x8236EDA8",
+   "farcry3": "0x8365F138"
   },
   "note": "blend word bits 16-20"
  },
@@ -2689,7 +2715,8 @@
    "codbo": "0x824A8490",
    "simpsons": "0x8243A818",
    "forza2": "0x8236F2D0",
-   "svr2009": "0x82258AA8"
+   "svr2009": "0x82258AA8",
+   "farcry3": "0x8365F668"
   },
   "note": "sets STENCILFAIL (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2704,7 +2731,8 @@
    "codbo": "0x824A8460",
    "simpsons": "0x8243A7E8",
    "forza2": "0x8236F2A0",
-   "svr2009": "0x82258A78"
+   "svr2009": "0x82258A78",
+   "farcry3": "0x8365F638"
   },
   "note": "sets STENCILFUNC (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2714,7 +2742,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B02B8",
-   "forza2": "0x8236F460"
+   "forza2": "0x8236F460",
+   "farcry3": "0x8365F7F8"
   },
   "note": "sets STENCILMASK (RB_STENCILREFMASK) and its dirty bits"
  },
@@ -2729,7 +2758,8 @@
    "codbo": "0x824A8500",
    "simpsons": "0x8243A888",
    "forza2": "0x8236F340",
-   "svr2009": "0x82258B18"
+   "svr2009": "0x82258B18",
+   "farcry3": "0x8365F6D8"
   },
   "note": "sets STENCILZPASS (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2739,7 +2769,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0298",
-   "forza2": "0x8236F440"
+   "forza2": "0x8236F440",
+   "farcry3": "0x8365F7D8"
   },
   "note": "sets STENCILREF (RB_STENCILREFMASK) and its dirty bits"
  },
@@ -2749,7 +2780,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B02D8",
-   "forza2": "0x8236F480"
+   "forza2": "0x8236F480",
+   "farcry3": "0x8365F818"
   },
   "note": "sets STENCILWRITEMASK (RB_STENCILREFMASK) and its dirty bits"
  },
@@ -2763,7 +2795,8 @@
    "codbo": "0x824A84C8",
    "simpsons": "0x8243A850",
    "forza2": "0x8236F308",
-   "svr2009": "0x82258AE0"
+   "svr2009": "0x82258AE0",
+   "farcry3": "0x8365F6A0"
   },
   "note": "sets STENCILZFAIL (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2777,7 +2810,8 @@
    "codbo": "0x824A8428",
    "simpsons": "0x8243A7B0",
    "forza2": "0x8236F268",
-   "svr2009": "0x82258A40"
+   "svr2009": "0x82258A40",
+   "farcry3": "0x8365F600"
   },
   "note": "sets BACKFACE_ENABLE (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2812,7 +2846,8 @@
    "codbo": "0x824A8AE8",
    "simpsons": "0x8243AF00",
    "forza2": "0x8236F938",
-   "svr2009": "0x822590F8"
+   "svr2009": "0x822590F8",
+   "farcry3": "0x8365FCC0"
   },
   "note": "sets PARAM_WRAP_0 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2823,7 +2858,8 @@
   "titles": {
    "crackdown": "0x826B07C0",
    "simpsons": "0x8243AF20",
-   "forza2": "0x8236F958"
+   "forza2": "0x8236F958",
+   "farcry3": "0x8365FCE0"
   },
   "note": "sets PARAM_WRAP_1 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2894,7 +2930,8 @@
   "titles": {
    "crackdown": "0x826B07E8",
    "simpsons": "0x8243AF48",
-   "forza2": "0x8236F980"
+   "forza2": "0x8236F980",
+   "farcry3": "0x8365FD08"
   },
   "note": "sets PARAM_WRAP_2 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2905,7 +2942,8 @@
   "titles": {
    "crackdown": "0x826B0810",
    "simpsons": "0x8243AF70",
-   "forza2": "0x8236F9A8"
+   "forza2": "0x8236F9A8",
+   "farcry3": "0x8365FD30"
   },
   "note": "sets PARAM_WRAP_3 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2916,7 +2954,8 @@
   "titles": {
    "crackdown": "0x826B0838",
    "simpsons": "0x8243AF98",
-   "forza2": "0x8236F9D0"
+   "forza2": "0x8236F9D0",
+   "farcry3": "0x8365FD58"
   },
   "note": "sets PARAM_WRAP_4 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2927,7 +2966,8 @@
   "titles": {
    "crackdown": "0x826B0860",
    "simpsons": "0x8243AFC0",
-   "forza2": "0x8236F9F8"
+   "forza2": "0x8236F9F8",
+   "farcry3": "0x8365FD80"
   },
   "note": "sets PARAM_WRAP_5 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2938,7 +2978,8 @@
   "titles": {
    "crackdown": "0x826B0888",
    "simpsons": "0x8243AFE8",
-   "forza2": "0x8236FA20"
+   "forza2": "0x8236FA20",
+   "farcry3": "0x8365FDA8"
   },
   "note": "sets PARAM_WRAP_6 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2952,7 +2993,8 @@
    "codbo": "0x824A8BF8",
    "simpsons": "0x8243B010",
    "forza2": "0x8236FA48",
-   "svr2009": "0x82259208"
+   "svr2009": "0x82259208",
+   "farcry3": "0x8365FDD0"
   },
   "note": "sets PARAM_WRAP_7 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2983,7 +3025,8 @@
   "titles": {
    "crackdown": "0x826AFFD8",
    "forza2": "0x8236F180",
-   "simpsons": "0x8243A6C8"
+   "simpsons": "0x8243A6C8",
+   "farcry3": "0x8365F518"
   },
   "note": "the value kept; RB_DEPTHCONTROL bit 1 with a depth surface; dirty 0x800, 0x20000. The Simpsons Game: the same instructions but the device fields (surfaces 12432, depth_enable_set 11868, depth_control 10548)"
  },
@@ -2997,7 +3040,8 @@
    "codbo": "0x824A83B0",
    "simpsons": "0x8243A738",
    "forza2": "0x8236F1F0",
-   "svr2009": "0x822589C8"
+   "svr2009": "0x822589C8",
+   "farcry3": "0x8365F588"
   },
   "note": "sets ZFUNC (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -3013,7 +3057,8 @@
    "simpsons": "0x8243A708",
    "fable2": "0x8226B018",
    "forza2": "0x8236F1C0",
-   "svr2009": "0x82258998"
+   "svr2009": "0x82258998",
+   "farcry3": "0x8365F558"
   },
   "note": "RB_DEPTHCONTROL bit 2; dirty 0x800"
  },
@@ -4048,7 +4093,8 @@
    "codbo": "0x824A9408",
    "simpsons": "0x8243B990",
    "forza2": "0x82370268",
-   "svr2009": "0x82259A28"
+   "svr2009": "0x82259A28",
+   "farcry3": "0x836605E0"
   },
   "note": "sets bit 2 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -4063,7 +4109,8 @@
    "codbo": "0x824A93D8",
    "simpsons": "0x8243B960",
    "forza2": "0x82370238",
-   "svr2009": "0x822599F8"
+   "svr2009": "0x822599F8",
+   "farcry3": "0x836605B0"
   },
   "note": "sets bit 3 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -4078,7 +4125,8 @@
    "codbo": "0x824A9438",
    "simpsons": "0x8243B9C0",
    "forza2": "0x82370298",
-   "svr2009": "0x82259A58"
+   "svr2009": "0x82259A58",
+   "farcry3": "0x83660610"
   },
   "note": "sets bit 5 (RB_HIZCONTROL) and its dirty bits"
  },

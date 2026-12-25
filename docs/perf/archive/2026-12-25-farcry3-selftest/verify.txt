@@ -1,0 +1,84 @@
+kind	address	compared	different	not settled	not compared
+memcpy	8360D4B0	15898341	0	0	0
+forward copy	8360D938	52048	0	0	42386
+memset	8360DD80	8922735	0	0	0
+memmove	8360D9E0	1194525	0	0	0
+wcslen	83611B70	10	0	0	0
+strchr	83610FB0	25448	0	0	0
+strncmp	83610210	25559	0	0	0
+strrchr	83611AA0	387	0	0	0
+GetLastError	82346D00	934739	0	0	0
+SetLastError	82346CB0	935161	0	0	0
+_stricmp	83610150	2672287	0	0	0
+_isnan	8360EF50	393097	0	0	0
+_get_exp	8361A2E0	561262	0	0	0
+D3D dirty words	83667A38	6207238	0	0	1176
+atan2	83610588	1152661	0	0	0
+pow	836109E0	873841	0	0	0
+D3D resource type	83653CD0	1397843	0	0	0
+D3D format block	83655798	1462889	0	0	0
+D3D texture size	83655630	520503	0	0	0
+D3D vertex buffer unlock	836541A0	35712	0	0	0
+floor	83611D88	7578394	0	0	0
+unsigned 64-bit to double	83611A70	6506919	0	0	0
+asin / acos	8360FAD0	1380844	0	0	0
+exp	8360E510	809532	0	0	0
+CreateFiber	8362B1C0	6	0	0	0
+ConvertThreadToFiber	8362B0E0	6	0	0	0
+D3D CreateTexture	836572A0	71	0	0	0
+D3D blend	8365EE88	567096	0	0	0
+D3D blend	8365F218	266950	0	0	0
+D3D blend	8365EF18	349822	0	0	0
+D3D blend	8365EFA8	491167	0	0	0
+D3D blend	8365F038	490445	0	0	0
+D3D blend	8365F0C8	255207	0	0	0
+D3D blend	8365F138	266950	0	0	0
+D3D blend	8365F1A8	266950	0	0	0
+D3D render state	83660020	18	0	0	0
+D3D render state	8365EDF0	989732	0	0	0
+D3D render state	8365EE50	519674	0	0	0
+D3D render state	8365F310	294005	0	0	0
+D3D render state	8365F558	566287	0	0	0
+D3D render state	8365F518	516952	0	0	0
+D3D state field	8365EE20	18	0	0	0
+D3D state field	8365FA68	18	0	0	0
+D3D state field	836603B0	18	0	0	0
+D3D state field	836603E0	18	0	0	0
+D3D state field	83660408	519674	0	0	0
+D3D state field	83660438	18	0	0	0
+D3D state field	8365F588	494781	0	0	0
+D3D state field	8365F600	459181	0	0	0
+D3D state field	8365F638	444865	0	0	0
+D3D state field	8365F668	443997	0	0	0
+D3D state field	8365F6A0	328196	0	0	0
+D3D state field	8365F6D8	444865	0	0	0
+D3D state field	8365F708	444865	0	0	0
+D3D state field	8365F738	443997	0	0	0
+D3D state field	8365F770	328196	0	0	0
+D3D state field	8365F7A8	444865	0	0	0
+D3D state field	8365FCC0	9	0	0	0
+D3D state field	8365FDD0	9	0	0	0
+D3D state field	836605E0	363834	0	0	0
+D3D state field	836605B0	363834	0	0	0
+D3D state field	83660610	754664	0	0	0
+D3D state field	83660640	390839	0	0	0
+D3D state field	8365F7D8	139303	0	0	0
+D3D state field	8365F7F8	444865	0	0	0
+D3D state field	8365F818	432599	0	0	0
+D3D state field	8365F838	139303	0	0	0
+D3D state field	8365F858	444865	0	0	0
+D3D state field	8365F878	432599	0	0	0
+D3D state field	8365FCE0	9	0	0	0
+D3D state field	8365FD08	9	0	0	0
+D3D state field	8365FD30	9	0	0	0
+D3D state field	8365FD58	9	0	0	0
+D3D state field	8365FD80	9	0	0	0
+D3D state field	8365FDA8	9	0	0	0
+character class	8360EC58	162798	0	0	0
+character class	8360EC98	449	0	0	0
+character class	8360ECB8	1290115	0	0	0
+character class	8360ECD8	212706	0	0	0
+character class	8360ECF8	722985	0	0	0
+character class	8360ED18	0	0	0	0
+character class	8360ED38	523311	0	0	0
+character class	8360ED58	0	0	0	0
