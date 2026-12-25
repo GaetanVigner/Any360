@@ -847,9 +847,10 @@
    "fable2": "0x821EE9E8",
    "mirrorsedge": "0x829E7BA8",
    "splitsecond": "0x888C0580",
-   "svr2009": "0x8257E9C0"
+   "svr2009": "0x8257E9C0",
+   "nfsmw": "0x826B9458"
   },
-  "note": "the same instructions in the first four titles (the C locale's). Far Cry 3, Call of Duty: Black Ops, Fable II, Mirror's Edge, Split/Second and WWE SmackDown vs. Raw 2009 have another build, the same six instructions in all of them: two signed compares with 65 and 90, each followed by a conditional return, then + 32. Any360: xdk::CrtTolower, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it); not yet run against the six-instruction build"
+  "note": "the same instructions in the first four titles (the C locale's). Far Cry 3, Call of Duty: Black Ops, Fable II, Mirror's Edge, Split/Second and WWE SmackDown vs. Raw 2009 have another build, the same six instructions in all of them: two signed compares with 65 and 90, each followed by a conditional return, then + 32. Any360: xdk::CrtTolower, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it); not yet run against the six-instruction build. Need for Speed: Most Wanted has a third build, four instructions (sub_826B9458 in its generated code): r3 - 65 compared unsigned with 25, a conditional return, then + 32; xdk::CrtTolower bound on its main, 0.1.1324 verify 66,816 calls, 0 different"
  },
  {
   "name": "toupper",
