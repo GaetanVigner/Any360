@@ -319,7 +319,7 @@
    "gta4": "0x8298FF50",
    "codbo": "0x825F82E0"
   },
-  "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; Fable II's build (Mirror's Edge's instructions, not matched by tools/xdk_crt.py: its address-half offsets): 0 different off-game on every bit pattern, 3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised); Black Ops: Mirror's Edge's instructions and constants (1.0, 1e18), not matched by tools/xdk_crt.py either, not bound yet"
+  "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor; bound by tools/xdk_crt.py (by its instructions) in every title listed but Fable II, GTA IV and Black Ops, which bind it by a hand line; Fable II's build (Mirror's Edge's instructions, not matched by tools/xdk_crt.py: its address-half offsets): 0 different off-game on every bit pattern, 3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised); Black Ops: Mirror's Edge's instructions and constants (1.0, 1e18), not matched by tools/xdk_crt.py either, bound by a hand line on the port's work branch since 0.1.1222 (its commit 6755f6e), in-game verify by address 0 different on 0.1.1391"
  },
  {
   "name": "isalnum",
