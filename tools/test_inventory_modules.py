@@ -57,6 +57,11 @@ def main():
         check(one == {0x92003000: 2}, f'one folder: {one}')
         both = inventory.functions([str(exe), str(dll)])
         check(both == {0x92003000: 2, 0x88210000: 3, 0x88210100: 1}, f'every module: {both}')
+        # A forward declaration of a title function (DECLARE_REX_FUNC) binds nothing; its definition does.
+        port = [('src/a.cpp', 'DECLARE_REX_FUNC(sub_82000010);\nDEFINE_REX_FUNC(sub_82000020) {\n}\n'
+                              'REX_HOOK_RAW(sub_82000030, Handler);\n')]
+        check(sorted(inventory.bindings_in(port)) == [0x82000020, 0x82000030],
+              f'a declaration is not a binding: {sorted(inventory.bindings_in(port))}')
     if FAILURES:
         print(f'{len(FAILURES)} failure(s)')
         return 1
