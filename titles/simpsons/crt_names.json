@@ -5,7 +5,7 @@
   "0x82A3C0D8": ["std::_String_base::_Xlen", "throws std::length_error('string too long'); the same instructions as Forza Motorsport 2 0x82429920 and the same callees"],
   "0x82A3C210": ["std::_String_base::_Xran", "throws std::out_of_range('invalid string position'); the same instructions as Forza Motorsport 2 0x82429A58 and the same callees"],
   "0x82A3C648": ["_atoi_l", "strtol(s, NULL, 10) with a locale the core 0x82A412E0 does not read; _atoi_l and _atol_l are the same code"],
-  "0x82A3C658": ["atoi", "strtol(s, 0, 10); the same instructions as Far Cry 3 0x83612428 and the same callees; a second copy"],
+  "0x82A3C658": ["atol", "strtol(s, 0, 10); the same instructions as Far Cry 3 0x83612428 and the same callees; a second copy"],
   "0x82A3C668": ["_atoi_l", "strtol(s, NULL, 10) with a locale the core 0x82A412E0 does not read; _atoi_l and _atol_l are the same code"],
   "0x82A3C800": ["_atof_l", "the same instructions as Crackdown 0x82AB8388 and the same callees"],
   "0x82A3C900": ["atof", "(string): _atof_l with no locale; the same instructions as Far Cry 3 0x836127C8 and the same callees"],
