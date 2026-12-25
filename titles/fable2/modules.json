@@ -1,11 +1,197 @@
 {
- "_comment": "Named address ranges of the Fable II (USA/Europe Rev 2, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/fable2/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 5.1.0, Lua 5.1.2, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/fable2/library_evidence.json gives each range its evidence and version). N1 naming pass (2026-12-22, docs/perf/archive/2026-12-22-n1-library-naming/NOTES.md): Kynapse (AI) at 0x82E68EE8 by its own strings and by functions identical to Sonic '06's and Crackdown's Kynapse.",
+ "_comment": "Named address ranges of the Fable II (USA/Europe Rev 2, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/fable2/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 5.1.0, Lua 5.1.2, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/fable2/library_evidence.json gives each range its evidence and version). N1 naming pass (2026-12-22, docs/perf/archive/2026-12-22-n1-library-naming/NOTES.md): Kynapse (AI) at 0x82E68EE8 by its own strings and by functions identical to Sonic '06's and Crackdown's Kynapse. 2026-12-25: a second, hot copy of Lua, 5.1.2 patched by Lionhead and interleaved with its own code: 31 functions, one range each, read in the generated code, not matched.",
  "modules": [
   {
    "start": "0x82170050",
    "end": "0x82171400",
    "name": "C runtime (CRT)",
    "kind": "library"
+  },
+  {
+   "start": "0x82179350",
+   "end": "0x82179420",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaC_step",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82227940",
+   "end": "0x822279A0",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaM_realloc_",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x822279A0",
+   "end": "0x82227AC4",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lapi (luaC_checkGC then a new object; calls Lionhead 821E51D0)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82227B18",
+   "end": "0x82227B70",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_tonumber",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82227BA0",
+   "end": "0x82227CD0",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_setmetatable",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82227EA0",
+   "end": "0x82228024",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaS_newlstr (patched: MurmurHash2 constant 0x5BD1E995)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228028",
+   "end": "0x822280C4",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_getmetatable",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x822280C8",
+   "end": "0x82228184",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lapi/lauxlib (userdata check through lua_getmetatable)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228188",
+   "end": "0x822281F8",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_rawequal",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x822281F8",
+   "end": "0x8222825C",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_touserdata",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228300",
+   "end": "0x82228348",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_type",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228488",
+   "end": "0x82228518",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_getfield",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228518",
+   "end": "0x82228570",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaT_gettm",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228570",
+   "end": "0x822285D8",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaH_getstr",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x822285D8",
+   "end": "0x822286D0",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaH_get",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x822286D0",
+   "end": "0x82228830",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaV_gettable",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228830",
+   "end": "0x82228B28",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaD_precall",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228B28",
+   "end": "0x82228C70",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaD_poscall",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228C70",
+   "end": "0x82228D2C",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaD_call",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228D30",
+   "end": "0x82228D98",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaT_gettmbyobj",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228D98",
+   "end": "0x82228E28",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaH_set",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82228E28",
+   "end": "0x8222905C",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaV_settable",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82229060",
+   "end": "0x822290C0",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_next",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x822290C0",
+   "end": "0x82229208",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaH_next",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82229208",
+   "end": "0x82229260",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_rawgeti",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82229260",
+   "end": "0x82229314",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaH_getnum",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82229318",
+   "end": "0x8222935C",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lua_pushvalue",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82229360",
+   "end": "0x822293B8",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): lapi (index2adr, LUA_TNONE test)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x822293B8",
+   "end": "0x82229464",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaO_rawequalObj",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x8222D580",
+   "end": "0x8222D600",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaV_tonumber (called by lua_tonumber)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x822DE008",
+   "end": "0x822DF1E4",
+   "name": "Lua 5.1.2 (hot copy patched by Lionhead): luaV_execute",
+   "kind": "middleware"
   },
   {
    "start": "0x82A1E620",

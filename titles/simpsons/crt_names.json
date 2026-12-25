@@ -4,7 +4,9 @@
   "0x82434EC0": ["SetLastError from an NTSTATUS", "RtlNtStatusToDosError of r3, kept as the last error of the thread (unless a DPC runs), returned; named after what it does; the same instructions as Forza Motorsport 2 0x824117E8 and the same callees; a second copy"],
   "0x82A3C0D8": ["std::_String_base::_Xlen", "throws std::length_error('string too long'); the same instructions as Forza Motorsport 2 0x82429920 and the same callees"],
   "0x82A3C210": ["std::_String_base::_Xran", "throws std::out_of_range('invalid string position'); the same instructions as Forza Motorsport 2 0x82429A58 and the same callees"],
+  "0x82A3C648": ["_atoi_l", "strtol(s, NULL, 10) with a locale the core 0x82A412E0 does not read; _atoi_l and _atol_l are the same code"],
   "0x82A3C658": ["atoi", "strtol(s, 0, 10); the same instructions as Far Cry 3 0x83612428 and the same callees; a second copy"],
+  "0x82A3C668": ["_atoi_l", "strtol(s, NULL, 10) with a locale the core 0x82A412E0 does not read; _atoi_l and _atol_l are the same code"],
   "0x82A3C800": ["_atof_l", "the same instructions as Crackdown 0x82AB8388 and the same callees"],
   "0x82A3C900": ["atof", "(string): _atof_l with no locale; the same instructions as Far Cry 3 0x836127C8 and the same callees"],
   "0x82A3CB20": ["_onexit", "the function added to the table of exit functions, grown when full, under the exit lock; the same instructions as Forza Motorsport 2 0x82413B48 and the same callees"],
@@ -30,6 +32,7 @@
   "0x82A45270": ["fclose", "the same instructions as Crackdown 0x82AB7048: a string FILE's flags cleared, else _fclose_nolock (0x82A451B0: flush, free the buffer, close, free the temporary name) under its lock"],
   "0x82A46E50": ["strcpy_s", "EINVAL for a null or empty destination or a null source (the destination emptied), ERANGE when the source does not fit; the same instructions as Forza Motorsport 2 0x82415EE0 and the same callees"],
   "0x82A46F38": ["_CxxThrowException", "the exception record 0xE06D7363 with the object and its throw info, then RaiseException; the same instructions as Forza Motorsport 2 0x8241DD58 and the same callees"],
+  "0x82A48B30": ["_get_exp", "the exponent field less 1022; the whole body, between _set_exp (0x82A48B08) and _add_exp (0x82A48B48)"],
   "0x82A48E00": ["_isctype", "the static locale's class word of a character (_pctype, +200) and a mask; the same instructions as Forza Motorsport 2 0x82420548 and the same callees"],
   "0x82A48E30": ["_invalid_parameter", "the same instructions as Crackdown and the same callee: the handler, else _invoke_watson"],
   "0x82A48ED0": ["_invoke_watson", "the same instructions as Crackdown 0x82AC4968: the crash report with status 0xC000000D"],
@@ -40,5 +43,7 @@
   "0x82A508F0": ["_lock", "the same instructions as Crackdown 0x82AC7CE8 and the same callees"],
   "0x82A51C98": ["_filbuf", "the same instructions as Crackdown 0x82AC5FE0: a FILE's buffer (made by _getbuf when missing) read through _read, _cnt - 1 kept and the first character returned, -1 with the end or error flag"],
   "0x82A525D8": ["_fileno", "the same instructions as Crackdown and the same callees: the FILE's descriptor, EINVAL for NULL"],
+  "0x82B676C0": ["strlen (loop of bytes)", "counts the bytes before the terminator; the whole body, no call and no address"],
+  "0x82B75470": ["strlen (loop of bytes)", "counts the bytes before the terminator; the whole body, no call and no address"],
   "_comment": "Names of The Simpsons Game's C runtime functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
 }

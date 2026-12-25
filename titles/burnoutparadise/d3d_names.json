@@ -1,5 +1,10 @@
 {
  "_comment": "Names of burnoutparadise's XDK D3D runtime functions, matched to the named functions of crackdown, codbo by instructions with addresses and numbers masked (tools/d3d_names_map.py): the same instructions, or at least 85% the same with the next closest candidate 10 points behind; a name matched to two functions, or a function to two names, left out. Address -> [name, description, how it was matched].",
+ "0x825BF2F8": [
+  "D3DDevice_SetIndices",
+  "the index buffer bound (+11820); dirty 0x80000",
+  "the same instructions and words as the update module's 0x8868D830"
+ ],
  "0x88686058": [
   "D3D_WindowScissorPackets",
   "the window scissor registers 0x2080-0x2082 (a tile at a time when tiled: bin mask, window offset, rect)",

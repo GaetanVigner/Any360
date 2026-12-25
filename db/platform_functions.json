@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "about": "Xbox platform functions each title imports or links (system calls, XDK D3D runtime, D3DX/XGraphics, CRT, XAPI, audio, Xbox Live, libpng/zlib, import thunks), not the game's own code nor its middleware. counts: [in the title, ported]; the library categories are written by tools/library_progress.py from db/library_progress.json (total: the title's functions in its library ranges; ported: bound to a native of Any360 in the title's port; counted / repo: the day and the title repository's commit read), the system calls by hand. proofs: the ported functions by their proof in docs/perf/functions.json (100x, limit, open, unmeasured; the rule in tools/library_progress.py). ready = native in Any360, not bound in that title yet; covered = native in Any360 inside a parent the title binds natively (run only when that parent declines), counted apart; pacing = native, held back while the owner of frame pacing (owner) works on it; not_worth = native, checked, measured without a gain (why: the measure and its archive), bound in no title; estimated = library ranges found by landmarks matched against other titles (no modules.json yet), +-10-20%. middleware: the title's functions in its third-party middleware ranges (Lua, Havok, Bink, CRI ...; zlib and libpng count as libpng / zlib above), by middleware, apart from the platform counts.",
   "categories": ["system calls", "D3D runtime", "D3DX / XGraphics", "CRT", "XAPI", "audio (XAudio, XMA)", "Xbox Live and voice (XOnline, XHV)", "libpng / zlib", "kernel import thunks"],
   "middleware_categories": ["Lua", "Havok", "Bink", "CRI", "Boost", "FMOD", "PhysX", "other middleware"],
@@ -282,18 +282,18 @@
       "counts": {
         "system calls": [353, 353],
         "D3D runtime": [1237, 3],
-        "D3DX / XGraphics": [1841, 1],
-        "CRT": [700, 29],
-        "XAPI": [313, 3],
+        "D3DX / XGraphics": [1841, 0],
+        "CRT": [700, 15],
+        "XAPI": [313, 2],
         "audio (XAudio, XMA)": [1131, 0],
         "Xbox Live and voice (XOnline, XHV)": [887, 0]
       },
-      "proofs": {"D3D runtime": {"open": 2, "unmeasured": 1}, "D3DX / XGraphics": {"unmeasured": 1}, "CRT": {"limit": 2, "open": 12, "unmeasured": 15}, "XAPI": {"limit": 1, "open": 2}},
-      "counted": "2026-12-24",
-      "repo": "1804034 2026-12-23 (origin/main)",
+      "proofs": {"D3D runtime": {"open": 2, "unmeasured": 1}, "CRT": {"limit": 8, "open": 4, "unmeasured": 3}, "XAPI": {"open": 2}},
+      "counted": "2026-12-25",
+      "repo": "8b7373b 2026-12-24 (origin/main)",
       "note": "Library ranges from titles/nfsmw/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default.",
       "middleware": {"Lua": 306},
-      "waiting_for_check": {"CRT": 18}
+      "waiting_for_check": {}
     },
     "sonic06": {
       "estimated": false,

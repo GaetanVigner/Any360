@@ -164,5 +164,7 @@
   "to": "88812F20",
   "evidence": ". Version: zlib 1.1 layout (messages spread over infblock, infcodes, inftrees); '1.1.3' referenced next to it, 'inflate 1.1.3 Copyright 1995-1998' in the image",
   "proof": "\"empty\\ distance\\ tree\\ with\\ lengths\"|\"incomplete\\ distance\\ tree\"|\"incomplete\\ dynamic\\ bit\\ lengths\\ tree\"|\"incomplete\\ literal/length\\ tree\"|\"incorrect\\ data\\ check\"|\"incorrect\\ header\\ check\"|\"invalid\\ bit\\ length\\ repeat\"|\"invalid\\ block\\ type\"|\"invalid\\ distance\\ code\"|\"invalid\\ literal/length\\ code\"|\"invalid\\ stored\\ block\\ lengths\"|\"invalid\\ window\\ size\"|\"need\\ dictionary\"|\"oversubscribed\\ distance\\ tree\"|\"oversubscribed\\ dynamic\\ bit\\ lengths\\ tree\"|\"oversubscribed\\ literal/length\\ tree\"|\"too\\ many\\ length\\ or\\ distance\\ symbols\"|\"unknown\\ compression\\ method\""
- }
+ },
+  {"name": "Massive (in-game advertising)", "kind": "middleware", "from": "827509C0", "to": "827633E0", "exact": true, "evidence": "Massive's advertising client (2026-12-25), in both modules: from the function that names 'CMassiveTime' to its zeromem.c, the same order as Crackdown's; no other code in between; followed by the title's pad code."},
+  {"name": "Massive (in-game advertising)", "kind": "middleware", "from": "8881EB00", "to": "88831538", "exact": true, "evidence": "Massive's advertising client (2026-12-25), in both modules: from the function that names 'CMassiveTime' to its zeromem.c, the same order as Crackdown's; no other code in between; followed by the title's pad code."}
 ]

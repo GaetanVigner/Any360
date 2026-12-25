@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of Split/Second's three code modules: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000) for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/splitsecond/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 5.5.0, libpng 1.2.35, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/splitsecond/library_evidence.json gives each range its evidence and version). N1 naming pass (2026-12-22, docs/perf/archive/2026-12-22-n1-library-naming/NOTES.md): Quazal Net-Z by its source paths ('contrib\\\\Quazal\\\\NetZ\\\\...') and messages and by functions identical to Far Cry 3's Quazal Rendez-Vous (three ranges around the two zlib copies Net-Z links); FMOD Ex 4.28.00 by its source paths ('contrib/FmodEx/42800/src/...') and by functions identical to SvR 2009's and Forza 2's FMOD Ex.",
+ "_comment": "Named address ranges of Split/Second's three code modules: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000) for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/splitsecond/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 5.5.0, libpng 1.2.35, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/splitsecond/library_evidence.json gives each range its evidence and version). N1 naming pass (2026-12-22, docs/perf/archive/2026-12-22-n1-library-naming/NOTES.md): Quazal Net-Z by its source paths ('contrib\\\\Quazal\\\\NetZ\\\\...') and messages and by functions identical to Far Cry 3's Quazal Rendez-Vous (three ranges around the two zlib copies Net-Z links); FMOD Ex 4.28.00 by its source paths ('contrib/FmodEx/42800/src/...') and by functions identical to SvR 2009's and Forza 2's FMOD Ex. 2026-12-25: 0x88DB9D90-0x88DBBB98 (lock-free queues called only by the audio code) and 0x88DBE5B8-0x88DBF310 (the XMA decoder's functions: XMACreateContext, XMAReleaseContext; called by FMOD) were in the Havok range by functions shared with Black Ops, which has no Havok; the functions between them (MicDeviceRequest, RmcDeviceRequest: microphones) are left out; Havok starts at 0x88DBF368, the first function Havok calls.",
  "modules": [
   {
    "start": "0x8886DB70",
@@ -117,6 +117,18 @@
   },
   {
    "start": "0x88DB9D90",
+   "end": "0x88DBBB98",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88DBE5B8",
+   "end": "0x88DBF310",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88DBF368",
    "end": "0x88E1BE48",
    "name": "Havok Physics 5.5.0",
    "kind": "middleware"

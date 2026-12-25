@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24",
+ "date": "2026-12-25",
  "reference": {
   "sdk": "ReXGlue",
   "version": "0.10.0"
@@ -892,7 +892,7 @@
     },
     "D3DX / XGraphics": {
      "total": 1841,
-     "ported": 1,
+     "ported": 0,
      "100x": 0,
      "limit": 0,
      "waiting": 0,
@@ -900,17 +900,17 @@
     },
     "CRT": {
      "total": 700,
-     "ported": 29,
+     "ported": 15,
      "100x": 0,
-     "limit": 2,
-     "waiting": 18,
+     "limit": 8,
+     "waiting": 0,
      "optional": ""
     },
     "XAPI": {
      "total": 313,
-     "ported": 3,
+     "ported": 2,
      "100x": 0,
-     "limit": 1,
+     "limit": 0,
      "waiting": 0,
      "optional": ""
     },
@@ -984,10 +984,10 @@
   },
   "all": {
    "total": 80564,
-   "ported": 843,
+   "ported": 827,
    "100x": 3,
-   "limit": 269,
-   "waiting": 204
+   "limit": 274,
+   "waiting": 186
   }
  },
  "titles": {

@@ -9,6 +9,7 @@
   "0x8257CCF0": ["acos", "the asin / acos core with r4 = 1; the same instructions as Far Cry 3 0x8360FC90 and the same callees"],
   "0x8257CDB8": ["sscanf", "(string, format, ...): the string scan helper with _input_l and no locale"],
   "0x8257CE18": ["sscanf_s", "(string, format, ...): the string scan helper with _input_s_l (ENOMEM when a buffer is too small) and no locale"],
+  "0x8257CE88": ["_atoi64", "_strtoi64(s, NULL, 10): the 64-bit core 0x82589518 (mulld, divdu) with the global locale"],
   "0x8257D580": ["tan", "the argument reduced by pi/2 in two parts, one rational approximation, inverted for an odd quadrant; the same instructions as Far Cry 3 0x83612820 and the same callees"],
   "0x8257D664": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes; the same instructions as Forza Motorsport 2 0x82419A74 and the same callees"],
   "0x8257D690": ["_amsg_exit", "(message): the runtime error banner and text, then the exit routine with 255"],

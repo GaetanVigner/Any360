@@ -10,6 +10,31 @@
   "blend flags bit 31; render targets' blend words",
   "the same instructions as crackdown's"
  ],
+ "0x829C7ED0": [
+  "D3DDevice_GetRenderState_AlphaBlendEnable",
+  "the blend flags bit 31",
+  "the same instructions as Crackdown's 0x826AF9D0, its device words 272 further, and the same distance to its neighbours"
+ ],
+ "0x829C7F60": [
+  "D3DDevice_GetRenderState_BlendOp",
+  "COLOR_COMB_FCN of the blend word",
+  "the same instructions as Crackdown's 0x826AFA60, its device words 272 further, and the same distance to its neighbours"
+ ],
+ "0x829C7FF0": [
+  "D3DDevice_GetRenderState_SrcBlend",
+  "the blend word bits 0-4",
+  "the same instructions as Crackdown's 0x826AFAF0, its device words 272 further, and the same distance to its neighbours"
+ ],
+ "0x829C8080": [
+  "D3DDevice_GetRenderState_DestBlend",
+  "the blend word bits 8-12",
+  "the same instructions as Crackdown's 0x826AFB80, its device words 272 further, and the same distance to its neighbours"
+ ],
+ "0x829C80F0": [
+  "D3DDevice_GetRenderState_BlendOpAlpha",
+  "ALPHA_COMB_FCN of the blend word",
+  "the same instructions as Crackdown's 0x826AFBF0, its device words 272 further, and the same distance to its neighbours"
+ ],
  "0x829C81E0": [
   "D3DDevice_SetRenderState_SeparateAlphaBlendEnable",
   "blend flags bit 30; render targets' blend words",
@@ -49,6 +74,16 @@
   "D3D_SetHiZControlByte1",
   "sets bits 8-15 (RB_HIZCONTROL) and its dirty bits",
   "the same instructions as crackdown's"
+ ],
+ "0x829C9B78": [
+  "D3DDevice_GetSamplerState_MaxAnisotropy",
+  "returns the stage's index (the stage's byte)",
+  "the same instructions as Crackdown's 0x826B15E8, its device words 272 further, and the same distance to its neighbours"
+ ],
+ "0x829C9D40": [
+  "D3DDevice_GetSamplerState_MaxMipLevel",
+  "returns the stage's floor (the stage's byte)",
+  "the same instructions as Crackdown's 0x826B17B0, its device words 272 further, and the same distance to its neighbours"
  ],
  "0x829C9E20": [
   "D3DDevice_GetSamplerState_BorderColor",

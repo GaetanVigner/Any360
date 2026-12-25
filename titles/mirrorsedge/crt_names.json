@@ -9,6 +9,7 @@
   "0x829E6110": ["acos", "the asin / acos core with r4 = 1; the same instructions as Far Cry 3 0x8360FC90 and the same callees"],
   "0x829E6118": ["atan", "the quotient reduced, atan2's coefficients and offsets; the same instructions as Far Cry 3 0x836104A0 and the same callees"],
   "0x829E6414": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes; the same instructions as Forza Motorsport 2 0x82419A74 and the same callees"],
+  "0x829E6478": ["_wtoi", "wcstol(s, NULL, 10): the 16-bit character core 0x829E8478 (lhz)"],
   "0x829E6568": ["sprintf", "a write-only string FILE (flags 66) of 0x7FFFFFFF bytes, the output engine, _flsbuf for the ending 0; the same instructions as WWE SmackDown vs. Raw 2009 0x8257C370 and the same callees"],
   "0x829E6F10": ["sscanf", "(string, format, ...): the string scan helper with _input_l and no locale; the same instructions as WWE SmackDown vs. Raw 2009 0x8257CDB8 and the same callees"],
   "0x829E89A0": ["qsort", "(base, count, width, compare): EINVAL checks, median of three, a selection sort for 8 elements or fewer, a stack of ranges; the same instructions as WWE SmackDown vs. Raw 2009 0x8257DE80 and the same callees"],

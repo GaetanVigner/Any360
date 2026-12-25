@@ -175,6 +175,11 @@
   "flushes, takes a vertex block, writes its fetch constant and an auto draw past the cursor; returns the block",
   "97% the same as crackdown's"
  ],
+ "0x8244C8F0": [
+  "D3DDevice_EndVertices",
+  "the cursor (+48) set to the end BeginVertices reserved (+13428); then, with +10940 bit 7 clear, sub_824605C0",
+  "follows BeginVertices (0x8244C450) and is called by the functions that call it, 25 of them; DrawVerticesUP has it inline"
+ ],
  "0x8244C910": [
   "D3DDevice_DrawVerticesUP",
   "BeginVertices (sub_826B91E0), the vertices memcpy'd into its block, the cursor moved past the draw (+48 = +13076)",

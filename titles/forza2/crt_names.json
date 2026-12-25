@@ -30,5 +30,6 @@
   "0x82758A50": ["strtok", "a 256-bit delimiter map, the next token kept in the thread's data (+24)"],
   "0x82758C48": ["_get_sys_err_msg", "(error): the text of __sys_errlist, the last one for a number out of range; the same instructions as WWE SmackDown vs. Raw 2009 0x8257F250 and the same callees"],
   "0x82803670": ["__security_check_cookie", "r3 against the security cookie, __report_gsfailure when they differ"],
+  "0x82803CD8": ["_wtoi", "wcstol(s, NULL, 10): the 16-bit character core 0x82425358, the same instructions as Crackdown 0x82ABC5E8"],
   "_comment": "Names of Forza Motorsport 2's C runtime and XAPI functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
 }

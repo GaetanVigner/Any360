@@ -130,6 +130,11 @@
   "PA_CL_CLIP_CNTL low 6 bits, the word 10292 0x1000; dirty 0x80, bit 44",
   "the same instructions as crackdown's"
  ],
+ "0x8236F550": [
+  "D3DDevice_GetRenderState_ScissorTestEnable",
+  "returns as set (the word as set)",
+  "the same instructions and device words as Crackdown's 0x826B03B8, and the same distance to its neighbours"
+ ],
  "0x8236F558": [
   "D3DDevice_SetRenderState_SlopeScaleDepthBias",
   "both polygon offset scales (times the runtime factor) and their enables; dirty bits 45, 43, 0x40",
@@ -140,10 +145,25 @@
   "the bias as both polygon offsets, PA_SU_SC_MODE_CNTL poly offset enables unless scale and bias are 0",
   "the same instructions as crackdown's"
  ],
+ "0x8236F750": [
+  "D3DDevice_GetRenderState_ColorWriteEnable",
+  "returns as set (the word as set)",
+  "the same instructions and device words as Crackdown's 0x826B05B8, and the same distance to its neighbours"
+ ],
  "0x8236FC38": [
   "D3DDevice_SetRenderState_ViewportEnable",
   "PA_CL_VTE_CNTL 0x43F or 0x400, PA_CL_CLIP_CNTL clip_disable with the viewport off; dirty 0x20, 0x80",
   "the same instructions as crackdown's"
+ ],
+ "0x8236FD30": [
+  "D3DDevice_GetRenderState_HighPrecisionBlendEnable",
+  "returns as set (the word as set)",
+  "the same instructions and device words as Crackdown's 0x826B0B98, and the same distance to its neighbours"
+ ],
+ "0x8236FDE0": [
+  "D3DDevice_GetRenderState_HighPrecisionBlendEnable1",
+  "returns as set (the word as set)",
+  "the same instructions and device words as Crackdown's 0x826B0C48, and the same distance to its neighbours"
  ],
  "0x82370058": [
   "D3DDevice_SetRenderState_PrimitiveResetIndex",

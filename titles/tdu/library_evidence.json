@@ -6,5 +6,6 @@
   "to": "8260F148",
   "evidence": "functions identical (14+ instructions) to functions found beside the same library's strings in at least two other titles (matches: forza2 10, gta4 5, farcry3 4, fable2 2, mirrorsedge 2, sonic06 2, splitsecond 2, svr2009 2, crackdown 1). Version: zlib 1.2 layout (inflate's messages in inflate() and inflate_fast() only); 'inflate 1.2.3' / '1.2.3' in the image",
   "proof": "\"incorrect\\ length\\ check\"|\"invalid\\ distance\\ too\\ far\\ back\"|crackdown\\ 826A9990|fable2\\ 82B52500|fable2\\ 82B52828|farcry3\\ 83688548|farcry3\\ 83689210|farcry3\\ 83689538|farcry3\\ 83C36360|forza2\\ 827FD9C0|forza2\\ 827FDC78|forza2\\ 827FE178|forza2\\ 827FE5D8|forza2\\ 827FEB50|forza2\\ 827FED08|forza2\\ 82800478|forza2\\ 82800500|forza2\\ 82801430|forza2\\ 828020A0|gta4\\ 827F7C28|gta4\\ 827F88A0|gta4\\ 827F8BD0|gta4\\ 82803AB0|gta4\\ 82806D90|mirrorsedge\\ 827EF2B8|mirrorsedge\\ 827EF5E0|sonic06\\ 826DE170|sonic06\\ 826DE448|splitsecond\\ 88887190|splitsecond\\ 88887E00|svr2009\\ 82453C98|svr2009\\ 82453FC0"
- }
+ },
+ {"name": "XDK D3DX and XGraphics (shader compiler)", "kind": "library", "from": "8269DE20", "to": "826A0490", "exact": true, "evidence": "0x8269DE20-0x826A0490 (2026-12-25): XGraphics' texture headers and tiling, from the end of XAPI to the title's own code; 36 of its 45 functions are in the D3DX / XGraphics ranges of Crackdown, Forza 2, GTA IV, Burnout, The Simpsons Game, Need for Speed or Sonic, with the same operands, and they call the D3D runtime."}
 ]
