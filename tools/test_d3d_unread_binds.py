@@ -141,6 +141,16 @@ class Bindings(unittest.TestCase):
             self.assertNotIn('warning', out)
             self.assertIn('title9: 0 D3D bindings', out)
 
+    def test_descriptor(self):
+        """A setter bound through a field descriptor needs the descriptor's member, for each of the descriptors."""
+        names = [n for n in SOURCES.xdk if n.startswith('k') and any('D3dLayout::' in t for t in SOURCES.xdk[n])]
+        self.assertGreater(len(names), 40)
+        for name in names:
+            for field in ub.MEMBER.findall(' '.join(SOURCES.xdk[name])):
+                bind = 'X_BIND(83660408, D3dState<Field<any360::xdk::d3d_fields::%s>>)' % name
+                self.assertEqual([f[4] for f in ub.check(SOURCES, [('a', bind)], {field})], [[field]], name)
+                self.assertEqual(ub.check(SOURCES, [('a', bind)], {'viz_ids'}), [], name)
+
     def test_title_header(self):
         """The fields a generated header leaves unread are the ones its layout does not read."""
         for title in ('sonic06', 'tdu', 'nfsmw'):

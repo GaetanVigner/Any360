@@ -252,6 +252,9 @@ def check(sources, texts, unread, values=None):
             names = [w for w in WORD.findall(bound) if w in sources.host]
             for name in names:
                 fields |= missing(sources.needs(name, True), unread, bound, values)
+            for name in WORD.findall(bound):
+                if name.startswith('k') and name in sources.xdk and name not in sources.host:
+                    fields |= missing(sources.needs(name, False), unread, bound, values)
             if fields:
                 out.append((path, line, address, bound.strip(), sorted(fields)))
     return out
