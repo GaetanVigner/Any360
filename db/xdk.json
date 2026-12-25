@@ -497,7 +497,8 @@
    "nfsmw": "0x826BDBA0",
    "sonic06": "0x826DF680",
    "farcry3": "0x8360D4B0",
-   "gta4": "0x82990830"
+   "gta4": "0x82990830",
+   "fable2": "0x82CA2C60"
   },
   "note": "the long forward copy; leaves its destination register (64 bits) at r1 - 8. Any360: xdk::CrtMemcpy, the one function the three titles bind (docs/NATIVE_FUNCTIONS.md). Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, then reproduced by the race test xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read in overlapping pieces (both ends first, 128 bytes or less) or by the host's memmove (rep movsb from 8 KB to 1.5 MB), so with another thread writing the source a copy could return one of its aligned doublewords (words when source and destination differ by 4 mod 8) torn between two values, which the function's own code never does; every title binding it; fixed in: 0.1.1203 (crt.h MoveAscending / MoveDescending: the source read and the destination written in the original's whole aligned pieces; xdk_copy_race_tests beside the title's functions)"
  },
