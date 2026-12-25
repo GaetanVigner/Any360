@@ -1,0 +1,36 @@
+== fable2
+  fable2 (build 0, vmaddfp fused): 252 frames against the title's code; build A's native differs in 216; late lines sample by sample 123, a frame at a time 129
+xdk_xaudio_i3dl2_builds_tests_fable2: 757 checks, 0 failing
+exit 0
+== svr2009
+  svr2009 (build 0, vmaddfp fused): 252 frames against the title's code; build A's native differs in 216; late lines sample by sample 123, a frame at a time 129
+xdk_xaudio_i3dl2_builds_tests_svr2009: 757 checks, 0 failing
+exit 0
+== crackdown
+  crackdown (build 1, vmaddfp fused): 252 frames against the title's code; build A's native differs in 225; late lines sample by sample 123, a frame at a time 129
+xdk_xaudio_i3dl2_builds_tests_crackdown: 757 checks, 0 failing
+exit 0
+== forza2
+  forza2 (build 1, vmaddfp fused): 252 frames against the title's code; build A's native differs in 225; late lines sample by sample 123, a frame at a time 129
+xdk_xaudio_i3dl2_builds_tests_forza2: 757 checks, 0 failing
+exit 0
+== simpsons
+  simpsons (build 2, vmaddfp split): 504 frames against the title's code; build A's native differs in 477; late lines sample by sample 255, a frame at a time 249
+xdk_xaudio_i3dl2_builds_tests_simpsons: 1513 checks, 0 failing
+exit 0
+== tdu
+  tdu (build 3, vmaddfp fused): 252 frames against the title's code; build A's native differs in 251; late lines sample by sample 123, a frame at a time 129
+xdk_xaudio_i3dl2_builds_tests_tdu: 757 checks, 0 failing
+exit 0
+== sonic06
+  sonic06 (build 3, vmaddfp fused): 252 frames against the title's code; build A's native differs in 251; late lines sample by sample 123, a frame at a time 129
+xdk_xaudio_i3dl2_builds_tests_sonic06: 757 checks, 0 failing
+exit 0
+== mirrorsedge
+  mirrorsedge (build 4, vmaddfp fused): 252 frames against the title's code; build A's native differs in 246; late lines sample by sample 123, a frame at a time 129
+xdk_xaudio_i3dl2_builds_tests_mirrorsedge: 757 checks, 0 failing
+exit 0
+== gta4
+  gta4 (build 4, vmaddfp fused): 252 frames against the title's code; build A's native differs in 246; late lines sample by sample 123, a frame at a time 129
+xdk_xaudio_i3dl2_builds_tests_gta4: 757 checks, 0 failing
+exit 0
