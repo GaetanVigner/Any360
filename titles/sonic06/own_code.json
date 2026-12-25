@@ -11,6 +11,8 @@
     "0x82566C28": ["XAudioFill", "1024"],
     "0x82566B58": ["XAudioFill", "2048"],
     "0x82566C90": ["XAudioFill", "4096"],
-    "0x82723230": ["PngReadFilterRow", ""]
+    "0x82723230": ["PngReadFilterRow", ""],
+    "0x8282AA38": ["CrtStrcmp", ""],
+    "0x8282AA68": ["CrtStrlen", ""]
   }
 }

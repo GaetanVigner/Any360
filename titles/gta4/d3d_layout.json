@@ -1400,6 +1400,30 @@
    ],
    "reference": 12472
   },
+  "pending_range": {
+   "value": 11816,
+   "evidence": "read in the title's code: LockCpu on another thread than the device's hands the device + 11816 (addi r3,r31,11816) with the range's start and end to the merge, whose ldarx / stdcx. keeps the lower start in the low word and the higher end in the high one",
+   "functions": [
+    "sub_829D8F78"
+   ],
+   "reference": 11544
+  },
+  "no_segment_mask": {
+   "value": 32,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_829D83E0"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_829D8568"
+   ],
+   "reference": 4
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 10 functions",
@@ -1438,14 +1462,6 @@
     "sub_829D8568"
    ],
    "reference": 128
-  },
-  "direct_scratch_mask": {
-   "value": 2,
-   "evidence": "the kick's test and set of the query byte, in 1 function",
-   "functions": [
-    "sub_829D8568"
-   ],
-   "reference": 4
   },
   "depth_word_mask": {
    "value": 32,
@@ -1523,11 +1539,9 @@
   "segment_chain",
   "ring_write",
   "ring_callback",
-  "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
   "shader_interpolation",
-  "pending_range",
   "fence_shift",
   "begin_counts",
   "present_mode",
@@ -1553,11 +1567,9 @@
   "segment_chain": 13000,
   "ring_write": 10824,
   "ring_callback": 21296,
-  "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
   "shader_interpolation": 12420,
-  "pending_range": 11544,
   "fence_shift": 11196,
   "begin_counts": 13080,
   "present_mode": 13220,

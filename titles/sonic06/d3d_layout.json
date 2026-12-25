@@ -1291,6 +1291,47 @@
    ],
    "reference": 12472
   },
+  "tile_offsets": {
+   "value": 12716,
+   "evidence": "read in the title's code: walks the tiles with a pointer to the device + 12720, 8 bytes a tile, and reads the offset's two words at -4 and 0 of it (lwz r6,-4(r27); lwz r5,0(r27))",
+   "functions": [
+    "sub_82541120"
+   ],
+   "reference": 12712
+  },
+  "segment_chain": {
+   "value": 13000,
+   "evidence": "read in the title's code: the addi r8,r31,13000 handed to SegmentSubmit as the chain, in SegmentClose and in the kick (Crackdown: 13000)",
+   "functions": [
+    "sub_8253DEC0",
+    "sub_8253E060"
+   ],
+   "reference": 13000
+  },
+  "ring_callback": {
+   "value": 20100,
+   "evidence": "read in the title's code: AddCallsToPrimaryBuffer's lwz r11,20100(r26), the callback it calls when set (Crackdown: 21296)",
+   "functions": [
+    "sub_8253D510"
+   ],
+   "reference": 21296
+  },
+  "segment_tag_mask": {
+   "value": 0,
+   "evidence": "read in the title's code: SegmentSubmit stores the dwords (r6) into the ring submit's frame as they are (stw r28,80(r1)), no tag bits (as Crackdown's)",
+   "functions": [
+    "sub_8253D968"
+   ],
+   "reference": 0
+  },
+  "top_round_mask": {
+   "value": 4095,
+   "evidence": "read in the title's code: SegmentClose's addi 4095 / rlwinm 0,0,19 on segment_top (13496) when the capture interface is set (as Crackdown's)",
+   "functions": [
+    "sub_8253DEC0"
+   ],
+   "reference": 4095
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 13 functions",
@@ -1425,7 +1466,6 @@
   "viewport_scale",
   "scissor_enable",
   "tiled_size",
-  "tile_offsets",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_scissor",
@@ -1435,10 +1475,6 @@
   "viz_depth",
   "viz_used",
   "viz_control",
-  "segment_chain",
-  "ring_callback",
-  "top_round_mask",
-  "segment_tag_mask",
   "mirror_2300",
   "begin_counts",
   "mark_ring",
@@ -1468,7 +1504,6 @@
   "viewport_scale": 10376,
   "scissor_enable": 11576,
   "tiled_size": 12900,
-  "tile_offsets": 12712,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_scissor": 2181996064,
@@ -1478,10 +1513,6 @@
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
   "viz_control": 4294967295,
-  "segment_chain": 13000,
-  "ring_callback": 21296,
-  "top_round_mask": 4095,
-  "segment_tag_mask": 0,
   "mirror_2300": 10552,
   "begin_counts": 13080,
   "mark_ring": 21268,
@@ -1540,10 +1571,6 @@
    "value": 24,
    "evidence": "79 of 108 pairings"
   },
-  "segment_chain": {
-   "value": 13000,
-   "evidence": "segment +0 (fields 12948 and 13008 of the reference)"
-  },
   "mirror_2300": {
    "value": 10552,
    "evidence": "segment +0 (fields 10464 and 10648 of the reference)"
@@ -1590,6 +1617,7 @@
   "sub_8253C188": "a6fb3091583a745e",
   "sub_8253CDE0": "24ff277ac5ecd7ea",
   "sub_8253D220": "5bb62a0d42e8d047",
+  "sub_8253D510": "8228f107d016fb72",
   "sub_8253D888": "fa9221bf7ef2cdd0",
   "sub_8253D968": "b214e9e78185fa9a",
   "sub_8253DEC0": "e768db5f30bcb010",

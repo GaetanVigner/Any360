@@ -19,6 +19,8 @@
   "command_end": {"value": 48, "functions": ["sub_82680AF8"], "evidence": "BlockUntilIdle compares the cursor with the word at 48 and kicks past it (Crackdown: 56)"},
   "reset_index": {"value": 10328, "functions": ["sub_82666F70"], "evidence": "SetRenderState_PrimitiveResetIndex: stw r4,10328(r3) (Crackdown's sub_826B0EC0: 10328)"},
   "tile_rects": {"value": 12484, "functions": ["sub_82665460", "sub_8267D480"], "evidence": "both walk the tiles with a pointer to the device + 12488, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"},
-  "command_limit": {"value": 44, "functions": ["sub_826809C8"], "evidence": "RingAlloc compares the cursor plus 4 * dwords with the word at 44 and makes room past it (lwz r11,40(r31); lwz r10,44(r31); add r11,r30,r11; cmplw cr6,r11,r10; ble), the cursor its result (Crackdown: 52)"}
+  "command_limit": {"value": 44, "functions": ["sub_826809C8"], "evidence": "RingAlloc compares the cursor plus 4 * dwords with the word at 44 and makes room past it (lwz r11,40(r31); lwz r10,44(r31); add r11,r30,r11; cmplw cr6,r11,r10; ble), the cursor its result (Crackdown: 52)"},
+  "tile_offsets": {"value": 12724, "functions": ["sub_82665460"], "evidence": "walks the tiles with a pointer to the device + 12728, 8 bytes a tile, and reads the offset's two words at -4 and 0 of it (lwz r6,-4(r27); lwz r5,0(r27))"},
+  "pending_range": {"value": 11552, "functions": ["sub_82678CF8"], "evidence": "LockCpu on another thread than the device's hands the device + 11552 (addi r3,r31,11552) with the range's start and end to the merge, whose ldarx / stdcx. keeps the lower start in the low word and the higher end in the high one"}
  }
 }

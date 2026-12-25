@@ -261,3 +261,20 @@ From `F:\Any360\any360-fn-r1b` after the build (`out\sys`), each under the machi
    against `|one pass` and `|one pass into layers` (p1; p2 = one pass with the layers still reloaded). Also on
    NVIDIA for Mirror's Edge (it keeps the three passes: no change expected). R1's figures to beat (Radeon, scale 1,
    Mirror's Edge): 1.37 + 0.56 ms (clears' conversions), 0.78 ms (draws' conversions), 0.47 + 0.20 ms (reloads).
+
+## Pictures at MSAA 4x (2026-12-25, 0.1.1439's gfx_replay, Radeon)
+
+An in-game pair of Mirror's Edge screenshots (x2, MSAA 4x, one method each) showed different colours. Three captures were
+replayed with one draw and with three passes (`ANY360_COLOUR_WORDS_PASSES=3`), twice each: `elev_s1_multi.cap`, and two of
+the rooftops' level the screenshots show.
+
+| Capture | Pictures | scale 2, MSAA 4x | scale 2, no MSAA | scale 1, MSAA 4x |
+|---|---|---|---|---|
+| elevator | 12 | 0 differ | 0 differ | 0 differ |
+| rooftops, stall 1 | 13 | 0 differ | 0 differ | 0 differ |
+| rooftops, stall 2 | 18 | 0 differ | 0 differ | 0 differ |
+
+`--resolve-times` shows the one draw in all three captures at scale 2 with MSAA 4x (`one pass`), and the three passes in
+the other run. The digests of the repeated runs are the same. In these captures the method does not change a pixel. The
+two screenshots were taken at different moments of the replayed route; what changes the colours between them is not
+established. The draw into the layers did not run in these captures.

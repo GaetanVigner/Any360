@@ -319,6 +319,34 @@ void TestPeriod() {
   CHECK(none.Explain(c).part == FramePart::kUnknown);
 }
 
+// The frames over twice the average with the time of day they ended at, in that order, a clock that starts mid-day or not.
+void TestEnds() {
+  char text[1536];
+  SlowFrames slow;
+  CardFrames card;
+  CHECK(slow.FormatEnds(0, text, sizeof text) == 0 && text[0] == 0);
+  const auto add = [&](int64_t ns, int64_t end) {
+    FrameCost c;
+    c.number = card.Close(), c.ns = ns, c.end = end;
+    slow.Add(c, card);
+  };
+  constexpr int64_t kSecond = 1000 * kMs;
+  for (int i = 0; i < 100; ++i) add(10 * kMs, kSecond + i);
+  CHECK(slow.FormatEnds(0, text, sizeof text) == 0);
+  const int64_t midnight = -(86390 * kSecond);  // the clock's 0 is at 23:59:50
+  add(30 * kMs, 12 * kSecond + 34 * kMs + 560000);  // past the next midnight
+  add(70 * kMs, 5 * kSecond + 7 * kMs);
+  add(15 * kMs, 6 * kSecond);
+  CHECK(slow.FormatEnds(midnight, text, sizeof text) == std::strlen(text));
+  CHECK(std::strcmp(text, "Any360: 2 frame(s) over twice the average of 10.83 ms, ended at: 23:59:55.0070 (70.0 ms), "
+                          "00:00:02.0345 (30.0 ms)") == 0);
+  for (int i = 0; i < 40; ++i) add(400 * kMs, 20 * kSecond + i * kMs);
+  slow.FormatEnds(midnight, text, sizeof text);
+  CHECK(std::strstr(text, "32 or more frame(s)") != nullptr && std::strlen(text) < sizeof text - 1);
+  slow.Reset();
+  CHECK(slow.FormatEnds(midnight, text, sizeof text) == 0);
+}
+
 // The recorder: the frame with a screenshot and the one after are apart, the next is not.
 void TestRecorder() {
   any360::sys::g_wait_lanes.SetOn(true);
@@ -340,7 +368,7 @@ void TestRecorder() {
   CHECK(slow.pictures() == 2 && slow.frames() == 1);
   frame(3 * kMs);
   CHECK(slow.pictures() == 2 && slow.frames() == 2 && slow.Slowest(0).ns == 3 * kMs);
-  CHECK(slow.Slowest(0).number == 5 && Sum(slow.Slowest(0)) == 3 * kMs);
+  CHECK(slow.Slowest(0).number == 5 && Sum(slow.Slowest(0)) == 3 * kMs && slow.Slowest(0).end == now);
   any360::sys::g_wait_lanes.SetOn(false);
 }
 
@@ -443,6 +471,7 @@ int main(int argc, char** argv) {
   TestLanes();
   TestCard();
   TestPeriod();
+  TestEnds();
   TestRecorder();
   TestNoAllocation();
   TestThreads();

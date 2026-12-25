@@ -455,13 +455,13 @@
    ],
    "reference": 52
   },
-  "recording_mask": {
+  "no_segment_mask": {
    "value": 128,
-   "evidence": "the flags tested once no tiled recording is on, in 1 function",
+   "evidence": "the segment's close's test of the query byte, in 1 function",
    "functions": [
-    "sub_82597070"
+    "sub_82596E70"
    ],
-   "reference": 128
+   "reference": 64
   },
   "direct_scratch_mask": {
    "value": 4,
@@ -470,6 +470,14 @@
     "sub_82597070"
    ],
    "reference": 4
+  },
+  "recording_mask": {
+   "value": 128,
+   "evidence": "the flags tested once no tiled recording is on, in 1 function",
+   "functions": [
+    "sub_82597070"
+   ],
+   "reference": 128
   }
  },
  "unknown": [
@@ -567,7 +575,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
   "mirror_2100",
@@ -707,7 +714,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
   "mirror_2100": 10316,
@@ -842,6 +848,7 @@
   "sub_825902F8": "9fddce5a7f8d577d",
   "sub_82595D88": "9fcc13389bf6999f",
   "sub_825963C8": "68adeb197fcd4580",
+  "sub_82596E70": "367403bc48ad2646",
   "sub_82596FB0": "8b8ee910975fe3ab",
   "sub_82597070": "1f3d3d52b4623371",
   "sub_82597970": "f9f69a79ad26be08",

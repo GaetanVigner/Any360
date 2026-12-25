@@ -15,7 +15,7 @@ import native_port
 CODE = {'macros': {'ANY360_XDK_BIND': 2, 'ANY360_XDK_BIND_WITH': 3, 'ANY360_D3D_BIND': 2, 'ANY360_XDK_BIND_XAUDIO_MIX': 4,
                    'ANY360_ENGINE_BIND_X': 1},
         'named': {'ANY360_XDK_BIND_XAUDIO_MIX': 'XAudioMix'}, 'handlers': {'CrtFloor', 'XAudioMix'},
-        'state': {'CullMode', 'Field<kFillMode>', 'SetShader<false>'}, 'draw': {'ClearOrOriginal'},
+        'state': {'CullMode', 'Field<kFillMode>', 'SetShader<false>'}, 'draw': {'ClearOrOriginal', 'LinkWith'},
         'engine': {'ANY360_ENGINE_BIND_X'}}
 SPACE = '::any360::host::rexglue::xdk::d3d_state::'
 LINES = {'floor': 'ANY360_XDK_BIND(<address>, CrtFloor)',
@@ -23,7 +23,7 @@ LINES = {'floor': 'ANY360_XDK_BIND(<address>, CrtFloor)',
          'cull': f'ANY360_XDK_BIND(<address>, D3dState<{SPACE}CullMode>)',
          'fill': f'ANY360_XDK_BIND(<address>, D3dState<{SPACE}Field<any360::xdk::d3d_fields::kFillMode>>)',
          'shader': f'ANY360_XDK_BIND(<address>, D3dState<{SPACE}SetShader<false>>)',
-         'clear': 'ANY360_D3D_BIND(<address>, ClearOrOriginal)', 'engine': 'ANY360_ENGINE_BIND_X(<address>)'}
+         'clear': 'ANY360_D3D_BIND(<address>, ClearOrOriginal)', 'link': 'ANY360_D3D_BIND(<address>, LinkWith<<first register>, 20>)', 'engine': 'ANY360_ENGINE_BIND_X(<address>)'}
 
 
 def case(lines=None, left=(), rows=None, **changes):

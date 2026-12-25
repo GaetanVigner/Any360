@@ -1,0 +1,15 @@
+DIFFERENT: D3DResource LockCpu call 0 at 00000000 (r3 F433CAA6A0B1279B/A0B1279B; r4 3B9329AE r5 2)
+D3DResource LockCpu                          826AC8F0 256 calls,   0 declined,   0 past the model, 119 different, 1 with a signaling NaN the model quieted, 0 B in 0 allocations: DIFFERENT
+UNREAD FIELD: D3DResource LockCpu with the layout's command_cursor unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DResource LockCpu with the layout's command_end unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DResource LockCpu with the layout's command_limit unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DResource LockCpu with the layout's owner_thread unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DResource LockCpu with the layout's pending_range unread: guest memory left at device + 0xFFFFFFFF
+DIFFERENT: D3DVertexBuffer Lock call 1 at 00000000 (r3 FFFFFFFFC0ED8B20/C0ED8B20; r4 5DBD08B36ECA9B19 r5 6E405EDDF550D83F)
+D3DVertexBuffer Lock                         826ACE40 256 calls,   0 declined,   0 past the model, 71 different, 1 with a signaling NaN the model quieted, 0 B in 0 allocations: DIFFERENT
+UNREAD FIELD: D3DVertexBuffer Lock with the layout's device_bytes unread: declined after a write
+UNREAD FIELD: D3DVertexBuffer Lock with the layout's command_cursor unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DVertexBuffer Lock with the layout's command_end unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DVertexBuffer Lock with the layout's command_limit unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DVertexBuffer Lock with the layout's owner_thread unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DVertexBuffer Lock with the layout's pending_range unread: guest memory left at device + 0xFFFFFFFF

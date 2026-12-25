@@ -1204,10 +1204,11 @@ inline void D3dGpuWaitStep(PPCContext& ctx, uint8_t* base, GuestFunction origina
 // replacement on the registers), Writes (the device bytes, sources and stack it may write) and kFunction. The
 // device's layout (g_d3d_layout): the title's runtime's, set by the title before its first D3D call (SetD3dLayout;
 // titles/<title>/d3d_layout.json, tools/d3d_layout_map.py); the default is the runtime Crackdown links.
-// g_d3d_ring_extent: its D3dRingExtent, and g_end_vertices: its EndVertices plan, kept with it.
+// g_d3d_ring_extent: its D3dRingExtent, g_d3d_lock_extent: its D3dLockExtent, and g_end_vertices: its EndVertices plan, kept with it.
 alignas(64) inline constinit any360::xdk::D3dLayout g_d3d_layout_set{};
 inline constexpr const any360::xdk::D3dLayout& g_d3d_layout = g_d3d_layout_set;
 inline uint32_t g_d3d_ring_extent = any360::xdk::D3dRingExtent(any360::xdk::D3dLayout{});
+inline uint32_t g_d3d_lock_extent = any360::xdk::D3dLockExtent(any360::xdk::D3dLayout{});
 inline any360::xdk::D3dEndVerticesPlan g_end_vertices = any360::xdk::EndVerticesPlan(any360::xdk::D3dLayout{});
 // Each bound setter's plan (any360::xdk::detail::SetterPlan) for g_d3d_layout: declined until the setter's entry is made,
 // at the image's static initialization, made again by SetD3dLayout; constant once the title runs.
@@ -1239,6 +1240,7 @@ struct SetterPlans {
 inline void UseD3dLayout(const any360::xdk::D3dLayout& layout) {
   g_d3d_layout_set = layout;
   g_d3d_ring_extent = any360::xdk::D3dRingExtent(g_d3d_layout);
+  g_d3d_lock_extent = any360::xdk::D3dLockExtent(g_d3d_layout);
   g_end_vertices = any360::xdk::EndVerticesPlan(g_d3d_layout);
   for (const SetterEntry* e = g_setter_entries; e; e = e->next) e->plan(g_d3d_layout);
 }

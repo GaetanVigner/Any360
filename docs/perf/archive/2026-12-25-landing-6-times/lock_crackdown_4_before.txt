@@ -1,0 +1,11 @@
+host_d3d_limit_bench: crackdown's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (crackdown), 160 rows, device at 40010000; core 5.03 GHz (dependent adds); median of 9 alternating runs of 2^20 calls, in rounds of up to 64
+The viewport and scissor rows' packets function: one stand-in on both sides; copying the registers for it takes 19.410 ns
+
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+DIFFERENT: D3DResource LockCpu call 0 at 00000000 (r3 F433CAA6A0B1279B/A0B1279B; r4 3B9329AE r5 2)
+| D3DResource LockCpu | 30.268 | 20.271 | 0.00 B / 0.0000 | 2.115 | 32.676 / 29.958 | 21.291 / 19.739 | 2.307 / 2.059 | - | - | 1.49x | 9.58 | 256 | 0 | 0 | 119 (+1 signaling NaN quieted by the model) | 1.992 | yes |
+DIFFERENT: D3DVertexBuffer Lock call 1 at 00000000 (r3 FFFFFFFFC0ED8B20/C0ED8B20; r4 5DBD08B36ECA9B19 r5 6E405EDDF550D83F)
+| D3DVertexBuffer Lock | 32.970 | 25.561 | 0.00 B / 0.0000 | 2.110 | 35.117 / 32.374 | 28.411 / 25.355 | 2.147 / 2.071 | - | - | 1.29x | 12.11 | 256 | 0 | 0 | 71 (+1 signaling NaN quieted by the model) | 1.975 | yes |
+
+host_d3d_limit_bench: 0 rows proven (native calls taken, 0 different), 2 not, 190 failures

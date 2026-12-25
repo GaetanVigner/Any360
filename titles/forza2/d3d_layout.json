@@ -1557,6 +1557,22 @@
    ],
    "reference": 12472
   },
+  "segment_tag_mask": {
+   "value": 0,
+   "evidence": "read in the title's code: SegmentSubmit stores the dwords (r6) into the ring submit's frame as they are (stw r28,80(r1)), no tag bits (as Crackdown's)",
+   "functions": [
+    "sub_82372920"
+   ],
+   "reference": 0
+  },
+  "top_round_mask": {
+   "value": 4095,
+   "evidence": "read in the title's code: SegmentClose's addi 4095 / rlwinm 0,0,19 on segment_top (14540) when the capture interface is set (as Crackdown's)",
+   "functions": [
+    "sub_82372ED0"
+   ],
+   "reference": 4095
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 11 functions",
@@ -1681,8 +1697,6 @@
   "viz_depth",
   "viz_used",
   "viz_control",
-  "top_round_mask",
-  "segment_tag_mask",
   "tiling_begin_flags",
   "clear_color",
   "clear_depth",
@@ -1700,8 +1714,6 @@
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
   "viz_control": 4294967295,
-  "top_round_mask": 4095,
-  "segment_tag_mask": 0,
   "tiling_begin_flags": 12908,
   "clear_color": 12912,
   "clear_depth": 12928,

@@ -35,7 +35,13 @@
 // reference counts and the unlock from four threads at once on the same resources, two in the title's code and two in
 // the native: no count lost, each resource destroyed once. The title's code runs there without the runtime's global
 // lock (mfmsr / mtmsrd: nothing in this program), so its lwarx / stwcx. pair alone keeps the count.
-// Run: host_d3d_limit_bench <image.bin of the title> [check | all | <part of a row's name>] [runs] [device, hex]
+// Its rows with roles (d3d_role_cases.inc: the command buffer's kick, the wait until idle, the resource lock, the window
+// scissor's packets, the submit to the ring) have every function theirs calls stood in for, count the paths of the
+// title's function their compared calls took, and fail `check` on one never taken. AddCallsToPrimaryBuffer's row is
+// "proven but for the ring": the title writes the buffer into the ring and moves its write pointer, the native hands it
+// to the command processor and leaves both; what is compared is the buffer, its size and its place in the ring.
+// `control` gives each of those natives one field of the layout 8 bytes off and fails unless every row then differs.
+// Run: host_d3d_limit_bench <image.bin of the title> [check | control | all | <part of a row's name>] [runs] [device, hex]
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -55,6 +61,8 @@
 #include <vector>
 
 #include <immintrin.h>
+#include "any360/sys/graphics.h"
+
 #if defined(_WIN32)
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
@@ -117,6 +125,16 @@ constexpr uint64_t kGuestBytes = 1ull << 32;
 #endif
 constexpr uint32_t kPage = 4096, kImageBase = ANY360_D3D_REF_IMAGE_BASE;
 uint8_t* g_base = nullptr;
+// Reserved past guest memory, where a native that reads the device at an unread offset (0xFFFFFFFF) lands: a page there
+// is committed when touched, and the call is wrong.
+constexpr uint64_t kReservedBytes = 2 * kGuestBytes + (1u << 20);
+std::vector<uint8_t*> g_outside;
+bool TakeOutside() {
+  const bool any = !g_outside.empty();
+  for (uint8_t* p : g_outside) VirtualFree(p, 4096, MEM_DECOMMIT);
+  g_outside.clear();
+  return any;
+}
 std::vector<uint8_t> g_image;
 std::vector<uint32_t> g_touched;
 std::vector<uint8_t> g_is_touched(kGuestBytes / kPage);
@@ -133,7 +151,14 @@ void InitialPage(uint32_t page, uint8_t* to) {
 LONG CALLBACK CommitOnTouch(EXCEPTION_POINTERS* e) {
   if (e->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
   const auto at = reinterpret_cast<uint8_t*>(e->ExceptionRecord->ExceptionInformation[1]);
-  if (at < g_base || at >= g_base + kGuestBytes) return EXCEPTION_CONTINUE_SEARCH;
+  if (at < g_base || at >= g_base + kReservedBytes) return EXCEPTION_CONTINUE_SEARCH;
+  if (at >= g_base + kGuestBytes) {
+    uint8_t* p = g_base + (uint64_t(at - g_base) & ~uint64_t(kPage - 1));
+    if (g_outside.size() == g_outside.capacity() || !VirtualAlloc(p, kPage, MEM_COMMIT, PAGE_READWRITE))
+      return EXCEPTION_CONTINUE_SEARCH;
+    g_outside.push_back(p);
+    return EXCEPTION_CONTINUE_EXECUTION;
+  }
   const uint32_t page = uint32_t((at - g_base) / kPage);
   if (g_touched.size() >= kMaxPages) {
     std::fprintf(stderr, "host_d3d_limit_bench: more than %zu pages touched (at %08X)\n", kMaxPages, page * kPage);
@@ -147,7 +172,8 @@ LONG CALLBACK CommitOnTouch(EXCEPTION_POINTERS* e) {
 }
 bool ReserveGuest() {
   g_touched.reserve(kMaxPages);
-  g_base = static_cast<uint8_t*>(VirtualAlloc(nullptr, kGuestBytes, MEM_RESERVE, PAGE_READWRITE));
+  g_outside.reserve(64);
+  g_base = static_cast<uint8_t*>(VirtualAlloc(nullptr, kReservedBytes, MEM_RESERVE, PAGE_READWRITE));
   AddVectoredExceptionHandler(1, &CommitOnTouch);
   return g_base != nullptr;
 }
@@ -292,7 +318,9 @@ struct WorkOf<xs::Field<F>> {
 // An empty function of the models' signature: the title's side's call floor.
 NOINLINE void BareModel(any360::xdk::ppc_model::Ctx&, const any360::xdk::Memory&) { asm volatile(""); }
 
+constexpr uint32_t kThreadNumber = 0x1234;  // the current thread's, at the thread block's +332
 #include "d3d_call_cases.inc"
+#include "d3d_role_cases.inc"
 #undef ANY360_CPU_CHECK_GLOBAL_LOCK
 #undef ANY360_CPU_ENTER_GLOBAL_LOCK
 #undef ANY360_CPU_LEAVE_GLOBAL_LOCK
@@ -302,6 +330,11 @@ NOINLINE void BareModel(any360::xdk::ppc_model::Ctx&, const any360::xdk::Memory&
 #define ANY360_PPC_MODEL_EXTERNAL(ctx, base, address) CallStandIn(ctx)
 }  // namespace
 #include "d3d_call_models.h"
+#undef ANY360_PPC_MODEL_EXTERNAL
+#undef ANY360_CPU_MM_STORE32
+#define ANY360_PPC_MODEL_EXTERNAL(ctx, base, address) RoleStandIn(ctx, RoleOf(address))
+#define ANY360_CPU_MM_STORE32(base, address, value) RingKick(address, value)
+#include "d3d_role_models.h"
 namespace {
 
 struct Row {
@@ -317,6 +350,11 @@ struct Row {
   bool must_call = false;
   StandIn stand_in = StandIn::kRoom;
   void (*normalize)(d3d::CallSetup&, PPCContext&) = nullptr;
+  // A row with roles': its paths' names, what its proof leaves out, the field the control run moves.
+  const char* const* paths = nullptr;
+  uint32_t path_count = 0;
+  const char* but = nullptr;
+  uint32_t D3dLayout::* moved = nullptr;
 };
 #define ANY360_STRIP(...) __VA_ARGS__
 #define ROW(name, address, kind, inputs)                                                                           \
@@ -327,6 +365,11 @@ struct Row {
   Row{name, 0x##address##u, &ANY360_STRIP kind::Hook, &ANY360_STRIP kind::Setup, ANY360_STRIP kind::kKeepsR3,      \
       &ANY360_D3D_CALL_REF(address), nullptr, true, ANY360_STRIP kind::kWrites,                                      \
       ANY360_STRIP kind::kMustCall, ANY360_STRIP kind::kStandIn, ANY360_STRIP kind::kNormalize},
+#define ROLE_ROW(name, address, kind, space)                                                                       \
+  Row{name, 0x##address##u, &ANY360_STRIP kind::Hook, &ANY360_STRIP kind::Setup, ANY360_STRIP kind::kKeepsR3,      \
+      &any360::xdk::reference::space::sub_##address, nullptr, true, ANY360_STRIP kind::kWrites,                      \
+      ANY360_STRIP kind::kMustCall, StandIn::kRoom, nullptr, ANY360_STRIP kind::kPaths,                              \
+      uint32_t(std::size(ANY360_STRIP kind::kPaths)), ANY360_STRIP kind::kBut, ANY360_STRIP kind::kMoved},
 const Row kRows[] = {
 #ifdef ANY360_D3D_REF_ROWS
 #include ANY360_D3D_REF_ROWS
@@ -334,6 +377,7 @@ const Row kRows[] = {
 #include "d3d_limit_rows.inc"
 #endif
 #include ANY360_D3D_CALL_ROWS
+#include ANY360_D3D_ROLE_ROWS
 };
 #undef ROW
 
@@ -352,7 +396,7 @@ PPCContext Build(const Row& row, std::mt19937_64& rng) {
   }
   for (uint32_t a = kScratch; a < kScratch + d3d::kScratchBytes; a += 4) Put(a, uint32_t(rng()));
   for (uint32_t a = kStack - kOwnFrame; a < kStack + 0x1000; a += 4) Put(a, uint32_t(rng()));
-  Put(kThread + 256, kThread + 0x400), Put(kThread + 0x400 + 332, 0x1234);
+  Put(kThread + 256, kThread + 0x400), Put(kThread + 0x400 + 332, kThreadNumber);
   PPCContext ctx{};
   ctx.r1.u64 = kStack, ctx.r13.u64 = kThread;
   ctx.fpscr.csr = 0x1F80;
@@ -396,6 +440,7 @@ struct Checked {
   uint32_t calls = 0, declined = 0, escaped = 0, different = 0, quieted = 0;
   uint32_t notes = 0;  // the calls into stand-ins both sides made alike
   uint64_t alloc_bytes = 0, alloc_count = 0;
+  std::array<uint32_t, 32> paths{};  // the compared calls that took each path of a row with roles
   std::string missing;  // the fields the inputs use and the title's layout lacks: the row is not run
 };
 
@@ -443,8 +488,11 @@ bool SignalingNan(const PPCContext& c) {
 
 // Both sides from the same memory on 256 calls: every byte but the callee's own frame, and r3 if returned. A
 // difference on a call with a signaling NaN in its registers is counted apart (SignalingNan), not as a failure.
-Checked Check(const Row& row) {
+Checked Check(const Row& row, bool control = false) {
   Checked c;
+  const D3dLayout known = hx::g_d3d_layout;
+  D3dLayout moved = known;
+  if (control) moved.*row.moved += 8;
   g_stand_in = row.stand_in;
   g_noting = true;
   d3d::CallSetup s;
@@ -458,6 +506,7 @@ Checked Check(const Row& row) {
       c.missing = g_missing.Names();
       break;
     }
+    const uint32_t paths = g_paths;
     const Pages start = TakePages();
     any360::xdk::ppc_model::Ctx own = ModelContext(call);
     g_escaped = false;
@@ -480,9 +529,11 @@ Checked Check(const Row& row) {
     _mm_setcsr(call.fpscr.csr);
     g_notes.clear();
     g_notes.reserve(64);
+    if (control) hx::UseD3dLayout(moved);
     const any360::sys::AllocCounts before = any360::sys::ThreadAllocations();
     row.hook(mine, g_base);
     const any360::sys::AllocCounts spent = any360::sys::ThreadAllocations() - before;
+    if (control) hx::UseD3dLayout(known);
     ++c.calls;
     if (g_declined != declined) {
       ++c.declined;
@@ -495,6 +546,7 @@ Checked Check(const Row& row) {
     PutPages(start);
     bool same = (!row.keeps_r3 || own.r3.u64 == mine.r3.u64) && own_notes == g_notes && mine.r1.u64 == call.r1.u64;
     c.notes += uint32_t(g_notes.size());
+    for (uint32_t k = 0; k < row.path_count; ++k) c.paths[k] += paths >> k & 1;
     uint32_t where = 0;
     static uint8_t a[kPage], b[kPage];
     for (uint32_t page : g_touched) {
@@ -508,6 +560,8 @@ Checked Check(const Row& row) {
     }
     if (!same && SignalingNan(call)) {
       ++c.quieted;
+    } else if (!same && control) {
+      ++c.different;
     } else if (!same) {
       if (c.different++ == 0)
         std::printf("DIFFERENT: %s call %u at %08X (r3 %llX/%llX; r4 %llX r5 %llX)\n", row.name, i, where,
@@ -557,7 +611,7 @@ Unread CheckUnread(const Row& row) {
   std::mt19937_64 rng(0x0F1E0000u ^ row.address);
   const D3dLayout known = hx::g_d3d_layout;
   constexpr size_t kWords = sizeof(D3dLayout) / 4;
-  std::vector<uint8_t> needed(kWords);
+  std::vector<uint8_t> needed(kWords), reported(kWords);
   for (int tries = 0; tries < 64 && u.calls < 12; ++tries) {
     WithinRow("unread fields");
     const PPCContext call = Build(row, rng);
@@ -605,12 +659,20 @@ Unread CheckUnread(const Row& row) {
       hx::UseD3dLayout(one);
       const Left left = RunLeft(row, call, start);
       hx::UseD3dLayout(known);
+      const bool outside = TakeOutside();
       needed[w] |= left.declined;
-      const bool right = left.declined ? SamePages(left.pages, start)
-                                       : SamePages(left.pages, whole.pages) && (!row.keeps_r3 || left.r3 == whole.r3);
-      if (!right && u.wrong++ < 3)
-        std::printf("UNREAD FIELD: %s with the layout's word %zu unread: %s\n", row.name, w,
-                    left.declined ? "declined after a write" : "taken, with another result");
+      const bool right = !outside && (left.declined ? SamePages(left.pages, start)
+                                                    : SamePages(left.pages, whole.pages) &&
+                                                          (!row.keeps_r3 || left.r3 == whole.r3));
+      if (!right && !std::exchange(reported[w], uint8_t(1))) {
+        d3d::MissingFields field;
+        field.words.set(w);
+        std::printf("UNREAD FIELD: %s with the layout's %s unread: %s\n", row.name, field.Names().c_str(),
+                    outside         ? "guest memory left at device + 0xFFFFFFFF"
+                    : left.declined ? "declined after a write"
+                                    : "taken, with another result");
+      }
+      u.wrong += !right;
     }
     D3dLayout old = known;
     const D3dLayout reference;
@@ -660,7 +722,7 @@ void OnThreads(const Row& row, Call&& call) {
 }
 bool CheckThreads(const Row& row) {
   const bool add = row.hook == &RefCounts<false>::Hook, release = row.hook == &RefCounts<true>::Hook;
-  const bool unlock = row.hook == &Unlock::Hook;
+  const bool unlock = row.hook == &Unlock::Hook || row.hook == &ResourceUnlock::Hook;
   if (!add && !release && !unlock) return true;
   std::mt19937_64 rng(0x7EAD0000u ^ row.address);
   Build(row, rng);
@@ -961,6 +1023,43 @@ Timed Time(const Row& row, int runs) {
   return t;
 }
 // The registers' copy of NativeScissorPackets alone, over the call's floor.
+// BlockUntilIdle with the segments left pending by the fence's stand-in: each side returns only once another thread has
+// cleared the word, one segment at a time.
+bool CheckUntilIdle(const Row& row) {
+  if (row.hook != &UntilIdle::Hook) return true;
+  std::mt19937_64 rng(0x1D1E0000u ^ row.address);
+  bool waits[2] = {true, true};
+  for (int i = 0; i < 16; ++i) {
+    const bool native = i & 1;
+    PPCContext call = Build(row, rng);
+    any360::xdk::ppc_model::Ctx own = ModelContext(call);
+    Put(g_plan.pending_at, 3);
+    g_segments_stay = true, g_fence_waited = false;
+    const uint64_t declined = g_declined;
+    std::atomic<bool> cleared = false;
+    std::thread gpu([&] {
+      while (!g_fence_waited) _mm_pause();
+      for (uint32_t left = 3; left-- > 0;) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        if (left == 0) cleared = true;
+        std::atomic_ref<uint32_t>(*reinterpret_cast<uint32_t*>(Host(g_plan.pending_at)))
+            .store(std::byteswap(left), std::memory_order_release);
+      }
+    });
+    if (native) row.hook(call, g_base);
+    else row.model(own, hx::g_memory);
+    waits[native] = waits[native] && cleared && g_declined == declined;
+    g_fence_waited = true;
+    gpu.join();
+    g_segments_stay = false;
+    TakePages();
+  }
+  std::printf("%-44s          segments that end one by one: the title's code %s, the native %s\n", "",
+              waits[0] ? "waits for the last" : "DOES NOT WAIT", waits[1] ? "waits for the last" : "DOES NOT WAIT");
+  g_failures += !waits[0] + !waits[1];
+  return waits[0] && waits[1];
+}
+
 double CopyNs() {
   Round round;
   round.calls.resize(kInputs);
@@ -971,6 +1070,23 @@ double CopyNs() {
   for (int r = 0; r < 9; ++r)
     copy.push_back(RunHook(&CopyRegisters, rounds, false)), floor.push_back(RunHook(&Bare, rounds, false));
   return Of(copy).median - Of(floor).median;
+}
+
+// The rows with roles, each native given one field of the layout 8 bytes off: every one must differ.
+int Control() {
+  int seen = 0, missed = 0;
+  for (const Row& row : kRows) {
+    if (!row.moved) continue;
+    StartRow(row.name);
+    const Checked c = Check(row, true);
+    if (!c.missing.empty()) continue;
+    ++seen;
+    missed += c.different == 0;
+    std::printf("control %-44s %08X %u compared, %u different: %s\n", row.name, row.address, c.calls - c.declined, c.different,
+                c.different ? "seen" : "NOT SEEN");
+  }
+  std::printf("host_d3d_limit_bench: %d wrong natives, %d not seen\n", seen, missed);
+  return missed || !seen ? 1 : 0;
 }
 
 double CoreGhz() {
@@ -1005,7 +1121,7 @@ int main(int argc, char** argv) {
   }
   std::setvbuf(stdout, nullptr, _IONBF, 0);
   const std::string filter = argc > 2 && std::string(argv[2]) != "all" ? argv[2] : "";
-  const bool check_only = filter == "check";
+  const bool check_only = filter == "check", control = filter == "control";
   const int runs = argc > 3 ? std::clamp(std::atoi(argv[3]), 1, 25) : 9;
   if (argc > 4) g_device = uint32_t(std::strtoul(argv[4], nullptr, 16)) & ~0xFFFu;
   if (!ReserveGuest()) return 2;
@@ -1016,6 +1132,7 @@ int main(int argc, char** argv) {
   hx::g_mode = hx::Mode::kNative;
   draw::g_runtime.destroy_resource = &NativeCall;
   xs::g_begin_vertices = &NativeCall, xs::g_vertex_copy = &NativeCall;
+  SetRoles();
 #ifdef ANY360_D3D_REF_SCISSOR_PACKETS
   xs::g_scissor_packets = &NativeScissorPackets;
 #endif
@@ -1025,6 +1142,7 @@ int main(int argc, char** argv) {
   hx::TakeD3dLayout(D3dLayout{});
 #endif
 
+  if (control) return Control();
   std::printf("host_d3d_limit_bench: %s's D3D state natives through the binding (D3dState<Kind>) against its recompiled "
               "code (%s), %zu rows, device at %08X; core %.2f GHz (dependent adds); median of %d alternating runs "
               "of 2^20 calls, in rounds of up to 64\n",
@@ -1058,17 +1176,23 @@ int main(int argc, char** argv) {
     (row_proven ? proven : unproven) += 1;
     if (check_only && !row_proven && !c.different && MustBeProven(row.address)) ++g_failures;
     if (check_only && MustRunTitleCode(row.address) && (row.bound || !reached)) ++g_failures;
+    const std::string said = std::string("proven") + (row.but ? " " : "") + (row.but ? row.but : "");
     if (check_only) {
       std::printf("%-44s %08X %3u calls, %3u declined, %3u past the model, %u different, %u with a signaling NaN the "
                   "model quieted, %llu B in %llu allocations: %s\n",
                   row.name, row.address, c.calls, c.declined, c.escaped, c.different, c.quieted,
                   (unsigned long long)c.alloc_bytes, (unsigned long long)c.alloc_count,
-                  row_proven ? "proven" : !row.bound ? "not bound (the title's code runs)"
+                  row_proven ? said.c_str() : !row.bound ? "not bound (the title's code runs)"
                              : c.different ? "DIFFERENT" : !threads_right ? "WRONG COUNT"
                              : c.missing.empty() ? "not reached" : ("not run, the title's layout lacks " + c.missing).c_str());
       std::printf("RESULT|%s|%08X|%s|%u|%u|%s\n", ANY360_D3D_REF_TITLE, row.address, row.name, compared, c.different,
-                  row_proven ? "proven" : !row.bound ? "not bound" : c.different || !threads_right ? "different" : "not reached");
+                  row_proven ? said.c_str() : !row.bound ? "not bound" : c.different || !threads_right ? "different" : "not reached");
       if (!c.missing.empty()) continue;
+      for (uint32_t k = 0; k < row.path_count; ++k) {
+        std::printf("%-44s          path %-44s %3u calls%s\n", "", row.paths[k], c.paths[k], c.paths[k] ? "" : ": NEVER TAKEN");
+        g_failures += c.paths[k] == 0;
+      }
+      CheckUntilIdle(row);
       const Unread u = CheckUnread(row);
       if (row.bound)
         std::printf("%-44s          unread fields: %u calls, %u words it declines without, %u wrong; writes not listed: %u\n",

@@ -70,13 +70,14 @@ TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos co
                                ('memmove', 'memmove', '0x826DE940'), ('memset', 'memset', '0x826DFD40'),
                                ('memcpy', 'memcpy', '0x826DF680')],
                    'nfsmw': [('copy_forward', 'memcpy (plain forward copy)', '0x826BDFC0'), ('memset', 'memset', '0x826BE420')],
-                   'tdu': [('pow', 'pow')]}
+                   'tdu': [('pow', 'pow'), ('strlen', 'strlen (loop of bytes)', '0x82545950'),
+                           ('strcmp', 'strcmp (loop of bytes)', '0x82545700')]}
 TABLES = {'asin_acos', 'exp'}
 # A title whose list proves its own copies of functions another title's bench already names: its lines are named with
 # this after the function's (ANY360_CRT_REF_NAME_SUFFIX), so docs/perf/FUNCTIONS.md keeps both.
 NAME_SUFFIX = {'fable2': ' (Fable II)', 'svr2009': ' (SvR 2009)', 'farcry3': ' (Far Cry 3)', 'forza2': ' (Forza 2)',
                'sonic06': ' (Sonic 06)', 'gta4': ' (GTA IV)', 'nfsmw': ' (NFS Most Wanted)', 'codbo': ' (Black Ops)',
-               'burnoutparadise': ' (Burnout Paradise)', 'splitsecond': ' (Split/Second)'}
+               'burnoutparadise': ' (Burnout Paradise)', 'splitsecond': ' (Split/Second)', 'tdu': ' (TDU)'}
 # The static locale info the title's character class functions read (the bind's own: a wrong one fails the check).
 CTYPE_LOCALE = {'fable2': '0x832EF288'}
 # The functions whose reports the bench counts: their two report callees are external calls, not traps.

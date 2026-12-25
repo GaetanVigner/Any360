@@ -160,6 +160,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_own_code_checks_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_own_code_checks.py)
   # The D3D runtime's GPU wait step found in a title's generated code, its binding written (tools/xdk_d3d_wait.py).
   add_test(NAME tools_xdk_d3d_wait_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xdk_d3d_wait.py)
+  # The form of D3D_LinkShaders read in each title's generated code (tools/d3d_link_shaders.py).
+  add_test(NAME tools_d3d_link_shaders_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_link_shaders.py)
   # What a guest DLL module's natives call in the executable (module_host.inc), against the natives' headers.
   add_test(NAME tools_module_host_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_module_host.py)
   # What native_recognise.py reads of a function: the state a D3D setter marks dirty too.

@@ -1,0 +1,10 @@
+23:31:11 
+23:31:21 xdk_crt_limit_bench_tdu#28612=0,98
+23:31:31 xdk_crt_limit_bench_tdu#28612=0,99
+23:31:41 xdk_crt_limit_bench_tdu#47956=0,73
+23:31:51 xdk_crt_limit_bench_tdu#47956=0,97
+23:32:01 
+23:32:11 host_d3d_limit_bench#27948=0,18 claude#25312=0,09
+23:32:21 host_d3d_limit_bench#30536=0,15 claude#25312=0,07 powershell#45552=0,05
+23:32:31 
+23:32:42 host_d3d_link_shaders_tests#34360=0,71

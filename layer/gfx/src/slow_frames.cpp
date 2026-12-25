@@ -75,6 +75,7 @@ const char* Name(FramePart part) { return kNames[size_t(part)]; }
 void SplitFrame(const WaitLanes& lanes, uint8_t renderer, int64_t from, int64_t to, int64_t short_idle, int64_t textures,
                 int64_t images, int64_t staging, FrameCost& cost) {
   cost.ns = to - from;
+  cost.end = to;
   cost.part = {};
   cost.awaited_ago = WaitLane::kNoTag;
   const auto add = [&](FramePart part, int64_t ns) { cost.part[size_t(part)] += ns; };
@@ -328,6 +329,27 @@ size_t SlowFrames::FormatPeriod(char* out, size_t size) const {
   }
   t.Add(" %u frame(s) with our screenshot, or just after one, left out", pictures_);
   if (pictures_) t.Add(", the slowest %.2f ms", Ms(slowest_picture_ns_));
+  return t.length;
+}
+
+size_t SlowFrames::FormatEnds(int64_t midnight, char* out, size_t size) const {
+  if (!size) return 0;
+  out[0] = 0;
+  std::array<uint8_t, kKept> by_end;
+  uint32_t count = 0;
+  while (count < kept_ && Slowest(count).ns > 2 * (total_ns_ / frames_)) by_end[count] = order_[count], ++count;
+  if (!count) return 0;
+  std::sort(by_end.begin(), by_end.begin() + count, [&](uint8_t a, uint8_t b) { return costs_[a].end < costs_[b].end; });
+  Text t{out, size};
+  t.Add("Any360: %u%s frame(s) over twice the average of %.2f ms, ended at:", count, count == kKept ? " or more" : "",
+        Ms(total_ns_ / frames_));
+  constexpr int64_t kDay = int64_t(86400) * 1000000000;
+  for (uint32_t i = 0; i < count; ++i) {
+    const FrameCost& c = costs_[by_end[i]];
+    const int64_t tenths = (((c.end - midnight) % kDay + kDay) % kDay) / 100000;
+    t.Add("%s %02d:%02d:%02d.%04d (%.1f ms)", i ? "," : "", int(tenths / 36000000), int(tenths / 600000 % 60),
+          int(tenths / 10000 % 60), int(tenths % 10000), Ms(c.ns));
+  }
   return t.length;
 }
 

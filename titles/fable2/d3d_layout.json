@@ -607,6 +607,22 @@
    ],
    "reference": 12472
   },
+  "no_segment_mask": {
+   "value": 32,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_821E8B98"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_821E8D20"
+   ],
+   "reference": 4
+  },
   "blend_extent": {
    "value": 11856,
    "reference": 11576,
@@ -707,8 +723,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "direct_scratch_mask",
-  "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
   "mirror_2100",
@@ -835,8 +849,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "direct_scratch_mask": 4,
-  "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
   "mirror_2100": 10316,
@@ -945,6 +957,8 @@
  },
  "code": {
   "sub_821DC600": "bd3c75fda0152a58",
+  "sub_821E8B98": "4bf867373050d053",
+  "sub_821E8D20": "7ccbe27ec88ec07a",
   "sub_821F0CC8": "9b991710874c3e0e",
   "sub_821F97E8": "c39ebe4bbdd4e854",
   "sub_822060A0": "3545ee0ab0bef4e7",

@@ -5,6 +5,7 @@ namespace draw = any360::host::rexglue::d3d_draw;
 // A call into a stand-in: the registers its callee reads. Both sides' lists must be equal.
 struct CallNote {
   uint32_t r1, r3, r4, r5, r6;
+  uint32_t r7 = 0, r8 = 0, role = 0;  // a row with roles' (d3d_role_cases.inc)
   bool operator==(const CallNote&) const = default;
 };
 std::vector<CallNote> g_notes;
@@ -79,6 +80,20 @@ struct Unlock : CaseDefaults {
   static constexpr hx::D3dStateWrites kWrites = &xs::VertexBufferUnlock::Writes;
   static void Hook(PPCContext& ctx, uint8_t* base) { hx::D3dState<xs::VertexBufferUnlock>(ctx, base, &Declined); }
   static void Setup(d3d::CallSetup& s, PPCContext& ctx) { cs::VertexBufferUnlocks::Setup(s, ctx); }
+};
+
+// The resource unlock: as the buffer's, its base and its mips' in registers, each with its lines or none.
+struct ResourceUnlock : CaseDefaults {
+  static constexpr bool kKeepsR3 = false;
+  static void Hook(PPCContext& ctx, uint8_t* base) { draw::ResourceUnlockOrOriginal(ctx, base, &Declined); }
+  static void Setup(d3d::CallSetup& s, PPCContext& ctx) {
+    cs::VertexBufferUnlocks::Setup(s, ctx);
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t resource = ctx.r3.u32, first = uint32_t(rng() % 32);
+    Put(resource + 24, rng() % 4 ? first << 16 | (first + 1 + uint32_t(rng() % 32)) : 0xFFFF0000u);
+    ctx.r4.u64 = s.scratch + 0x4000;
+    ctx.r5.u64 = rng() % 2 ? s.scratch + 0x8000 : 0;
+  }
 };
 
 struct FlushRange : CaseDefaults {

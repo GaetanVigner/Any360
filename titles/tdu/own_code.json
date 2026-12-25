@@ -3,6 +3,8 @@
   "candidates": {
     "0x82641378": ["CrtAsin", "{0x82BA6770u}"],
     "0x826B9DD0": ["XAudioFill", "16384"],
-    "0x826B9EA0": ["XAudioFill", "128"]
+    "0x826B9EA0": ["XAudioFill", "128"],
+    "0x82545700": ["CrtStrcmp", ""],
+    "0x82545950": ["CrtStrlen", ""]
   }
 }

@@ -163,7 +163,8 @@ def values(line):
     """The <...> of a line that stand for a title's value (a template's argument has no space and ends in '>')."""
     return [f'<{v}>' for v in ('build', 'table', 'lock', 'fill step', 'kFused or kSplit', 'kA or kB', 'kA to kE',
                                'kNone, kFlushLocals or kSpills', 'reverb address', 'byte step address',
-                               'vector step address', 'cursor offset') if f'<{v}>' in line]
+                               'vector step address', 'cursor offset', 'first register', 'no-link byte', 'counts word',
+                               'first output word') if f'<{v}>' in line]
 
 
 def compare(result, bound):

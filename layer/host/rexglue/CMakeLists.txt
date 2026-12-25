@@ -544,6 +544,35 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_d3d_texture_tests>")
     endforeach()
     add_test(NAME host_d3d_texture_tests COMMAND host_d3d_texture_tests)
+    # D3D_LinkShaders' native against each title module's own function (models made by tools/d3d_link_shaders_models.py
+    # into the build folder, for the titles whose generated code is on this machine), a test a title; --bench times them.
+    set(_link_models_out "${CMAKE_CURRENT_BINARY_DIR}/d3d_link_shaders_models")
+    add_custom_command(OUTPUT "${_link_models_out}/d3d_link_shaders_models.h"
+      COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_link_shaders_models.py" "${_link_models_out}"
+      COMMAND ${CMAKE_COMMAND} -E touch "${_link_models_out}/d3d_link_shaders_models.h"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_link_shaders_models.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_link_shaders.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_texture_models.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_textures.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" ${_texture_inputs}
+      COMMENT "The titles' LinkShaders models (tools/d3d_link_shaders_models.py)" VERBATIM)
+    add_executable(host_d3d_link_shaders_tests tests/host_d3d_link_shaders_tests.cpp "${_link_models_out}/d3d_link_shaders_models.h")
+    target_include_directories(host_d3d_link_shaders_tests PRIVATE "${_link_models_out}")
+    target_link_libraries(host_d3d_link_shaders_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_d3d_link_shaders_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_d3d_link_shaders_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_d3d_link_shaders_tests>")
+    endforeach()
+    foreach(_t burnoutparadise codbo crackdown fable2 farcry3 forza2 gta4 mirrorsedge nfsmw simpsons sonic06 splitsecond
+            svr2009 tdu)
+      add_test(NAME host_d3d_link_shaders_${_t}_tests COMMAND host_d3d_link_shaders_tests ${_t})
+      set_tests_properties(host_d3d_link_shaders_${_t}_tests PROPERTIES SKIP_RETURN_CODE 77)
+    endforeach()
+    add_test(NAME host_d3d_link_shaders_bench COMMAND host_d3d_link_shaders_tests --bench 5120)
+    set_tests_properties(host_d3d_link_shaders_bench PROPERTIES SKIP_RETURN_CODE 77)
     add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
     target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
@@ -594,6 +623,7 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
       endif()
       add_custom_command(
         OUTPUT ${_d3d_ref_out}/d3d_reference_models.h ${_d3d_ref_out}/d3d_call_models.h ${_d3d_ref_out}/d3d_packets_model.h
+               ${_d3d_ref_out}/d3d_role_models.h ${_d3d_ref_out}/d3d_role_rows.inc
         COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py ${_d3d_ref_title}
                 ${_d3d_ref_rows} ${_d3d_ref_out}
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py
@@ -619,6 +649,10 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
                              -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-value -falign-functions=64)
       if(NOT _d3d_ref_no_image AND EXISTS "${_d3d_ref_image}")
         add_test(NAME ${_d3d_ref_target}_check COMMAND ${_d3d_ref_target} ${_d3d_ref_image} check)
+        # The rows with roles, given a wrong field of the layout: each must be seen (titles that run at least one).
+        if(_d3d_ref_title MATCHES "^(crackdown|tdu|simpsons|sonic06|forza2|gta4|burnoutparadise)$")
+          add_test(NAME ${_d3d_ref_target}_control COMMAND ${_d3d_ref_target} ${_d3d_ref_image} control)
+        endif()
         if(_d3d_ref_title STREQUAL "crackdown")
           add_test(NAME ${_d3d_ref_target}_check_high COMMAND ${_d3d_ref_target} ${_d3d_ref_image} check 1 A0010000)
         endif()

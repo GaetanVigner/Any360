@@ -58,7 +58,7 @@
   {"native": "D3D_InsertFenceInterrupt", "bind": ["ANY360_D3D_BIND(<address>, FenceOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "D3D_InternalClearDraw", "bind": ["ANY360_D3D_BIND(<address>, ClearTargetOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "D3D_KickOff", "bind": ["ANY360_D3D_BIND(<address>, SegmentSubmitOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
-  {"native": "D3D_LinkShaders", "bind": ["ANY360_D3D_BIND(<address>, LinkShadersOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
+  {"native": "D3D_LinkShaders", "bind": ["ANY360_D3D_BIND(<address>, LinkShadersWith<<first register>, <no-link byte>, <counts word>, <first output word>>)", "ANY360_D3D_BIND(<address>, LinkShadersOrOriginal)"], "generator": "python -I tools/d3d_link_shaders.py --generated <generated folder>", "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "D3D_LoadShaderLiterals", "bind": ["ANY360_D3D_BIND(<address>, ConstantListOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "D3D_OcclusionQueryBeginEnd", "bind": ["ANY360_D3D_BIND(<address>, QueryOcclusionOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "D3D_PatchedShaderCache", "in": ["D3D_FlushShaders"]},

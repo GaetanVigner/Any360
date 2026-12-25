@@ -837,6 +837,31 @@
    ],
    "reference": 12472
   },
+  "query_flags": {
+   "value": 10941,
+   "evidence": "the byte the segment's close tests and the kick tests and sets",
+   "functions": [
+    "sub_822567B0",
+    "sub_82256938"
+   ],
+   "reference": 10813
+  },
+  "no_segment_mask": {
+   "value": 32,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_822567B0"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_82256938"
+   ],
+   "reference": 4
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 7 functions",
@@ -867,14 +892,6 @@
     "sub_8225C730"
    ],
    "reference": 64
-  },
-  "direct_scratch_mask": {
-   "value": 2,
-   "evidence": "the kick's test and set of the query byte, in 1 function",
-   "functions": [
-    "sub_82256938"
-   ],
-   "reference": 4
   },
   "depth_word_mask": {
    "value": 32,
@@ -946,7 +963,6 @@
   "query_block_count",
   "query_bytes",
   "gpu_done_frame",
-  "query_flags",
   "depth_info",
   "viz_ids",
   "viz_depth",
@@ -959,7 +975,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
   "mirror_2100",
@@ -1041,7 +1056,6 @@
   "query_block_count": 144,
   "query_bytes": 148,
   "gpu_done_frame": 10768,
-  "query_flags": 10813,
   "depth_info": 10248,
   "viz_ids": 4294967295,
   "viz_depth": 4294967295,
@@ -1054,7 +1068,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
   "mirror_2100": 10316,
@@ -1205,10 +1218,6 @@
    "value": 10896,
    "evidence": "2 of 3 pairings"
   },
-  "query_flags": {
-   "value": 10941,
-   "evidence": "7 of 10 pairings"
-  },
   "depth_info": {
    "value": 10376,
    "evidence": "1 of 2 pairings"
@@ -1276,6 +1285,7 @@
   "sub_82255208": "5123beb232f2d793",
   "sub_82255270": "70092b0fdb31eb1c",
   "sub_82255940": "191656a174f76978",
+  "sub_822567B0": "09d658d152cdf6e7",
   "sub_82256938": "38985590b3aa0371",
   "sub_82256A38": "76cd1d88b327b23f",
   "sub_82256A70": "22e4233509fa646f",

@@ -22,6 +22,7 @@
   "stencil_ref_mask": {"value": 10496, "functions": ["sub_829C87C8"], "evidence": "SetRenderState_StencilRef: stb r4,10499(r3), the word's low byte (Crackdown's sub_826B0298: 10371)"},
   "stencil_ref_mask_back": {"value": 10492, "functions": ["sub_829C8828"], "evidence": "SetRenderState_CCW_StencilRef: stb r4,10495(r3), the word's low byte (Crackdown's sub_826B02F8: 10367)"},
   "clip_plane_flag": {"value": 10420, "functions": ["sub_829C8888"], "evidence": "SetRenderState_ClipPlaneEnable: the word it writes at 10420(r3) (Crackdown's sub_826B0358: 10292)"},
-  "tile_rects": {"value": 12744, "functions": ["sub_829C7AD8", "sub_829D3DF8"], "evidence": "both walk the tiles with a pointer to the device + 12748, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
+  "tile_rects": {"value": 12744, "functions": ["sub_829C7AD8", "sub_829D3DF8"], "evidence": "both walk the tiles with a pointer to the device + 12748, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"},
+  "pending_range": {"value": 11816, "functions": ["sub_829D8F78"], "evidence": "LockCpu on another thread than the device's hands the device + 11816 (addi r3,r31,11816) with the range's start and end to the merge, whose ldarx / stdcx. keeps the lower start in the low word and the higher end in the high one"}
  }
 }

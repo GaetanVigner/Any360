@@ -631,6 +631,12 @@ inline uint32_t D3dSwapExtent(const D3dLayout& l) {
                            {l.mark_read, 4}, {l.mark_write, 4}});
 }
 
+// The device bytes the resource lock reads (the host's d3d_draw.h ResourceLock), the device whole.
+inline uint32_t D3dLockExtent(const D3dLayout& l) {
+  return detail::ExtentOf({{l.device_bytes, 0}, {l.owner_thread, 4}, {l.pending_range, 8}, {l.command_cursor, 4},
+                           {l.command_limit, 4}, {l.command_end, 4}});
+}
+
 // The device bytes the tiling's natives read (the host's d3d_draw.h: TileSelect, the tiled recording's brackets,
 // BeginTiling, EndTiling).
 inline uint32_t D3dTilingExtent(const D3dLayout& l) {

@@ -477,8 +477,25 @@ Row CrtStrncmp(Model m) {
   return {m, 0, 12000, PutTwoTexts<1>,
           ToR3([](Ctx& c, const Memory& g, uint64_t& r3) { return xdk::CrtStrncmp(g, c.r3.u32, c.r4.u32, c.r5.u32, r3); })};
 }
+// Each pair of the two strings' places in a 16-byte block in turn, eight times; then PutTwoTexts' strings, either one
+// the first.
+void PutStrcmp(const Call& k) {
+  Random& r = k.r;
+  if (k.i >= 2048) {
+    PutTwoTexts<1>(k);
+    if (r.OneIn(2)) std::swap(k.c.r3.u64, k.c.r4.u64);
+    return;
+  }
+  const uint32_t left = (g_arena.Data() + 0x100u) + (k.i & 15), right = (Middle() & ~15u) + 0x100u + (k.i >> 4 & 15);
+  const uint32_t length = r.Below(48);
+  PutText(left, 1, length, r);
+  std::memcpy(H(right), H(left), length + 1);
+  if (length && r.OneIn(2)) PutElement(right + r.Below(length), 1, r.Below(256));
+  if (r.OneIn(4)) PutElement((r.OneIn(2) ? left : right) + r.Below(length + 1), 1, 0);
+  Set(k.c.r3, left), Set(k.c.r4, right);
+}
 Row CrtStrcmp(Model m) {
-  return {m, 0, 9000, PutTwoTexts<1>,
+  return {m, 0, 9000, PutStrcmp,
           ToR3([](Ctx& c, const Memory& g, uint64_t& r3) { return xdk::CrtStrcmp(g, c.r3.u32, c.r4.u32, r3); })};
 }
 Row CrtStricmp(Model m) {

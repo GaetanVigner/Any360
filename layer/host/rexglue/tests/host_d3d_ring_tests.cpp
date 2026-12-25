@@ -697,7 +697,7 @@ uint32_t Device() { return Get(Get(kSlot)); }
 void LockCpu(PPCContext& c, uint8_t* base) {
   const draw::Runtime& rt = draw::g_runtime;
   const uint32_t r27 = c.r3.u32, r26 = c.r9.u32, r25 = c.r10.u32, r22 = c.r5.u32, r23 = c.r6.u32, r24 = c.r7.u32;
-  uint32_t r28 = c.r8.u32;
+  uint64_t r28 = c.r8.u64;
   const uint32_t entry = c.r1.u32;
   c.r1.u64 = entry - 176;
   uint32_t r11 = Get(r27), r10 = r27;
@@ -709,7 +709,7 @@ void LockCpu(PPCContext& c, uint8_t* base) {
   }
   if (!(r25 & 18)) {
     const uint32_t r31 = Device();
-    const uint32_t r30 = Phys(r28), r29 = r30 + r26;
+    const uint32_t r30 = Phys(uint32_t(r28)), r29 = r30 + r26;
     const uint32_t thread = Get(Get(c.r13.u32 + 256) + 332);
     if (Get(r31 + 10888) != thread) {
       uint8_t* p = Host(r31 + 11816);
@@ -732,13 +732,13 @@ void LockCpu(PPCContext& c, uint8_t* base) {
   if (r6 || (Get(r27) & 0x00200000u)) {
     if (!(r25 & 1)) {
       uint32_t off, slot;
-      if (r22 && r24) off = r28 - r24, slot = r27 + 24;
-      else off = r28 - r23, slot = r27 + 20;
+      if (r22 && r24) off = uint32_t(r28) - r24, slot = r27 + 24;
+      else off = uint32_t(r28) - r23, slot = r27 + 20;
       const uint32_t now = Get(slot), first = off >> 7, last = (off + r26 + 127) >> 7;
       const uint32_t hi = std::min(first, now >> 16), lo = std::max(last, now & 0xFFFF);
       Put(slot, (hi << 16) | lo);
     }
-    if (r6) r28 = Phys(r28) - 0x40000000u;
+    if (r6) r28 = uint64_t(int64_t(Phys(uint32_t(r28))) - 0x40000000);  // addis r28,r11,-16384
   }
   Put(r27, Get(r27) + 256);
   c.r3.u64 = r28;

@@ -925,6 +925,31 @@
    ],
    "reference": 13140
   },
+  "query_flags": {
+   "value": 10941,
+   "evidence": "the byte the segment's close tests and the kick tests and sets",
+   "functions": [
+    "sub_888E6858",
+    "sub_888E69E0"
+   ],
+   "reference": 10813
+  },
+  "no_segment_mask": {
+   "value": 32,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_888E6858"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_888E69E0"
+   ],
+   "reference": 4
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 8 functions",
@@ -963,14 +988,6 @@
     "sub_888E69E0"
    ],
    "reference": 128
-  },
-  "direct_scratch_mask": {
-   "value": 2,
-   "evidence": "the kick's test and set of the query byte, in 1 function",
-   "functions": [
-    "sub_888E69E0"
-   ],
-   "reference": 4
   },
   "depth_word_mask": {
    "value": 32,
@@ -1075,7 +1092,6 @@
   "surface_scissor",
   "query_frame",
   "query_block_count",
-  "query_flags",
   "depth_info",
   "viz_ids",
   "viz_depth",
@@ -1088,7 +1104,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
   "shader_interpolation",
@@ -1156,7 +1171,6 @@
   "surface_scissor": 2181996064,
   "query_frame": 20,
   "query_block_count": 144,
-  "query_flags": 10813,
   "depth_info": 10248,
   "viz_ids": 4294967295,
   "viz_depth": 4294967295,
@@ -1169,7 +1183,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
   "shader_interpolation": 12420,
@@ -1285,10 +1298,6 @@
    "value": 20,
    "evidence": "16 of 18 pairings"
   },
-  "query_flags": {
-   "value": 10941,
-   "evidence": "6 of 8 pairings"
-  },
   "depth_info": {
    "value": 10376,
    "evidence": "1 of 2 pairings"
@@ -1384,6 +1393,7 @@
   "sub_888E4E08": "f9f2d475cbe37802",
   "sub_888E5700": "ae4b19569c7b3c74",
   "sub_888E5930": "5f4d04b37c59c397",
+  "sub_888E6858": "a6ffc5649c0d6f57",
   "sub_888E69E0": "fdd1568485044b23",
   "sub_888E6B18": "e22b60e6611af410",
   "sub_888E6C10": "d175c1aabb6125d7",

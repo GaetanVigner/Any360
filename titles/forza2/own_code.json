@@ -5,6 +5,7 @@
     "0x823C58B8": ["ZlibInflateFast", ""],
     "0x8241CFF8": ["CrtAddExp", ""],
     "0x82424ED8": ["CrtMbtowc", ""],
-    "0x82416D10": ["CrtWcscpy", ""]
+    "0x82416D10": ["CrtWcscpy", ""],
+    "0x82755D28": ["CrtStrlen", ""]
   }
 }

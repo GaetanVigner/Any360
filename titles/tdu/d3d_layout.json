@@ -1189,6 +1189,22 @@
    ],
    "reference": 12472
   },
+  "tile_offsets": {
+   "value": 12724,
+   "evidence": "read in the title's code: walks the tiles with a pointer to the device + 12728, 8 bytes a tile, and reads the offset's two words at -4 and 0 of it (lwz r6,-4(r27); lwz r5,0(r27))",
+   "functions": [
+    "sub_82665460"
+   ],
+   "reference": 12712
+  },
+  "pending_range": {
+   "value": 11552,
+   "evidence": "read in the title's code: LockCpu on another thread than the device's hands the device + 11552 (addi r3,r31,11552) with the range's start and end to the merge, whose ldarx / stdcx. keeps the lower start in the low word and the higher end in the high one",
+   "functions": [
+    "sub_82678CF8"
+   ],
+   "reference": 11544
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 12 functions",
@@ -1318,7 +1334,6 @@
   "viewport_scale",
   "scissor_enable",
   "tiled_size",
-  "tile_offsets",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_viewport",
@@ -1333,7 +1348,6 @@
   "mirror_2180",
   "mirror_2300",
   "shader_interpolation",
-  "pending_range",
   "fence_shift",
   "present_mode",
   "mark_ring",
@@ -1374,7 +1388,6 @@
   "viewport_scale": 10376,
   "scissor_enable": 11576,
   "tiled_size": 12900,
-  "tile_offsets": 12712,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
@@ -1389,7 +1402,6 @@
   "mirror_2180": 10400,
   "mirror_2300": 10552,
   "shader_interpolation": 12420,
-  "pending_range": 11544,
   "fence_shift": 11196,
   "present_mode": 13220,
   "mark_ring": 21268,

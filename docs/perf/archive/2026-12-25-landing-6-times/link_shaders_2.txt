@@ -1,0 +1,34 @@
+ns a call: average, median, 10% low, 1% low over batches of 256; 1000000 calls
+    burnoutparadise default       | original   343.5   328.9   330.5   624.6 | Any360   119.5   114.1   148.0   196.9
+  LinkShaders (burnoutparadise default)    |     328.91 |     114.06     0.000  0.0000 |      2.88x
+    burnoutparadise burnoutupdate | original   328.7   313.3   332.8   662.9 | Any360   141.8   114.5   150.0   204.3
+  LinkShaders (burnoutparadise burnoutupdate) |     313.28 |     114.45     0.000  0.0000 |      2.74x
+    codbo           default       | original   323.0   310.9   320.7   599.2 | Any360   114.3   113.7   114.8   124.6
+  LinkShaders (codbo default)              |     310.94 |     113.67     0.000  0.0000 |      2.74x
+    crackdown       default       | original   482.2   441.4   609.8   826.6 | Any360   140.3   112.9   124.2   198.4
+  LinkShaders (crackdown default)          |     441.41 |     112.89     0.000  0.0000 |      3.91x
+    fable2          default       | original   314.7   313.3   315.6   423.0 | Any360   113.2   112.9   113.7   121.9
+  LinkShaders (fable2 default)             |     313.28 |     112.89     0.000  0.0000 |      2.78x
+    farcry3         default       | original   334.9   321.1   332.0   730.9 | Any360   141.9   114.1   220.7   242.2
+  LinkShaders (farcry3 default)            |     321.09 |     114.06     0.000  0.0000 |      2.82x
+    forza2          default       | original   451.4   432.4   448.0   582.8 | Any360   114.2   113.7   114.5   129.3
+  LinkShaders (forza2 default)             |     432.42 |     113.67     0.000  0.0000 |      3.80x
+    gta4            default       | original   351.0   316.0   327.0   693.0 | Any360   114.2   113.7   114.5   124.6
+  LinkShaders (gta4 default)               |     316.02 |     113.67     0.000  0.0000 |      2.78x
+    mirrorsedge     default       | original   340.6   313.3   324.2   643.0 | Any360   113.4   112.9   113.3   123.0
+  LinkShaders (mirrorsedge default)        |     313.28 |     112.89     0.000  0.0000 |      2.78x
+    nfsmw           default       | original   123.4   104.7   205.9   252.7 | Any360   133.4   113.7   119.1   257.4
+  LinkShaders (nfsmw default)              |     104.69 |     113.67     0.000  0.0000 |      0.92x
+    simpsons        default       | original   320.1   312.5   314.5   499.2 | Any360   114.1   113.7   114.5   128.9
+  LinkShaders (simpsons default)           |     312.50 |     113.67     0.000  0.0000 |      2.75x
+    sonic06         default       | original   466.2   445.7   461.7   715.6 | Any360   114.1   113.7   114.5   123.8
+  LinkShaders (sonic06 default)            |     445.70 |     113.67     0.000  0.0000 |      3.92x
+    splitsecond     skipper       | original   321.0   319.9   321.1   379.3 | Any360   114.0   113.7   114.5   123.4
+  LinkShaders (splitsecond skipper)        |     319.92 |     113.67     0.000  0.0000 |      2.81x
+    splitsecond     splitsecond1  | original   361.7   318.8   375.4   662.1 | Any360   117.6   113.7   114.8   190.6
+  LinkShaders (splitsecond splitsecond1)   |     318.75 |     113.67     0.000  0.0000 |      2.80x
+    svr2009         default       | original   333.6   317.2   319.1   555.9 | Any360   123.1   113.7   116.8   154.3
+  LinkShaders (svr2009 default)            |     317.19 |     113.67     0.000  0.0000 |      2.79x
+    tdu             default       | original   488.3   435.2   577.7   794.9 | Any360   119.2   114.1   115.2   216.8
+  LinkShaders (tdu default)                |     435.16 |     114.06     0.000  0.0000 |      3.82x
+host_d3d_link_shaders_tests: 16 title modules, 16 checks, 0 failing

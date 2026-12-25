@@ -502,6 +502,8 @@ const std::vector<Kind>& Kinds() {
       KIND(ResolveCase<false>), KIND(ResolveCase<true>), KIND(GroupHelper<false, false>),
       KIND(GroupHelper<false, true>), KIND(GroupHelper<true, false>), KIND(GroupHelper<true, true>),
       KIND(StateHelper<false>), KIND(OcclusionHelper<false>), KIND(OcclusionHelper<true>), KIND(ShaderLink),
+      KIND(ShaderLinkWith<3, draw::kNoLinkByteUnread, 20, 9>), KIND(ShaderLinkWith<4, 8, 20, 9>),
+      KIND(ShaderLinkWith<3, 0, 16, 10>), KIND(ShaderLinkWith<4, 0, 16, 10>),
       KIND(FetchPatch), KIND(ShaderHelper<false>), KIND(ConstantListCase<false>),
       Kind{"ResourceLock", &ResourceLockNative, &ResourceLockSetup},
       Kind{"TileSelect", &TileSelectNative, &TileSelectSetup},

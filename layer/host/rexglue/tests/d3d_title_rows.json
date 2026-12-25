@@ -1,5 +1,5 @@
 {
- "_comment": "The D3D setters each title's port binds, or is offered, that a row of d3d_limit_rows.inc covers: title function -> Crackdown's of the same role. host_d3d_limit_bench_<title> check holds the native against the title's own code on each. calls: the same for the functions of d3d_call_rows.inc. title_code: those of titles whose bind runs the title's own code (kTitleCode): the check compares the native on them and fails when one is bound.",
+ "_comment": "The D3D setters each title's port binds, or is offered, that a row of d3d_limit_rows.inc covers: title function -> Crackdown's of the same role. host_d3d_limit_bench_<title> check holds the native against the title's own code on each. calls: the same for the functions of d3d_call_rows.inc. calls_unread: the same where the title's layout lacks a field the native needs (the row says which): run, not to be proven. title_code: those of titles whose bind runs the title's own code (kTitleCode): the check compares the native on them and fails when one is bound.",
  "titles": {
   "burnoutparadise": {
    "886863D0": "826AF950", "88686760": "826AFCE0", "88686890": "826AFE10", "88686930": "826AFEB0",
@@ -176,17 +176,26 @@
   }
  },
  "calls": {
-  "burnoutparadise": {"8868E378": "826ACC90", "8868E3F0": "826ACD08", "8868E588": "826ACE90"},
+  "burnoutparadise": {"8868E378": "826ACC90", "8868E3F0": "826ACD08", "8868E588": "826ACE90", "88686058": "826AF370", "8868E030": "826AC8F0", "8868E538": "826ACE40"},
   "codbo": {"824A4810": "826ACC90", "824A5638": "826ACD08", "824A2E00": "826B3848"},
   "farcry3": {"83653FF8": "826ACC90", "836541A0": "826ACE90", "83654E48": "826ACD08"},
-  "forza2": {"82369FF0": "826ACE90", "8236DD10": "826B3458", "82376FE8": "826C4C70", "8236E010": "826B3848"},
-  "gta4": {"829D92C0": "826ACC90", "829D9338": "826ACD08", "829D94D0": "826ACE90", "829DE2F0": "826C4C70", "829D1058": "826B3458", "829D9E78": "826C5D40", "829D9CF8": "826C5BC0", "829D1310": "826B3848"},
+  "forza2": {"82369FF0": "826ACE90", "8236DD10": "826B3458", "82376FE8": "826C4C70", "8236E010": "826B3848", "82373078": "826BB408", "823732E8": "00000003", "823724C8": "826BAD58", "8236E780": "826AF370", "82369A50": "826AC8F0", "82369FA0": "826ACE40", "82369C88": "826ACB80"},
+  "gta4": {"829D92C0": "826ACC90", "829D9338": "826ACD08", "829D94D0": "826ACE90", "829DE2F0": "826C4C70", "829D1058": "826B3458", "829D9E78": "826C5D40", "829D9CF8": "826C5BC0", "829D1310": "826B3848", "829C7AD8": "826AF370", "829D8F78": "826AC8F0", "829D9480": "826ACE40"},
   "mirrorsedge": {"827FEAE0": "826ACC90", "827FEB58": "826ACD08", "82804DD0": "826B9688", "82806838": "826B3848"},
-  "simpsons": {"82441690": "826ACC90", "82441708": "826ACD08", "824419A0": "826ACE90", "82445278": "826B3458", "8244C910": "826B9688", "82445578": "826B3848"},
-  "sonic06": {"8253B3C0": "826ACC90", "8253B438": "826ACD08", "8253E798": "826C4C70", "826FE5C0": "826B9688", "82546EE0": "826B3848", "8253E260": "00000001", "825466E8": "00000002"},
+  "simpsons": {"82441690": "826ACC90", "82441708": "826ACD08", "824419A0": "826ACE90", "82445278": "826B3458", "8244C910": "826B9688", "82445578": "826B3848", "82457CC8": "826BB408", "82458080": "00000003", "82456E68": "826BAD58", "82439C20": "826AF370", "82441238": "826AC8F0", "824418A0": "826ACE40", "82441470": "826ACB80"},
+  "sonic06": {"8253B3C0": "826ACC90", "8253B438": "826ACD08", "8253E798": "826C4C70", "826FE5C0": "826B9688", "82546EE0": "826B3848", "8253E260": "00000001", "825466E8": "00000002", "8253E060": "826BB408", "8253E2C8": "00000003", "8253D510": "826BAD58", "82541120": "826AF370", "8253B080": "826AC8F0", "8253B2B8": "826ACB80"},
   "splitsecond": {"888D8720": "826ACC90", "888D9838": "826ACD08", "888D88C8": "826ACE90", "888E4418": "826B9688"},
-  "svr2009": {"822525A0": "826ACC90", "82252618": "826ACD08", "82252818": "826ACE90", "82260B88": "826B3848"},
-  "tdu": {"82679150": "826ACC90", "826791C8": "826ACD08", "82679470": "826ACE90", "8268F160": "826C4C70", "826809C8": "00000001", "8266B6D0": "00000002"}
+  "svr2009": {"822525A0": "826ACC90", "82252618": "826ACD08", "82252818": "826ACE90", "82260B88": "826B3848", "82252378": "826ACB80"},
+  "tdu": {"82679150": "826ACC90", "826791C8": "826ACD08", "82679470": "826ACE90", "8268F160": "826C4C70", "826809C8": "00000001", "8266B6D0": "00000002", "82680758": "826BB408", "82680AF8": "00000003", "8267FAD0": "826BAD58", "82665460": "826AF370", "82678CF8": "826AC8F0", "82678F30": "826ACB80"}
+ },
+ "calls_unread": {
+  "burnoutparadise": {"8868FBC8": "826BB408", "8868FE48": "00000003", "8868F000": "826BAD58"},
+  "codbo": {"824A71E0": "826BB408", "824A7490": "00000003"},
+  "farcry3": {"8365CC90": "826BB408", "8365CF48": "00000003"},
+  "gta4": {"829D8568": "826BB408", "829D87E8": "00000003", "829D7828": "826BAD58"},
+  "nfsmw": {"82596A20": "826BAD58"},
+  "splitsecond": {"888E69E0": "826BB408", "888E6C88": "00000003"},
+  "svr2009": {"82256938": "826BB408", "82256BE0": "00000003"}
  },
  "title_code": {
   "forza2": [

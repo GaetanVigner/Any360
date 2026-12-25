@@ -1681,6 +1681,12 @@ void TestFlagBits(uint32_t seed) {
     l = {}, l.*bits = xdk::kD3dUnread;
     CHECK(xdk::D3dRingExtent(l) == 0);
   }
+  CHECK(xdk::D3dLockExtent(xdk::D3dLayout{}) == xdk::D3dLayout{}.device_bytes);
+  for (uint32_t L::* const field : {&L::device_bytes, &L::owner_thread, &L::pending_range, &L::command_cursor,
+                                    &L::command_limit, &L::command_end}) {
+    l = {}, l.*field = xdk::kD3dUnread;
+    CHECK(xdk::D3dLockExtent(l) == xdk::kD3dUnread);
+  }
 }
 
 // A field the layout leaves unknown (0xFFFFFFFF, as a title's binding sets every field its runtime was not read

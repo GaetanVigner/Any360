@@ -4,6 +4,11 @@
   "begin_end": {"value": 13076, "functions": ["sub_826FE108", "sub_826FE5C0"], "evidence": "BeginVertices stores the end of its vertices (stw r11,13076(r31)); DrawVerticesUP makes it the command buffer's cursor (lwz r11,13076(r31); stw r11,40(r31))"},
   "reset_index": {"value": 10328, "functions": ["sub_82542A08"], "evidence": "GetRenderState_PrimitiveResetIndex: lwz r3,10328(r3) (Crackdown: 10328)"},
   "tile_rects": {"value": 12476, "functions": ["sub_82541120", "sub_82555108"], "evidence": "both walk the tiles with a pointer to the device + 12480, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"},
-  "command_limit": {"value": 44, "functions": ["sub_8253E260"], "evidence": "RingAlloc compares the cursor plus 4 * dwords with the word at 44 and makes room past it (lwz r11,40(r31); lwz r10,44(r31); add r11,r30,r11; cmplw cr6,r11,r10; ble), the cursor its result (Crackdown: 52)"}
+  "command_limit": {"value": 44, "functions": ["sub_8253E260"], "evidence": "RingAlloc compares the cursor plus 4 * dwords with the word at 44 and makes room past it (lwz r11,40(r31); lwz r10,44(r31); add r11,r30,r11; cmplw cr6,r11,r10; ble), the cursor its result (Crackdown: 52)"},
+  "tile_offsets": {"value": 12716, "functions": ["sub_82541120"], "evidence": "walks the tiles with a pointer to the device + 12720, 8 bytes a tile, and reads the offset's two words at -4 and 0 of it (lwz r6,-4(r27); lwz r5,0(r27))"},
+  "segment_chain": {"value": 13000, "functions": ["sub_8253DEC0", "sub_8253E060"], "evidence": "the addi r8,r31,13000 handed to SegmentSubmit as the chain, in SegmentClose and in the kick (Crackdown: 13000)"},
+  "ring_callback": {"value": 20100, "functions": ["sub_8253D510"], "evidence": "AddCallsToPrimaryBuffer's lwz r11,20100(r26), the callback it calls when set (Crackdown: 21296)"},
+  "segment_tag_mask": {"value": 0, "functions": ["sub_8253D968"], "evidence": "SegmentSubmit stores the dwords (r6) into the ring submit's frame as they are (stw r28,80(r1)), no tag bits (as Crackdown's)"},
+  "top_round_mask": {"value": 4095, "functions": ["sub_8253DEC0"], "evidence": "SegmentClose's addi 4095 / rlwinm 0,0,19 on segment_top (13496) when the capture interface is set (as Crackdown's)"}
  }
 }

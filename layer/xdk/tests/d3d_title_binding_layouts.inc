@@ -128,11 +128,14 @@
        l.stream_record = 64u;
        l.stream_offset = 1u;
        l.tile_rects = 12752u;
+       l.pending_range = 11824u;
+       l.query_flags = 10941u;
+       l.no_segment_mask = 32u;
+       l.direct_scratch_mask = 2u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
        l.recording_mask = 128u;
-       l.direct_scratch_mask = 2u;
        l.depth_word_mask = 32u;
        l.tiling_whole_mask = 64u;
        l.query_mask = 1u;
@@ -159,7 +162,6 @@
        l.surface_scissor = 0xFFFFFFFFu;
        l.query_block_count = 0xFFFFFFFFu;
        l.query_bytes = 0xFFFFFFFFu;
-       l.query_flags = 0xFFFFFFFFu;
        l.viz_ids = 0xFFFFFFFFu;
        l.viz_depth = 0xFFFFFFFFu;
        l.viz_used = 0xFFFFFFFFu;
@@ -170,11 +172,9 @@
        l.segment_chain = 0xFFFFFFFFu;
        l.ring_write = 0xFFFFFFFFu;
        l.ring_callback = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.shader_interpolation = 0xFFFFFFFFu;
-       l.pending_range = 0xFFFFFFFFu;
        l.fence_shift = 0xFFFFFFFFu;
        l.begin_counts = 0xFFFFFFFFu;
        l.present_mode = 0xFFFFFFFFu;
@@ -285,11 +285,13 @@
        l.stencil_ref_mask = 10496u;
        l.stencil_ref_mask_back = 10492u;
        l.tile_rects = 12928u;
+       l.query_flags = 10941u;
+       l.no_segment_mask = 32u;
+       l.direct_scratch_mask = 2u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
        l.recording_mask = 128u;
-       l.direct_scratch_mask = 2u;
        l.depth_word_mask = 32u;
        l.tiling_whole_mask = 64u;
        l.blend_extent = 12032u;
@@ -339,7 +341,6 @@
        l.surface_viewport = 0xFFFFFFFFu;
        l.surface_scissor = 0xFFFFFFFFu;
        l.query_block_count = 0xFFFFFFFFu;
-       l.query_flags = 0xFFFFFFFFu;
        l.depth_info = 0xFFFFFFFFu;
        l.viz_ids = 0xFFFFFFFFu;
        l.viz_depth = 0xFFFFFFFFu;
@@ -352,7 +353,6 @@
        l.ring_write = 0xFFFFFFFFu;
        l.capture_interface = 0xFFFFFFFFu;
        l.ring_callback = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.mirror_2100 = 0xFFFFFFFFu;
@@ -453,6 +453,8 @@
        l.mode_control = 10568u;
        l.wrapping = 10540u;
        l.tile_rects = 12752u;
+       l.no_segment_mask = 32u;
+       l.direct_scratch_mask = 2u;
        l.blend_extent = 11856u;
        l.bool_constants[0] = 0xFFFFFFFFu;
        l.bool_constants[1] = 0xFFFFFFFFu;
@@ -547,8 +549,6 @@
        l.ring_write = 0xFFFFFFFFu;
        l.capture_interface = 0xFFFFFFFFu;
        l.ring_callback = 0xFFFFFFFFu;
-       l.direct_scratch_mask = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.mirror_2100 = 0xFFFFFFFFu;
@@ -672,6 +672,9 @@
        l.stencil_ref_mask = 10496u;
        l.stencil_ref_mask_back = 10492u;
        l.tile_rects = 13128u;
+       l.query_flags = 11069u;
+       l.no_segment_mask = 32u;
+       l.direct_scratch_mask = 2u;
        l.blend_extent = 12288u;
        l.bool_constants[0] = 0xFFFFFFFFu;
        l.bool_constants[1] = 0xFFFFFFFFu;
@@ -729,7 +732,6 @@
        l.surface_scissor = 0xFFFFFFFFu;
        l.query_block_count = 0xFFFFFFFFu;
        l.query_bytes = 0xFFFFFFFFu;
-       l.query_flags = 0xFFFFFFFFu;
        l.depth_info = 0xFFFFFFFFu;
        l.viz_ids = 0xFFFFFFFFu;
        l.viz_depth = 0xFFFFFFFFu;
@@ -742,8 +744,6 @@
        l.ring_write = 0xFFFFFFFFu;
        l.capture_interface = 0xFFFFFFFFu;
        l.ring_callback = 0xFFFFFFFFu;
-       l.direct_scratch_mask = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.mirror_2100 = 0xFFFFFFFFu;
@@ -938,6 +938,8 @@
        l.stream_record = 64u;
        l.stream_offset = 1u;
        l.tile_rects = 12472u;
+       l.segment_tag_mask = 0u;
+       l.top_round_mask = 4095u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 64u;
@@ -957,8 +959,6 @@
        l.viz_depth = 0xFFFFFFFFu;
        l.viz_used = 0xFFFFFFFFu;
        l.viz_control = 0xFFFFFFFFu;
-       l.top_round_mask = 0xFFFFFFFFu;
-       l.segment_tag_mask = 0xFFFFFFFFu;
        l.tiling_begin_flags = 0xFFFFFFFFu;
        l.clear_color = 0xFFFFFFFFu;
        l.clear_depth = 0xFFFFFFFFu;
@@ -1122,11 +1122,13 @@
        l.stencil_ref_mask_back = 10492u;
        l.clip_plane_flag = 10420u;
        l.tile_rects = 12744u;
+       l.pending_range = 11816u;
+       l.no_segment_mask = 32u;
+       l.direct_scratch_mask = 2u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
        l.recording_mask = 128u;
-       l.direct_scratch_mask = 2u;
        l.depth_word_mask = 32u;
        l.tiling_whole_mask = 64u;
        l.query_mask = 1u;
@@ -1148,11 +1150,9 @@
        l.segment_chain = 0xFFFFFFFFu;
        l.ring_write = 0xFFFFFFFFu;
        l.ring_callback = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.shader_interpolation = 0xFFFFFFFFu;
-       l.pending_range = 0xFFFFFFFFu;
        l.fence_shift = 0xFFFFFFFFu;
        l.begin_counts = 0xFFFFFFFFu;
        l.present_mode = 0xFFFFFFFFu;
@@ -1281,10 +1281,12 @@
        l.texture_mip_ceiling = 11976u;
        l.stage_lod_limit = 12002u;
        l.tile_rects = 12752u;
+       l.query_flags = 10941u;
+       l.no_segment_mask = 32u;
+       l.direct_scratch_mask = 2u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
-       l.direct_scratch_mask = 2u;
        l.depth_word_mask = 32u;
        l.tiling_whole_mask = 64u;
        l.query_mask = 1u;
@@ -1324,7 +1326,6 @@
        l.query_block_count = 0xFFFFFFFFu;
        l.query_bytes = 0xFFFFFFFFu;
        l.gpu_done_frame = 0xFFFFFFFFu;
-       l.query_flags = 0xFFFFFFFFu;
        l.depth_info = 0xFFFFFFFFu;
        l.viz_ids = 0xFFFFFFFFu;
        l.viz_depth = 0xFFFFFFFFu;
@@ -1335,7 +1336,6 @@
        l.pending_segments = 0xFFFFFFFFu;
        l.segment_chain = 0xFFFFFFFFu;
        l.capture_interface = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.shader_interpolation = 0xFFFFFFFFu;
@@ -1410,8 +1410,9 @@
        l.float_constant_base[1] = 376u;
        l.command_cursor = 0u;
        l.command_limit = 4u;
-       l.recording_mask = 128u;
+       l.no_segment_mask = 128u;
        l.direct_scratch_mask = 4u;
+       l.recording_mask = 128u;
        l.constant_dirty = 0xFFFFFFFFu;
        l.blend_control = 0xFFFFFFFFu;
        l.target_blend[0] = 0xFFFFFFFFu;
@@ -1506,7 +1507,6 @@
        l.ring_write = 0xFFFFFFFFu;
        l.capture_interface = 0xFFFFFFFFu;
        l.ring_callback = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.mirror_2100 = 0xFFFFFFFFu;
@@ -1883,6 +1883,11 @@
        l.begin_end = 13076u;
        l.reset_index = 10328u;
        l.tile_rects = 12476u;
+       l.tile_offsets = 12716u;
+       l.segment_chain = 13000u;
+       l.ring_callback = 20100u;
+       l.segment_tag_mask = 0u;
+       l.top_round_mask = 4095u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
@@ -1908,7 +1913,6 @@
        l.viewport_scale = 0xFFFFFFFFu;
        l.scissor_enable = 0xFFFFFFFFu;
        l.tiled_size = 0xFFFFFFFFu;
-       l.tile_offsets = 0xFFFFFFFFu;
        l.stencil_ref_mask = 0xFFFFFFFFu;
        l.stencil_ref_mask_back = 0xFFFFFFFFu;
        l.surface_scissor = 0xFFFFFFFFu;
@@ -1918,10 +1922,6 @@
        l.viz_depth = 0xFFFFFFFFu;
        l.viz_used = 0xFFFFFFFFu;
        l.viz_control = 0xFFFFFFFFu;
-       l.segment_chain = 0xFFFFFFFFu;
-       l.ring_callback = 0xFFFFFFFFu;
-       l.top_round_mask = 0xFFFFFFFFu;
-       l.segment_tag_mask = 0xFFFFFFFFu;
        l.mirror_2300 = 0xFFFFFFFFu;
        l.begin_counts = 0xFFFFFFFFu;
        l.mark_ring = 0xFFFFFFFFu;
@@ -2040,11 +2040,13 @@
        l.tile_rects = 12928u;
        l.shader_stream_stride = 12008u;
        l.segment = 13724u;
+       l.query_flags = 10941u;
+       l.no_segment_mask = 32u;
+       l.direct_scratch_mask = 2u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
        l.recording_mask = 128u;
-       l.direct_scratch_mask = 2u;
        l.depth_word_mask = 32u;
        l.tiling_whole_mask = 64u;
        l.query_mask = 1u;
@@ -2089,7 +2091,6 @@
        l.surface_scissor = 0xFFFFFFFFu;
        l.query_frame = 0xFFFFFFFFu;
        l.query_block_count = 0xFFFFFFFFu;
-       l.query_flags = 0xFFFFFFFFu;
        l.depth_info = 0xFFFFFFFFu;
        l.viz_ids = 0xFFFFFFFFu;
        l.viz_depth = 0xFFFFFFFFu;
@@ -2102,7 +2103,6 @@
        l.ring_write = 0xFFFFFFFFu;
        l.capture_interface = 0xFFFFFFFFu;
        l.ring_callback = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.shader_interpolation = 0xFFFFFFFFu;
@@ -2226,10 +2226,12 @@
        l.index_buffer = 11820u;
        l.color_control = 10556u;
        l.tile_rects = 12752u;
+       l.query_flags = 10941u;
+       l.no_segment_mask = 32u;
+       l.direct_scratch_mask = 2u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
-       l.direct_scratch_mask = 2u;
        l.depth_word_mask = 32u;
        l.tiling_whole_mask = 64u;
        l.blend_extent = 11856u;
@@ -2280,7 +2282,6 @@
        l.query_block_count = 0xFFFFFFFFu;
        l.query_bytes = 0xFFFFFFFFu;
        l.gpu_done_frame = 0xFFFFFFFFu;
-       l.query_flags = 0xFFFFFFFFu;
        l.depth_info = 0xFFFFFFFFu;
        l.viz_ids = 0xFFFFFFFFu;
        l.viz_depth = 0xFFFFFFFFu;
@@ -2293,7 +2294,6 @@
        l.ring_write = 0xFFFFFFFFu;
        l.capture_interface = 0xFFFFFFFFu;
        l.ring_callback = 0xFFFFFFFFu;
-       l.no_segment_mask = 0xFFFFFFFFu;
        l.top_round_mask = 0xFFFFFFFFu;
        l.segment_tag_mask = 0xFFFFFFFFu;
        l.mirror_2100 = 0xFFFFFFFFu;
@@ -2454,6 +2454,8 @@
        l.top_round_mask = 4095u;
        l.reset_index = 10328u;
        l.tile_rects = 12484u;
+       l.tile_offsets = 12724u;
+       l.pending_range = 11552u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 64u;
@@ -2482,7 +2484,6 @@
        l.viewport_scale = 0xFFFFFFFFu;
        l.scissor_enable = 0xFFFFFFFFu;
        l.tiled_size = 0xFFFFFFFFu;
-       l.tile_offsets = 0xFFFFFFFFu;
        l.stencil_ref_mask = 0xFFFFFFFFu;
        l.stencil_ref_mask_back = 0xFFFFFFFFu;
        l.surface_viewport = 0xFFFFFFFFu;
@@ -2497,7 +2498,6 @@
        l.mirror_2180 = 0xFFFFFFFFu;
        l.mirror_2300 = 0xFFFFFFFFu;
        l.shader_interpolation = 0xFFFFFFFFu;
-       l.pending_range = 0xFFFFFFFFu;
        l.fence_shift = 0xFFFFFFFFu;
        l.present_mode = 0xFFFFFFFFu;
        l.mark_ring = 0xFFFFFFFFu;

@@ -850,6 +850,31 @@
    ],
    "reference": 12472
   },
+  "query_flags": {
+   "value": 11069,
+   "evidence": "the byte the segment's close tests and the kick tests and sets",
+   "functions": [
+    "sub_8365C908",
+    "sub_8365CC90"
+   ],
+   "reference": 10813
+  },
+  "no_segment_mask": {
+   "value": 32,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_8365C908"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_8365CC90"
+   ],
+   "reference": 4
+  },
   "blend_extent": {
    "value": 12288,
    "reference": 11576,
@@ -913,7 +938,6 @@
   "surface_scissor",
   "query_block_count",
   "query_bytes",
-  "query_flags",
   "depth_info",
   "viz_ids",
   "viz_depth",
@@ -926,8 +950,6 @@
   "ring_write",
   "capture_interface",
   "ring_callback",
-  "direct_scratch_mask",
-  "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
   "mirror_2100",
@@ -1016,7 +1038,6 @@
   "surface_scissor": 2181996064,
   "query_block_count": 144,
   "query_bytes": 148,
-  "query_flags": 10813,
   "depth_info": 10248,
   "viz_ids": 4294967295,
   "viz_depth": 4294967295,
@@ -1029,8 +1050,6 @@
   "ring_write": 10824,
   "capture_interface": 21156,
   "ring_callback": 21296,
-  "direct_scratch_mask": 4,
-  "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
   "mirror_2100": 10316,
@@ -1119,10 +1138,6 @@
    "value": 10684,
    "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
   },
-  "query_flags": {
-   "value": 11069,
-   "evidence": "6 of 8 pairings"
-  },
   "depth_info": {
    "value": 10376,
    "evidence": "1 of 2 pairings"
@@ -1204,6 +1219,7 @@
   "sub_8365A948": "a4f0ee2de3ada301",
   "sub_8365AFC8": "ad5a6cf1065e62be",
   "sub_8365B638": "e4a3ba10aa64824e",
+  "sub_8365C908": "b28779b43ee07a8e",
   "sub_8365CC90": "8e42ff0b2ca81bcc",
   "sub_8365CD98": "11a44e4955b5dc24",
   "sub_8365CDD0": "01dc21ac22dbe7eb",

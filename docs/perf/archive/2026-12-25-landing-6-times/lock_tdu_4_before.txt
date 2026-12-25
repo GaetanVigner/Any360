@@ -1,0 +1,9 @@
+host_d3d_limit_bench: tdu's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (tdu), 97 rows, device at 40010000; core 5.03 GHz (dependent adds); median of 9 alternating runs of 2^20 calls, in rounds of up to 64
+The viewport and scissor rows' packets function: one stand-in on both sides; copying the registers for it takes 19.472 ns
+
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+DIFFERENT: D3DResource LockCpu (TDU) call 4 at 00000000 (r3 FFFFFFFFC03C9000/C03C9000; r4 F57AA9D r5 1)
+| D3DResource LockCpu (TDU) | 30.251 | 21.199 | 0.00 B / 0.0000 | 2.135 | 34.822 / 29.564 | 23.959 / 20.987 | 2.235 / 2.048 | - | - | 1.43x | 9.93 | 256 | 0 | 0 | 99 | 1.955 | yes |
+
+host_d3d_limit_bench: 0 rows proven (native calls taken, 0 different), 1 not, 99 failures

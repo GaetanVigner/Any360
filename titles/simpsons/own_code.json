@@ -7,6 +7,9 @@
     "0x82C6E940": ["XAudioFill", "2048"],
     "0x82C6EA78": ["XAudioFill", "4096"],
     "0x82C16628": ["ZlibInflateFast", ""],
-    "0x82BFA728": ["PngReadFilterRow", ""]
+    "0x82BFA728": ["PngReadFilterRow", ""],
+    "0x823896A8": ["CrtStrcmp", ""],
+    "0x82233B00": ["CrtStrlen", ""],
+    "0x82B676C0": ["CrtStrlen", ""]
   }
 }

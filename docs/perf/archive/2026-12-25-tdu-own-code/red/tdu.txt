@@ -1,0 +1,7 @@
+DIFFERENT: D3DResource LockCpu (TDU) call 4 at 00000000 (r3 FFFFFFFFC03C9000/C03C9000; r4 F57AA9D r5 1)
+D3DResource LockCpu (TDU)                    82678CF8 256 calls,   0 declined,   0 past the model, 99 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: DIFFERENT
+UNREAD FIELD: D3DResource LockCpu (TDU) with the layout's command_cursor unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DResource LockCpu (TDU) with the layout's command_end unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DResource LockCpu (TDU) with the layout's command_limit unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DResource LockCpu (TDU) with the layout's owner_thread unread: guest memory left at device + 0xFFFFFFFF
+UNREAD FIELD: D3DResource LockCpu (TDU) with the layout's pending_range unread: guest memory left at device + 0xFFFFFFFF

@@ -1092,6 +1092,31 @@
    ],
    "reference": 12472
   },
+  "query_flags": {
+   "value": 10941,
+   "evidence": "the byte the segment's close tests and the kick tests and sets",
+   "functions": [
+    "sub_828138E0",
+    "sub_82813B40"
+   ],
+   "reference": 10813
+  },
+  "no_segment_mask": {
+   "value": 32,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_828138E0"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_82813B40"
+   ],
+   "reference": 4
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 8 functions",
@@ -1122,14 +1147,6 @@
     "sub_828159E0"
    ],
    "reference": 64
-  },
-  "direct_scratch_mask": {
-   "value": 2,
-   "evidence": "the kick's test and set of the query byte, in 1 function",
-   "functions": [
-    "sub_82813B40"
-   ],
-   "reference": 4
   },
   "depth_word_mask": {
    "value": 32,
@@ -1229,7 +1246,6 @@
   "query_block_count",
   "query_bytes",
   "gpu_done_frame",
-  "query_flags",
   "depth_info",
   "viz_ids",
   "viz_depth",
@@ -1240,7 +1256,6 @@
   "pending_segments",
   "segment_chain",
   "capture_interface",
-  "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
   "shader_interpolation",
@@ -1294,7 +1309,6 @@
   "query_block_count": 144,
   "query_bytes": 148,
   "gpu_done_frame": 10768,
-  "query_flags": 10813,
   "depth_info": 10248,
   "viz_ids": 4294967295,
   "viz_depth": 4294967295,
@@ -1305,7 +1319,6 @@
   "pending_segments": 10872,
   "segment_chain": 13000,
   "capture_interface": 21156,
-  "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
   "shader_interpolation": 12420,
@@ -1391,10 +1404,6 @@
   "gpu_done_frame": {
    "value": 10896,
    "evidence": "5 of 6 pairings"
-  },
-  "query_flags": {
-   "value": 10941,
-   "evidence": "11 of 14 pairings"
   },
   "depth_info": {
    "value": 10376,
@@ -1502,6 +1511,7 @@
   "sub_828130F0": "99fa5f9444b94afe",
   "sub_82813298": "4072d7603b432a6b",
   "sub_82813450": "3408a3904114b361",
+  "sub_828138E0": "43b29bd256aa6648",
   "sub_82813B40": "12dcac685dbde426",
   "sub_82814570": "1c8a1e1c11e7c96b",
   "sub_828157E8": "ce3cac6b34b5a9d4",

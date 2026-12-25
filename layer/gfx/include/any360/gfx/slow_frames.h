@@ -31,6 +31,7 @@ constexpr size_t kCardKinds = 9;  // vk::GpuKind
 struct FrameCost {
   uint64_t number = 0;  // the card's frame (CardFrames)
   int64_t ns = 0;
+  int64_t end = 0;  // sys::WaitClock
   std::array<int64_t, kFrameParts> part{};
   bool picture = false;  // a screenshot or a burst frame was taken in it or in the frame before (the card then drained)
   uint32_t uploads = 0, images = 0, staging = 0, pipelines = 0;
@@ -109,6 +110,9 @@ class SlowFrames {
   // The text for the frame at `rank`, and for the slowest 1% together. Written into `out`, cut to `size`; its length.
   size_t FormatFrame(uint32_t rank, char* out, size_t size) const;
   size_t FormatPeriod(char* out, size_t size) const;
+  // The kept frames over twice the period's average, in the order they ended, each with the time of day it ended at.
+  // `midnight`: the day's start on sys::WaitClock. Empty when there is none.
+  size_t FormatEnds(int64_t midnight, char* out, size_t size) const;
 
  private:
   void Settle(const CardFrames& card);

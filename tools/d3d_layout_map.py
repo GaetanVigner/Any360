@@ -677,7 +677,7 @@ def main():
                       'functions': d['functions'], 'reference': fields[f]}
             if f in unknown:
                 unknown.remove(f)
-    for f, (value, evidence, functions) in d3d_flag_bits.read(tit, {f: d['value'] for f, d in out.items()}).items():
+    for f, (value, evidence, functions) in d3d_flag_bits.read(tit, {f: d['value'] for f, d in out.items()}, tit_all).items():
         if f in out and out[f]['value'] != value:
             sys.exit(f"{args.title}: {f} is {out[f]['value']} ({out[f]['evidence']}) but {value} in {', '.join(functions)}")
         if f not in out:

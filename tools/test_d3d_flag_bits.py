@@ -41,8 +41,27 @@ def bind(query=2, blocking=(8,), option=0x40, pending=(200, 210), tiled=0x10, ma
     return asm
 
 
-def values(bodies, at=AT):
-    return {f: v for f, (v, _, _) in fb.read(bodies, at).items()}
+# The segment's close and the kick; `order`: how a build's compiler placed the close's loads.
+def close(mask, byte=101, start=504, cursor=40, order='start first'):
+    test = f'rlwinm. r{{0}},r{{0}},0,{bit(mask)},{bit(mask)}'
+    asm = {'start first': [f'lbz r11,{byte}(r31)', f'lwz r30,{start}(r31)', test.format(11), f'lwz r11,{cursor}(r31)',
+                           'addi r28,r11,4'],
+           'cursor first': [f'lbz r10,{byte}(r31)', f'lwz r11,{cursor}(r31)', f'lwz r30,{start}(r31)', test.format(10),
+                            'addi r28,r11,4'],
+           'test last': [f'lbz r10,{byte}(r3)', 'mr r31,r3', f'lwz r11,{cursor}(r3)', f'lwz r30,{start}(r3)',
+                         'addi r28,r11,4', test.format(10)]}[order]
+    return asm + ['bne 0x1', 'bl 0x2', 'mr r28,r3', 'addi r11,r28,31', 'rlwinm r11,r11,0,0,26', 'addi r10,r11,-4',
+                  f'stw r11,{start}(r31)', f'stw r10,{cursor}(r31)']
+
+
+def kick(mask, byte=101):
+    return ['lwz r11,508(r31)', 'cmplwi cr6,r11,0', 'bne cr6,0x1', 'lbz r11,100(r31)', 'rlwinm. r11,r11,0,0,24', 'bne 0x1',
+            f'lbz r11,{byte}(r31)', f'rlwinm. r11,r11,0,{bit(mask)},{bit(mask)}', 'bne 0x2', 'lwz r11,500(r31)', 'bl 0x3',
+            f'lbz r11,{byte}(r31)', f'ori r11,r11,{mask}', f'stb r11,{byte}(r31)']
+
+
+def values(bodies, at=AT, everywhere=None):
+    return {f: v for f, (v, _, _) in fb.read(bodies, at, everywhere).items()}
 
 
 class FlagBits(unittest.TestCase):
@@ -70,14 +89,33 @@ class FlagBits(unittest.TestCase):
 
     def test_the_other_shapes(self):
         rect = ['lbz r10,103(r31)', 'rlwinm. r10,r10,0,26,26', 'beq 0x1', 'lbz r10,100(r31)', 'rlwinm. r10,r10,0,25,25']
-        kick = ['lwz r11,508(r31)', 'cmplwi cr6,r11,0', 'bne cr6,0x1', 'lbz r11,100(r31)', 'rlwinm. r11,r11,0,0,24', 'bne 0x1',
-                'lbz r11,101(r31)', 'rlwinm. r11,r11,0,30,30', 'bne 0x2', 'lwz r11,500(r31)', 'bl 0x3', 'lbz r11,101(r31)',
-                'ori r11,r11,2', 'stb r11,101(r31)']
-        close = ['lbz r11,101(r31)', 'lwz r30,504(r31)', 'rlwinm. r11,r11,0,26,26']
-        got = values({'a': bind(), 'b': bind(), 'rect': rect, 'kick': kick, 'close': close})
+        got = values({'a': bind(), 'b': bind(), 'rect': rect, 'kick': kick(2), 'close': close(0x20)})
         self.assertEqual([got[f] for f in ('tiling_options_mask', 'tiling_whole_mask', 'recording_mask',
                                            'direct_scratch_mask', 'no_segment_mask')], [0x20, 0x40, 0x80, 2, 0x20])
-        self.assertNotIn('direct_scratch_mask', values({'kick': kick[:-2]}))  # tested, never set
+        self.assertNotIn('direct_scratch_mask', values({'kick': kick(2)[:-2], 'close': close(0x20)}))  # tested, never set
+
+    def test_query_byte(self):
+        """The query byte's place from the close and the kick, wherever it is; the bits only in that byte."""
+        fields = ('query_flags', 'no_segment_mask', 'direct_scratch_mask')
+        for order in ('start first', 'cursor first', 'test last'):
+            for byte in (101, 777):
+                got = values({'kick': kick(4, byte), 'close': close(0x80, byte, order=order)})
+                self.assertEqual([got.get(f) for f in fields], [byte, 0x80, 4], order)
+        no_start = {f: v for f, v in AT.items() if f != 'segment_start'}
+        self.assertEqual(values({'kick': kick(2), 'close': close(0x20)}, no_start)['no_segment_mask'], 0x20)
+        self.assertEqual(values({}, AT, {'kick': kick(2), 'close': close(0x20)})['query_flags'], 101)
+        self.assertEqual(values({'kick': kick(2)}, {**AT, 'query_flags': 101}).get('direct_scratch_mask'), 2)
+
+    def test_query_byte_unread(self):
+        for bodies in ({'kick': kick(2, 101), 'close': close(0x20, 102)},             # two bytes
+                       {'close': close(0x20)}, {'kick': kick(2)},                     # one reading
+                       {'kick': kick(2), 'close': close(0x20, start=600)},            # not the layout's segment
+                       {'kick': kick(2), 'close': close(0x20)[:-2]},                  # the segment not opened again
+                       {'kick': kick(2), 'close': ['lbz r11,101(r31)', 'bl 0x9'] + close(0x20)[1:]}):  # a call between
+            self.assertNotIn('query_flags', values(bodies), bodies)
+            self.assertNotIn('no_segment_mask', values(bodies), bodies)
+        two = values({'kick': kick(2), 'a': close(0x20), 'b': close(0x40)})
+        self.assertEqual((two.get('query_flags'), 'no_segment_mask' in two), (101, False))
 
     def test_titles(self):
         ran = 0
@@ -94,11 +132,11 @@ class FlagBits(unittest.TestCase):
             fields = ({f: d['value'] for f, d in json.loads(path.read_text(encoding='utf-8'))['fields'].items()}
                       if path.exists() else lm.layout_defaults())
             bodies = lm.raw_bodies(title)
-            got = values({n: a for n, a in bodies.items() if lm.in_ranges(n, lm.d3d_range(title))}, fields)
+            got = values({n: a for n, a in bodies.items() if lm.in_ranges(n, lm.d3d_range(title))}, fields, bodies)
             for field, value in got.items():
                 self.assertEqual(fields.get(field), value, f'{title} {field}')
             if title == 'crackdown':
-                self.assertEqual(set(got), set(fb.FIELDS))
+                self.assertEqual(set(got), {'query_flags', *fb.FIELDS})
         print(f'{ran} titles read')
 
 

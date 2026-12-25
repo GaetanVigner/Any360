@@ -1506,10 +1506,12 @@ inline void PutFetchInputs(CallSetup& s, std::mt19937_64& rng, uint32_t vs, uint
 }
 // The shaders' link's inputs (sub_826C67A0): the vertex shader's part (after its fetch list: 0-8 outputs, semantics
 // ascending, each with a list of 1-3 export instructions below `entries`) and the pixel shader's (0 to as many inputs
-// as outputs, their semantics among the outputs', ascending), each's no-link bit now and then.
-inline void PutLinkInputs(CallSetup& s, std::mt19937_64& rng, uint32_t part, uint32_t pixel, uint32_t entries) {
-  const uint32_t outputs = uint32_t(rng() % 9), words = Get32(s, part + 28) + Get32(s, part + 24) + 9;
-  Put32(s, part + 20, (uint32_t(rng()) & ~0x403E0u) | outputs << 5 | (rng() % 16 == 0 ? 0x40000u : 0));
+// as outputs, their semantics among the outputs', ascending), each's no-link bit now and then. `counts`, `first`: the
+// counts' word and the outputs' first word in the title's parts (d3d_draw.h ShaderPartForm).
+inline void PutLinkInputs(CallSetup& s, std::mt19937_64& rng, uint32_t part, uint32_t pixel, uint32_t entries,
+                          uint32_t counts = 20, uint32_t first = 9) {
+  const uint32_t outputs = uint32_t(rng() % 9), words = Get32(s, part + 28) + Get32(s, part + 24) + first;
+  Put32(s, part + counts, (uint32_t(rng()) & ~0x403E0u) | outputs << 5 | (rng() % 16 == 0 ? 0x40000u : 0));
   uint32_t semantics[8], semantic = uint32_t(rng() % 3);
   for (uint32_t i = 0; i < outputs; ++i, semantic += 1 + uint32_t(rng() % 3)) {
     semantics[i] = semantic;
@@ -1523,26 +1525,34 @@ inline void PutLinkInputs(CallSetup& s, std::mt19937_64& rng, uint32_t part, uin
   uint32_t inputs = 0;
   for (uint32_t i = 0; i < outputs; ++i)
     if (rng() % 2) Put32(s, pixel + 32 + 4 * inputs++, (uint32_t(rng()) & 0xFFFFF000u) | uint32_t(rng() % 16) << 8 | semantics[i]);
-  Put32(s, pixel + 20, (uint32_t(rng()) & ~0x203FFu) | inputs << 5 | uint32_t(rng() % 16) | (rng() % 16 == 0 ? 0x20000u : 0));
+  Put32(s, pixel + counts, (uint32_t(rng()) & ~0x203FFu) | inputs << 5 | uint32_t(rng() % 16) | (rng() % 16 == 0 ? 0x20000u : 0));
 }
-// sub_826C67A0 on its own: the parts in the scratch (the vertex part's byte 8 low bits 7, nothing to link, one call in
-// 8), the copy there (64 instructions), the program word there.
-struct ShaderLink {
-  static bool Native(PPCContext& ctx, uint8_t*) { return d3d_draw::LinkShaders(ctx, SelfTestMemory()); }
+// D3D_LinkShaders on its own, the parameters those of the title's bind (d3d_draw.h LinkShadersWith): the parts in the
+// scratch (the low 3 bits of the vertex part's no-link byte 7 one call in 8; byte 8 where the title's code tests none),
+// the copy there (64 instructions), the program word there.
+template <uint32_t kFirst, uint32_t kNoLinkByte, uint32_t kCounts, uint32_t kOutputs>
+struct ShaderLinkWith {
+  static constexpr uint32_t kByte = kNoLinkByte == d3d_draw::kNoLinkByteUnread ? 8 : kNoLinkByte;
+  static_assert(kByte % 4 == 0, "the byte is a word's first");
+  static bool Native(PPCContext& ctx, uint8_t*) {
+    return d3d_draw::LinkShaders<kFirst, d3d_draw::ShaderPartForm{kNoLinkByte, kCounts, kOutputs}>(ctx, SelfTestMemory());
+  }
   static void Setup(CallSetup& s, PPCContext& ctx) {
     std::mt19937_64& rng = *s.rng;
     const uint32_t part = s.scratch + 0x2000, pixel = s.scratch + 0x5000;
     Put32(s, part + 24, uint32_t(rng() % 4)), Put32(s, part + 28, uint32_t(rng() % 8));
-    Put32(s, part + 8, (Get32(s, part + 8) & 0xF8FFFFFFu) | uint32_t(rng() % 8 == 0 ? 7 : rng() % 7) << 24);
+    Put32(s, part + kByte, (Get32(s, part + kByte) & 0xF8FFFFFFu) | uint32_t(rng() % 8 == 0 ? 7 : rng() % 7) << 24);
     const bool has_pixel = rng() % 4 != 0;
-    PutLinkInputs(s, rng, part, has_pixel ? pixel : 0, 64);
-    ctx.r3.u64 = part;
-    ctx.r4.u64 = s.scratch + 0x9000;
-    ctx.r5.u64 = s.scratch + 0x7F00;
-    ctx.r6.u64 = has_pixel ? pixel : 0;
+    PutLinkInputs(s, rng, part, has_pixel ? pixel : 0, 64, kCounts, kOutputs);
+    ctx.r3.u64 = s.device;
+    (kFirst == 4 ? ctx.r4 : ctx.r3).u64 = part;
+    (kFirst == 4 ? ctx.r5 : ctx.r4).u64 = s.scratch + 0x9000;
+    (kFirst == 4 ? ctx.r6 : ctx.r5).u64 = s.scratch + 0x7F00;
+    (kFirst == 4 ? ctx.r7 : ctx.r6).u64 = has_pixel ? pixel : 0;
   }
   static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = &NoRegisterDiffers;
 };
+using ShaderLink = ShaderLinkWith<3, 8, 20, 9>;
 
 // sub_826C6010 on its own: a shader and a patch set in the scratch, the destination there.
 struct FetchPatch {

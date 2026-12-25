@@ -1211,6 +1211,39 @@
    ],
    "reference": 12472
   },
+  "pending_range": {
+   "value": 11824,
+   "evidence": "read in the title's code: LockCpu on another thread than the device's hands the device + 11824 (addi r3,r31,11824) with the range's start and end to the merge, whose ldarx / stdcx. keeps the lower start in the low word and the higher end in the high one",
+   "functions": [
+    "sub_8868E030"
+   ],
+   "reference": 11544
+  },
+  "query_flags": {
+   "value": 10941,
+   "evidence": "the byte the segment's close tests and the kick tests and sets",
+   "functions": [
+    "sub_8868FA40",
+    "sub_8868FBC8"
+   ],
+   "reference": 10813
+  },
+  "no_segment_mask": {
+   "value": 32,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_8868FA40"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_8868FBC8"
+   ],
+   "reference": 4
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 11 functions",
@@ -1249,14 +1282,6 @@
     "sub_8868FBC8"
    ],
    "reference": 128
-  },
-  "direct_scratch_mask": {
-   "value": 2,
-   "evidence": "the kick's test and set of the query byte, in 1 function",
-   "functions": [
-    "sub_8868FBC8"
-   ],
-   "reference": 4
   },
   "depth_word_mask": {
    "value": 32,
@@ -1345,7 +1370,6 @@
   "surface_scissor",
   "query_block_count",
   "query_bytes",
-  "query_flags",
   "viz_ids",
   "viz_depth",
   "viz_used",
@@ -1356,11 +1380,9 @@
   "segment_chain",
   "ring_write",
   "ring_callback",
-  "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
   "shader_interpolation",
-  "pending_range",
   "fence_shift",
   "begin_counts",
   "present_mode",
@@ -1399,7 +1421,6 @@
   "surface_scissor": 2181996064,
   "query_block_count": 144,
   "query_bytes": 148,
-  "query_flags": 10813,
   "viz_ids": 4294967295,
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
@@ -1410,11 +1431,9 @@
   "segment_chain": 13000,
   "ring_write": 10824,
   "ring_callback": 21296,
-  "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
   "shader_interpolation": 12420,
-  "pending_range": 11544,
   "fence_shift": 11196,
   "begin_counts": 13080,
   "present_mode": 13220,
@@ -1462,10 +1481,6 @@
    "value": 10492,
    "evidence": "segment +128 (fields 10348 and 10372 of the reference)"
   },
-  "query_flags": {
-   "value": 10941,
-   "evidence": "14 of 19 pairings"
-  },
   "segment_word": {
    "value": 14920,
    "evidence": "5 of 6 pairings"
@@ -1477,10 +1492,6 @@
   "shader_interpolation": {
    "value": 12700,
    "evidence": "segment +280 (fields 12416 and 12428 of the reference)"
-  },
-  "pending_range": {
-   "value": 11824,
-   "evidence": "segment +280 (fields 11540 and 11552 of the reference)"
   },
   "present_mode": {
    "value": 13596,

@@ -123,7 +123,7 @@ def code_kinds():
     kinds |= {f'GetRenderState<{k}>' for k in members(state, 'D3dRenderStateRead')}
     kinds |= {f'BlendField<{k}>' for k in members(state, 'D3dBlendField')}
     return {'macros': macros, 'named': named, 'handlers': handlers | set(HANDLER_LINE.findall(natives)), 'state': kinds,
-            'draw': set(re.findall(r'^inline void (\w+OrOriginal)\(', draw, re.M)),
+            'draw': set(re.findall(r'^inline void (\w+(?:OrOriginal|With))\(PPCContext& ctx, uint8_t\* base, GuestFunction original\)', draw, re.M)),
             'engine': {m for m in macros if m.startswith('ANY360_ENGINE_BIND_')}}
 
 
@@ -145,7 +145,7 @@ def bound_kind(line, code):
         return 'handlers', code['named'][macro]
     what = args[1]
     if macro == 'ANY360_D3D_BIND':
-        where = 'draw'
+        where, what = 'draw', what.split('<')[0]
     elif what.startswith('D3dState<'):
         where, what = 'state', re.sub(r'(?:::)?(?:\w+::)+', '', what[len('D3dState<'):-1])
     else:

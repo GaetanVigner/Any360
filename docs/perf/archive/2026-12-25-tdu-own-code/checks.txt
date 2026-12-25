@@ -1,0 +1,42 @@
+RESULT|crackdown|826ACDB0|D3DResource GetType|256|0|proven
+RESULT|crackdown|826ACC90|D3DResource AddRef|238|0|proven
+RESULT|crackdown|826ACD08|D3DResource Release|237|0|proven
+RESULT|crackdown|826ACE90|D3DVertexBuffer Unlock|256|0|proven
+RESULT|crackdown|826ACB80|D3DResource Unlock|256|0|proven
+RESULT|crackdown|826AF370|WindowScissorPackets|233|0|proven
+RESULT|crackdown|826AC8F0|D3DResource LockCpu|256|0|proven
+RESULT|crackdown|826ACE40|D3DVertexBuffer Lock|256|0|proven
+RESULT|crackdown|826BB408|RingMakeSpace|256|0|proven
+RESULT|crackdown|826BAD58|AddCallsToPrimaryBuffer|210|0|proven but for the ring
+RESULT|simpsons|82440AF0|D3DResource GetType (The Simpsons Game)|256|0|proven
+RESULT|simpsons|82441690|D3DResource AddRef (The Simpsons Game)|250|0|proven
+RESULT|simpsons|82441708|D3DResource Release (The Simpsons Game)|243|0|proven
+RESULT|simpsons|824419A0|D3DVertexBuffer Unlock (The Simpsons Game)|256|0|proven
+RESULT|simpsons|82441470|D3DResource Unlock (The Simpsons Game)|256|0|proven
+RESULT|simpsons|82439C20|WindowScissorPackets (The Simpsons Game)|227|0|proven
+RESULT|simpsons|82441238|D3DResource LockCpu (The Simpsons Game)|256|0|proven
+RESULT|simpsons|824418A0|D3DVertexBuffer Lock (The Simpsons Game)|256|0|proven
+RESULT|simpsons|82457CC8|RingMakeSpace (The Simpsons Game)|256|0|proven
+RESULT|simpsons|82458080|BlockUntilIdle (The Simpsons Game)|256|0|proven
+RESULT|simpsons|82456E68|AddCallsToPrimaryBuffer (The Simpsons Game)|217|0|proven but for the ring
+RESULT|tdu|826786D0|D3DResource GetType (TDU)|256|0|proven
+RESULT|tdu|82679150|D3DResource AddRef (TDU)|242|0|proven
+RESULT|tdu|826791C8|D3DResource Release (TDU)|240|0|proven
+RESULT|tdu|82679470|D3DVertexBuffer Unlock (TDU)|256|0|proven
+RESULT|tdu|82678F30|D3DResource Unlock (TDU)|256|0|proven
+RESULT|tdu|826809C8|RingAlloc (TDU)|256|0|proven
+RESULT|tdu|82665460|WindowScissorPackets (TDU)|232|0|proven
+RESULT|tdu|82678CF8|D3DResource LockCpu (TDU)|256|0|proven
+RESULT|tdu|82680758|RingMakeSpace (TDU)|256|0|proven
+RESULT|tdu|82680AF8|BlockUntilIdle (TDU)|256|0|proven
+RESULT|tdu|8267FAD0|AddCallsToPrimaryBuffer (TDU)|206|0|proven but for the ring
+RESULT|gta4|829D8D00|D3DResource GetType (GTA IV)|256|0|proven
+RESULT|gta4|829D92C0|D3DResource AddRef (GTA IV)|250|0|proven
+RESULT|gta4|829D9338|D3DResource Release (GTA IV)|242|0|proven
+RESULT|gta4|829D94D0|D3DVertexBuffer Unlock (GTA IV)|256|0|proven
+RESULT|gta4|829C7AD8|WindowScissorPackets (GTA IV)|234|0|proven
+RESULT|gta4|829D8F78|D3DResource LockCpu (GTA IV)|256|0|proven
+RESULT|gta4|829D9480|D3DVertexBuffer Lock (GTA IV)|256|0|proven
+RESULT|gta4|829D8568|RingMakeSpace (GTA IV)|0|0|not reached
+RESULT|gta4|829D87E8|BlockUntilIdle (GTA IV)|0|0|not reached
+RESULT|gta4|829D7828|AddCallsToPrimaryBuffer (GTA IV)|0|0|not reached

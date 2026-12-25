@@ -48,6 +48,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <ctime>
 #include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
@@ -728,6 +729,21 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                      int64_t(marks.ns_staging - l.ns_staging)},
                     counts, slowest_);
   }
+  // The start of the local day on sys::WaitClock.
+  static int64_t MidnightOnWaitClock() {
+    const auto now = std::chrono::system_clock::now();
+    const int64_t clock = sys::WaitClock();
+    const std::time_t seconds = std::chrono::system_clock::to_time_t(now);
+    std::tm day{};
+#ifdef _WIN32
+    localtime_s(&day, &seconds);
+#else
+    localtime_r(&seconds, &day);
+#endif
+    const int64_t part = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        now - std::chrono::system_clock::from_time_t(seconds)).count();
+    return clock - part - int64_t(day.tm_hour * 3600 + day.tm_min * 60 + day.tm_sec) * 1000000000;
+  }
   void LogSlowFrames() {
     constexpr uint32_t kShown = 3;
     char text[1536];
@@ -735,6 +751,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     for (uint32_t i = 0; i < kShown; ++i) {
       if (slowest_.FormatFrame(i, text, sizeof text)) log_(text);
     }
+    if (slowest_.FormatEnds(MidnightOnWaitClock(), text, sizeof text)) log_(text);
     slowest_.Reset();
   }
 

@@ -29,7 +29,11 @@ ROW = re.compile(r'^\s*ROW\("[^"]*",\s*([0-9A-F]{8}),\s*\((.*?)\),\s*\(cs::', re
 # The native of each function of d3d_call_rows.inc.
 CALLS = {'ResourceAddRefOrOriginal': '826ACC90', 'ResourceReleaseOrOriginal': '826ACD08', 'VertexBufferUnlock': '826ACE90',
          'FlushCpuRange': '826C4C70', 'FlushFetchConstantsOrOriginal': '826C5D40', 'FlushWaitGroupOrOriginal': '826C5BC0',
-         'DrawVerticesUp': '826B9688', 'Reserve': '00000001', 'GpuBeginShaderConstantF4': '00000002'}
+         'DrawVerticesUp': '826B9688', 'Reserve': '00000001', 'GpuBeginShaderConstantF4': '00000002',
+         'ResourceUnlockOrOriginal': '826ACB80', 'WindowScissorPacketsOrOriginal': '826AF370',
+         'ResourceLockOrOriginal': '826AC8F0', 'VertexBufferLockOrOriginal': '826ACE40',
+         'KickOrOriginal': '826BB408', 'BlockUntilIdleOrOriginal': '00000003',
+         'RingSubmitOrOriginal': '826BAD58'}
 SAME_CODE = "the same instructions as crackdown's"
 
 
@@ -79,9 +83,10 @@ def write(data):
 
     def title(name, rows):
         return '  "%s": {\n%s\n  }' % (name, lines(['"%s": "%s"' % r for r in rows.items()], 4))
-    return ('{\n "_comment": %s,\n "titles": {\n%s },\n "calls": {\n%s },\n "title_code": {\n%s }\n}\n' % (
+    return ('{\n "_comment": %s,\n "titles": {\n%s },\n "calls": {\n%s },\n "calls_unread": {\n%s },\n "title_code": {\n%s }\n}\n' % (
         json.dumps(data['_comment']), blocks(data['titles'], title),
         blocks(data['calls'], lambda t, v: '  "%s": %s' % (t, json.dumps(v))),
+        blocks(data['calls_unread'], lambda t, v: '  "%s": %s' % (t, json.dumps(v))),
         blocks(data['title_code'], lambda t, v: '  "%s": [\n%s\n  ]' % (t, lines(['"%s"' % a for a in v], 8)))))
 
 
@@ -101,7 +106,7 @@ def main():
     for section, found in (('titles', setters), ('calls', calls)):
         rows = dict(data[section].get(args.title, {}))
         for address, choices in sorted(found.items()):
-            if address in rows:
+            if address in rows or section == 'calls' and address in data['calls_unread'].get(args.title, {}):
                 continue
             evidence, said = (names.get('0x' + address) or ['', '', ''])[-1], []
             for crackdown in choices:
