@@ -11,7 +11,7 @@
  "own_copy": "You need your own copy of the game (The Ultimate Box, the Japan/Europe disc, title 45410806); the recompiled C++ is generated on your machine from your disc's `DEFAULT.XEX` and `BURNOUTUPDATE.XEX`.",
  "state": {
   "recompiled": "`DEFAULT.XEX` (the launcher) and `BURNOUTUPDATE.XEX` (the game, a title DLL) fully translated (the branch targets the analyzer misses are declared in [config/](config/))",
-  "library": "the C runtime natives Any360 has are bound in the launcher at build time (`any360_bind_xdk_crt`); the game module's are not yet",
+  "library": "bound in both modules at build time: the C runtime and, in the game module, D3D runtime functions, D3D textures and GetLastError/SetLastError. Compared with the game's own code in game on Any360 0.1.1391 (134 million calls, 0 different) and, for 21 of them, by a self-test (20 at 0 different; DepthBias differs on some NaN inputs there, never in game). What is still to prove is listed in Any360's `docs/NATIVES_TRACKING.md`",
   "game": "not started (the count is in the table above)"
  },
  "run": [
