@@ -391,8 +391,8 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `ConvertThreadToFiber` | proven | farcry3, forza2 | - | 0.1.1014, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, XapiConvertThreadToFiber, &<build>)`<br>written by `any360_bind_xapi_fibers(<target> <generated folder>)` |
 | `CreateFiber` | proven | farcry3, forza2 | - | 0.1.1014, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, XapiCreateFiber, &<build>)`<br>written by `any360_bind_xapi_fibers(<target> <generated folder>)` |
 | `DeleteFiber` | to prove | - | - | 0.1.878, 0.1.878 | unknown | `ANY360_XDK_BIND(<address>, XapiDeleteFiber)`<br>written by `any360_bind_xapi_fibers(<target> <generated folder>)` |
-| `GetLastError` | proven | burnoutparadise, codbo, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, sonic06, splitsecond, svr2009 | - | 0.1.568, 0.1.1039 | unknown | `ANY360_XDK_BIND(<address>, XapiGetLastError)` |
-| `SetLastError` | proven | burnoutparadise, codbo, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, sonic06, splitsecond, svr2009 | - | 0.1.568, 0.1.1039 | 1.18x; 0 B; limit open | `ANY360_XDK_BIND(<address>, XapiSetLastError)` |
+| `GetLastError` | proven | burnoutparadise, codbo, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1039 | unknown | `ANY360_XDK_BIND(<address>, XapiGetLastError)` |
+| `SetLastError` | proven | burnoutparadise, codbo, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1039 | 1.18x; 0 B; limit open | `ANY360_XDK_BIND(<address>, XapiSetLastError)` |
 | `SwitchToFiber` | to prove | - | - | 0.1.878, 0.1.1439 | unknown | `ANY360_XDK_BIND(<address>, XapiSwitchToFiber)`<br>`ANY360_XDK_BIND_WITH(<address>, XapiSwitchToFiber, &::any360::sys::kXapiFiberVmx64)`<br>written by `any360_bind_xapi_fibers(<target> <generated folder>)` |
 | `XMemCpy` | proven | crackdown, farcry3, forza2, gta4, simpsons, sonic06, svr2009, tdu | - | 0.1.568, 0.1.1203 | 10.53-19.71x; 0 B; at its limit | `ANY360_XDK_BIND_WITH(<address>, XMemCpy, <byte step address>)` |
 | `XMemDecompressStream` | proven | gta4 | - | 0.1.1203, 0.1.1203 | unknown | `ANY360_XDK_BIND(<address>, XMemDecompressStream)`<br>needs `any360_xdk_unchecked` |
@@ -417,7 +417,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `XAudio mix` | proven | crackdown, fable2, forza2, gta4, mirrorsedge, simpsons, sonic06, svr2009, tdu | - | 0.1.1019, 0.1.1203 | 6.25-13.05x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_MIX(<address>, <lock>, <fill step>, <kFused or kSplit>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
 | `XAudio mix ramp` | proven | crackdown, fable2, forza2, sonic06, svr2009, tdu | gta4 (wrong) | 0.1.568, 0.1.1123 | 7.63-7.72x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_MIX_RAMP(<address>, <kA or kB>, <kFused or kSplit>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
 | `XAudio reverb` | to prove | - | - | 0.1.568, 0.1.1324 | unknown | `ANY360_XDK_BIND(<address>, XAudioReverb)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
-| `XAudio XMA submit` | proven | burnoutparadise, codbo, crackdown, fable2, gta4, sonic06 | - | 0.1.1123, 0.1.1123 | 3.04-9.52x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(<address>, <kNone, kFlushLocals or kSpills>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
+| `XAudio XMA submit` | proven | burnoutparadise, codbo, crackdown, fable2, gta4, sonic06, tdu | - | 0.1.1123, 0.1.1123 | 3.04-9.52x; 0 B; limit open | `ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(<address>, <kNone, kFlushLocals or kSpills>)`<br>written by `python -I tools/xaudio_bindings.py <title>` |
 
 ### XAudio: builds and traps
 
