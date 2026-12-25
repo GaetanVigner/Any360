@@ -364,10 +364,10 @@ and the NT semantics (previous state returned, signal state in the object) are t
 ## Priorities and the MVP
 
 The order of work comes from the titles that feed the database (`tools/build_db.py`): for each system call, how many
-known titles import it and, where a title's generated code is at hand, how many call sites it has. Two of the titles
-are known only by their import list, read from a XenonRecomp port's own minimal kernel (Sonic the Hedgehog (2006) from
-MarathonRecomp, Test Drive Unlimited from TDURecomp; `titles/<title>/imports.json`, names only): a kernel that small runs
-the game, so those lists say what a native port needs first. Small ReXGlue recomps do not publish their generated code,
+known titles import it and, where a title's generated code is at hand, how many call sites it has. One title is
+known only by its import list, read from a XenonRecomp port's own minimal kernel (Sonic the Hedgehog (2006) from
+MarathonRecomp; `titles/sonic06/imports.json`, names only): a kernel that small runs the game, so that list says what a
+native port needs first. Test Drive Unlimited's imports come from its xex's import table (its generated code). Small ReXGlue recomps do not publish their generated code,
 so their import tables are not available without the game.
 
 **MVP reached for Sonic the Hedgehog (2006)**: all 178 of its system calls outside graphics and audio are native (2026-11-01),
