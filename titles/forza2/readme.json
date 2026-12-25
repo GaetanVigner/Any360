@@ -8,7 +8,7 @@
  "own_copy": "You need your own copy of the game (the Europe disc, title 4D5307EA); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
  "state": {
   "recompiled": "`default.xex` fully translated (the branch targets the analyzer misses are declared in [config/overrides.toml](config/overrides.toml), the functions reached only through data in [config/discovered-functions.toml](config/discovered-functions.toml))",
-  "library": "XAPI's fiber family (SwitchToFiber, CreateFiber, DeleteFiber, ConvertThreadToFiber, ConvertFiberToThread) bound to Any360's guest fibers, found by their instructions at build time; the C runtime and the other XDK functions Any360 already has are not bound yet",
+  "library": "XAPI's fiber family (SwitchToFiber, CreateFiber, DeleteFiber, ConvertThreadToFiber, ConvertFiberToThread) bound to Any360's guest fibers, found by their instructions at build time; the C runtime (copies, string compares, number parsing, math), the D3D runtime's state setters and the XAudio mix, checked on Any360 0.1.1391 against the game's own code in the menus and a race (173 M calls, 0 different) and in 149 self-test cases (0 different); libpng's row filter, zlib's inflate, the I3DL2 reverb and a few C runtime functions are bound too, their proof still to come",
   "game": "in progress (the count is in the table above)"
  },
  "run": [
