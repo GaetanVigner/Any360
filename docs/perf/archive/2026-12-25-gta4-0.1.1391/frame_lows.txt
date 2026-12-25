@@ -1,0 +1,14 @@
+build-1324 x2 MSAA 4x: 2 launches
+  build-1324_Radeon_185035.log: dip 1% low 3 FPS, slowest 329.4 ms, 17 over 16.7 ms, texture loading up to 0.22 ms a frame; steady FPS 3-4
+  build-1324_Radeon_192803.log: dip 1% low 3 FPS, slowest 329.7 ms, 17 over 16.7 ms, texture loading up to 0.20 ms a frame; steady FPS 3-4
+  steady (45 periods): FPS mean 3.4 (median 3.4, min 3.3), 10% low mean 3.3 (median 3.3, min 3.2), 1% low mean 3.2 (median 3.2, min 3.0); process private memory mean 4963 MB, max 5003 MB
+  usage: CPU% of a core mean 54 (median 54) [4 processors allowed, mask 0xF000]; CPU% of the allowed mean 14 (median 14); GPU% mean 92 (median 92); FPS per CPU% mean 0.06 (median 0.06); FPS per GPU% mean 0.04 (median 0.04)
+  dips (2): 1% low mean 3.0, slowest frame mean 329.5 ms, over 16.7 ms mean 17.0, texture loading mean 0.21 ms a frame
+build-1391 x2 MSAA 4x: 2 launches
+  build-1391_Radeon_185552.log: dip 1% low 3 FPS, slowest 351.0 ms, 17 over 16.7 ms, texture loading up to 0.30 ms a frame; steady FPS 3-3
+  build-1391_Radeon_192249.log: dip 1% low 3 FPS, slowest 360.7 ms, 16 over 16.7 ms, texture loading up to 0.23 ms a frame; steady FPS 3-3
+  steady (45 periods): FPS mean 3.3 (median 3.2, min 3.1), 10% low mean 3.2 (median 3.2, min 2.9), 1% low mean 3.0 (median 3.1, min 2.8); process private memory mean 4952 MB, max 4990 MB
+  usage: CPU% of a core mean 52 (median 52) [4 processors allowed, mask 0xF000]; CPU% of the allowed mean 13 (median 13); GPU% mean 97 (median 97); FPS per CPU% mean 0.06 (median 0.06); FPS per GPU% mean 0.03 (median 0.03)
+  dips (2): 1% low mean 2.8, slowest frame mean 355.9 ms, over 16.7 ms mean 16.5, texture loading mean 0.27 ms a frame
+build-1324 x2 MSAA 4x against build-1391 x2 MSAA 4x: steady fps z +5.79, p10 z +4.84, p1 z +4.97; dips 1% low z +1.55, slowest z -1.55
+build-1324 x2 MSAA 4x against build-1391 x2 MSAA 4x: usage cpu z +2.18, gpu z -8.17, fps_per_cpu z +0.15, fps_per_gpu z +8.00
