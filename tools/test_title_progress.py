@@ -54,6 +54,17 @@ class Bound(unittest.TestCase):
         self.assertEqual(state({'reference': 'stub'}), 'stub')
         self.assertEqual(state({}), 'missing')
 
+    def test_a_library_function_outside_the_library_ranges(self):
+        def row(address, kind, state, macro=''):
+            return {'address': address, 'module': 'code 826xxxxx', 'kind': kind, 'state': state, 'macro': macro}
+        rows = tp.library_outside_ranges([
+            row('826FE5C0', 'game', 'native', 'ANY360_XDK_BIND'), row('82100000', 'game', 'recompiled'),
+            row('82200000', 'game', 'native', 'SONIC_BIND'), row('82300000', 'game', 'recompiled'),
+            row('82400000', 'middleware', 'middleware')], {0x82100000: 'floor', 0x82400000: 'inflate'})
+        self.assertEqual([(r['kind'], r['state'], r['module'] == tp.OUTSIDE) for r in rows], [
+            ('library', 'native', True), ('library', 'library', True), ('game', 'native', False),
+            ('game', 'recompiled', False), ('middleware', 'middleware', False)])
+
     def test_the_bindings_of_the_repository(self):
         graphics = tp.graphics_names()
         self.assertIn('VdInitializeEngines', graphics)

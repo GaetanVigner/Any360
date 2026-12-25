@@ -14,7 +14,8 @@ and refreshes the block between <!-- progress:begin --> and <!-- progress:end --
 
 Sources: the title's generated code (the function list and the import table), its port sources (the functions bound
 to C++), its golden tests (the functions verified against the recompiled original), titles/<title>/modules.json
-(named address ranges), db/system_calls.json and db/gpu.json (what Any360 provides), the binder's
+(named address ranges), the names Any360 has for the title's library functions (db/xdk_seed.json, its d3d_names.json and
+crt_names.json: one that sits outside the library ranges is still a library function), db/system_calls.json and db/gpu.json (what Any360 provides), the binder's
 system_exports.inc (the group each call switches with) and rexglue.h (the graphics calls), README.md's State table (the
 host's steps), and
 titles/<title>/progress.json:
@@ -48,6 +49,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import any360_version  # noqa: E402
 import inventory  # noqa: E402
+import library_progress  # noqa: E402
 from gen_host_binding import GROUPS  # noqa: E402
 
 EXPORTS_INC = ROOT / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' / 'host' / 'system_exports.inc'
@@ -71,6 +73,7 @@ FUNCTION_STATES = [
     ('middleware', '#1b7c83', 'third-party engine code (physics, AI, video ...): kept or relinked, not rewritten'),
     ('recompiled', '#30363d', 'recompiled PowerPC, still to rewrite'),
 ]
+OUTSIDE = 'library functions among the game code'
 STATUS_NAME = {'N': 'native', 'V': 'verified', 'L': 'library', 'M': 'middleware', 'R': 'recompiled'}
 
 
@@ -169,7 +172,18 @@ def functions(cfg, title, bound=None):
         b = bound.get(address, {})
         rows.append({'address': f'{address:08X}', 'module': module, 'kind': kind, 'instructions': sizes[address],
                      'state': STATUS_NAME[status], 'handler': b.get('handler', ''),
-                     'file': b.get('impl') or b.get('file', '')})
+                     'file': b.get('impl') or b.get('file', ''), 'macro': b.get('macro', '')})
+    return rows
+
+
+def library_outside_ranges(rows, names):
+    """Gives the functions of game ranges that are library code their kind: those Any360 has a library name for (`names`,
+    by address), and those the port binds to an Any360 native (an ANY360_..._BIND line)."""
+    for r in rows:
+        if r['kind'] == 'game' and (int(r['address'], 16) in names or r['macro'].startswith('ANY360_')):
+            r['module'], r['kind'] = OUTSIDE, 'library'
+            if r['state'] == 'recompiled':
+                r['state'] = 'library'
     return rows
 
 
@@ -300,7 +314,8 @@ def main():
 
     texts = port_texts(cfg)
     calls = system_calls(cfg, texts)
-    rows = functions(cfg, args.title)
+    seed = json.loads(read(ROOT / 'db' / 'xdk_seed.json'))['functions']
+    rows = library_outside_ranges(functions(cfg, args.title), library_progress.names_by_address(args.title, seed))
     gpu = [u for u in json.loads(read(ROOT / 'db' / 'gpu.json')) if u['state'] != 'nosource']
     steps = any360_steps()
     gfx_bound = bool(bound_calls(texts, (), graphics_names()) & graphics_names())
