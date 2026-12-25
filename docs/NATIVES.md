@@ -4,7 +4,7 @@
 
 **A proof in one title proves nothing in another.** "Proven" always names its titles; in a new port nothing is proven yet, and each native it binds is still to prove on its own code.
 
-300 natives: 170 proven in at least one game, 1 proven but to review, 8 proven before their last change only, 71 still to prove in any game, 50 written but left to the title's own code, measured faster.
+300 natives: 172 proven in at least one game, 1 proven but to review, 11 proven before their last change only, 66 still to prove in any game, 50 written but left to the title's own code, measured faster.
 
 A native is **proven** by a run on a title's own code with calls compared and 0 different results ([db/native_proofs.json](../db/native_proofs.json)). **Proven before its last change** (with the version of the change): the native's code, or code it calls, changed after the proof, which is to make again. **To review**: only its file is known to have changed since, or a version is not known; it is not a sign that the native is wrong. The code of the verify is not followed: a native-mode call never runs it, so a change there leaves the proofs as they are. One exception: when a version corrects the verify because it compared too little, the proofs made by the old one are to review by hand, for what it did not compare. A change of a native read by hand as having no effect (code moved, the same body) leaves its proofs too: `no_effect` in [db/native_bindings.json](../db/native_bindings.json) lists each with its commit and the reason. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) today. "unknown" is a value no source gives; the versions are tagged from 0.1.568 on, which stands for "then or before".
 
@@ -14,8 +14,8 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 
 | Family | Natives | Proven | To review | Proven before its last change | To prove | Title's code kept | Wrong or slower for a title |
 |---|---|---|---|---|---|---|---|
-| D3D | 211 | 109 | 0 | 3 | 49 | 50 | 12 |
-| C runtime | 59 | 42 | 0 | 3 | 14 | 0 | 5 |
+| D3D | 211 | 106 | 0 | 6 | 49 | 50 | 13 |
+| C runtime | 59 | 47 | 0 | 3 | 9 | 0 | 5 |
 | XAPI and fibers | 10 | 5 | 0 | 2 | 3 | 0 | 0 |
 | XAudio | 11 | 10 | 0 | 0 | 1 | 0 | 1 |
 | Engines | 5 | 2 | 1 | 0 | 2 | 0 | 0 |
@@ -32,8 +32,8 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | Native | State | Proven in | Not for | Since, changed | Against the title's code | Bind |
 |---|---|---|---|---|---|---|
 | `D3D buffer append` | proven | fable2, mirrorsedge, simpsons, sonic06 | - | 0.1.568, 0.1.568 | unknown | `ANY360_XDK_BIND(<address>, D3dBufferAppend)`<br>needs `d3d_layout` |
-| `D3D dirty constants` | proven | gta4, sonic06, forza2 (before its last change, 0.1.1298), tdu (before its last change, 0.1.1298) | - | 0.1.568, 0.1.1298 | 4.25x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, D3dDirtyConstants, <cursor offset>)` |
-| `D3D dirty words` | proven | gta4, sonic06, burnoutparadise (before its last change, 0.1.1298), codbo (before its last change, 0.1.1298), forza2 (before its last change, 0.1.1298), simpsons (before its last change, 0.1.1298), splitsecond (before its last change, 0.1.1298), svr2009 (before its last change, 0.1.1298), tdu (before its last change, 0.1.1298) | - | 0.1.568, 0.1.1298 | 4.52x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, D3dDirtyWords, <cursor offset>)` |
+| `D3D dirty constants` | proven before its last change | forza2 (before its last change, 0.1.1391), gta4 (before its last change, 0.1.1391), sonic06 (before its last change, 0.1.1391), tdu (before its last change, 0.1.1391) | - | 0.1.568, 0.1.1391 | 4.25x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, D3dDirtyConstants, <cursor offset>)` |
+| `D3D dirty words` | proven before its last change | burnoutparadise (before its last change, 0.1.1391), codbo (before its last change, 0.1.1391), forza2 (before its last change, 0.1.1391), gta4 (before its last change, 0.1.1391), simpsons (before its last change, 0.1.1391), sonic06 (before its last change, 0.1.1391), splitsecond (before its last change, 0.1.1391), svr2009 (before its last change, 0.1.1391), tdu (before its last change, 0.1.1391) | - | 0.1.568, 0.1.1391 | 4.52x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, D3dDirtyWords, <cursor offset>)` |
 | `D3D GPU wait step` | to prove | - | - | 0.1.568, 0.1.568 | unknown | `ANY360_XDK_BIND(<address>, D3dGpuWaitStep)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>) or any360_bind_d3d_gpu_wait(<target> <generated folder> MODULE)` |
 | `D3D set shader constants` | proven | forza2, sonic06, tdu | - | 0.1.568, 0.1.568 | 1.38x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dSetShaderConstants)`<br>needs `d3d_layout` |
 | `D3D_AddCallsToPrimaryBuffer` | to prove | - | - | 0.1.568, 0.1.568 | unknown | `ANY360_D3D_BIND(<address>, RingSubmitOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
@@ -83,7 +83,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_SetViewportFloats` | proven | burnoutparadise, crackdown, forza2, gta4, simpsons | - | 0.1.568, 0.1.1298 | 1.6x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::ViewportFloats>)`<br>needs `d3d_layout` |
 | `D3D_SurfaceViewport` | proven | crackdown, gta4 | - | 0.1.568, 0.1.1298 | 1.05x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::ViewportOfSurface>)`<br>needs `d3d_layout` |
 | `D3D_SwapPacket` | to prove | - | - | 0.1.568, 0.1.1298 | 1.78x; 0 B; limit open | `ANY360_D3D_BIND(<address>, SwapPacketOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3D_TextureDimensions` | proven | burnoutparadise, codbo, crackdown, fable2, forza2, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.568 | 1.28x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::TextureDimensions>)`<br>needs `d3d_layout` |
+| `D3D_TextureDimensions` | proven | burnoutparadise, codbo, crackdown, fable2, forza2, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | nfsmw (wrong) | 0.1.568, 0.1.568 | 1.28x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::TextureDimensions>)`<br>needs `d3d_layout` |
 | `D3D_TextureLevelBytes` | proven | gta4, nfsmw, sonic06, burnoutparadise (before its last change, 0.1.1324), crackdown (before its last change, 0.1.1324), forza2 (before its last change, 0.1.1324), simpsons (before its last change, 0.1.1324) | - | 0.1.568, 0.1.1324 | 3.67x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::TextureLevelBytes>)`<br>`ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::TextureLevelBytes32>)`<br>needs `d3d_layout` |
 | `D3D_TileOps` | to prove | - | - | 0.1.568, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, TileOpsOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_TileSelect` | to prove | - | - | 0.1.568, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, TileSelectOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
@@ -96,7 +96,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3DDevice_CreateTexture` | proven | sonic06, forza2 (before its last change, 0.1.1324) | - | 0.1.1090, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, D3dCreateTexture, &<build>)`<br>written by `any360_bind_d3d_textures(<target> <generated folder>)`<br>needs `any360_xdk_unchecked` |
 | `D3DDevice_DrawIndexedVertices` | to prove | - | - | 0.1.568, 0.1.1298 | 1.83-2.03x; 0 B; limit open | `ANY360_D3D_BIND(<address>, DrawIndexedOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_DrawVertices` | to prove | - | - | 0.1.568, 0.1.1298 | 1.54x; 0 B; limit open | `ANY360_D3D_BIND(<address>, DrawVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3DDevice_DrawVerticesUP` | proven | crackdown, mirrorsedge, simpsons, sonic06, splitsecond | simpsons (wrong), sonic06 (wrong) | 0.1.568, 0.1.1298 | 1.06x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::DrawVerticesUp>)`<br>needs `d3d_layout` |
+| `D3DDevice_DrawVerticesUP` | proven before its last change | crackdown (before its last change, 0.1.1391), mirrorsedge (before its last change, 0.1.1391), simpsons (before its last change, 0.1.1391), sonic06 (before its last change, 0.1.1391), splitsecond (before its last change, 0.1.1391) | simpsons (wrong), sonic06 (wrong) | 0.1.568, 0.1.1391 | 1.06x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::DrawVerticesUp>)`<br>needs `d3d_layout` |
 | `D3DDevice_EndTiling` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, EndTilingOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_GetRenderState_AlphaBlendEnable` | title's code kept | crackdown, forza2 | - | 0.1.568, 0.1.1298 | 0.92x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::GetRenderState<any360::xdk::D3dRenderStateRead::kBlendEnable>>)`<br>needs `d3d_layout` |
 | `D3DDevice_GetRenderState_AlphaFunc` | title's code kept | crackdown, forza2, tdu | - | 0.1.568, 0.1.1298 | 0.96x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::GetRenderState<any360::xdk::D3dRenderStateRead::kAlphaFunc>>)`<br>needs `d3d_layout` |
@@ -256,6 +256,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 - `D3D_LinkShaders`, wrong (simpsons 0x8245F560, open): this build takes its arguments in r4 to r7, the native reads r3 to r6
 - `D3D_LinkShaders`, wrong (svr2009 0x8225D750, open): this build takes its arguments in r4 to r7, the native reads r3 to r6
 - `D3D_RingAlloc`, trap (sonic06 0x8253E260): every call was declined in the self-test and none compared: no proof, and the native does nothing there
+- `D3D_TextureDimensions`, wrong (nfsmw, open): 0x82588790 is another form (D3D_TextureDimensions_fetch16): the texture's fetch constant is at +16, the native reads it at +28; a native of this form is to write
 - `D3D_TextureLevelBytes`, wrong (nfsmw 0x82588068, fixed in 0.1.1324): the old runtime rounds every height up to 32 blocks: bind TextureLevelBytes32
 - `D3D_TextureLevelBytes`, wrong (tdu 0x826710D0, fixed in 0.1.1324): the old runtime rounds every height up to 32 blocks: bind TextureLevelBytes32
 - `D3D_WindowScissorPackets`, trap (any): not compared by the verify, as every ANY360_D3D_BIND handler: each needs a self-test case or a test on the title's own code
@@ -312,16 +313,16 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `cos` | proven before its last change | crackdown (before its last change, 0.1.1324), forza2 (before its last change, 0.1.1324) | - | 0.1.568, 0.1.1324 | 1.35x; 0 B; at its limit | `ANY360_XDK_BIND_WITH(<address>, CrtCos, ::any360::xdk::CrtTrigBuild{<table>})` |
 | `exp` | proven before its last change | farcry3 (before its last change, 0.1.1324) | - | 0.1.1010, 0.1.1324 | 1.65x; 0 B; at its limit | `ANY360_XDK_BIND_WITH(<address>, CrtExpNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
 | `floor` | proven | crackdown, fable2, gta4, forza2 (to review), burnoutparadise (before its last change, 0.1.1324), splitsecond (before its last change, 0.1.1324) | - | 0.1.888, 0.1.1324 | 3.05x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, CrtFloorNative)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
-| `isalnum` | to prove | - | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
-| `isalpha` | to prove | - | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
-| `iscntrl` | to prove | - | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
-| `isdigit` | proven | crackdown, gta4, sonic06 | - | 0.1.888, 0.1.1324 | 1.28x; 0 B; at its limit | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `isalnum` | proven | svr2009 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `isalpha` | proven | svr2009 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `iscntrl` | proven | svr2009 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `isdigit` | proven | crackdown, gta4, sonic06, svr2009 | - | 0.1.888, 0.1.1324 | 1.28x; 0 B; at its limit | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
 | `isgraph` | to prove | - | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
-| `islower` | to prove | - | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `islower` | proven | svr2009 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
 | `isprint` | to prove | - | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
-| `ispunct` | to prove | - | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
-| `isspace` | proven | crackdown, gta4, sonic06 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
-| `isxdigit` | proven | gta4 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `ispunct` | proven | svr2009 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `isspace` | proven | crackdown, gta4, sonic06, svr2009 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `isxdigit` | proven | gta4, svr2009 | - | 0.1.888, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
 | `mbtowc` | to prove | - | fable2 (slower), tdu (slower) | 0.1.568, 0.1.1039 | unknown | `ANY360_XDK_BIND(<address>, CrtMbtowc)`<br>needs `any360_xdk_unchecked` |
 | `memcpy` | proven | crackdown, fable2, forza2, gta4, nfsmw, sonic06, tdu, farcry3 (before its last change, 0.1.1203) | - | 0.1.568, 0.1.1203 | 3.24-41.88x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, CrtMemcpy)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
 | `memcpy (plain forward copy)` | proven | crackdown, fable2, forza2, gta4, mirrorsedge, nfsmw, sonic06, tdu, farcry3 (before its last change, 0.1.1203) | - | 0.1.568, 0.1.1203 | 1.41-36.43x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, CrtCopyForward)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
