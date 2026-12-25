@@ -1046,11 +1046,11 @@
    "total": 323
   },
   "libraries": {
-   "total": 80564,
-   "ported": 827,
-   "100x": 3,
-   "limit": 274,
-   "waiting": 186
+   "total": 80750,
+   "ported": 1134,
+   "100x": 4,
+   "limit": 369,
+   "waiting": 42
   },
   "toolkit_done": 7
  }
