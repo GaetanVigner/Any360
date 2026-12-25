@@ -4,11 +4,11 @@
  "game": "Grand Theft Auto IV (Xbox 360, 2008)",
  "icon": "docs/icon.png",
  "screens": [],
- "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: the toolkit's first open city streamed whole from RAGE archives (36,964 functions).",
+ "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: the toolkit's first open city streamed whole from RAGE archives.",
  "own_copy": "You need your own copy of the game (the USA disc, title 545407F2); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
  "state": {
   "recompiled": "`default.xex` fully translated (the branch targets the analyzer misses are declared in [config/overrides.toml](config/overrides.toml), the functions reached only through pointers in [config/discovered-functions.toml](config/discovered-functions.toml), written by [tools/find-missing-functions.py](tools/find-missing-functions.py))",
-  "library": "the C runtime functions Any360 has natives for (memcpy, memmove, the forward copy, strtol and the character classes) bound at build time by `any360_bind_xdk_crt`; GTA IV has no fibers",
+  "library": "the C runtime functions `any360_bind_xdk_crt` binds at build time (memcpy, memmove, the forward copy, strtol and the character classes), then in [src/xdk_natives.cpp](src/xdk_natives.cpp) more of the C runtime (string and math functions), three XAPI functions and most of the natives by number: the D3D runtime's state setters, resource and flush functions; GTA IV has no fibers",
   "game": "not started (the count is in the table above)"
  },
  "run": [
