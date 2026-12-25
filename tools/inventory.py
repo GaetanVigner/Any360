@@ -31,6 +31,12 @@ MNEMONIC = re.compile(r'^[ \t]*// [a-z][a-z0-9_.]*[+-]?(?: [^\n]*)?\n(?![ \t]*//
 BIND = re.compile(r'(?P<macro>REX_HOOK(?:_RAW)?|(?<!DECLARE_)REX_FUNC|[A-Z][A-Z0-9_]*_BIND(?:_[A-Z0-9]+)*)\(\s*(?:sub_|0x)?'
                   r'(?P<address>[0-9A-Fa-f]{8})\b\s*(?:,\s*(?P<handler>[A-Za-z_][A-Za-z0-9_:]*))?')
 COMMENT = re.compile(r'(?:^[ \t]*//[^\n]*\n)+', re.M)
+# A title function the port defines itself, and in its body the call of the Any360 native it runs, given the title's own
+# function: xdk::KIND(SetIndices)(ctx, base, &__imp__sub_...), xdk::D3dState<...>(ctx, base, &__imp__sub_...).
+WRITTEN = re.compile(r'\bvoid\s+sub_(?P<address>[0-9A-Fa-f]{8})\s*\(\s*PPCContext\b[^;{}]*\)\s*\{')
+NATIVE_CALL = re.compile(r'(?:\bxdk::(?P<handler>[A-Za-z_]\w*)(?:<[^;()]*>|\(\s*\w+\s*\))?|(?<![\w:])(?P<kind>KIND)\(\s*\w+\s*\))'
+                         r'\s*\(\s*ctx\s*,\s*base\s*,\s*&?\s*__imp__sub_(?P<address>[0-9A-Fa-f]{8})\b')
+ANY_COMMENT = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', re.S)
 
 
 def read(path):
@@ -79,6 +85,25 @@ def source_files(port_src):
     return [(rel, compiled(text, undefined)) for rel, text in files]
 
 
+def written_bindings(text):
+    """[(address, handler)] of the functions of the title a source defines by hand to run an Any360 native
+    (WRITTEN, NATIVE_CALL). A call in a comment, or given another function than the one defined, binds nothing."""
+    if '__imp__sub_' not in text:
+        return []
+    code = ANY_COMMENT.sub(lambda m: m.group() if m.group()[0] == '"' else re.sub(r'[^\n]', ' ', m.group()), text)
+    out = []
+    for m in WRITTEN.finditer(code):
+        depth, end = 1, m.end()
+        while depth and end < len(code):
+            depth += {'{': 1, '}': -1}.get(code[end], 0)
+            end += 1
+        for call in NATIVE_CALL.finditer(code, m.end(), end):
+            if call.group('address').upper() == m.group('address').upper():
+                out.append((int(m.group('address'), 16), call.group('handler') or call.group('kind')))
+                break
+    return out
+
+
 def bindings(port_src):
     """address -> {handler, file, purpose} for every function the port binds to native code."""
     return bindings_in(source_files(port_src)) if port_src else {}
@@ -105,6 +130,9 @@ def bindings_in(files):
                 entry['handler'] = bind_handler(m)
             if purpose and not entry['purpose']:
                 entry['purpose'] = purpose
+        for address, handler in written_bindings(text):
+            bound.setdefault(address, {'handler': handler, 'file': rel, 'purpose': '', 'impl': '', 'header': header,
+                                       'macro': ''})
     # The handler's definition usually lives in another file, under the comment that says what the replacement does:
     # that comment is the purpose, that file the implementation.
     by_handler = {}

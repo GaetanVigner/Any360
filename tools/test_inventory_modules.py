@@ -4,6 +4,7 @@ executable plus its XEX DLLs, each recompiled into its own folder), on made-up g
 
   python -I tools/test_inventory_modules.py
 """
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -29,6 +30,40 @@ def unit(functions):
             out.append(f'\t// {m} r3,r4\n\tctx.r3.u64 = ctx.r4.u64;\n')
         out.append('}\n\n')
     return ''.join(out)
+
+
+def by_hand(address, call):
+    """A title function a port defines itself, as SetIndices where it also starts the D3D self-test."""
+    return (f'extern "C" void __imp__sub_{address}(PPCContext& __restrict ctx, uint8_t* base);\n'
+            f'extern "C" void sub_{address}(PPCContext& __restrict ctx, uint8_t* base) {{\n'
+            f'  if (ctx.r3.u32) {{\n    SawDevice(ctx, base, ctx.r3.u32);\n  }}\n  {call}\n}}\n')
+
+
+def written_by_hand():
+    """A bind written by hand counts under its address: not in a comment, not in code no build compiles."""
+    xdk = '::any360::host::rexglue::xdk::'
+    text = (by_hand('82000100', xdk + 'KIND(SetIndices)(ctx, base, &__imp__sub_82000100);')
+            + by_hand('82000200', f'{xdk}D3dState<{xdk}d3d_state::SetIndices>(ctx, base,\n      &__imp__sub_82000200);')
+            + by_hand('82000300', xdk + 'D3dGpuWaitStep(ctx, base, &__imp__sub_82000300);')
+            + '#if defined(PORT_UNPROVEN)\n'
+            + by_hand('82000400', xdk + 'KIND(DepthBias)(ctx, base, &__imp__sub_82000400);')
+            + 'PORT_BIND(82000410, KIND(DepthBias))\n#endif\n'
+            + by_hand('82000500', '// KIND(SetIndices)(ctx, base, &__imp__sub_82000500);\n  __imp__sub_82000500(ctx, base);')
+            + by_hand('82000600', '/* xdk::KIND(SetIndices)(ctx, base,\n &__imp__sub_82000600); */ __imp__sub_82000600(ctx, base);')
+            + by_hand('82000700', xdk + 'KIND(SetIndices)(ctx, base, &__imp__sub_82000100);')
+            + '// void sub_82000800(PPCContext& ctx, uint8_t* base) { xdk::KIND(SetIndices)(ctx, base, &__imp__sub_82000800); }\n'
+            + 'PORT_BIND(82000900, CrtFloor)\n')
+    expected = {0x82000100: 'KIND', 0x82000200: 'D3dState', 0x82000300: 'D3dGpuWaitStep', 0x82000900: 'CrtFloor'}
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / 'src'
+        src.mkdir()
+        (src / 'natives.cpp').write_text(text, encoding='utf-8')
+        (Path(tmp) / 'CMakeLists.txt').write_text('project(port)\n', encoding='utf-8')
+        subprocess.run(['git', 'init', '-q', tmp], check=True, capture_output=True)
+        found = {a: e['handler'] for a, e in inventory.bindings(src).items()}
+        check(found == expected, f'binds written by hand: { {hex(a): h for a, h in found.items()} }')
+        (Path(tmp) / 'CMakeLists.txt').write_text('add_compile_definitions(PORT_UNPROVEN)\n', encoding='utf-8')
+        check({0x82000400, 0x82000410} <= set(inventory.bindings(src)), 'the same block, when a build defines its macro')
 
 
 def main():
@@ -62,6 +97,7 @@ def main():
                               'REX_HOOK_RAW(sub_82000030, Handler);\n')]
         check(sorted(inventory.bindings_in(port)) == [0x82000020, 0x82000030],
               f'a declaration is not a binding: {sorted(inventory.bindings_in(port))}')
+    written_by_hand()
     if FAILURES:
         print(f'{len(FAILURES)} failure(s)')
         return 1
