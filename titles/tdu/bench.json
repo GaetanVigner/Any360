@@ -58,6 +58,21 @@
    "memory_gb": 4.1,
    "raw": "docs/perf/2026-12-13-any360-0.1.751/README.md",
    "note": "1440p block, alternated with the 720p launches in the same slot. Window off-screen; present mode immediate. Gameplay window: periods logged >= 185 s after the first log line (tools/frame_lows.py --after 185)."
+  },
+  {
+   "any360": "0.1.1391 (20f18942)",
+   "date": "2026-12-25",
+   "resolution": "2560x1440 (2x), MSAA 4x",
+   "launches": 2,
+   "fps": 107.6,
+   "median_fps": 107.5,
+   "p10": 112.3,
+   "p1": 18.4,
+   "cpu_pct": 138,
+   "gpu_pct": 86,
+   "memory_gb": 3.8,
+   "raw": "docs/perf/archive/2026-12-25-tdu-four-rows/NOTES.md",
+   "note": "RTX, 12 threads (0xFFF, builds running): the four-row bench's clean row (TDURewrite master ace1b44, its D3D natives on). Window minimized; present mode immediate, 0 frames presented. Lows with builds running and the PC's periodic freezes present (every processor, about 16 ms every 594 ms). Gameplay window: periods logged >= 185 s after the first log line (tools/frame_lows.py --after 185)."
   }
  ]
 }
