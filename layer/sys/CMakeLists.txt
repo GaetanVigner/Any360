@@ -171,6 +171,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_library_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_progress.py)
   # The proofs of the natives in the titles: their shape and what makes one (db/native_proofs.json).
   add_test(NAME tools_native_proofs_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_proofs.py)
+  # The catalogue of the natives a game can use: every handler in it, bind lines that exist, files up to date.
+  add_test(NAME tools_native_catalogue_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_catalogue.py)
   # Every library function a title links, one entry a function shared by the titles (tools/library_inventory.py).
   add_test(NAME tools_library_inventory_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_inventory.py)
 endif()

@@ -396,6 +396,8 @@ try {
     Invoke-PythonTest 'test_library_inventory.py' 'tools_library_inventory_tests'
     # The proofs of the natives in the titles: their shape and what makes one (db/native_proofs.json).
     Invoke-PythonTest 'test_native_proofs.py' 'tools_native_proofs_tests'
+    # The catalogue of the natives a game can use: every handler in it, bind lines that exist, files up to date.
+    Invoke-PythonTest 'test_native_catalogue.py' 'tools_native_catalogue_tests'
     # CTest's tests none of the above runs by name.
     $rest = Get-SuiteUncoveredTests $suiteRegistered $suiteCovered $suitePrefixes
     if ($rest.Count) {
