@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""tools/title_progress.py: a system call counts as on any360::sys when the port binds it, not when Any360 has it.
+
+    python -I tools/test_title_progress.py
+"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import title_progress as tp
+
+EXPORTS = {'NtClose': 'files', 'XamInputGetState': 'input', 'XamInputSetState': 'input'}
+SYSTEM = '#define ANY360_REXGLUE_SKIP_XamInputGetState\n#include "any360/host/system_exports.inc"\n'
+NATIVE = {'any360': 'native', 'reference': 'implemented'}
+
+
+def bound(*texts):
+    return tp.bound_calls(texts, EXPORTS, {'VdInitializeEngines'})
+
+
+class Bound(unittest.TestCase):
+    def test_what_a_port_binds(self):
+        self.assertEqual(bound(SYSTEM), {'NtClose', 'XamInputSetState'})
+        self.assertEqual(bound('ANY360_REXGLUE_GRAPHICS_EXPORTS()\nANY360_REXGLUE_BIND_GRAPHICS(VdSwap)\n'),
+                         {'VdInitializeEngines', 'VdSwap'})
+        self.assertEqual(bound('// ANY360_REXGLUE_GRAPHICS_EXPORTS()\n/* any360_VdSwap(ctx, base); */'), set())
+
+    def test_an_override_of_the_port_that_calls_any360(self):
+        self.assertEqual(bound('REX_HOOK_RAW(__imp__VdSwap) { any360_VdSwap(ctx, base); }'), {'VdSwap'})
+        self.assertEqual(bound('REX_HOOK_RAW(__imp__VdSwap) { Runtime(ctx, base); }'), set())
+        locked = '#define LOCKED(name) any360_##name(ctx, base);\nLOCKED(XamInputGetState)\n'
+        self.assertEqual(bound(SYSTEM, locked), set(EXPORTS))
+
+    def test_states(self):
+        def state(call, group='files', is_bound=True, bindable=True, gfx=True):
+            return tp.call_state(call, group, is_bound, bindable, {'files'}, gfx)
+        self.assertEqual(state(NATIVE), 'any360')
+        self.assertEqual(state(NATIVE, 'input'), 'ready')
+        self.assertEqual(state(NATIVE, is_bound=False), 'ready')
+        self.assertEqual(state(NATIVE, 'video'), 'any360')
+        self.assertEqual(state(NATIVE, 'video', gfx=False), 'ready')
+        self.assertEqual(state(NATIVE, 'video', is_bound=False, bindable=False), 'unbound')
+        self.assertEqual(state({'any360': 'missing', 'reference': 'implemented'}, is_bound=False), 'runtime')
+        self.assertEqual(state({'reference': 'stub'}), 'stub')
+        self.assertEqual(state({}), 'missing')
+
+    def test_the_bindings_of_the_repository(self):
+        graphics = tp.graphics_names()
+        self.assertIn('VdInitializeEngines', graphics)
+        self.assertIn('VdCallGraphicsNotificationRoutines', graphics)
+        self.assertNotIn('VdSwap', graphics)
+        self.assertIn('NtCreateFile', tp.binder_groups())
+
+
+if __name__ == '__main__':
+    unittest.main()

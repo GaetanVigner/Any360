@@ -20,7 +20,7 @@
    "audio"
   ],
   "default": true,
-  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel): the 272 system calls the title imports are all native"
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel)"
  },
  "gfx": {
   "bound": true,

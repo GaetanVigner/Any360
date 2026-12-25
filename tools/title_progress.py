@@ -15,7 +15,8 @@ and refreshes the block between <!-- progress:begin --> and <!-- progress:end --
 Sources: the title's generated code (the function list and the import table), its port sources (the functions bound
 to C++), its golden tests (the functions verified against the recompiled original), titles/<title>/modules.json
 (named address ranges), db/system_calls.json and db/gpu.json (what Any360 provides), the binder's
-system_exports.inc (the group each call switches with), README.md's State table (the host's steps), and
+system_exports.inc (the group each call switches with) and rexglue.h (the graphics calls), README.md's State table (the
+host's steps), and
 titles/<title>/progress.json:
 
   {"name": "Crackdown", "github": "GaetanVigner/CrackdownRewrite", "out": "<title repo>/docs/progress",
@@ -24,6 +25,10 @@ titles/<title>/progress.json:
    "sys": {"groups": ["stateless", "files", ...], "where": "branch any360-sys-test, --any360_sys_groups=..."},
    "gfx": {"bound": true, "where": "branch any360-graphics-test, --any360_gpu=true"},
    "open": ["known problems"], "next": ["title-specific work that is not a missing function"]}
+
+A system call counts as on any360::sys when the port binds it: through system_exports.inc with its group on, through the
+graphics binding, or in an override of its own that calls Any360's. One Any360 has and no binding reaches is `unbound`:
+ReXGlue's runtime answers it.
 
 Addresses, counts and public API names only: no game code or data.
 
@@ -45,11 +50,14 @@ import inventory  # noqa: E402
 from gen_host_binding import GROUPS  # noqa: E402
 
 EXPORTS_INC = ROOT / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' / 'host' / 'system_exports.inc'
+GRAPHICS_H = EXPORTS_INC.parent / 'rexglue.h'
+COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/', re.S)
 GROUP_ORDER = ['stateless', 'files', 'objects', 'threads', 'memory', 'xam', 'input', 'audio', 'video', 'other']
 CALL_STATES = [
     ('any360', '#2da44e', 'on any360::sys in this title'),
     ('ready', '#1f6feb', 'native in Any360, not switched on in this title yet'),
-    ('runtime', '#6e7681', "ReXGlue's runtime"),
+    ('unbound', '#8957e5', "native in Any360, bound by nothing yet: ReXGlue's runtime answers it"),
+    ('runtime', '#6e7681', "ReXGlue's runtime, not in Any360"),
     ('stub', '#bf8700', 'a stub in every runtime'),
     ('missing', '#cf222e', 'provided by nothing'),
 ]
@@ -73,9 +81,48 @@ def binder_groups():
             for name, group in re.findall(r'ANY360_REXGLUE_BIND_[A-Z_]+\(([A-Za-z0-9_]+), (k[A-Za-z]+)', read(EXPORTS_INC))}
 
 
+def graphics_names():
+    """The calls rexglue.h's ANY360_REXGLUE_GRAPHICS_EXPORTS binds."""
+    text = COMMENT.sub('', read(GRAPHICS_H))
+    macro = re.search(r'#define ANY360_REXGLUE_GRAPHICS_EXPORTS\(\)((?:[^\n]*\\\n)*[^\n]*)', text)[1]
+    return set(re.findall(r'ANY360_REXGLUE_BIND_GRAPHICS\((\w+)\)', macro))
+
+
+def port_texts(cfg):
+    return [read(p) for src in cfg.get('port_src', []) for p in sorted(Path(src).rglob('*'))
+            if p.suffix in ('.cpp', '.h', '.hpp', '.inc')]
+
+
+def bound_calls(texts, exports, graphics):
+    """The system calls a port's sources bind to Any360: those of system_exports.inc (`exports`) it does not skip, those of
+    the graphics binding (`graphics`), and those an override of its own hands to any360_<name>."""
+    out = set()
+    for text in (COMMENT.sub('', t) for t in texts):
+        if re.search(r'#\s*include\s*"any360/host/system_exports\.inc"', text):
+            out |= set(exports) - set(re.findall(r'#\s*define\s+ANY360_REXGLUE_SKIP_(\w+)', text))
+        if re.search(r'^\s*ANY360_REXGLUE_GRAPHICS_EXPORTS\(\)', text, re.M):
+            out |= graphics
+        out |= set(re.findall(r'^\s*ANY360_REXGLUE_BIND_GRAPHICS\((\w+)\)', text, re.M))
+        out |= set(re.findall(r'\bany360_(\w+)\s*\(', text))
+        if 'any360_##' in text:
+            out |= set(re.findall(r'^\s*[A-Z]\w*\((\w+)\)', text, re.M))
+    return out
+
+
+def call_state(call, group, bound, bindable, on, gfx):
+    """The state of one import (CALL_STATES). call: its row of db/system_calls.json; bound: the port binds it; bindable:
+    one of Any360's bindings has it; on: the groups the title switches on; gfx: whether its graphics are bound."""
+    if call.get('any360') == 'native':
+        if not bound:
+            return 'ready' if bindable else 'unbound'
+        return 'any360' if group in on or (group == 'video' and gfx) else 'ready'
+    return {'implemented': 'runtime', 'stub': 'stub'}.get(call.get('reference'), 'missing')
+
+
 def system_calls(cfg):
     db = {c['name']: c for c in json.loads(read(ROOT / 'db' / 'system_calls.json'))}
-    groups = binder_groups()
+    groups, graphics = binder_groups(), graphics_names() | {'VdSwap'}
+    bound = bound_calls(port_texts(cfg), groups, graphics - {'VdSwap'})
     names = set()
     for path in inventory.generated_files(cfg['generated'], '*_init.cpp'):
         names |= set(re.findall(r'__imp__([A-Za-z0-9_]+) \}', read(path)))
@@ -87,17 +134,7 @@ def system_calls(cfg):
         # A call the binder does not override yet goes with the group its reference group maps to.
         group = groups.get(name) or ('video' if c.get('group') == 'video'
                                      else (GROUPS.get(c.get('group')) or 'kOther')[1:].lower())
-        native = c.get('any360') == 'native'
-        if native and (group in on or (group == 'video' and gfx)):
-            state = 'any360'
-        elif native:
-            state = 'ready'
-        elif c.get('reference') == 'implemented':
-            state = 'runtime'
-        elif c.get('reference') == 'stub':
-            state = 'stub'
-        else:
-            state = 'missing'
+        state = call_state(c, group, name in bound, name in groups or name in graphics, on, gfx)
         calls.append({'name': name, 'library': c.get('library', '?'), 'group': group, 'state': state})
     return calls
 
@@ -319,10 +356,12 @@ def main():
     sys_note = f'{call_count["any360"]} of {len(calls)}'
     if call_count['ready']:
         sys_note += f' (+{call_count["ready"]} ready in Any360)'
+    if call_count['unbound']:
+        sys_note += f' (+{call_count["unbound"]} not bound)'
     if call_count['any360'] and sys_cfg.get('default') is False:
         sys_note += ', opt-in'
-    bar(svg, 70, 'System calls on any360::sys', [(call_count['any360'], '#2da44e'), (call_count['ready'], '#1f6feb')],
-        len(calls), sys_note)
+    bar(svg, 70, 'System calls on any360::sys', [(call_count['any360'], '#2da44e'), (call_count['ready'], '#1f6feb'),
+                                                  (call_count['unbound'], '#8957e5')], len(calls), sys_note)
     gfx_note = f'{gpu_native} of {len(gpu)} GPU features'
     gfx_note += (', opt-in' if gfx_cfg.get('default') is False else '') if gfx_cfg.get('bound') else ', not bound here'
     bar(svg, 100, 'Graphics on any360::gfx', [(gpu_native, '#2da44e' if gfx_cfg.get('bound') else '#1f6feb')], len(gpu),
@@ -426,12 +465,14 @@ def main():
                      'from the link.', '']
     else:
         road += [f'{len(calls) - len(not_on)} of {len(calls)} imports run on `any360::sys`; {len(not_on)} do not yet.', '',
-                 '| Group | Calls to switch | Of which Any360 already has | Missing in Any360 |', '|---|---|---|---|']
+                 '| Group | Calls to switch | Ready in Any360 | In Any360, not bound | Missing in Any360 |',
+                 '|---|---|---|---|---|']
         for g in groups:
             left = [c for c in not_on if c['group'] == g]
             if left:
                 ready = sum(1 for c in left if c['state'] == 'ready')
-                road.append(f'| {g} | {len(left)} | {ready} | {len(left) - ready} |')
+                unbound = sum(1 for c in left if c['state'] == 'unbound')
+                road.append(f'| {g} | {len(left)} | {ready} | {unbound} | {len(left) - ready - unbound} |')
         road.append('')
         for g in groups:
             left = [c for c in not_on if c['group'] == g]
@@ -522,6 +563,11 @@ def main():
                      '| | Where it stands |', '|---|---|',
                      f'| **System calls** | {call_count["any360"]} of {len(calls)} on `any360::sys`'
                      + (f', {call_count["ready"]} more ready in Any360' if call_count['ready'] else '')
+                     + (f', {call_count["unbound"]} more in Any360 but not bound yet (ReXGlue answers them)'
+                        if call_count['unbound'] else '')
+                     + (f', {call_count["stub"]} stubs' if call_count['stub'] else '')
+                     + (f', {call_count["runtime"] + call_count["missing"]} not in Any360'
+                        if call_count['runtime'] + call_count['missing'] else '')
                      + (' (opt-in)' if call_count['any360'] and sys_cfg.get('default') is False else '') + ' |',
                      '| **Graphics** | ' + (f'`any360::gfx`, a Vulkan renderer handling {gpu_native} of {len(gpu)} Xbox 360 '
                                             'GPU features' + (' (opt-in)' if gfx_cfg.get('default') is False else '')
@@ -539,7 +585,8 @@ def main():
                 text = text.replace('\n', '\r\n')
             readme.write_bytes(text.encode('utf-8'))
 
-    print(f'{name}: system calls {call_count["any360"]}/{len(calls)} on any360::sys (+{call_count["ready"]} ready); '
+    print(f'{name}: system calls {call_count["any360"]}/{len(calls)} on any360::sys (+{call_count["ready"]} ready, '
+          f'{call_count["unbound"]} not bound); '
           f'GPU {gpu_native}/{len(gpu)}{" bound" if gfx_cfg.get("bound") else ""}; functions {len(rows):,}: '
           f'{state_count["native"]} native, {state_count["verified"]} verified, {state_count["library"]} library; '
           f'game code {game_native}/{game_total}; Any360 {any360}; wrote {out_dir}')

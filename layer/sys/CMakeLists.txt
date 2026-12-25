@@ -181,6 +181,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_d3d_title_rows_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_title_rows.py)
   # The bits of the device's flag bytes, read from the shapes of the code that tests and sets them.
   add_test(NAME tools_d3d_flag_bits_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_flag_bits.py)
+  # The system calls a title's report counts as on any360::sys: those its port binds (tools/title_progress.py).
+  add_test(NAME tools_title_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_title_progress.py)
   # The titles' library functions: ported and proved per title, the database kept consistent (tools/library_progress.py).
   add_test(NAME tools_library_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_progress.py)
   # The proofs of the natives in the titles: their shape and what makes one (db/native_proofs.json).

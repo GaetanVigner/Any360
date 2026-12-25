@@ -20,7 +20,7 @@
    "audio"
   ],
   "default": true,
-  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel); no call reaches ReXGlue's kernel, its local server's sockets on Any360's network (loopback: nothing leaves the machine); played 10 minutes in a level"
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel); no call of these groups reaches ReXGlue's kernel, its local server's sockets on Any360's network (loopback: nothing leaves the machine); played 10 minutes in a level"
  },
  "gfx": {
   "bound": true,
