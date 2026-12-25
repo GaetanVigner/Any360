@@ -511,7 +511,9 @@ def page(entries, settings):
              '([db/native_proofs.json](../db/native_proofs.json)). **Proven before its last change** (with the version of the '
              'change): the native\'s code, or code it calls, changed after the proof, which is to make again. **To review**: '
              'only its file is known to have changed since, or a version is not known; it is not a sign that the native is '
-             'wrong. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) '
+             'wrong. The code of the verify is not followed: a native-mode call never runs it, so a change there leaves the '
+             'proofs as they are. One exception: when a version corrects the verify because it compared too little, the proofs '
+             'made by the old one are to review by hand, for what it did not compare. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) '
              'today. "unknown" is a value no source gives; the versions are tagged from 0.1.568 on, which stands for "then or before".', '',
              'A native is counted here once, whatever the number of titles. The library inventory (`db/libs/`) counts addresses '
              'instead: one native is at several addresses, a title or more each (on 2026-12-25, in 0.1.1352, 14 titles gave '
