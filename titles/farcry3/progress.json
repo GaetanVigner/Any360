@@ -29,9 +29,9 @@
   "todo": []
  },
  "next": [
-  "the in-game view: the frame is still a yellow striped pattern (textures over GPU resolves not using them: format 6 1280x704 over colour resolves, format 54); then playable"
+  "the in-game picture (trails of the frames before, a white and green band over the bottom rows) and its frame rate; then playable"
  ],
  "open": [
-  "on Any360 0.1.938 (shared ReXGlue SDK, CRT natives, guest fibers): title screen, main menu, New Game, intro videos and the open world reached about 135 s after boot; no resolve left 'not yet'; the in-game frame is still a yellow striped pattern at 6-7 FPS (draws about 73 ms a frame, 69 of them on textures; resolves about 50 ms)"
+  "the title screen, the main menu, New Game and the first scene are reached, but the in-game picture is broken: the frames before leave trails and a white and green band covers about the bottom 70 rows (seen on Any360 0.1.1025 and 0.1.1392); about 6 FPS in game on 0.1.1025"
  ]
 }

@@ -8,7 +8,7 @@
  "own_copy": "You need your own copy of the game (the USA/Europe disc, title 5553088C); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
  "state": {
   "recompiled": "`default.xex` fully translated (the branch targets the analyzer misses are declared in [config/overrides.toml](config/overrides.toml), the functions reached only through pointers in [config/discovered-functions.toml](config/discovered-functions.toml), written by [tools/find-missing-functions.py](tools/find-missing-functions.py))",
-  "library": "not started: the C runtime and XDK functions Any360 already has for the other titles are to be found in this executable and checked in game before they are bound",
+  "library": "started: C runtime functions and the five fiber functions are bound; the other functions Any360 has for this executable are bound as each is proven on this title's own code",
   "game": "not started (the count is in the table above)"
  },
  "run": [
