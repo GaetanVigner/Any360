@@ -1,0 +1,15 @@
+{
+ "_comment": "Where the Test Drive Unlimited pipeline finds the title (nothing of it is in this repository): the ReXGlue codegen output of default.xex in the TDURewrite checkout, generated from the player's own disc (Europe). The image is what the repository's tdu_dump_image target writes. project_dir: the Ghidra project; decomp_dir: where decompiled C is written, outside the repository.",
+ "xex": "F:/TDU/TDURewrite/game/default.xex",
+ "image": "F:/TDU/re/default_image.bin",
+ "generated": "F:/TDU/TDURewrite-ready/generated/default",
+ "port_src": "F:/TDU/TDURewrite-ready/src",
+ "sdk": "F:/Any360/rexglue-sdk/src",
+ "bind_macro": "ANY360_XDK_BIND",
+ "image_base": "0x82000000",
+ "ghidra": "C:/Tools/ghidra_12.1.4_PUBLIC",
+ "language": "PowerPC:BE:64:A2ALT-32addr",
+ "project_dir": "F:/TDU/re/ghidra-project",
+ "decomp_dir": "F:/TDU/re/decomp",
+ "max_cpu": 4
+}
