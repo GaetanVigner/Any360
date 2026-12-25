@@ -214,21 +214,25 @@
    "mvp_sites_native": 2113
   },
   "tdu": {
-   "imports": 299,
-   "imports_native": 276,
-   "mvp_total": 276,
-   "mvp_native": 253,
+   "imports": 21,
+   "imports_native": 0,
+   "mvp_total": 21,
+   "mvp_native": 0,
    "mnemonics": 0,
    "instructions": 0,
    "sdk": "",
    "unnamed_library_functions": 0,
-   "source": "https://github.com/testdriveupgrade/TDURecomp",
-   "description": "Test Drive Unlimited, TDURecomp (XenonRecomp fork; its own minimal kernel)"
+   "source": "",
+   "description": "",
+   "sites": 0,
+   "sites_native": 0,
+   "mvp_sites": 0,
+   "mvp_sites_native": 0
   }
  },
  "system_calls": {
   "total": 2947,
-  "used": 513,
+  "used": 508,
   "any360": {
    "native": 874,
    "stub": 35,
