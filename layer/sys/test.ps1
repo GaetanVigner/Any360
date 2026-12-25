@@ -394,6 +394,8 @@ try {
     Invoke-PythonTest 'test_coverage_blockers.py' 'tools_coverage_blockers_tests'
     # The library functions in the database: identity, the matched step and its copy filter (tools/library_inventory.py).
     Invoke-PythonTest 'test_library_inventory.py' 'tools_library_inventory_tests'
+    # The proofs of the natives in the titles: their shape and what makes one (db/native_proofs.json).
+    Invoke-PythonTest 'test_native_proofs.py' 'tools_native_proofs_tests'
     # CTest's tests none of the above runs by name.
     $rest = Get-SuiteUncoveredTests $suiteRegistered $suiteCovered $suitePrefixes
     if ($rest.Count) {

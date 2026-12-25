@@ -169,6 +169,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_d3d_flag_bits_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_flag_bits.py)
   # The titles' library functions: ported and proved per title, the database kept consistent (tools/library_progress.py).
   add_test(NAME tools_library_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_progress.py)
+  # The proofs of the natives in the titles: their shape and what makes one (db/native_proofs.json).
+  add_test(NAME tools_native_proofs_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_proofs.py)
   # Every library function a title links, one entry a function shared by the titles (tools/library_inventory.py).
   add_test(NAME tools_library_inventory_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_inventory.py)
 endif()
