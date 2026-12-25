@@ -1071,7 +1071,8 @@
    "gta4": "0x829D9C38",
    "nfsmw": "0x825A28A8",
    "sonic06": "0x8253F218",
-   "mirrorsedge": "0x82815D78"
+   "mirrorsedge": "0x82815D78",
+   "svr2009": "0x8225CAC8"
   },
   "note": "the same upload for the constants of 4 bytes a bit: per run a header and the words, no pads; the room test leaves the header out. The same steps in Crackdown, Test Drive Unlimited and Call of Duty: Black Ops (sub_824B20F0); The Simpsons Game's port patched its copy by hand (it makes each page writable before writing). Any360: xdk::D3dDirtyWords, bound in Crackdown and Test Drive Unlimited, not in The Simpsons Game (the port's patch would be bypassed)"
  },
