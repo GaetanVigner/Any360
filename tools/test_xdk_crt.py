@@ -231,6 +231,28 @@ class XdkCrtTests(unittest.TestCase):
                 self.assertIn('(%08X' % ISSPACE, out.read_text())
                 self.assertEqual(lines.count(line), logged)
 
+    def test_missing_bound_by_the_title(self):
+        # A function of db/xdk.json no known build matches is NOT BOUND, unless the title's own sources bind it.
+        self.write([(ISDIGIT, ISDIGIT_ASM), (NOT_CTYPE, NOT_CTYPE_ASM)])
+        database = self.dir / 'xdk.json'
+        database.write_text(json.dumps([
+            {'name': 'isdigit', 'any360': 'native', 'note': 'bound by tools/xdk_crt.py', 'titles': {'one': '0x%08X' % ISDIGIT}},
+            {'name': 'floor', 'any360': 'native', 'note': 'bound by tools/xdk_crt.py', 'titles': {'one': '0x%08X' % NOT_CTYPE}}]))
+        left = 'xdk_crt: floor 0x%08X left to the title: its own sources bind it' % NOT_CTYPE
+        with mock.patch.object(xdk_crt, 'load_signatures', signatures), mock.patch.object(xdk_crt, 'DATABASE', database):
+            for name, extra, logged, reported in (
+                    ('nobody', [], 0, True),
+                    ('another address', forms.own_sources(self, 'ANY360_XDK_BIND(%08X, CrtFloorNative)\n' % OTHER), 0, True),
+                    ('the title', forms.own_sources(self, 'ANY360_XDK_BIND(%08X, CrtFloorNative)\n' % NOT_CTYPE), 1, False),
+                    ('--except', ['--except', '%08X' % NOT_CTYPE], 0, False)):
+                with self.subTest(name):
+                    errors = io.StringIO()
+                    with contextlib.redirect_stderr(errors):
+                        code, lines = forms.printed(xdk_crt.main, ['--generated', str(self.dir)] + extra)
+                    self.assertEqual(code, 0)
+                    self.assertEqual(lines.count(left), logged)
+                    self.assertEqual('NOT BOUND' in errors.getvalue(), reported)
+
     def test_plain_kinds_bound_by_handler(self):
         body = ['addi r9,r3,-1', 'lbzu r6,1(r4)', 'ori r6,r6,32', 'stbu r6,1(r9)', 'b 0x82000904', 'blr']
         sig = {'functions': [{'kind': kind, 'sha256': xdk_crt.digest(xdk_crt.normalize(0x82000900 + 0x100 * i,

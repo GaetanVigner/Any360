@@ -604,10 +604,10 @@ def main(argv=None):
             return learn(args.generated, args.learn)
         seen = set()
         found = recognise(args.generated, seen=seen)
-        missing = known_missing(found, seen)
         excluded = {int(a, 16) for a in args.excluded.replace(';', ',').split(',') if a.strip()}
+        missing = [(a, n) for a, n in known_missing(found, seen) if a not in excluded]
         ours = [(k, a) for a, k, _ in found if a not in excluded and not (args.module and k == 'd3d_wait_step')]
-        excluded |= left_to_title('xdk_crt', ours, args)
+        excluded |= left_to_title('xdk_crt', ours + [(n, a) for a, n in missing], args)
         found = [f for f in found if f[0] not in excluded and not (args.module and f[1] == 'd3d_wait_step')]
     except Unrecognised as e:
         print('xdk_crt: ' + str(e), file=sys.stderr)
