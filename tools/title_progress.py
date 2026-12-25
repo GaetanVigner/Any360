@@ -176,11 +176,21 @@ def functions(cfg, title, bound=None):
     return rows
 
 
-def library_outside_ranges(rows, names):
-    """Gives the functions of game ranges that are library code their kind: those Any360 has a library name for (`names`,
-    by address), and those the port binds to an Any360 native (an ANY360_..._BIND line)."""
+def engine_names(title, seed):
+    """{address: engine} of the title's functions db/xdk_seed.json gives to a studio's engine (layer/engines/)."""
+    return {int(f['titles'][title], 16): f['engine']['name'] for f in seed if 'engine' in f and f['titles'].get(title)}
+
+
+def outside_ranges(rows, names, engines):
+    """Gives the functions of game ranges that are not the game's own their kind: `engine` for those of `engines` (by
+    address) or bound by an ANY360_ENGINE_BIND line; `library` for those Any360 has a library name for (`names`, by
+    address) or that the port binds to another Any360 native."""
     for r in rows:
-        if r['kind'] == 'game' and (int(r['address'], 16) in names or r['macro'].startswith('ANY360_')):
+        engine = engines.get(int(r['address'], 16)) or (
+            r['macro'].startswith('ANY360_ENGINE_BIND_') and r['macro'].split('_')[3].lower())
+        if r['kind'] == 'game' and engine:
+            r['module'], r['kind'] = f'{engine} engine', 'engine'
+        elif r['kind'] == 'game' and (int(r['address'], 16) in names or r['macro'].startswith('ANY360_')):
             r['module'], r['kind'] = OUTSIDE, 'library'
             if r['state'] == 'recompiled':
                 r['state'] = 'library'
@@ -315,7 +325,8 @@ def main():
     texts = port_texts(cfg)
     calls = system_calls(cfg, texts)
     seed = json.loads(read(ROOT / 'db' / 'xdk_seed.json'))['functions']
-    rows = library_outside_ranges(functions(cfg, args.title), library_progress.names_by_address(args.title, seed))
+    rows = outside_ranges(functions(cfg, args.title), library_progress.names_by_address(args.title, seed),
+                          engine_names(args.title, seed))
     gpu = [u for u in json.loads(read(ROOT / 'db' / 'gpu.json')) if u['state'] != 'nosource']
     steps = any360_steps()
     gfx_bound = bool(bound_calls(texts, (), graphics_names()) & graphics_names())
@@ -334,6 +345,8 @@ def main():
     game_total = len(game_rows)
     game_native = sum(1 for r in game_rows if r['state'] == 'native')
     game_verified = sum(1 for r in game_rows if r['state'] == 'verified')
+    engine_rows = [r for r in rows if r['kind'] == 'engine']
+    engine_native = sum(1 for r in engine_rows if r['state'] == 'native')
     library_rows = [r for r in rows if r['kind'] == 'library']
     library_native = sum(1 for r in library_rows if r['state'] == 'native')
 
@@ -356,6 +369,7 @@ def main():
         'gpu_units': {'total': len(gpu), 'native': gpu_native, 'bound': bool(gfx_cfg.get('bound'))},
         'functions': {'total': len(rows), **{s: state_count.get(s, 0) for s, _, _ in FUNCTION_STATES}},
         'game_functions': {'total': game_total, 'native': game_native, 'verified': game_verified},
+        'engine_functions': {'recognised': len(engine_rows), 'native': engine_native},
         'instructions': {'total': total_instructions, **{s: instructions.get(s, 0) for s, _, _ in FUNCTION_STATES}},
     }
     (out_dir / 'progress.json').write_text(json.dumps(summary, indent=1) + '\n', encoding='utf-8')
@@ -404,6 +418,9 @@ def main():
         f'{game_native:,} of {game_total:,} functions ({percent(game_native, game_total)})'
         + (f', {game_verified:,} verified' if game_verified else ''))
 
+    if engine_rows:
+        bar(svg, 190, "Studio's shared engine", [(engine_native, '#2da44e')], len(engine_rows),
+            f'{engine_native:,} of {len(engine_rows):,} recognised so far')
     function_groups = [(m, {s: v[s] for s, _, _ in FUNCTION_STATES}) for m, v in modules.items()]
     treemap(svg, 20, 232, 640, 400, f'The game\'s {len(rows):,} functions, by module', function_groups, FUNCTION_STATES)
     legend(svg, 20, 644, [(f'{s}: {d}', c) for s, c, d in FUNCTION_STATES])
@@ -431,6 +448,9 @@ def main():
           f'{percent(host_done, 2)} | ReXGlue\'s host runs the title; Any360 steps 13 and 14 |',
           f'| Game functions rewritten in C++ | {game_native:,} | {game_total:,} | {percent(game_native, game_total)} | '
           f'{game_verified:,} more verified against the original in the sandbox |',
+          *([f'| Functions of the studio\'s engine, shared by its titles, rewritten in Any360 | {engine_native:,} | '
+             f'{len(engine_rows):,} | {percent(engine_native, len(engine_rows))} | of those recognised so far, not of the '
+             'whole engine |'] if engine_rows else []),
           f'| Library functions (SDK, middleware) replaced | {library_native:,} | {len(library_rows):,} | '
           f'{percent(library_native, len(library_rows))} | replaced as units, not decompiled |',
           f'| Middleware functions (third-party physics, AI, scripting, video) | - | {len(middleware_rows):,} | - | kept recompiled or '
@@ -545,6 +565,13 @@ def main():
                  'the first step is recognising the SDK code (D3D runtime, CRT, audio and video middleware) so it '
                  'is not decompiled as game code.']
     road.append('')
+    engines = [(m, v) for m, v in modules.items() if v['kind'] == 'engine']
+    if engines:
+        road += ['The studio\'s engine, code several of its titles share, is rewritten in Any360 (`layer/engines/`), not in '
+                 'the port. These are the functions recognised so far; the rest of the engine still counts as game code.', '',
+                 '| Engine | Functions recognised | Instructions | Rewritten in Any360 | Left |', '|---|---|---|---|---|']
+        road += [f'| {m} | {v["functions"]:,} | {v["instructions"]:,} | {v["native"]:,} | '
+                 f'{v["functions"] - v["native"]:,} |' for m, v in engines] + ['']
     middleware = [(m, v) for m, v in modules.items() if v['kind'] == 'middleware']
     if middleware:
         road += ['Third-party middleware the game links (physics, AI, scripting, video and the like) is neither the game\'s own code nor something '
@@ -605,7 +632,9 @@ def main():
                      "| **Host** | ReXGlue's loader, threads and window; Any360's own host is not started |",
                      f'| **Game code** | {game_native:,} of {game_total:,} functions rewritten in C++ '
                      f'({percent(game_native, game_total)})'
-                     + (f', {game_verified:,} more verified against the original' if game_verified else '') + ' |', '',
+                     + (f', {game_verified:,} more verified against the original' if game_verified else '') + ' |',
+                     *([f"| **Engine** | the studio's engine, shared by its games: {engine_native:,} of the "
+                        f'{len(engine_rows):,} functions recognised so far rewritten in Any360 |'] if engine_rows else []), '',
                      f'Updated {today}, built and tested with Any360 {any360}. Every system call, module and rewritten function: [PROGRESS.md]({rel}/PROGRESS.md). '
                      f'What is missing, step by step: [ROADMAP.md]({rel}/ROADMAP.md). Function by function: '
                      f'[functions.csv]({rel}/functions.csv).',

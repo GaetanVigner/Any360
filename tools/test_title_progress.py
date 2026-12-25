@@ -57,13 +57,24 @@ class Bound(unittest.TestCase):
     def test_a_library_function_outside_the_library_ranges(self):
         def row(address, kind, state, macro=''):
             return {'address': address, 'module': 'code 826xxxxx', 'kind': kind, 'state': state, 'macro': macro}
-        rows = tp.library_outside_ranges([
+        rows = tp.outside_ranges([
             row('826FE5C0', 'game', 'native', 'ANY360_XDK_BIND'), row('82100000', 'game', 'recompiled'),
             row('82200000', 'game', 'native', 'SONIC_BIND'), row('82300000', 'game', 'recompiled'),
-            row('82400000', 'middleware', 'middleware')], {0x82100000: 'floor', 0x82400000: 'inflate'})
+            row('82400000', 'middleware', 'middleware')], {0x82100000: 'floor', 0x82400000: 'inflate'}, {})
         self.assertEqual([(r['kind'], r['state'], r['module'] == tp.OUTSIDE) for r in rows], [
             ('library', 'native', True), ('library', 'library', True), ('game', 'native', False),
             ('game', 'recompiled', False), ('middleware', 'middleware', False)])
+
+    def test_an_engine_function_is_neither_game_nor_library(self):
+        seed = [{'name': 'Lionhead Clamp', 'engine': {'name': 'lionhead'}, 'titles': {'fable2': '0x82C5F2D8'}},
+                {'name': 'floor', 'titles': {'fable2': '0x8222C3E8'}}]
+        engines = tp.engine_names('fable2', seed)
+        self.assertEqual(engines, {0x82C5F2D8: 'lionhead'})
+        rows = [{'address': a, 'module': 'game', 'kind': 'game', 'state': s, 'macro': m} for a, s, m in (
+            ('82C5F2D8', 'recompiled', ''), ('82C60180', 'native', 'ANY360_ENGINE_BIND_LIONHEAD_CLAMP'), ('8222C3E8', 'native', ''))]
+        names = {0x82C5F2D8: 'Lionhead Clamp', 0x8222C3E8: 'floor'}
+        self.assertEqual([(r['kind'], r['state'], r['module']) for r in tp.outside_ranges(rows, names, engines)], [
+            ('engine', 'recompiled', 'lionhead engine'), ('engine', 'native', 'lionhead engine'), ('library', 'native', tp.OUTSIDE)])
 
     def test_the_bindings_of_the_repository(self):
         graphics = tp.graphics_names()
