@@ -720,6 +720,7 @@ inline void XAudioI3dl2Process(PPCContext& ctx, uint8_t* base, GuestFunction ori
 // keeps its command buffer's write pointer (the buffer's end next to it). Leaves r4 and r5 as the function does;
 // a run without room in the buffer is the function's own code (it calls the runtime to make room).
 inline void D3dDirtyConstants(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t cursor_offset) {
+  d3d::SawDevice(ctx, base, ctx.r3.u32);
   if (g_mode == Mode::kNative) [[likely]] {
     uint64_t index = ctx.r5.u64, cursor = 0;
     // With any360_d3d_records, Any360's register records (the PM4 form when they would not fit).
@@ -738,6 +739,7 @@ inline void D3dDirtyConstants(PPCContext& ctx, uint8_t* base, GuestFunction orig
 }
 // The same upload for constants of 4 bytes a bit (any360/xdk/d3d.h, D3dDirtyWords).
 inline void D3dDirtyWords(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t cursor_offset) {
+  d3d::SawDevice(ctx, base, ctx.r3.u32);
   if (g_mode == Mode::kNative) [[likely]] {
     uint64_t index = ctx.r5.u64, cursor = 0;
     if ((d3d_draw::DrawRecords() &&
@@ -1245,6 +1247,12 @@ inline void UseD3dLayout(const any360::xdk::D3dLayout& layout) {
 // which logs it once for the process with the command that makes the header again (Counters::old_layouts). One made
 // before it held the flag bytes' bits (no kD3dVariantBits) keeps its fields, and those bits are unread.
 void OldD3dLayout();
+// How the title's DrawVerticesUP ends: its d3d_layout.h's, the reference's without one.
+namespace d3d_state {
+inline constinit any360::xdk::D3dDrawUp g_draw_up_form = any360::xdk::kD3dReferenceDrawUp;
+}
+// DrawVerticesUP bound and its form unread: logged once for the process.
+void DrawUpFormUnread();
 inline void TakeD3dLayout(const any360::xdk::D3dLayout& layout) {
   if (layout.variant != 0 && !(layout.variant & any360::xdk::kD3dVariantBits)) {
     any360::xdk::D3dLayout unread = layout;
@@ -1271,12 +1279,19 @@ inline void TakeD3dLayout(const any360::xdk::D3dLayout& layout) {
 }
 // The title's layout, from its d3d_layout.h. One made for another version of D3dLayout builds, with a warning at the
 // title's call: TakeD3dLayout leaves unread what it does not say.
-inline void SetD3dLayout(const any360::xdk::D3dTitleLayout<any360::xdk::kD3dLayoutVersion>& layout) { TakeD3dLayout(layout); }
+inline void SetD3dLayout(const any360::xdk::D3dTitleLayout<any360::xdk::kD3dLayoutVersion>& layout) {
+  TakeD3dLayout(layout);
+  d3d_state::g_draw_up_form = layout.draw_up;
+}
 [[deprecated(
     "this title's d3d_layout.h is old: D3D natives are off and the title's own code runs in their place (correct, slower). "
     "Let the build make it: any360_d3d_layout(<target> <title> <generated folder>) in the title's CMakeLists.txt and this "
     "file removed. Or by hand, in the Any360 checkout: python -I tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h")]]
-inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) { TakeD3dLayout(layout); }
+inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
+  TakeD3dLayout(layout);
+  const bool reference = std::memcmp(&layout, &any360::xdk::kD3dReferenceLayout, sizeof(any360::xdk::D3dLayout)) == 0;
+  d3d_state::g_draw_up_form = reference ? any360::xdk::kD3dReferenceDrawUp : any360::xdk::D3dDrawUp{};
+}
 // A kind whose function returns nothing (its r3 left as its code last used it) says so with kVoid.
 template <class Kind>
 constexpr bool KeepsR3() {
@@ -1853,20 +1868,30 @@ struct TextureLevelBytes32 : TextureLevelBytesOf<any360::xdk::D3dLevelRows::kAlw
 // and bindings run) from its 128-byte frame with r6 the stride; when it gives a block, the vertices copied into it
 // (count x stride bytes, 32 bits) by the CRT's memcpy, here natively, by the title's (`g_vertex_copy`) when the copy
 // is one the native declines; then EndVertices: the cursor (command_cursor) moved past the draw (begin_end).
+// Then the title's own end (D3dDrawUp, g_draw_up_form); one that was not read declines every call.
 // Declined when verified or timed: BeginVertices makes room in the command buffer (the draw would be sent twice).
 inline GuestFunction g_begin_vertices = nullptr, g_vertex_copy = nullptr;
 inline constexpr uint32_t kDrawUpFrame = 128;
+inline constexpr uint8_t kDrawUpNoTail = 0x80;  // rlwinm. r10,r10,0,0,24
 struct DrawVerticesUp {
   static constexpr Function kFunction = Function::kD3dDrawUp;
   static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
     const any360::xdk::D3dLayout& l = g_d3d_layout;
     const uint32_t device = ctx.r3.u32, vertices = ctx.r6.u32;
-    if (!g_begin_vertices || !g_vertex_copy || !any360::xdk::detail::LayoutHas(l, {}, l.command_cursor, l.begin_end) ||
+    using any360::xdk::D3dDrawUpEnd;
+    const any360::xdk::D3dDrawUp form = g_draw_up_form;
+    if (form.end == D3dDrawUpEnd::kUnread) [[unlikely]] {
+      DrawUpFormUnread();
+      return false;
+    }
+    if (!g_begin_vertices || !g_vertex_copy || form.flags == any360::xdk::kD3dUnread ||
+        !any360::xdk::detail::LayoutHas(l, {}, l.command_cursor, l.begin_end) ||
+        !any360::xdk::IsPlainMemory(device + form.flags, 1) ||
         !any360::xdk::IsPlainMemory(device + l.command_cursor, 4) ||
         !any360::xdk::IsPlainMemory(device + l.begin_end, 4))
       return false;
     const uint32_t bytes = ctx.r5.u32 * ctx.r7.u32;  // mullw r5,r30,r29
-    const uint64_t r1 = ctx.r1.u64;
+    const uint64_t r1 = ctx.r1.u64, device_r3 = ctx.r3.u64;
     ctx.r1.u64 = r1 - kDrawUpFrame;
     ctx.r6.u64 = ctx.r7.u64;  // mr r6,r29: the stride
     g_begin_vertices(ctx, m.base);
@@ -1876,7 +1901,12 @@ struct DrawVerticesUp {
         g_vertex_copy(ctx, m.base);
       }
       uint8_t* d = m.Host(device);
+      const bool ends = form.end == D3dDrawUpEnd::kTail && !(d[form.flags] & kDrawUpNoTail);
       any360::xdk::detail::Set32(d + l.command_cursor, any360::xdk::detail::At32(d + l.begin_end));
+      if (ends) {
+        ctx.r3.u64 = device_r3;
+        if (form.tail) form.tail(ctx, m.base);
+      }
     }
     ctx.r1.u64 = r1;
     return true;
@@ -2496,6 +2526,8 @@ struct BoundCounts {
 std::vector<BoundCounts> GetBoundCounts();
 // Under the verify, logs the counts of every bound address (once: at the runtime's stop, or at exit).
 void ReportVerifyByAddress();
+// The lines of the report by address, as logged: with `all`, the last report's; without, the periodic one's.
+std::vector<std::string> VerifyByAddressLines(bool all);
 // What differs between the function's own bytes and the replacement's (`size` each): the offset of the first
 // different byte, how many differ, both sides' 8 bytes there and, when `source` is given, the source's 8 bytes at that
 // offset as they are now (a torn copy matches one side or the source; a wrong one matches neither).

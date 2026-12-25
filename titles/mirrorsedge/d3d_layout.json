@@ -397,9 +397,9 @@
   },
   "command_cursor": {
    "value": 48,
-   "evidence": "1 functions of the same instructions, all agreeing (53 of 61 pairings)",
+   "evidence": "the word RingAlloc takes the room from and hands back",
    "functions": [
-    "sub_82804DD0"
+    "sub_82812960"
    ],
    "reference": 48
   },
@@ -994,6 +994,14 @@
    ],
    "reference": 368
   },
+  "command_limit": {
+   "value": 52,
+   "evidence": "the word RingAlloc tests the room against",
+   "functions": [
+    "sub_82812960"
+   ],
+   "reference": 52
+  },
   "shader_flags": {
    "value": 10942,
    "evidence": "the byte SetVertexShader clears one bit of",
@@ -1201,7 +1209,6 @@
   "tiling_options",
   "tiling_pending[0]",
   "recording_mask",
-  "command_limit",
   "blend_color",
   "clip_planes",
   "clip_plane_flag",
@@ -1267,7 +1274,6 @@
   "tiling_options": 10815,
   "tiling_pending[0]": 11841,
   "recording_mask": 128,
-  "command_limit": 52,
   "blend_color": 10336,
   "clip_planes": 10144,
   "clip_plane_flag": 10292,
@@ -1341,10 +1347,6 @@
   "tiling_pending[0]": {
    "value": 12121,
    "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
-  },
-  "command_limit": {
-   "value": 52,
-   "evidence": "9 of 11 pairings"
   },
   "blend_color": {
    "value": 10464,
@@ -1494,6 +1496,7 @@
   "sub_82810578": "271ddddaf2c90244",
   "sub_828126A0": "c38b02f7656ecb5a",
   "sub_828127E0": "91e3605690584ef1",
+  "sub_82812960": "50495c5dc6724f59",
   "sub_82812D20": "e0ebd325c045d3e6",
   "sub_82812F50": "a48d456baf16db19",
   "sub_828130F0": "99fa5f9444b94afe",

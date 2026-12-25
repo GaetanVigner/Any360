@@ -439,6 +439,22 @@
    ],
    "reference": 368
   },
+  "command_cursor": {
+   "value": 0,
+   "evidence": "the word RingAlloc takes the room from and hands back",
+   "functions": [
+    "sub_82595D88"
+   ],
+   "reference": 48
+  },
+  "command_limit": {
+   "value": 4,
+   "evidence": "the word RingAlloc tests the room against",
+   "functions": [
+    "sub_82595D88"
+   ],
+   "reference": 52
+  },
   "recording_mask": {
    "value": 128,
    "evidence": "the flags tested once no tiled recording is on, in 1 function",
@@ -512,9 +528,7 @@
   "target_format_mask",
   "depth_word_mask",
   "shader_flag_mask",
-  "command_cursor",
   "command_end",
-  "command_limit",
   "begin_end",
   "segment",
   "color_control",
@@ -654,9 +668,7 @@
   "target_format_mask": 0,
   "depth_word_mask": 64,
   "shader_flag_mask": 1,
-  "command_cursor": 48,
   "command_end": 56,
-  "command_limit": 52,
   "begin_end": 13076,
   "segment": 13140,
   "color_control": 10428,
@@ -769,10 +781,6 @@
    "value": 8,
    "evidence": "3 of 5 pairings"
   },
-  "command_limit": {
-   "value": 4,
-   "evidence": "5 of 6 pairings"
-  },
   "color_control": {
    "value": 11644,
    "evidence": "segment +1216 (fields 10348 and 10440 of the reference)"
@@ -832,6 +840,7 @@
   "sub_8258D070": "ae12fa451b066056",
   "sub_8258F478": "0873ad9a95bee9ef",
   "sub_825902F8": "9fddce5a7f8d577d",
+  "sub_82595D88": "9fcc13389bf6999f",
   "sub_825963C8": "68adeb197fcd4580",
   "sub_82596FB0": "8b8ee910975fe3ab",
   "sub_82597070": "1f3d3d52b4623371",

@@ -3,7 +3,8 @@
 // in the native mode) against the function's own recompiled code (stand-ins written as ReXGlue writes those builds),
 // both called through a pointer, a loop of calls each; then the bench mode's two sides (--any360_xdk_bench) as the
 // game's log reports them, its native side as the binding times it and as a std::function over a switch (how it was
-// timed up to 0.1.1019); the bound function with any360_xdk_unchecked off. Every case has an iteration cap and a wall-clock abort. Prints ns a call and the ratio.
+// timed up to 0.1.1019); the bound function with any360_xdk_unchecked off. Last, the two uploads of dirty constants as
+// bound against the same handlers without the self-test's SawDevice, off as in a title. Every case has an iteration cap and a wall-clock abort. Prints ns a call and the ratio.
 // Run: host_xdk_bind_bench [calls]
 #include <algorithm>
 #include <bit>
@@ -257,6 +258,88 @@ double Loop(const Kind& k, GuestFunction f, uint32_t calls, bool& aborted) {
     }
   }
   return best;
+}
+
+// The uploads of dirty constants as bound, and as they were without d3d::SawDevice.
+constexpr uint32_t kUploadDevice = kArena + 0xD000, kUploadSource = kArena + 0xD100, kUploadBuffer = kArena + 0xE000;
+constexpr uint32_t kUploadEnd = kArena + 0xFF00, kUploadCursor = 48;
+__attribute__((noinline)) void OwnUpload(PPCContext&, uint8_t*) {}
+template <bool kWords>
+__attribute__((noinline)) void UploadWith(PPCContext& __restrict ctx, uint8_t* base) {
+  if constexpr (kWords) D3dDirtyWords(ctx, base, &OwnUpload, kUploadCursor);
+  else D3dDirtyConstants(ctx, base, &OwnUpload, kUploadCursor);
+}
+template <bool kWords>
+__attribute__((noinline)) void UploadWithout(PPCContext& __restrict ctx, uint8_t* base) {
+  namespace draw = any360::host::rexglue::d3d_draw;
+  const auto native = [&](uint64_t& index, uint64_t& cursor) {
+    const uint32_t device = ctx.r3.u32, source = ctx.r6.u32;
+    if constexpr (kWords) {
+      return (draw::DrawRecords() && ax::D3dDirtyWordsRecords(g_memory, device, kUploadCursor, ctx.r4.u64, index, source, cursor)) ||
+             ax::D3dDirtyWords(g_memory, device, kUploadCursor, ctx.r4.u64, index, source, cursor);
+    } else {
+      return (draw::DrawRecords() && ax::D3dDirtyConstantsRecords(g_memory, device, kUploadCursor, ctx.r4.u64, index, source, cursor)) ||
+             ax::D3dDirtyConstants(g_memory, device, kUploadCursor, ctx.r4.u64, index, source, cursor);
+    }
+  };
+  if (g_mode == Mode::kNative) [[likely]] {
+    uint64_t index = ctx.r5.u64, cursor = 0;
+    if (native(index, cursor)) [[likely]] {
+      ctx.r4.u64 = cursor;
+      ctx.r5.u64 = index;
+      return;
+    }
+    OwnUpload(ctx, base);
+    return;
+  }
+  RunConstantsSlow(ctx, base, &OwnUpload, kUploadCursor, kWords);
+}
+// False: the two leave different registers or memory, or one declined.
+template <bool kWords>
+bool Uploads(uint32_t calls, bool& aborted) {
+  const GuestFunction sides[2] = {&UploadWithout<kWords>, &UploadWith<kWords>};
+  any360::host::rexglue::d3d::g_device_calls_left = -1;
+  g_mode = Mode::kNative;
+  for (uint32_t i = 0; i < 1024; ++i) g_base[kUploadSource + i] = uint8_t(i * 7 + 1);
+  Put32(kUploadDevice + kUploadCursor + 4, kUploadEnd);
+  for (const uint64_t mask : {0x8000000000000000ull, 0xF000000000000000ull, 0xFFFF000000000000ull, 0x5555000000000000ull}) {
+    const auto call = [&](GuestFunction f, PPCContext& ctx) {
+      Put32(kUploadDevice + kUploadCursor, kUploadBuffer);
+      ctx.r3.u64 = kUploadDevice, ctx.r4.u64 = mask, ctx.r5.u64 = 0, ctx.r6.u64 = kUploadSource;
+      f(ctx, g_base);
+    };
+    std::vector<uint8_t> left[2];
+    uint64_t registers[2][2];
+    for (int side = 0; side < 2; ++side) {
+      std::memset(g_base + kUploadBuffer, 0, kUploadEnd - kUploadBuffer);
+      PPCContext ctx = Entry();
+      call(sides[side], ctx);
+      registers[side][0] = ctx.r4.u64, registers[side][1] = ctx.r5.u64;
+      left[side].assign(g_base + kUploadDevice, g_base + kUploadEnd);
+    }
+    if (left[0] != left[1] || registers[0][0] != registers[1][0] || registers[0][1] != registers[1][1] ||
+        registers[0][0] == mask) {
+      return false;
+    }
+    double best[2] = {1e30, 1e30};
+    const auto start = std::chrono::steady_clock::now();
+    for (int round = 0; round < 10 && !aborted; ++round) {
+      for (int turn = 0; turn < 2; ++turn) {
+        const int side = turn ^ (round & 1);
+        GuestFunction volatile f = sides[side];
+        PPCContext ctx = Entry();
+        const auto t0 = std::chrono::steady_clock::now();
+        for (uint32_t i = 0; i < calls; ++i) call(f, ctx);
+        best[side] = std::min(best[side], std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - t0).count() / calls);
+      }
+      if (std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() > kAbortSeconds) aborted = true;
+    }
+    std::printf("  %s, mask %016llX: without SawDevice %.2f ns, with %.2f ns (%+.2f ns)\n",
+                kWords ? "D3dDirtyWords" : "D3dDirtyConstants", static_cast<unsigned long long>(mask), best[0], best[1],
+                best[1] - best[0]);
+    std::fflush(stdout);
+  }
+  return true;
 }
 
 }  // namespace
@@ -525,6 +608,15 @@ int main(int argc, char** argv) {
       std::printf("aborted: over %.0f s\n", kAbortSeconds);
       return 3;
     }
+  }
+  std::printf("[case] uploads of dirty constants, with and without the self-test's SawDevice\n");
+  if (!Uploads<false>(calls, aborted) || !Uploads<true>(calls, aborted)) {
+    std::printf("  different\n");
+    return 1;
+  }
+  if (aborted) {
+    std::printf("aborted: over %.0f s\n", kAbortSeconds);
+    return 3;
   }
   return 0;
 }

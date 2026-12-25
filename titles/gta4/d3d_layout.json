@@ -462,12 +462,9 @@
   },
   "command_cursor": {
    "value": 48,
-   "evidence": "5 device functions, each one's offsets as a set, all agreeing (97 of 115 pairings)",
+   "evidence": "the word RingAlloc takes the room from and hands back",
    "functions": [
-    "sub_829CB818",
-    "sub_829CC660",
-    "sub_829CCB10",
-    "sub_829CCEF8"
+    "sub_829D8780"
    ],
    "reference": 48
   },
@@ -484,12 +481,9 @@
   },
   "command_limit": {
    "value": 52,
-   "evidence": "11 of 11 pairings",
+   "evidence": "the word RingAlloc tests the room against",
    "functions": [
-    "sub_829D38A8",
-    "sub_829D7538",
-    "sub_829D8780",
-    "sub_829D88B8"
+    "sub_829D8780"
    ],
    "reference": 52
   },
@@ -1683,7 +1677,6 @@
   "sub_829D2590": "84d87afc5920c423",
   "sub_829D2690": "5ffd858e0182a076",
   "sub_829D3728": "2be68d453e9f29c0",
-  "sub_829D38A8": "5dc8d66aea6bc49d",
   "sub_829D3DF8": "5f41ae6d675106fd",
   "sub_829D4360": "394e445fd08f284c",
   "sub_829D49F0": "d056ff8f0cced8b9",

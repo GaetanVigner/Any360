@@ -28,6 +28,9 @@ the words the blend setters touch: the last of blend_control, blend_flags and ta
 paired, only read by hand. A field whose value equals its reference value in the paired
 code (the operand is the same in both) counts as evidence for an unchanged field.
 
+A field whose place one function settles alone (read_reserve: the command buffer's cursor and limit in RingAlloc, found by
+its instructions, not its name) is that function's, whatever the pairings say; those that say otherwise are printed.
+
 The dirty bits come from the title's flushes, not from pairings (read_flush): where each group of bits is.
 
 Writes the title's layout as JSON: each field, its value, how many pairings back it and in which functions.
@@ -413,6 +416,55 @@ def read_shader_flag(fields, title, bodies, pairs, out, unknown):
         unknown.append('shader_flags')
 
 
+# RingAlloc: the cursor plus 4 * r4 against the limit; past it a kick and the same test again; the cursor handed back.
+RESERVE = re.compile(
+    r'ble (?:cr\d,)?0x\w+ ; bl 0x\w+ ; '
+    r'lwz (?P<at>r\d+),(?P<cursor>\d+)\((?P<device>r\d+)\) ; lwz (?P<end>r\d+),(?P<limit>\d+)\((?P=device)\) ; '
+    r'add (?P<sum>r\d+),(?:(?P<bytes>r\d+),(?P=at)|(?P=at),(?P<bytes2>r\d+)) ; cmplw (?:cr\d,)?(?P=sum),(?P=end) ; '
+    r'ble (?:cr\d,)?0x\w+ ;.* lwz r3,(?P=cursor)\((?P=device)\)')
+
+
+def read_reserve(bodies):
+    """{(cursor, limit): functions}: the device's offsets RingAlloc tests, from the functions of its shape: the room for
+    the second argument's dwords tested, made, tested again at the same two offsets, and the cursor handed back."""
+    found = defaultdict(set)
+    for name, asm in bodies.items():
+        m = RESERVE.search(' ; '.join(asm)) if 16 <= len(asm) <= 48 else None
+        if not m or f"mr {m.group('device')},r3" not in asm:
+            continue
+        size = re.compile(r'rlwinm %s,(r\d+),2,0,29' % (m.group('bytes') or m.group('bytes2')))
+        dwords = {s.group(1) for s in map(size.fullmatch, asm) if s}
+        first = asm[:next(i for i, ins in enumerate(asm) if ins.startswith('ble '))]
+        tested = all(any(re.fullmatch(r'lwz r\d+,%s\((?:r3|%s)\)' % (m.group(k), m.group('device')), ins) for ins in first)
+                     for k in ('cursor', 'limit'))
+        if tested and any(d == 'r4' or f'mr {d},r4' in asm for d in dwords):
+            found[int(m.group('cursor')), int(m.group('limit'))].add(name)
+    return found
+
+
+def put_reserve(fields, bodies, out, unknown, unconfirmed, disp, where):
+    """command_cursor and command_limit as RingAlloc has them, over the pairings' votes; the votes that say otherwise
+    printed with their functions. Functions of its shape that differ settle nothing."""
+    found = read_reserve(bodies)
+    if len(found) != 1:
+        if found:
+            print(f'RingAlloc: {len(found)} readings, none taken: '
+                  + '; '.join(f'{c}, {l} in {", ".join(sorted(n))}' for (c, l), n in sorted(found.items())))
+        return
+    (values, functions), = found.items()
+    for f, value in zip(('command_cursor', 'command_limit'), values):
+        others = {v: sorted(where[('disp', fields[f], v)]) for v in disp.get(fields[f], ()) if v != value}
+        if others:
+            print(f'{f}: {value} in RingAlloc ({", ".join(sorted(functions))}), over the pairings that give '
+                  + '; '.join(f'{v} in {", ".join(n)}' for v, n in sorted(others.items())))
+        out[f] = {'value': value, 'evidence': 'the word RingAlloc ' + (
+                      'takes the room from and hands back' if f == 'command_cursor' else 'tests the room against'),
+                  'functions': sorted(functions)[:4], 'reference': fields[f]}
+        unconfirmed.pop(f, None)
+        if f in unknown:
+            unknown.remove(f)
+
+
 def reads_before_write(asm, register):
     """Whether the function reads `register` as it came."""
     for ins in asm:
@@ -613,6 +665,7 @@ def main():
                                    'evidence': f'a bound, not a field: every device field read here lies below it '
                                                f'(the last, {max(read)[1]}, at {max(read)[0]})'}
     read_flush(fields, tit_all, out, unknown)
+    put_reserve(fields, tit if read_reserve(tit) else tit_all, out, unknown, unconfirmed, disp, where)
     read_shader_flag(fields, args.title, tit_all, pairs, out, unknown)
     read_binders(fields, args.title, tit_all, pairs, out, unknown)
     read_path = ROOT / 'titles' / args.title / 'd3d_layout_read.json'

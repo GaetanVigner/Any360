@@ -502,7 +502,7 @@ if(WIN32)
     # the same names (titles/<title>/d3d_names.json) or of d3d_title_rows.json (what its port binds) and its layout.
     find_package(Python3 QUIET COMPONENTS Interpreter)
     foreach(_d3d_ref_title crackdown fable2 sonic06 tdu simpsons gta4 forza2 burnoutparadise mirrorsedge codbo svr2009
-                           splitsecond)
+                           splitsecond farcry3 nfsmw)
       set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/pipeline.json")
       if(NOT EXISTS "${_d3d_ref_config}")
         set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/progress.json")
@@ -539,6 +539,11 @@ if(WIN32)
                 ${_d3d_ref_rows} ${_d3d_ref_out}
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_draw_up.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_level_bytes.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_textures.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_texture_models.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xaudio_bindings.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_dirty.py ${_d3d_ref_rows}
                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d_title_rows.json
@@ -568,6 +573,13 @@ if(WIN32)
                                ANY360_D3D_CASES_H="${CMAKE_CURRENT_SOURCE_DIR}/include/any360/host/d3d_cases.h")
     target_compile_options(host_d3d_layout_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_d3d_layout_tests COMMAND host_d3d_layout_tests)
+    # The self-test's own rules: cases refused on a layout that lacks a field they use, differences run again, the
+    # physical memory, the draws' inputs against the title's helpers, the character cases.
+    add_executable(host_d3d_selftest_tests tests/host_d3d_selftest_tests.cpp)
+    target_link_libraries(host_d3d_selftest_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_d3d_selftest_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_d3d_selftest_tests COMMAND host_d3d_selftest_tests)
     # Guest DLL modules' imports (module_imports.h): a stand-in module library with the forwarders, and a stand-in
     # title exporting the table; every name lands on the executable's, and what a forwarded call costs.
     add_library(host_module_imports_module SHARED tests/host_module_imports_module.cpp src/module_forward.cpp)

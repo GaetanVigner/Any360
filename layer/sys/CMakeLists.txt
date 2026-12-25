@@ -165,6 +165,12 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_d3d_setter_check_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_setter_check.py)
   # The functions the D3D limit bench checks with their callees stood in for (tools/d3d_reference_models.py).
   add_test(NAME tools_d3d_reference_models_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_reference_models.py)
+  # DrawVerticesUP's form read from a title's code, and a port's binding checked against it (tools/d3d_draw_up.py).
+  add_test(NAME tools_d3d_draw_up_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_draw_up.py)
+  # A port's D3D bindings on a field its layout leaves unread (tools/d3d_unread_binds.py), and RingAlloc's reading.
+  add_test(NAME tools_d3d_unread_binds_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_unread_binds.py)
+  # The rows of a title written from its port's bindings (tools/d3d_title_rows.py).
+  add_test(NAME tools_d3d_title_rows_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_title_rows.py)
   # The bits of the device's flag bytes, read from the shapes of the code that tests and sets them.
   add_test(NAME tools_d3d_flag_bits_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_flag_bits.py)
   # The titles' library functions: ported and proved per title, the database kept consistent (tools/library_progress.py).

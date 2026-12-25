@@ -343,20 +343,17 @@
   },
   "command_cursor": {
    "value": 48,
-   "evidence": "1 functions of the same instructions, all agreeing (30 of 33 pairings)",
+   "evidence": "the word RingAlloc takes the room from and hands back",
    "functions": [
-    "sub_824A4518"
+    "sub_824A7418"
    ],
    "reference": 48
   },
   "command_limit": {
    "value": 52,
-   "evidence": "4 of 4 pairings",
+   "evidence": "the word RingAlloc tests the room against",
    "functions": [
-    "sub_824A5D68",
-    "sub_824B1AA8",
-    "sub_824B20F0",
-    "sub_824B2330"
+    "sub_824A7418"
    ],
    "reference": 52
   },
@@ -1281,6 +1278,7 @@
   "sub_824A71E0": "22bf2a2d048d63b4",
   "sub_824A72E8": "6da8b1662eb484bc",
   "sub_824A7320": "49cfde73771e5430",
+  "sub_824A7418": "2da4f63fe13c1208",
   "sub_824A7928": "4560ec1d1de782e7",
   "sub_824A7C18": "eafc2cc6be313ed0",
   "sub_824A7C48": "4e438ddb4721b8be",
@@ -1329,11 +1327,8 @@
   "sub_824AC810": "0f16949071e8fb05",
   "sub_824AED20": "a2ebb6d6c259ef56",
   "sub_824AEF58": "bd9e76fb58e5dd3d",
-  "sub_824B1AA8": "49304ee2b6940a99",
   "sub_824B1B60": "c148bc4857ae20ac",
   "sub_824B1D58": "8b156455114ac218",
-  "sub_824B20F0": "a8cba37bb4d542ab",
-  "sub_824B2330": "ef25a509c00f3690",
   "sub_824B3170": "d447a080f3e2f915",
   "sub_824B41D0": "d685101ac57f9d0e",
   "sub_824B4730": "24cd2cf79d1c8ac7",

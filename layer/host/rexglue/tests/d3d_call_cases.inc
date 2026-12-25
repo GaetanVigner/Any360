@@ -142,3 +142,15 @@ struct DrawUp : CaseDefaults {
     ctx.r7.u64 = 4 * (rng() % 24);
   }
 };
+
+// The self-test's inputs, with room for every call: neither side calls what makes room.
+struct RingAlloc : CaseDefaults {
+  static constexpr hx::D3dStateWrites kWrites = &xs::Reserve::Writes;
+  static void Hook(PPCContext& ctx, uint8_t* base) { hx::D3dState<xs::Reserve>(ctx, base, &Declined); }
+  static void Setup(d3d::CallSetup& s, PPCContext& ctx) { cs::ReserveInputs::Setup(s, ctx); }
+};
+struct ShaderConstantF4 : CaseDefaults {
+  static constexpr hx::D3dStateWrites kWrites = &xs::GpuBeginShaderConstantF4::Writes;
+  static void Hook(PPCContext& ctx, uint8_t* base) { hx::D3dState<xs::GpuBeginShaderConstantF4>(ctx, base, &Declined); }
+  static void Setup(d3d::CallSetup& s, PPCContext& ctx) { cs::ShaderConstantF4Inputs::Setup(s, ctx); }
+};

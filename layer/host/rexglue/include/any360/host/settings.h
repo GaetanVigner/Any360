@@ -60,8 +60,10 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
 void StopSystemFromSettings();
 
 // The hitch tracer's settings (any360/host/hitch_tracer.h): the frame time past which a frame's threads are sampled
-// (any360_hitch_trace_ms, 0: off) and the folder its reports go to (any360_hitch_trace_folder).
+// (any360_hitch_trace_ms, 0: off), the seconds after which it is armed whatever the frames before took
+// (any360_hitch_trace_after, 0: after a run of fast frames) and the folder its reports go to (any360_hitch_trace_folder).
 int HitchTraceMs();
+int HitchTraceAfterSeconds();
 // The report's slowest frames split by cause (any360_slow_frames).
 bool SlowFramesSetting();
 std::string HitchTraceFolder();

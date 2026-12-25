@@ -1,3 +1,4 @@
+#include "any360/host/d3d_selftest_call.h"
 #include "any360/host/module_host.h"
 #include "any360/host/xdk_natives.h"
 
@@ -230,6 +231,16 @@ void LogOldD3dLayout() {
 }
 void ReportBoundAtExit();
 
+// DrawUpFormUnread's line, under the same rule.
+std::atomic<bool> g_draw_up_unread{false}, g_draw_up_logged{false};
+void LogDrawUpFormUnread() {
+  if (!g_draw_up_unread.load(std::memory_order_relaxed) || !g_log_ready.load(std::memory_order_relaxed)) return;
+  if (g_draw_up_logged.exchange(true)) return;
+  REXLOG_ERROR(
+      "Any360 D3D: DrawVerticesUP is bound and the title's d3d_layout.h does not say how it ends: the title's own code runs "
+      "(correct, slower). Let the build make the header: any360_d3d_layout(<target> <title> <generated folder>)");
+}
+
 Mode Resolve(uint8_t* base) {
   // The physical view's host offset: what the runtime adds for guest addresses from 0xE0000000.
   g_memory.base = base;
@@ -263,12 +274,16 @@ Mode Resolve(uint8_t* base) {
   }
   g_log_ready.store(true);
   LogOldD3dLayout();
+  LogDrawUpFormUnread();
+  d3d::WatchSelfTest();
   REXLOG_INFO("Any360 xdk: bound library functions run {}",
               mode == Mode::kNative     ? "as host routines"
               : mode == Mode::kOriginal ? "their own code (any360_xdk_natives off)"
               : mode == Mode::kSelect   ? "as host routines but those skipped (any360_xdk_skip)"
               : mode == Mode::kVerify   ? "both ways, compared (any360_xdk_verify)"
                                         : "both ways, timed (any360_xdk_bench)");
+  // The state natives' calls take their slow path, which starts the self-test; none is skipped.
+  if (mode == Mode::kNative && d3d::SelfTestAsked()) mode = Mode::kSelect;
   g_mode = mode;
   return mode;
 }
@@ -634,8 +649,10 @@ std::string BoundCountsText(const Bound& bound) {
 }
 // The counts by bound address, a line a kind: with `all`, every kind and the addresses bound with no call counted yet
 // (their kind is known from another address with the same handler that has one; otherwise listed by handler);
-// without, only the kinds with more than one address.
-void ReportBound(bool all) {
+// without, the kinds with more than one address, then in one line each other kind with its one address.
+std::vector<std::string> BoundLines(bool all) {
+  std::vector<std::string> lines;
+  std::string single;
   BoundTable& table = Bounds();
   std::lock_guard<std::mutex> hold(table.lock);
   std::vector<std::pair<std::string, uint32_t>> kind_of_handler;
@@ -663,20 +680,26 @@ void ReportBound(bool all) {
                           f == kFunctions ? " (" + bound->handler + ")" : "", BoundCountsText(*bound));
     }
     if (all && !not_counted.empty()) {
-      REXLOG_INFO("Any360 xdk verify by address: bound, not counted (their verify counts by kind only): {}",
-                  not_counted);
+      lines.push_back("bound, not counted (their verify counts by kind only): " + not_counted);
     }
-    if (!addresses || (!all && (addresses < 2 || f == kFunctions))) continue;
+    if (!addresses || (!all && f == kFunctions)) continue;
     if (f == kFunctions) {
-      REXLOG_INFO("Any360 xdk verify by address: bound, no call counted yet: {}", text);
+      lines.push_back("bound, no call counted yet: " + text);
+    } else if (!all && addresses < 2) {
+      single += fmt::format("{}{} {}", single.empty() ? "" : "; ", kNames[f], text);
     } else {
-      REXLOG_INFO("Any360 xdk verify by address: {}: {}", kNames[f], text);
+      lines.push_back(fmt::format("{}: {}", kNames[f], text));
     }
   }
+  if (!single.empty()) lines.push_back("kinds with one address known: " + single);
   if (all) {
-    REXLOG_INFO("Any360 xdk verify by address: the bindings a title makes with its own macros (not ANY360_XDK_BIND) "
-                "are listed once a call of theirs is counted: those never called cannot be shown");
+    lines.push_back("the bindings a title makes with its own macros (not ANY360_XDK_BIND) are listed once a call of "
+                    "theirs is counted: those never called cannot be shown");
   }
+  return lines;
+}
+void ReportBound(bool all) {
+  for (const std::string& line : BoundLines(all)) REXLOG_INFO("Any360 xdk verify by address: {}", line);
 }
 // The handlers whose verify, when they have one, runs outside the slow paths that hold an Attribute.
 bool CountedByAddress(const std::string& handler) {
@@ -1006,7 +1029,6 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
     // returned; and the bytes around the destination, which neither should change. The function's own code runs
     // on a copy of the registers and runs last when the call runs in place: its result is what stays.
     const Margins margins = MarginsOf(call);
-    const std::vector<uint8_t> around_before = ReadMargins(margins);
     const any360::xdk::Range source = SourceRead(function, call);
     const std::vector<uint8_t> source_before(g_memory.Host(source.at), g_memory.Host(source.at) + source.size);
     const any360::xdk::Range span = OverlapSpan(function, call);
@@ -1024,26 +1046,31 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
         reference = ctx;
         call.result = ctx.r3.u64;
       }
+      // The bytes around are read just before and just after each side: the same span of time watched for both.
       if (in_place) {
+        const std::vector<uint8_t> before_native = ReadMargins(margins);
         Native(function, call);
+        const std::vector<uint8_t> after_native = ReadMargins(margins);
         first.assign(target, target + size);
         std::memcpy(slot_first, slot, 8);
-        const std::vector<uint8_t> around_native = ReadMargins(margins);
+        const std::vector<uint8_t> before_own = ReadMargins(margins);
         original(reference, base);
         if (!tries) {
-          native_outside = around_native != around_before;
-          own_code_outside = ReadMargins(margins) != around_native;
+          own_code_outside = ReadMargins(margins) != before_own;
+          native_outside = after_native != before_native;
         }
       } else {
+        const std::vector<uint8_t> before_own = ReadMargins(margins);
         original(reference, base);
+        const std::vector<uint8_t> after_own = ReadMargins(margins);
         first.assign(target, target + size);
         std::memcpy(slot_first, slot, 8);
-        const std::vector<uint8_t> around_own = ReadMargins(margins);
         put_back();
+        const std::vector<uint8_t> before_native = ReadMargins(margins);
         Native(function, call);
         if (!tries) {
-          own_code_outside = around_own != around_before;
-          native_outside = ReadMargins(margins) != around_own;
+          native_outside = ReadMargins(margins) != before_native;
+          own_code_outside = after_own != before_own;
         }
       }
       same_bytes = std::memcmp(target, first.data(), size) == 0;
@@ -1530,8 +1557,30 @@ void RunSetConstantsSlow(PPCContext& ctx, uint8_t* base, GuestFunction original)
   RunSides(mode, s, ctx, base, original);
 }
 
+// The state natives' functions whose r3 is the device.
+static bool NamesDevice(Function function) {
+  switch (function) {
+    case Function::kD3dBlend:
+    case Function::kD3dBoolConstants:
+    case Function::kD3dIntConstants:
+    case Function::kD3dPixelConstants:
+    case Function::kD3dRenderState:
+    case Function::kD3dField:
+    case Function::kD3dSamplerFilter:
+    case Function::kD3dSetTexture:
+    case Function::kD3dSetStreamSource:
+    case Function::kD3dSetVertexDeclaration:
+    case Function::kD3dSetShader:
+    case Function::kD3dSurfaces:
+    case Function::kD3dViewport:
+      return true;
+    default:
+      return false;
+  }
+}
 void RunD3dStateSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, D3dStateNative native,
                      D3dStateWrites writes, bool keeps_r3) {
+  if (NamesDevice(function)) d3d::SawDevice(ctx, base, ctx.r3.u32);
   const Attribute attribute(original);
   const uint32_t f = uint32_t(function);
   const Mode mode = SlowMode(f, base);
@@ -2553,6 +2602,13 @@ std::vector<BoundCounts> GetBoundCounts() {
 }
 
 void ReportVerifyByAddress() { ReportBoundAtExit(); }
+std::vector<std::string> VerifyByAddressLines(bool all) { return BoundLines(all); }
+
+void DrawUpFormUnread() {
+  if (g_draw_up_logged.load(std::memory_order_relaxed)) return;
+  g_draw_up_unread.store(true);
+  LogDrawUpFormUnread();
+}
 
 const D3dWaitSettings& D3dWait() {
   static const D3dWaitSettings settings = [] {

@@ -22,7 +22,7 @@
 namespace any360::gfx {
 
 struct TexturePatch {
-  uint32_t base = 0;            // the texture's base address (physical: masked with 0x1FFFFFFF)
+  uint32_t base = 0;            // the texture's base address, as PatchBase takes it
   uint32_t width = 0, height = 0;  // the guest texture's size, texels (a patch applies only at this size)
   uint32_t scale = 1;           // host texels a guest texel along each axis (1-8)
   struct Region {
@@ -34,6 +34,12 @@ struct TexturePatch {
   uint64_t version = 0;  // set by TexturePatches::Set: moves with each change
 };
 
+// The physical address of a texture's base: a physical one as it is, a CPU address without its view's bits, plus 4 KB
+// in the view at 0xE0000000 (its pages start 4 KB further into physical memory).
+constexpr uint32_t PatchBase(uint32_t base) {
+  return (base & 0x1FFFFFFFu) + (base >= 0xE0000000u ? 0x1000u : 0u);
+}
+
 class TexturePatches {
  public:
   // The process's patches, which the Vulkan renderer's texture cache reads.
@@ -42,7 +48,7 @@ class TexturePatches {
   // Adds or replaces the patch at `patch.base`. Regions outside the texture are clipped.
   void Set(TexturePatch patch);
   void Remove(uint32_t base);
-  // The patch at `base` (physical), or null. The pointer stays valid while it is held.
+  // The patch at `base` (as PatchBase takes it), or null. The pointer stays valid while it is held.
   std::shared_ptr<const TexturePatch> Find(uint32_t base) const;
   // Moves on every Set or Remove: a cache rechecks its patched textures then.
   uint64_t generation() const { return generation_.load(std::memory_order_acquire); }

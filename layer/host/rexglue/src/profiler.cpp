@@ -66,6 +66,20 @@ bool InKernel(const std::string& name) {
 
 }  // namespace
 
+void AddTitleEdges(const std::vector<uint32_t>& stack, bool cut, double ms, TitleEdges& edges) {
+  std::vector<uint32_t> functions;
+  for (uint32_t f : stack) {
+    if (functions.empty() || functions.back() != f) functions.push_back(f);
+  }
+  std::set<std::pair<uint32_t, uint32_t>> seen;
+  for (size_t i = 0; i < functions.size(); ++i) {
+    const uint32_t caller = i + 1 < functions.size() ? functions[i + 1] : cut ? kCallerPastDepth : kNoTitleCaller;
+    TitleEdge& edge = edges[{caller, functions[i]}];
+    if (i == 0) edge.own += ms;
+    if (seen.insert({caller, functions[i]}).second) edge.total += ms;
+  }
+}
+
 double MeasureCyclesPerMs() {
 #if defined(_WIN32)
   ThreadHandle self(GetCurrentThreadId());
@@ -83,7 +97,8 @@ double MeasureCyclesPerMs() {
 
 void ProfileSampler::Refresh() {
   std::unordered_map<uint32_t, uint64_t> seen;
-  for (const Thread& t : threads_) seen[t.handle.id()] = t.last_cycles;
+  std::unordered_map<uint32_t, uint64_t> rounds;
+  for (const Thread& t : threads_) seen[t.handle.id()] = t.last_cycles, rounds[t.handle.id()] = t.seen_cycles;
   threads_.clear();
   const std::vector<uint32_t> ids = ProcessThreads();
   threads_.reserve(ids.size());
@@ -92,6 +107,7 @@ void ProfileSampler::Refresh() {
     Thread& t = threads_.back();
     const auto it = seen.find(id);
     t.last_cycles = it != seen.end() ? it->second : t.handle.Cycles();
+    t.seen_cycles = it != seen.end() ? rounds[id] : t.last_cycles;
   }
 }
 
@@ -99,11 +115,14 @@ void ProfileSampler::Sample(uint64_t min_cycles, double ms) {
   for (Thread& t : threads_) {
     if (!t.handle.valid()) continue;
     const uint64_t now = t.handle.Cycles(), used = now - t.last_cycles;
+    if (now > t.seen_cycles) used_[t.handle.id()] += now - t.seen_cycles;
+    t.seen_cycles = now;
     if (used < min_cycles) continue;
     t.last_cycles = now;
     if (!t.handle.Capture(stack_) || !stack_.count) continue;
     // The thread runs again: the tally may allocate.
     Key key;
+    key.thread = t.handle.id();
     key.frames[0] = FunctionStart(stack_.frames[0]);
     for (size_t i = 0, d = 1; i < stack_.count && d <= kDepth; ++i) {
       if (InExecutable(stack_.frames[i])) key.frames[d++] = FunctionStart(stack_.frames[i]);
@@ -111,6 +130,10 @@ void ProfileSampler::Sample(uint64_t min_cycles, double ms) {
     tally_[key] += ms;
     ++samples_;
   }
+}
+
+double ProfileSampler::Scale(uint64_t cycles, double cycles_per_ms, double caught_ms) {
+  return caught_ms > 0 && cycles_per_ms > 0 ? double(cycles) / cycles_per_ms / caught_ms : 1.0;
 }
 
 void ProfileSampler::Report(double seconds, double cycles_per_ms, std::string& text, std::string& csv) const {
@@ -126,16 +149,32 @@ void ProfileSampler::Report(double seconds, double cycles_per_ms, std::string& t
   std::map<std::string, std::map<uint32_t, double>> called_by;
   std::unordered_map<uint32_t, std::string> guest_symbol;
   std::map<std::string, double> host;
-  double all = 0, waited = 0;
-  for (const auto& [key, cycles] : tally_) {
+  TitleEdges edges;
+  std::vector<uint32_t> title_stack;
+  double all = 0, waited = 0, used = 0, caught = 0;
+  std::unordered_map<uint32_t, double> caught_by;
+  for (const auto& [key, sampled] : tally_) {
+    if (!InKernel(name_of(key.frames[0]))) caught_by[key.thread] += sampled, caught += sampled;
+  }
+  std::vector<std::pair<uint32_t, double>> by_thread;  // milliseconds used
+  for (const auto& [thread, cycles] : used_) {
+    by_thread.push_back({thread, cycles_per_ms > 0 ? double(cycles) / cycles_per_ms : 0});
+    used += by_thread.back().second;
+  }
+  std::sort(by_thread.begin(), by_thread.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+  for (const auto& [key, sampled] : tally_) {
     const std::string& leaf = name_of(key.frames[0]);
     if (InKernel(leaf)) {
-      waited += cycles;
+      waited += sampled;
       continue;
     }
+    const auto thread_used = used_.find(key.thread);
+    const double cycles =
+        sampled * Scale(thread_used != used_.end() ? thread_used->second : 0, cycles_per_ms, caught_by[key.thread]);
     all += cycles;
     host[leaf] += cycles;
     std::set<uint32_t> on_stack;
+    title_stack.clear();
     bool innermost = true;
     for (size_t i = 1; i <= kDepth && key.frames[i]; ++i) {
       const std::string& name = name_of(key.frames[i]);
@@ -153,7 +192,9 @@ void ProfileSampler::Report(double seconds, double cycles_per_ms, std::string& t
         }
       }
       on_stack.insert(guest);
+      title_stack.push_back(guest);
     }
+    AddTitleEdges(title_stack, key.frames[kDepth] != 0, cycles, edges);
     for (uint32_t g : on_stack) total[g] += cycles;
   }
   const auto ms = [](double v) { return v; };
@@ -165,12 +206,19 @@ void ProfileSampler::Report(double seconds, double cycles_per_ms, std::string& t
   for (const auto& [g, c] : own) in_title += c;
   char line[512];
   std::snprintf(line, sizeof(line),
-                "Profile: %.1f s sampled every %d ms, %llu samples, %.0f ms of processor time caught running (%.2f cores), "
+                "Profile: %.1f s sampled every %d ms, %llu samples, %.0f ms of processor time (%.2f cores), "
                 "%.0f ms of it under title functions; threads caught waiting in the kernel for %.0f ms more (not counted); "
-                "%.0f cycles a ms\n",
+                "%.0f cycles a ms; the threads used %.0f ms in all and were caught running for %.0f ms\n",
                 seconds, kSampleEveryMs, static_cast<unsigned long long>(samples_), ms(all), seconds > 0 ? ms(all) / (seconds * 1000) : 0,
-                ms(in_title), ms(waited), cycles_per_ms);
+                ms(in_title), ms(waited), cycles_per_ms, used, caught);
   text = line;
+  text += "\nThreads by the processor time they used, and the time they were caught running (before the scaling):\n";
+  for (size_t i = 0; i < by_thread.size() && i < 24; ++i) {
+    const auto it = caught_by.find(by_thread[i].first);
+    std::snprintf(line, sizeof(line), "  %6u  %9.1f ms  %9.1f ms\n", by_thread[i].first, by_thread[i].second,
+                  it != caught_by.end() ? it->second : 0.0);
+    text += line;
+  }
   text += "\nTitle functions by their own time (with the host code they call), then with what they call:\n";
   text += "  rank  address    own ms  own %  self ms   total ms  symbol\n";
   for (size_t i = 0; i < by_own.size() && i < 150; ++i) {
@@ -212,6 +260,15 @@ void ProfileSampler::Report(double seconds, double cycles_per_ms, std::string& t
       std::snprintf(line, sizeof(line), ",%.3f,,\n", ms(gc));
       csv += line;
     }
+  }
+  std::vector<std::pair<std::pair<uint32_t, uint32_t>, TitleEdge>> by_edge(edges.begin(), edges.end());
+  std::sort(by_edge.begin(), by_edge.end(), [](const auto& a, const auto& b) { return a.second.total > b.second.total; });
+  for (const auto& [pair, edge] : by_edge) {
+    char caller[16];
+    std::snprintf(caller, sizeof(caller), "%08X", pair.first);
+    std::snprintf(line, sizeof(line), "edge,%08X,%s,%.3f,%.3f,\n", pair.second,
+                  pair.first == kNoTitleCaller ? "none" : pair.first == kCallerPastDepth ? "cut" : caller, edge.own, edge.total);
+    csv += line;
   }
   // (Host symbols can be long templates: written whole, their commas turned to semicolons.)
   for (const auto& [name, c] : by_host) {

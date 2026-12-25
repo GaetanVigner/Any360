@@ -162,7 +162,7 @@ bool GlyphPages::Update(uint32_t generation, const GlyphFn& glyph, TexturePatche
     }
     patches.Set(std::move(patch));
     ++patches_set_;
-    bases.push_back(page.base & 0x1FFFFFFF);
+    bases.push_back(PatchBase(page.base));
   }
   // Pages patched before and no longer listed: the title's own again.
   for (uint32_t old : patched_bases_)

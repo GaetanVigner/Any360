@@ -1,7 +1,8 @@
 // Self-test cases (d3d_selftest.h) for library functions Any360 replaces outside the D3D runtime: the C runtime's
-// helpers on a double's bits, wcscmp and XAudio's fills. A title registers the ones it binds with ANY360_D3D_CASE and
-// its own addresses, the same as the D3D cases; they run its recompiled function and the replacement on the same
-// generated inputs, compare the scratch, the stack above the call and the registers named below, and time both.
+// helpers on a double's bits, wcscmp, wcschr, wcslen, strrchr, mbtowc, toupper, tolower and XAudio's fills. A title registers the ones it binds
+// with ANY360_D3D_CASE and its own addresses, the same as the D3D cases; they run its recompiled function and the
+// replacement on the same generated inputs, compare the scratch, the stack above the call and the registers named
+// below, and time both.
 // For functions a title's own runs do not call (any360_xdk_verify then sees none).
 #pragma once
 
@@ -129,6 +130,145 @@ struct CrtWcscmpCase {
     }
     ctx.r3.u64 = left;
     ctx.r4.u64 = rng() % 16 ? right : left;
+  }
+  static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
+};
+// toupper and tolower (xdk_natives.h CrtToupper, CrtTolower): r3 the character, all of r3 back. Every value from -1 to
+// 255 as a caller passes it, then each with a random high half, then any 64 bits, a letter among them half the time.
+template <uint64_t (*Function)(uint64_t)>
+struct CrtCharacterCase {
+  static bool Native(PPCContext& ctx, uint8_t*) {
+    ctx.r3.u64 = Function(ctx.r3.u64);
+    return true;
+  }
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    constexpr uint32_t kValues = 257;
+    const uint64_t high = rng() & 0xFFFFFFFF00000000ull;
+    if (s.call < 2 * kValues) {
+      const int64_t value = int64_t(s.call % kValues) - 1;
+      ctx.r3.u64 = s.call < kValues ? uint64_t(value) : high | uint32_t(value);
+    } else {
+      ctx.r3.u64 = high | (rng() % 2 ? 0x41u + uint32_t(rng() % 0x3A) : uint32_t(rng()));
+    }
+  }
+  static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
+};
+using CrtToupperCase = CrtCharacterCase<&any360::xdk::CrtToupper>;
+using CrtTolowerCase = CrtCharacterCase<&any360::xdk::CrtTolower>;
+// wcschr (crt.h): r3 the string (big-endian 16-bit characters, at an even or odd address), the character the low half of
+// r4, the rest of r4 random; the address of its first occurrence or 0 in r3, all of it. Strings of 0 to 600 characters,
+// some past 0x7FFF; the character absent, 0, or at the first, a middle or the last one, now and then twice.
+struct CrtWcschrCase {
+  static bool Native(PPCContext& ctx, uint8_t*) {
+    uint64_t r3;
+    if (!any360::xdk::CrtWcschr(SelfTestMemory(), ctx.r3.u64, ctx.r4.u32, r3)) return false;
+    ctx.r3.u64 = r3;
+    return true;
+  }
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t length = rng() % 8 == 0 ? 0 : rng() % 4 ? uint32_t(rng() % 24) : uint32_t(rng() % 601);
+    const uint32_t string = s.scratch + 0x1000 + uint32_t(rng() % 128);
+    const uint16_t wanted = uint16_t(rng() % 4 ? 1 + rng() % 0x7E : 1 + rng() % 0xFFFF);
+    for (uint32_t i = 0; i < length; ++i) {
+      uint16_t c = uint16_t(rng() % 4 ? 1 + rng() % 0x7E : 1 + rng() % 0xFFFF);
+      if (c == wanted) c = uint16_t(c == 1 ? 2 : c - 1);
+      xdk_case::Put16(s, string + 2 * i, c);
+    }
+    xdk_case::Put16(s, string + 2 * length, 0);
+    uint32_t character = wanted;
+    const uint32_t pick = uint32_t(rng() % 6);
+    if (pick == 0) character = 0;
+    if (length && pick >= 2) {
+      const uint32_t at = pick == 2 ? 0 : pick == 3 ? length - 1 : uint32_t(rng() % length);
+      xdk_case::Put16(s, string + 2 * at, wanted);
+      if (rng() % 4 == 0) xdk_case::Put16(s, string + 2 * uint32_t(rng() % length), wanted);
+    }
+    ctx.r3.u64 = string;
+    ctx.r4.u64 = (rng() & 0xFFFFFFFFFFFF0000ull) | character;
+  }
+  static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
+};
+// wcslen (crt.h): r3 the string (big-endian 16-bit characters, at an even or odd address), its length in r3. Strings of
+// 0 to 600 characters, some past 0x7FFF, some with a zero low byte, so that two zero bytes in a row lie across two
+// characters.
+struct CrtWcslenCase {
+  static bool Native(PPCContext& ctx, uint8_t*) {
+    uint64_t r3;
+    if (!any360::xdk::CrtWcslen(SelfTestMemory(), ctx.r3.u32, r3)) return false;
+    ctx.r3.u64 = r3;
+    return true;
+  }
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t length = rng() % 8 == 0 ? 0 : rng() % 4 ? uint32_t(rng() % 24) : uint32_t(rng() % 601);
+    const uint32_t string = s.scratch + 0x1000 + uint32_t(rng() % 128);
+    for (uint32_t i = 0; i < length; ++i) {
+      const uint32_t pick = uint32_t(rng() % 8);
+      const uint16_t c = uint16_t(pick == 0 ? (1 + rng() % 0xFF) << 8 : pick == 1 ? 1 + rng() % 0xFFFF : 1 + rng() % 0x7E);
+      xdk_case::Put16(s, string + 2 * i, c);
+    }
+    xdk_case::Put16(s, string + 2 * length, 0);
+    ctx.r3.u64 = string;
+  }
+  static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
+};
+// strrchr (crt.h): r3 the string (bytes, at any address), the character the low 32 bits of r4, the rest of r4 random;
+// the address of its last occurrence or 0 in r3, all of it. Strings of 0 to 600 bytes, some past 0x7F; the character
+// absent, 0, above 255 with a byte of the string as its low byte, or at the first, a middle or the last one, half of
+// the time at another place too.
+struct CrtStrrchrCase {
+  static bool Native(PPCContext& ctx, uint8_t*) {
+    uint64_t r3;
+    if (!any360::xdk::CrtStrrchr(SelfTestMemory(), ctx.r3.u64, ctx.r4.u32, r3)) return false;
+    ctx.r3.u64 = r3;
+    return true;
+  }
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t length = rng() % 8 == 0 ? 0 : rng() % 4 ? uint32_t(rng() % 48) : uint32_t(rng() % 601);
+    const uint32_t string = s.scratch + 0x1000 + uint32_t(rng() % 128);
+    const auto byte = [&] { return uint8_t(rng() % 4 ? 1 + rng() % 0x7E : 1 + rng() % 0xFF); };
+    const uint8_t wanted = byte();
+    for (uint32_t i = 0; i < length; ++i) {
+      const uint8_t c = byte();
+      *s.Host(string + i) = c != wanted ? c : uint8_t(c == 1 ? 2 : c - 1);
+    }
+    *s.Host(string + length) = 0;
+    uint32_t character = wanted;
+    const uint32_t pick = uint32_t(rng() % 7);
+    if (pick == 0) character = 0;
+    if (length && pick >= 2) {
+      const uint32_t at = pick == 2 ? 0 : pick == 3 ? length - 1 : uint32_t(rng() % length);
+      *s.Host(string + at) = wanted;
+      if (rng() % 2) *s.Host(string + uint32_t(rng() % length)) = wanted;
+      if (pick == 6) character |= uint32_t(1 + rng() % 0xFFFFFF) << 8;
+    }
+    ctx.r3.u64 = string;
+    ctx.r4.u64 = (rng() & 0xFFFFFFFF00000000ull) | character;
+  }
+  static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
+};
+// mbtowc (crt.h), the native itself, whatever any360_xdk_unchecked says: r3 where the 16-bit character goes or 0, r4 the
+// source or 0, r5 the count; 1 or 0 in r3. Every byte value in turn, the terminator often.
+struct CrtMbtowcCase {
+  static bool Native(PPCContext& ctx, uint8_t*) {
+    uint64_t r3;
+    if (!any360::xdk::CrtMbtowc(SelfTestMemory(), ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, r3)) return false;
+    ctx.r3.u64 = r3;
+    return true;
+  }
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t source = s.scratch + 0x1000 + uint32_t(rng() % 128);
+    const uint32_t dest = s.scratch + 0x2000 + uint32_t(rng() % 128);
+    *s.Host(source) = rng() % 8 ? uint8_t(s.call) : uint8_t(0);
+    s.Host(dest)[0] = uint8_t(rng() | 1), s.Host(dest)[1] = uint8_t(rng() | 1);  // never what a zero stored leaves
+    ctx.r3.u64 = rng() % 8 ? dest : 0;
+    ctx.r4.u64 = rng() % 8 ? source : 0;
+    const uint32_t pick = uint32_t(rng() % 8);
+    ctx.r5.u64 = pick == 0 ? 0 : pick == 1 ? uint32_t(rng()) : 1 + rng() % 6;
   }
   static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
 };

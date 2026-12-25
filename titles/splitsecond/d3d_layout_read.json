@@ -5,6 +5,9 @@
   "stage_filter_index": {"value": 12100, "functions": ["sub_888D5878"], "evidence": "SetSamplerState_MinFilter: lbz r9,12100(r10), r10 the device plus the stage, the index in the filters' table (Crackdown's sub_826B1180: 11644)"},
   "stage_lod_limit": {"value": 12178, "functions": ["sub_888D5878"], "evidence": "the same function: lbz r9,12178(r10), the stage's mip limits (Crackdown's 11722)"},
   "sampler_filter_table": {"value": 2282825600, "functions": ["sub_888D5878", "sub_888D5A20"], "evidence": "the filters' table of anisotropic bits at lis r8,-30703 + addi r8,r8,10112 (SPLITSECOND1.DLL's; SKIPPER.DLL has its own), indexed by 4 * the stage's byte"},
-  "tile_rects": {"value": 12928, "functions": ["sub_888D3CE8", "sub_888E9DE8"], "evidence": "both walk the tiles with a pointer to the device + 12932, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"}
+  "tile_rects": {"value": 12928, "functions": ["sub_888D3CE8", "sub_888E9DE8"], "evidence": "both walk the tiles with a pointer to the device + 12932, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it"},
+  "shader_stream_stride": {"value": 12008, "functions": ["sub_888E3F80"], "evidence": "BeginVertices compares the call's stride / 4 with the byte at 12008 (Crackdown's sub_826B91E0: 11552), as its indexed draw does and as SetStreamSource stores it"},
+  "segment": {"value": 13724, "functions": ["sub_888E5930"], "evidence": "the open segment: lwz r3,13724(r31), then its words from +152 (lwz r11,152(r3)); 584 past the reference's 13140, as segment_top 15124 and segment_start 15136 are"},
+  "command_limit": {"value": 52, "functions": ["sub_888E5930", "sub_888E5700"], "evidence": "the opened segment's limit stored (stw r8,52(r31)) and read back before a write (lwz r11,52(r3)), the reference's place"}
  }
 }

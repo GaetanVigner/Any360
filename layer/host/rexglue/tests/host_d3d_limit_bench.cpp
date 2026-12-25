@@ -337,6 +337,8 @@ const Row kRows[] = {
 };
 #undef ROW
 
+// The words of the title's layout the last call's inputs used and the layout lacks.
+d3d::MissingFields g_missing;
 // A call's start: the device (random words, an eighth 0, a quarter small, none pointing into it), the scratch and
 // the stack random, the thread block at r13, then the self-test's inputs.
 PPCContext Build(const Row& row, std::mt19937_64& rng) {
@@ -357,6 +359,7 @@ PPCContext Build(const Row& row, std::mt19937_64& rng) {
   d3d::CallSetup s;
   s.base = g_base, s.device = g_device, s.scratch = kScratch, s.stack = kStack, s.rng = &rng;
   row.setup(s, ctx);
+  g_missing = s.missing;
   ctx.r1.u64 = kStack;
   return ctx;
 }
@@ -393,6 +396,7 @@ struct Checked {
   uint32_t calls = 0, declined = 0, escaped = 0, different = 0, quieted = 0;
   uint32_t notes = 0;  // the calls into stand-ins both sides made alike
   uint64_t alloc_bytes = 0, alloc_count = 0;
+  std::string missing;  // the fields the inputs use and the title's layout lacks: the row is not run
 };
 
 uint32_t g_packets_r1 = kStack - kOwnFrame;
@@ -449,6 +453,11 @@ Checked Check(const Row& row) {
   for (uint32_t i = 0; i < 256; ++i) {
     WithinRow("check");
     const PPCContext call = Build(row, rng);
+    if (g_missing.Any()) {
+      c = {};
+      c.missing = g_missing.Names();
+      break;
+    }
     const Pages start = TakePages();
     any360::xdk::ppc_model::Ctx own = ModelContext(call);
     g_escaped = false;
@@ -1011,7 +1020,7 @@ int main(int argc, char** argv) {
   xs::g_scissor_packets = &NativeScissorPackets;
 #endif
 #ifdef ANY360_D3D_REF_LAYOUT
-  hx::TakeD3dLayout(ANY360_D3D_REF_LAYOUT);
+  hx::SetD3dLayout(ANY360_D3D_REF_LAYOUT);
 #else
   hx::TakeD3dLayout(D3dLayout{});
 #endif
@@ -1055,13 +1064,19 @@ int main(int argc, char** argv) {
                   row.name, row.address, c.calls, c.declined, c.escaped, c.different, c.quieted,
                   (unsigned long long)c.alloc_bytes, (unsigned long long)c.alloc_count,
                   row_proven ? "proven" : !row.bound ? "not bound (the title's code runs)"
-                             : c.different ? "DIFFERENT" : !threads_right ? "WRONG COUNT" : "not reached");
+                             : c.different ? "DIFFERENT" : !threads_right ? "WRONG COUNT"
+                             : c.missing.empty() ? "not reached" : ("not run, the title's layout lacks " + c.missing).c_str());
       std::printf("RESULT|%s|%08X|%s|%u|%u|%s\n", ANY360_D3D_REF_TITLE, row.address, row.name, compared, c.different,
                   row_proven ? "proven" : !row.bound ? "not bound" : c.different || !threads_right ? "different" : "not reached");
+      if (!c.missing.empty()) continue;
       const Unread u = CheckUnread(row);
       if (row.bound)
         std::printf("%-44s          unread fields: %u calls, %u words it declines without, %u wrong; writes not listed: %u\n",
                     "", u.calls, u.needed, u.wrong, u.unlisted);
+      continue;
+    }
+    if (!c.missing.empty()) {
+      std::printf("%s: not run, the title's layout lacks %s\n", row.name, c.missing.c_str());
       continue;
     }
     g_packets_stand_in = !title_packets;

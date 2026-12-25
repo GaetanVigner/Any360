@@ -1245,7 +1245,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
 
   // A patched texture (texture_patches.h): its own host image, the guest's content enlarged with the regions over it.
   if (!patches_->empty() && t.dimension == 1 && t.depth == 1) {
-    if (const auto patch = patches_->Find(t.base); patch && patch->width == t.width && patch->height == t.height) {
+    if (const auto patch = patches_->Find(t.base & 0x1FFFFFFF); patch && patch->width == t.width && patch->height == t.height) {
       return PatchedView(fetch, t, *info, *patch, fast_key, is_signed, error);
     }
   }
@@ -2070,7 +2070,7 @@ VkSampler TextureCache::Sampler(const uint32_t fetch[6], uint32_t mag, uint32_t 
   t.Levels(first_level, last_level);
   // A patched texture (texture_patches.h) has a host image larger than the guest's, with its own mips: sampled with
   // them (unless the base map alone is asked), so a glyph drawn smaller than its host size does not alias.
-  const bool patched = !patches_->empty() && t.dimension == 1 && mip != 2 && patches_->Find(t.base);
+  const bool patched = !patches_->empty() && t.dimension == 1 && mip != 2 && patches_->Find(t.base & 0x1FFFFFFF);
   const std::array<uint32_t, 10> key = {mag, min, mip, aniso, t.clamp_x, t.clamp_y, t.clamp_z, t.border_color, first_level,
                                         last_level | (patched ? 0x100u : 0u)};
   VkSampler& sampler = samplers_[key];

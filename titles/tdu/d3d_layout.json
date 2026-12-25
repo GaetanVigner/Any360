@@ -1082,6 +1082,23 @@
    ],
    "reference": 368
   },
+  "command_cursor": {
+   "value": 40,
+   "evidence": "read in the title's code: the kick hands the word at 40 back as the cursor (lwz r3,40(r31)); BlockUntilIdle writes its packet after it and stores it back (stw r11,40(r31)) (Crackdown: 48)",
+   "functions": [
+    "sub_82680758",
+    "sub_82680AF8"
+   ],
+   "reference": 48
+  },
+  "command_limit": {
+   "value": 44,
+   "evidence": "read in the title's code: RingAlloc compares the cursor plus 4 * dwords with the word at 44 and makes room past it (lwz r11,40(r31); lwz r10,44(r31); add r11,r30,r11; cmplw cr6,r11,r10; ble), the cursor its result (Crackdown: 52)",
+   "functions": [
+    "sub_826809C8"
+   ],
+   "reference": 52
+  },
   "texture_record": {
    "value": 80,
    "evidence": "its frame is 160 bytes, its release record at 80(r1)",
@@ -1154,15 +1171,6 @@
     "sub_826805B8"
    ],
    "reference": 4095
-  },
-  "command_cursor": {
-   "value": 40,
-   "evidence": "read in the title's code: the kick hands the word at 40 back as the cursor (lwz r3,40(r31)); BlockUntilIdle writes its packet after it and stores it back (stw r11,40(r31)) (Crackdown: 48)",
-   "functions": [
-    "sub_82680758",
-    "sub_82680AF8"
-   ],
-   "reference": 48
   },
   "reset_index": {
    "value": 10328,
@@ -1304,7 +1312,6 @@
   "tiling_pending[0]",
   "tiling_hiz_pitch",
   "shader_flag_mask",
-  "command_limit",
   "clip_plane_flag",
   "viewport_set",
   "scissor_set",
@@ -1361,7 +1368,6 @@
   "tiling_pending[0]": 11841,
   "tiling_hiz_pitch": 12892,
   "shader_flag_mask": 1,
-  "command_limit": 52,
   "clip_plane_flag": 10292,
   "viewport_set": 12368,
   "scissor_set": 12396,
@@ -1423,10 +1429,6 @@
   "tiling_pending[0]": {
    "value": 11857,
    "evidence": "segment +16 (fields 11722 and 11842 of the reference)"
-  },
-  "command_limit": {
-   "value": 44,
-   "evidence": "10 of 11 pairings"
   },
   "clip_plane_flag": {
    "value": 10292,
@@ -1571,6 +1573,7 @@
   "sub_826805B8": "80ec40956a25ba44",
   "sub_82680758": "ca8f81dcc669c85e",
   "sub_826808E0": "4fb53bccaff7cc01",
+  "sub_826809C8": "23e9473ddc295e74",
   "sub_82680AF8": "999c1e75bcceb549",
   "sub_82680CD8": "4e3704a71ec02d8a",
   "sub_826823F0": "80f7e987143fe0b3",

@@ -83,6 +83,10 @@ REXCVAR_DEFINE_BOOL(any360_fps_overlay, false, "GPU",
                     "Any360: a frame counter drawn by Any360 over the title's picture, top left (frames per second, frame "
                     "time and its slowest, median and 10% / 1% lows, GPU time a frame, command processor idle share); "
                     "every title on any360::gfx, nothing done when off");
+REXCVAR_DEFINE_INT32(any360_hitch_trace_after, 0, "GPU",
+                     "Any360: with any360_hitch_trace_ms, slow frames are traced from this many seconds on, at most one "
+                     "every 2 s, whatever the frames before took; 0: after 300 frames in a row under half that time "
+                     "(never reached by a title whose steady frames are longer)");
 REXCVAR_DEFINE_STRING(any360_hitch_trace_folder, "logs", "GPU", "Any360: the folder the hitch tracer's reports go to");
 REXCVAR_DEFINE_STRING(any360_upscale, "", "GPU",
                       "Any360: how frames are scaled to a window larger than them: linear (a linear blit) or fsr1 (FSR 1: "
@@ -844,6 +848,7 @@ int32_t MsaaSamplesSetting() { return REXCVAR_GET(any360_msaa_samples); }
 std::string GuestMsaaOneSampleSetting() { return REXCVAR_GET(any360_guest_msaa_one_sample); }
 bool SlowFramesSetting() { return REXCVAR_GET(any360_slow_frames); }
 int HitchTraceMs() { return REXCVAR_GET(any360_hitch_trace_ms); }
+int HitchTraceAfterSeconds() { return REXCVAR_GET(any360_hitch_trace_after); }
 std::string HitchTraceFolder() { return REXCVAR_GET(any360_hitch_trace_folder); }
 int ProfileSeconds() { return REXCVAR_GET(any360_profile_seconds); }
 int ProfileAfterSeconds() { return REXCVAR_GET(any360_profile_after); }

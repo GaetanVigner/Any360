@@ -126,7 +126,14 @@ headers. An unknown handler does not compile ("no member named ..."); an executa
 another Any360, stops the title at the module's first native with what differs.
 
 The D3D self-test (`any360_d3d_selftest`) has one list of cases and one device, the first it sees: do not register an
-executable's and a module's cases together when both have a D3D device.
+executable's and a module's cases together when both have a D3D device. It starts from the natives
+D3dSetShaderConstants, D3dEndVertices, D3dDirtyConstants and D3dDirtyWords and from the D3dState setters, in the title or
+in a module: bind at least one the title calls. Not started after 60 s, one error line says how many cases wait and why.
+
+A case reads the title's D3D layout through `LayoutOf(s)` (d3d_cases.h), never `g_d3d_layout`. When its inputs use a word
+the layout lacks, it is not run: the log says "not run: the title's D3D layout lacks <fields>" and the last line counts
+it apart. That is not a pass. A call that differs is run 3 more times; one that never differs again is reported as
+"different once", with its address. A case that uses the physical block declares `kPhysical`.
 
 ## A D3D native on another build of the runtime
 
@@ -143,7 +150,15 @@ warning and every field unread. A `d3d_layout.h` left in the title's `src/` stop
 `python -I tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h`; with one made before the
 layout had its dirty groups the title's own code runs in place of the natives on the device, the title's build warns at
 its `SetD3dLayout` line and its log says so once. A title of several code modules has its layout read from the one
-module it binds (`d3d_layout_map.py --folder <its generated folder's name>`). A field added to `D3dLayout` raises
+module it binds (`d3d_layout_map.py --folder <its generated folder's name>`). The header also says how the title's
+DrawVerticesUP ends (`D3dDrawUp`), read by `tools/d3d_draw_up.py` from the build's generated code: the port writes
+nothing. `any360_check_binds`, which `any360_d3d_layout` and the `any360_bind_...` functions call, stops the build of a
+target that binds DrawVerticesUP when its end cannot be read, when the header in use does not hold it (one made by hand
+without `--generated <generated folder>`), or when it ends with a call of a function that is not a lone `blr` and is not
+bound. It also warns, without stopping the build, for each D3D native bound although the header leaves a field it needs
+unread: the calls that need the field run the title's own code. The warning gives the line, the function, the handler and
+the fields; what a native needs is read from Any360's sources (`tools/d3d_unread_binds.py --needs <native>`, or
+`--port <source folder> <title>` for a whole port). A field added to `D3dLayout` raises
 `kD3dLayoutVersion` (d3d_state.h) and `LAYOUT_VERSION` (d3d_layout_header.py) together.
 
 - Fields: a new native reads offsets through the layout. A setter says once what it needs of it, a

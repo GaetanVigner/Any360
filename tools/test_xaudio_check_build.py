@@ -85,7 +85,9 @@ def main(argv):
         return 1
     out = passes('bindings that agree')
     for line in ('title9: 1 vmaddfp form checked', 'title9_module: 1 vmaddfp form checked',
-                 'title9_absent: 0 vmaddfp forms checked', 'title9: 0 D3D_TextureLevelBytes forms checked'):
+                 'title9_absent: 0 vmaddfp forms checked', 'title9: 0 D3D_TextureLevelBytes forms checked',
+                 'title9: 0 DrawVerticesUP forms checked',
+                 'title9: 0 D3D bindings on a field its layout leaves unread'):
         check(line in out, '%s: %s' % (line, out[-900:]))
     check('vmaddfp' not in passes('nothing changed'), 'nothing changed: checked again')
 

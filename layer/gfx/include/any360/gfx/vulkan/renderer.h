@@ -139,6 +139,7 @@ struct RendererStats {
   uint32_t resolves = 0;
   uint32_t resolves_on_gpu = 0, resolves_read_back = 0, resolves_depth = 0;  // kinds of resolves among them
   uint32_t resolves_biased_on_gpu = 0;  // GPU resolves with an exponent bias (ScaleOnGpu)
+  uint32_t resolves_half_to_8_on_gpu = 0;  // half-float targets into k_8_8_8_8, converted by a compute pass
   uint32_t resolves_fixed16_on_gpu = 0;  // k_16_16_16_16 resolves converted on the GPU (Fixed16OnGpu)
   uint32_t resolves_fixed16_converted = 0;  // among them, to k_16_16_16_16_FLOAT or k_8_8_8_8 textures
   uint32_t resolves_1555_on_gpu = 0;  // 8_8_8_8 targets into k_1_5_5_5 converted on the GPU (R16_UINT images)
@@ -1271,7 +1272,8 @@ class VulkanRenderer : public gfx::Renderer {
   // The modes: a half-float target into a half-float image with the bias, in one pass; a k_16_16_16_16 target into a
   // k_16_16_16_16_FLOAT image (half floats) or a k_8_8_8_8 one (8-bit unorm, red and blue swapped or not), converted
   // as the reference's resolve converts it; a k_8_8_8_8 target into a k_1_5_5_5 image (an R16_UINT image holding
-  // A1R5G5B5 words, red and blue swapped or not), converted as the CPU path converts it.
+  // A1R5G5B5 words, red and blue swapped or not), converted as the CPU path converts it; a half-float target into a
+  // k_8_8_8_8 image, red and blue swapped or not, as the CPU path converts it.
   enum Fixed16Mode : uint32_t {
     kFixed16ToUnorm16,
     kHalfToHalf,
@@ -1280,6 +1282,8 @@ class VulkanRenderer : public gfx::Renderer {
     kFixed16ToUnorm8Swapped,
     kRgba8To1555,
     kRgba8To1555Swapped,
+    kHalfToUnorm8,
+    kHalfToUnorm8Swapped,
     kFixed16Modes
   };
   bool Fixed16Pass(Fixed16Mode mode);

@@ -6631,17 +6631,21 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   // So are k_1_5_5_5 ones (R16_UINT) from a k_8_8_8_8 target, the samples, the bias and the swap with them.
   const bool fixed_source = !surface.key.depth && surface.image.format == VK_FORMAT_R16G16B16A16_SNORM;
   const bool to_1555 = format == VK_FORMAT_R16_UINT;
-  const bool fixed16 = format == VK_FORMAT_R16G16B16A16_UNORM || to_1555 ||
+  // And k_8_8_8_8 ones from a half-float target.
+  const bool half_to_8 = !surface.key.depth && surface.image.format == VK_FORMAT_R16G16B16A16_SFLOAT &&
+                         format == VK_FORMAT_R8G8B8A8_UNORM;
+  const bool fixed16 = format == VK_FORMAT_R16G16B16A16_UNORM || to_1555 || half_to_8 ||
                        (fixed_source && (format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R8G8B8A8_UNORM));
   const Fixed16Mode fixed16_mode = to_1555                                   ? (swap_red_blue ? kRgba8To1555Swapped : kRgba8To1555)
+                                   : half_to_8                                 ? (swap_red_blue ? kHalfToUnorm8Swapped : kHalfToUnorm8)
                                    : format == VK_FORMAT_R16G16B16A16_UNORM    ? kFixed16ToUnorm16
                                    : format == VK_FORMAT_R16G16B16A16_SFLOAT ? kFixed16ToHalf
                                    : swap_red_blue                           ? kFixed16ToUnorm8Swapped
                                                                              : kFixed16ToUnorm8;
   // So can the images a 2x surface drawn as views is resolved into straight from its layers (below).
   const bool views_candidate =
-      views_resolve_ && surface.views.image && !surface.key.depth && !fixed_source && sample_x == 1 && sample_y == 2 &&
-      one_sample < 0;
+      views_resolve_ && surface.views.image && !surface.key.depth && !fixed_source && !half_to_8 && sample_x == 1 &&
+      sample_y == 2 && one_sample < 0;
   const bool views_format = views_candidate && ViewsResolveFormat(format);
   const VkImageUsageFlags storage =
       format == VK_FORMAT_R16G16B16A16_SFLOAT || fixed16 || views_format ? VK_IMAGE_USAGE_STORAGE_BIT : 0;
@@ -6782,6 +6786,9 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
       ++stats_.half_bias_resolves, ++stats_.resolves_biased_on_gpu;
     } else if (to_1555) {
       ++stats_.resolves_1555_on_gpu;
+      if (bias) ++stats_.resolves_biased_on_gpu;
+    } else if (half_to_8) {
+      ++stats_.resolves_half_to_8_on_gpu;
       if (bias) ++stats_.resolves_biased_on_gpu;
     } else {
       ++stats_.resolves_fixed16_on_gpu;
@@ -7083,6 +7090,10 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   // also read back into guest memory for the CPU. Any other is read back (the batch runs first).
   const VkFormat host_format = surface->image.format;
   const bool fixed_target = !is_depth && host_format == VK_FORMAT_R16G16B16A16_SNORM;
+  // k_8_8_8_8 from a half-float host target (k_2_10_10_10_FLOAT, k_16_16_16_16_FLOAT): converted on the GPU as the CPU
+  // path converts it (Fixed16Pass), the bias and the red/blue swap with it (the swapped components in an R8G8B8A8
+  // image: the same bytes).
+  const bool half_to_8 = !is_depth && host_format == VK_FORMAT_R16G16B16A16_SFLOAT && dest_format == 6;
   VkFormat gpu_format = VK_FORMAT_UNDEFINED;
   // One sample of a 2x surface's pixels, copied as it is (Split/Second's G-buffer, each of its three targets' two
   // samples resolved apart in three bands a frame: 18 flushes a frame on the CPU path).
@@ -7094,6 +7105,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       // k_8_8_8_8 from a k_2_10_10_10 target: the blit converts each component (10 bits and the 2-bit alpha to 8,
       // rounded to nearest), the red/blue swap kept in the image's component order as above.
       gpu_format = dest_swap ? VK_FORMAT_B8G8R8A8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
+    } else if (half_to_8) {
+      gpu_format = VK_FORMAT_R8G8B8A8_UNORM;
     } else if (!dest_swap && dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) {
       gpu_format = host_format;
     } else if (!dest_swap && dest_format == 31 && host_format == VK_FORMAT_R16G16_SFLOAT) {
@@ -7127,13 +7140,13 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     // An exponent bias on the GPU for half floats (each component times 2^bias, ScaleOnGpu) and k_1_5_5_5 (in its
     // pass); any other format with a bias goes through the CPU path. Mirror's Edge resolves its HDR scene (k_2_10_10_10_FLOAT targets to
     // k_16_16_16_16_FLOAT, bias -3) every frame: read back on the CPU it ran at 5 frames a second.
-    if (dest_bias && !fixed_target && gpu_format != VK_FORMAT_R16G16B16A16_SFLOAT &&
+    if (dest_bias && !fixed_target && !half_to_8 && gpu_format != VK_FORMAT_R16G16B16A16_SFLOAT &&
         gpu_format != VK_FORMAT_R16G16B16A16_UNORM && gpu_format != VK_FORMAT_R16_UINT) {
       gpu_format = VK_FORMAT_UNDEFINED;
     }
     // One sample: a plain copy only (no bias, no conversion), or the k_1_5_5_5 pass (it takes the sample).
     if (one_sample_2x && gpu_format != VK_FORMAT_R16_UINT &&
-        (dest_bias || fixed_target || gpu_format == VK_FORMAT_R16G16B16A16_UNORM)) {
+        (dest_bias || fixed_target || half_to_8 || gpu_format == VK_FORMAT_R16G16B16A16_UNORM)) {
       gpu_format = VK_FORMAT_UNDEFINED;
     }
   }
@@ -7172,7 +7185,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                           (regs[kRbCopyDestPitch] >> 16) & 0x3FFF);
     if (!ResolveOnGpu(*surface, x0, y0, width, height, sample_x, sample_y, dest_base, dest_pitch, dest_endian,
                       gpu_format, dest_dx, dest_dy, (regs[kPaSuVtxCntl] & 1) == 0, dest_bias,
-                      (fixed_target || gpu_format == VK_FORMAT_R16_UINT) && dest_swap,
+                      (fixed_target || half_to_8 || gpu_format == VK_FORMAT_R16_UINT) && dest_swap,
                       one_sample_2x ? int32_t(first_sample) : -1)) {
       return;
     }
@@ -7184,6 +7197,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   const bool cpu_has_format = is_depth || (dest_format == 6 && host_format == VK_FORMAT_R8G8B8A8_UNORM) ||
                               (dest_format == 6 && host_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32) ||
                               (dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) ||
+                              (half_to_8 && gpu_format == VK_FORMAT_R8G8B8A8_UNORM) ||
                               (dest_format == 36 && gpu_format == VK_FORMAT_R32_SFLOAT) ||
                               (dest_format == 7 && gpu_format != VK_FORMAT_UNDEFINED) ||
                               (dest_format == 2 && gpu_format == VK_FORMAT_R8_UNORM) ||

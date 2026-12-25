@@ -68,13 +68,15 @@ void RegistryTests() {
   CHECK(found && found->regions[0].pixels.size() == 8 * 4);  // cropped to (4 * 2) x (2 * 2)
   const uint64_t v1 = found ? found->version : 0;
   patches.Set(p);
-  auto second = patches.Find(0xE0001000);
+  // The view at 0xE0000000 starts 4 KB into physical memory.
+  CHECK(!patches.Find(0xE0001000) && patches.Find(0xC0001000));
+  auto second = patches.Find(0xE0000000);
   CHECK(second && second->version != v1 && patches.generation() == 2);
   CHECK(found && found->version == v1);  // an answer held stays valid as it was
   p.scale = 99;
   patches.Set(p);
   CHECK(patches.Find(0x1000)->scale == 8);  // scale clamped to 1-8
-  patches.Remove(0x1000);
+  patches.Remove(0xE0000000);
   CHECK(patches.empty() && !patches.Find(0x1000) && patches.generation() == 4);
   patches.Remove(0x1000);  // nothing there: no change
   CHECK(patches.generation() == 4);

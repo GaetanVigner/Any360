@@ -1172,8 +1172,8 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
   // (the flag or the key), which puts it in screenshots too; the screenshot key pressed.
   std::atomic<bool> show_fps_{false}, composite_fps_{false}, screenshot_key_{false};
   std::unique_ptr<diagnostics::HitchTracer> hitch_;  // any360_hitch_trace_ms
-  void StartHitchTracer(int threshold_ms, const std::string& folder) {
-    hitch_ = std::make_unique<diagnostics::HitchTracer>(double(threshold_ms), folder, 5, log_);
+  void StartHitchTracer(int threshold_ms, const std::string& folder, int after_seconds) {
+    hitch_ = std::make_unique<diagnostics::HitchTracer>(double(threshold_ms), folder, 5, log_, double(after_seconds));
   }
  private:
   uint64_t overlay_frames_ = 0, overlay_busy_ = 0;
@@ -1615,7 +1615,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   binding->renderer->show_fps_ = options.show_fps || binding->renderer->composite_fps_.load();
   if (binding->renderer->show_fps_.load() && options.log) options.log("Any360: frame counter drawn over the picture");
   if (const int hitch_ms = HitchTraceMs(); hitch_ms > 0) {
-    binding->renderer->StartHitchTracer(hitch_ms, HitchTraceFolder());
+    binding->renderer->StartHitchTracer(hitch_ms, HitchTraceFolder(), HitchTraceAfterSeconds());
   }
   if (const int seconds = ProfileSeconds(); seconds > 0) {
     static std::unique_ptr<diagnostics::Profiler> profiler;  // for the process's life
@@ -1964,7 +1964,8 @@ void ReportRuntimeFrames(std::function<void(const std::string&)> log, double sec
   g_runtime_frames_log = std::move(log);
   g_runtime_frames_seconds = std::max(0.5, seconds);
   if (const int hitch_ms = HitchTraceMs(); hitch_ms > 0 && !g_runtime_hitches) {
-    g_runtime_hitches = std::make_unique<diagnostics::HitchTracer>(double(hitch_ms), HitchTraceFolder(), 5, g_runtime_frames_log);
+    g_runtime_hitches = std::make_unique<diagnostics::HitchTracer>(double(hitch_ms), HitchTraceFolder(), 5, g_runtime_frames_log,
+                                                                 double(HitchTraceAfterSeconds()));
   }
   if (const int profile = ProfileSeconds(); profile > 0 && !g_runtime_profiler) {
     g_runtime_profiler = std::make_unique<diagnostics::Profiler>(double(ProfileAfterSeconds()), double(profile),

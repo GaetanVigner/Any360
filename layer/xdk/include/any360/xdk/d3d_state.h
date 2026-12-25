@@ -18,6 +18,8 @@
 #include "crt.h"
 #include "d3d.h"
 
+struct PPCContext;
+
 namespace any360::xdk {
 
 // Where a D3D runtime keeps the state its setters write, as byte offsets in its device. The defaults are those of
@@ -185,8 +187,21 @@ inline constexpr uint32_t kD3dVariantFields = 1, kD3dVariantDirty = 2, kD3dVaria
 // A title's layout as its d3d_layout.h gives it (tools/d3d_layout_header.py, LAYOUT_VERSION): kVersion, the fields the
 // header was made for, goes up when D3dLayout gets a field. A header without it was made before the flag bytes' bits.
 inline constexpr uint32_t kD3dLayoutVersion = 1;
+// How the title's DrawVerticesUP ends, read from its code by the build that makes the header (tools/d3d_draw_up.py).
+//   kPlain  the cursor is moved and it returns, r3 the block (the reference's: Crackdown sub_826B9688)
+//   kTail   when it gave a block and bit 0x80 of the device's byte at `flags` is clear, r3 the device and `tail` called,
+//           its r3 the result; null: the title's is a lone return
+enum class D3dDrawUpEnd : uint32_t { kUnread, kPlain, kTail };
+struct D3dDrawUp {
+  D3dDrawUpEnd end = D3dDrawUpEnd::kUnread;
+  uint32_t flags = 0;
+  void (*tail)(::PPCContext&, uint8_t*) = nullptr;
+};
+inline constexpr D3dDrawUp kD3dReferenceDrawUp{D3dDrawUpEnd::kPlain, 0, nullptr};
 template <uint32_t kVersion>
-struct D3dTitleLayout : D3dLayout {};
+struct D3dTitleLayout : D3dLayout {
+  D3dDrawUp draw_up;
+};
 // The layout's fields for the flag bytes' bits.
 inline constexpr uint32_t D3dLayout::* kD3dFlagBits[] = {
     &D3dLayout::tiled_mask, &D3dLayout::tiled_match_mask, &D3dLayout::recording_mask, &D3dLayout::query_mask,

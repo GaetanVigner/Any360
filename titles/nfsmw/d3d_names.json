@@ -11,9 +11,9 @@
   "96% the same as crackdown's"
  ],
  "0x82588790": [
-  "D3D_TextureDimensions",
-  "the width, height and depth from the fetch constant's +36 by its dimension (+48), +1 (or +3 with +40 bit 31), to *r4, *r5, *r6",
-  "the same instructions as crackdown's"
+  "D3D_TextureDimensions_fetch16",
+  "D3D_TextureDimensions of a runtime whose textures have their fetch constant at +16, not +28: the sizes from +24 by the dimension (+36), +1 (or +3 with +28 bit 31), to *r4, *r5, *r6. Not Any360's D3dTextureDimensions, which reads +36, +40 and +48",
+  "read by hand"
  ],
  "0x82589EA8": [
   "D3DDevice_CreateTexture",

@@ -2,8 +2,9 @@
 // milliseconds; when one has run past the threshold, every thread's stack is sampled every 2 ms until the next frame,
 // and a report says, thread by thread, the processor cycles it used meanwhile and where it was (its innermost frame,
 // then the title's own frames calling it): the thread that burned cycles is the culprit, and if all waited, the stall
-// is a wait (a file, a lock, the GPU). Armed only after a run of fast frames (play, not loading screens), a few
-// reports a run. Off unless a title starts it (any360_hitch_trace_ms).
+// is a wait (a file, a lock, the GPU). Armed after a run of fast frames (play, not loading screens), or from a given
+// time on whatever the frames before took (a title whose steady frames are over half the threshold), a few reports a
+// run. Off unless a title starts it (any360_hitch_trace_ms, any360_hitch_trace_after).
 #pragma once
 
 #include <atomic>
@@ -48,10 +49,16 @@ class HitchSampler {
   uint32_t rounds_ = 0;
 };
 
+// Whether a frame past the threshold is traced: `after_seconds` 0, once `fast_streak` frames in a row took under half
+// the threshold; above 0, once the tracer has run that long and its last report (`since_report`, seconds) is not recent.
+bool HitchArmed(uint32_t fast_streak, double after_seconds, double running, double since_report);
+
 class HitchTracer {
  public:
-  // Reports go to `folder`/hitch_<n>.txt, at most `max_reports`, each announced through `log`.
-  HitchTracer(double threshold_ms, std::string folder, int max_reports, std::function<void(const std::string&)> log);
+  // Reports go to `folder`/hitch_<n>.txt, at most `max_reports`, each announced through `log`. `after_seconds`: as in
+  // HitchArmed.
+  HitchTracer(double threshold_ms, std::string folder, int max_reports, std::function<void(const std::string&)> log,
+              double after_seconds = 0);
   ~HitchTracer();
   // At every frame the title presents.
   void Frame();
@@ -61,6 +68,7 @@ class HitchTracer {
   const double threshold_ms_;
   const std::string folder_;
   const int max_reports_;
+  const double after_seconds_;
   std::function<void(const std::string&)> log_;
   std::atomic<int64_t> last_frame_ns_{0};
   std::atomic<uint64_t> frames_{0};

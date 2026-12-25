@@ -20,7 +20,8 @@ A title of several modules: the one its image is of.
 The rows of d3d_call_rows.inc beside the rows file (`CALL_ROW(<name>, <address>, (<case>), <WHOLE or STOPS>)`) go the same
 way to <out>/d3d_call_models.h and <out>/d3d_call_rows.inc: a title other than Crackdown has those d3d_title_rows.json's
 "calls" give it only. The functions a STOPS row's function calls that themselves call another are not taken along: the
-bench's stand-in runs in their place (ppc_model.py --external).
+bench's stand-in runs in their place (ppc_model.py --external); one that has a row of its own is taken along, and what it
+calls is stood in for. A row whose address is 0000000<n> has no function in Crackdown.
 """
 import json
 import re
@@ -35,7 +36,7 @@ ROW = re.compile(r'^(\s*ROW\("[^"]*)(",\s*)([0-9A-F]{8})(,.*)$')
 NAME_SUFFIX = {'fable2': ' (Fable II)', 'sonic06': ' (Sonic 06)', 'tdu': ' (TDU)', 'simpsons': ' (The Simpsons Game)',
                'gta4': ' (GTA IV)', 'forza2': ' (Forza 2)', 'burnoutparadise': ' (Burnout Paradise)',
                'mirrorsedge': " (Mirror's Edge)", 'codbo': ' (Black Ops)', 'svr2009': ' (SvR 2009)',
-               'splitsecond': ' (Split/Second)'}
+               'splitsecond': ' (Split/Second)', 'farcry3': ' (Far Cry 3)', 'nfsmw': ' (NFS Most Wanted)'}
 
 
 def names(title):
@@ -86,7 +87,8 @@ def call_rows(title, text, given):
     lines = []
     for m in CALL_ROW.finditer(text):
         if title == 'crackdown':
-            lines.append(m.group(0))
+            if not m.group(3).startswith('0000000'):
+                lines.append(m.group(0))
             continue
         for address in sorted(a for a, crackdown in given.items() if crackdown == m.group(3)):
             lines.append(m.group(1) + NAME_SUFFIX.get(title, ' (%s)' % title) + m.group(2) + address + m.group(4))
@@ -101,15 +103,32 @@ def targets(name, asm):
 
 
 def stand_ins(bodies, addresses):
-    """The callees of the functions at `addresses` that call another function themselves."""
+    """The callees of the functions at `addresses` that call another function themselves and are not of `addresses`."""
     known = {n[-8:].upper(): (n, a) for n, a in bodies.items()}
     out = set()
     for address in addresses:
         for callee in targets(*known[address]):
             own = known.get('%08X' % callee)
-            if own and targets(*own):
+            if own and targets(*own) and '%08X' % callee not in addresses:
                 out.add('%08X' % callee)
     return sorted(out)
+
+
+LEVEL = re.compile(r'^(\s*ROW\("[^"]*",\s*)([0-9A-F]{8})(, \(xs::)TextureLevelBytes(\),.*)$', re.M)
+
+
+def level_forms(title, text, generated):
+    """The D3D_TextureLevelBytes rows with the native of their function's form (tools/d3d_level_bytes.py)."""
+    if title == 'crackdown' or not LEVEL.search(text):
+        return text
+    import d3d_level_bytes
+    forms = {'%08X' % address: rows for address, _, _, rows in d3d_level_bytes.found_in(generated)}
+
+    def native(m):
+        if not forms.get(m.group(2)):
+            sys.exit('%s: sub_%s is of no D3D_TextureLevelBytes form read' % (title, m.group(2)))
+        return m.group(1) + m.group(2) + m.group(3) + d3d_level_bytes.NATIVE[forms[m.group(2)]] + m.group(4)
+    return LEVEL.sub(native, text)
 
 
 def scissor_packets(title, text):
@@ -123,6 +142,23 @@ def scissor_packets(title, text):
     if len(found) != 1:
         sys.exit('%s: %s calls %d functions, not the packets one alone' % (title, row.group(1), len(found)))
     return '%08X' % found.pop()
+
+
+def check_draw_up(title, rows, generated):
+    """Stops when the title's DrawVerticesUP row cannot be run: no form read (tools/d3d_draw_up.py), an end that calls a
+    function the bench has no model of, or the reference's own not of the form the native takes without a header."""
+    import d3d_draw_up
+    row = re.search(r'^\s*CALL_ROW\("[^"]*",\s*([0-9A-F]{8}),\s*\(DrawUp\),', rows, re.M)
+    if not row:
+        return
+    form = d3d_draw_up.read_form(generated, row.group(1))
+    if form is None:
+        sys.exit('%s: sub_%s is of no DrawVerticesUP form read' % (title, row.group(1)))
+    if form.tail and not form.empty:
+        sys.exit('%s: sub_%s calls sub_%s at its end, which does something: the bench has no model of it' %
+                 (title, row.group(1), form.tail))
+    if title == 'crackdown' and form.tail:
+        sys.exit('crackdown: sub_%s does not end as D3dDrawUp\'s reference' % row.group(1))
 
 
 def write_calls(title, rows, given, generated, out):
@@ -151,6 +187,7 @@ def main():
     known = json.loads(beside.read_text(encoding='utf-8')) if beside.exists() else {'titles': {}}
     given, calls = known['titles'].get(title, {}), known.get('calls', {}).get(title, {})
     text = title_rows(title, rows.read_text(encoding='utf-8'), given)
+    text = level_forms(title, text, module(pipeline))
     left_out = [a for a in given if not re.search(r'^\s*ROW\("[^"]*",\s*%s,' % a, text, re.M)]
     if left_out:
         sys.exit('%s: no ROW for %s' % (title, ', '.join(sorted(left_out))))
@@ -175,6 +212,7 @@ def main():
              '#define ANY360_D3D_REF(address) any360::xdk::reference::d3d_limit::sub_##address',
              '#define ANY360_D3D_CALL_REF(address) any360::xdk::reference::d3d_limit_calls::sub_##address',
              '#define ANY360_D3D_CALL_ROWS "%s"' % (out / 'd3d_call_rows.inc').as_posix(), '']
+    check_draw_up(title, (out / 'd3d_call_rows.inc').read_text(encoding='utf-8'), module(pipeline))
     if packets:
         lines += ['#include "d3d_packets_model.h"',
                   '#define ANY360_D3D_REF_SCISSOR_PACKETS any360::xdk::reference::d3d_packets::sub_%s' % packets, '']
@@ -183,7 +221,7 @@ def main():
         with open(out / 'd3d_limit_rows.inc', 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
         with open(out / 'd3d_title_layout.h', 'w', encoding='utf-8', newline='\n') as f:
-            f.write(d3d_layout_header.title_header(title))
+            f.write(d3d_layout_header.title_header(title, generated=module(pipeline)))
         lines += ['#include "d3d_title_layout.h"', '#define ANY360_D3D_REF_ROWS "%s"' % (out / 'd3d_limit_rows.inc').as_posix(),
                   '#define ANY360_D3D_REF_LAYOUT %s_d3d::kLayout' % title,
                   '#define ANY360_D3D_REF_IMAGE_BASE %su' % pipeline.get('image_base', '0x82000000')]

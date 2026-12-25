@@ -35,6 +35,7 @@ ANY360_HOST_CALL(void, rexglue::xdk, CountD3dWait, (bool slept, bool moved), (sl
 ANY360_HOST_CALL(xdk::Counters, rexglue::xdk, GetCounters, (), ())
 ANY360_HOST_CALL(void, rexglue::xdk, OldD3dLayout, (), ())
 ANY360_HOST_CALL(bool, rexglue::xdk, RegisterBoundInHost, (uint32_t address, GuestFunction original, const char* handler), (address, original, handler))
+ANY360_HOST_CALL(void, rexglue::xdk, DrawUpFormUnread, (), ())
 ANY360_HOST_RUN(void, rexglue::xdk, XapiSwitchToFiber, (PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::sys::FiberLayout* layout), (ctx, base, original, layout))
 ANY360_HOST_RUN(void, rexglue::xdk, XapiDeleteFiber, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))
 ANY360_HOST_RUN(void, rexglue::xdk, XapiConvertFiberToThread, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))

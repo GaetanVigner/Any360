@@ -1025,6 +1025,12 @@ void TestPlans() {
 
 // No numeric device offset left.
 void TestNoNumericOffsets() {
+  // The cases read the layout through LayoutOf, which notes the fields the title lacks: g_d3d_layout appears there and
+  // as the layout SegmentEnd is given, nowhere else.
+  const std::string cases_code = Code(ANY360_D3D_CASES_H);
+  int uses = 0;
+  for (size_t at = cases_code.find("g_d3d_layout"); at != std::string::npos; at = cases_code.find("g_d3d_layout", at + 1)) ++uses;
+  CHECK(uses == 2);
   static const std::regex patterns[] = {
       std::regex(R"(\b(?:d|device|s\.device)\s*\+\s*\d+\b)"),
       std::regex(R"(\bd\[\d+\])"),

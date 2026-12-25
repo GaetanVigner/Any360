@@ -10,7 +10,7 @@ TexturePatches& TexturePatches::Global() {
 }
 
 void TexturePatches::Set(TexturePatch patch) {
-  patch.base &= 0x1FFFFFFF;
+  patch.base = PatchBase(patch.base);
   patch.scale = std::clamp(patch.scale, 1u, 8u);
   // Regions clipped to the texture (their pixels kept at their own stride: cropped here).
   for (TexturePatch::Region& r : patch.regions) {
@@ -38,7 +38,7 @@ void TexturePatches::Set(TexturePatch patch) {
 
 void TexturePatches::Remove(uint32_t base) {
   std::lock_guard lock(mutex_);
-  if (patches_.erase(base & 0x1FFFFFFF)) {
+  if (patches_.erase(PatchBase(base))) {
     count_.store(patches_.size(), std::memory_order_release);
     generation_.fetch_add(1, std::memory_order_acq_rel);
   }
@@ -46,7 +46,7 @@ void TexturePatches::Remove(uint32_t base) {
 
 std::shared_ptr<const TexturePatch> TexturePatches::Find(uint32_t base) const {
   std::lock_guard lock(mutex_);
-  const auto it = patches_.find(base & 0x1FFFFFFF);
+  const auto it = patches_.find(PatchBase(base));
   return it == patches_.end() ? nullptr : it->second;
 }
 

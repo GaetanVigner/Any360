@@ -3,10 +3,13 @@
 // (nothing allocated while it is suspended). Then the function profiler's (any360/host/profiler.h) on a thread that
 // spins under a function named as a title's (sub_8200ABCD) beside an idle one: the title function first, its own time
 // most of the stretch, the spin among the host frames. Windows only; elsewhere nothing is captured and the test passes.
+// Everywhere: the profiler's caller-to-callee times (AddTitleEdges) on stacks written by hand.
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <functional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -54,6 +57,55 @@ __attribute__((noinline)) void SpinInKnownFunction(const std::atomic<bool>& stop
   }
 }
 
+
+// A title function that works half a millisecond at each clock tick it wakes on, as an audio thread does: caught running
+// by a sampler woken by the same ticks more often than its share of the time.
+extern "C" __attribute__((noinline)) void sub_8200BCDE(const std::atomic<bool>& stop) {
+  while (!stop.load(std::memory_order_relaxed)) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(500);
+    while (std::chrono::steady_clock::now() < until) ++g_spins;
+  }
+}
+
+void TestProfileScale() {
+  using Sampler = any360::host::diagnostics::ProfileSampler;
+  CHECK(Sampler::Scale(4000, 1000, 16) == 0.25);  // 4 ms used, caught for 16
+  CHECK(Sampler::Scale(4000, 1000, 2) == 2);
+  CHECK(Sampler::Scale(4000, 1000, 0) == 1 && Sampler::Scale(4000, 0, 16) == 1);
+}
+
+void TestTitleEdges() {
+  namespace diag = any360::host::diagnostics;
+  constexpr uint32_t kA = 0x82000100, kB = 0x82000200, kC = 0x82000300;
+  diag::TitleEdges edges;
+  const auto own = [&](uint32_t caller, uint32_t callee) { return edges.count({caller, callee}) ? edges[{caller, callee}].own : -1.0; };
+  const auto total = [&](uint32_t caller, uint32_t callee) { return edges.count({caller, callee}) ? edges[{caller, callee}].total : -1.0; };
+  // No title function: nothing.
+  diag::AddTitleEdges({}, false, 1, edges);
+  diag::AddTitleEdges({}, true, 1, edges);
+  CHECK(edges.empty());
+  // C calls B calls A.
+  diag::AddTitleEdges({kA, kB, kC}, false, 2, edges);
+  CHECK(edges.size() == 3);
+  CHECK(own(kB, kA) == 2 && total(kB, kA) == 2);
+  CHECK(own(kC, kB) == 0 && total(kC, kB) == 2);
+  CHECK(own(diag::kNoTitleCaller, kC) == 0 && total(diag::kNoTitleCaller, kC) == 2);
+  // The same callee under another caller, on a stack cut short: its own row, the first one unchanged.
+  diag::AddTitleEdges({kA, kC}, true, 4, edges);
+  CHECK(own(kC, kA) == 4 && total(kC, kA) == 4 && own(kB, kA) == 2);
+  CHECK(total(diag::kCallerPastDepth, kC) == 4 && total(diag::kNoTitleCaller, kC) == 2);
+  // A binding and the title's code it calls share an address: one function.
+  edges.clear();
+  diag::AddTitleEdges({kA, kA, kB, kB}, false, 1, edges);
+  CHECK(edges.size() == 2 && own(kB, kA) == 1 && total(kB, kA) == 1 && total(diag::kNoTitleCaller, kB) == 1);
+  // A and B that call each other: each edge once a sample.
+  edges.clear();
+  diag::AddTitleEdges({kA, kB, kA, kB, kA}, false, 1, edges);
+  CHECK(edges.size() == 3);
+  CHECK(own(kB, kA) == 1 && total(kB, kA) == 1 && own(kA, kB) == 0 && total(kA, kB) == 1);
+  CHECK(own(diag::kNoTitleCaller, kA) == 0 && total(diag::kNoTitleCaller, kA) == 1);
+}
 
 #if defined(_WIN32)
 // GPU work the system counts against this process: a large target cleared again and again on a D3D11 device (the
@@ -329,8 +381,42 @@ void GuestFaultTests() {
   CHECK(diag::HostWhere(0x10).find("+0x") == std::string::npos);
 }
 
+// When the hitch tracer traces: by a run of fast frames, or from a time on. Then the tracer itself on frames of 20 ms
+// (over half its 30 ms) and one of 200 ms: a report only when armed by time.
+void HitchArmingTests() {
+  namespace diag = any360::host::diagnostics;
+  CHECK(!diag::HitchArmed(299, 0, 1000, 1000));
+  CHECK(diag::HitchArmed(300, 0, 0, 0));
+  CHECK(!diag::HitchArmed(300, 70, 69.9, 1000));
+  CHECK(diag::HitchArmed(0, 70, 70, 2));
+  CHECK(!diag::HitchArmed(0, 70, 80, 1.9));
+#if defined(_WIN32)
+  for (const double after : {0.0, 0.1}) {
+    const std::filesystem::path folder = after > 0 ? "hitch_test_by_time" : "hitch_test_by_streak";
+    std::error_code ec;
+    std::filesystem::remove_all(folder, ec);
+    std::atomic<int> logged{0};
+    {
+      diag::HitchTracer tracer(30, folder.string(), 1, [&](const std::string&) { ++logged; }, after);
+      for (int i = 0; i < 20; ++i) {
+        tracer.Frame();
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      }
+      tracer.Frame();
+      std::this_thread::sleep_for(std::chrono::milliseconds(200));
+      tracer.Frame();
+      for (int i = 0; after > 0 && !logged && i < 2000; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK(logged == (after > 0 ? 1 : 0));
+    CHECK(std::filesystem::exists(folder / "hitch_1.txt", ec) == (after > 0));
+    std::filesystem::remove_all(folder, ec);
+  }
+#endif
+}
+
 int main() {
   GuestFaultTests();
+  HitchArmingTests();
 #if defined(_WIN32)
   namespace diag = any360::host::diagnostics;
   timeBeginPeriod(1);  // sleeps of 2 ms, not the default 15.6
@@ -375,6 +461,12 @@ int main() {
     while (!go2) std::this_thread::yield();
     sub_8200ABCD(stop2);
   });
+  std::atomic<uint32_t> burst_id{0};
+  std::thread burst([&] {
+    burst_id = GetCurrentThreadId();
+    while (!go2) std::this_thread::yield();
+    sub_8200BCDE(stop2);
+  });
   std::thread sleeper([&] {
     while (!stop2) std::this_thread::sleep_for(std::chrono::milliseconds(5));
   });
@@ -384,6 +476,8 @@ int main() {
   diag::ProfileSampler profile;
   const auto pstart = std::chrono::steady_clock::now();
   profile.Refresh();
+  const diag::ThreadHandle burst_thread(burst_id.load());
+  const uint64_t burst_before = burst_thread.Cycles();
   auto round = pstart;
   for (int i = 0; i < 100; ++i) {
     const auto now = std::chrono::steady_clock::now();
@@ -392,24 +486,31 @@ int main() {
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
   }
   const double sampled_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - pstart).count();
+  const double burst_ms = double(burst_thread.Cycles() - burst_before) / cycles_per_ms;
   stop2 = true;
   title.join();
+  burst.join();
   sleeper.join();
   timeEndPeriod(1);
   std::string text, csv;
   profile.Report(sampled_s, cycles_per_ms, text, csv);
   // The title function first, its own time most of what was sampled; the spin among the host frames.
+  const auto own_of = [&](size_t at) {
+    if (at == std::string::npos) return 0.0;
+    return std::atof(csv.c_str() + csv.find(',', csv.find(',', csv.find(',', at) + 1) + 1) + 1);
+  };
   const size_t row = csv.find("title,8200ABCD,");
-  double own_ms = 0;
-  if (row != std::string::npos) {
-    const size_t a = csv.find(',', csv.find(',', csv.find(',', row) + 1) + 1);
-    own_ms = std::atof(csv.c_str() + a + 1);
-  }
+  const double own_ms = own_of(row);
+  // The burst's time is what its thread used, however often it was caught.
+  const double burst_own = own_of(csv.find("title,8200BCDE,"));
+  CHECK(burst_own > 0 && burst_own < 1.1 * burst_ms + 1);
+  std::printf("host_diagnostics_tests: a thread in short bursts used %.1f ms, reported %.1f ms\n", burst_ms, burst_own);
   CHECK(cycles_per_ms > 1e5);
   CHECK(profile.samples() > 30);
   CHECK(row != std::string::npos && row == csv.find("title,"));
   CHECK(text.find("SpinInKnownFunction") != std::string::npos);
   CHECK(text.find("under 8200ABCD") != std::string::npos);  // the host function it calls, under it
+  CHECK(csv.find("edge,8200ABCD,none,") != std::string::npos);  // no title function calls it
   // It ran the whole stretch: its own time is processor time, which a loaded machine shares out (a quarter at
   // least on a suite run beside game builds), and never more than the stretch.
   CHECK(own_ms > 0.25 * sampled_s * 1000 && own_ms < 1.2 * sampled_s * 1000);
@@ -418,6 +519,8 @@ int main() {
               static_cast<unsigned long long>(profile.samples()), sampled_s * 1000, cycles_per_ms, own_ms);
   if (g_failures) std::printf("%s\n%s\n", text.c_str(), csv.c_str());
 #endif
+  TestTitleEdges();
+  TestProfileScale();
   TestUsage();
   TestEntryAffinity();
   std::printf("host_diagnostics_tests: %d failing checks\n", g_failures);

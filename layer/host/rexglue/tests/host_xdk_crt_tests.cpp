@@ -907,6 +907,7 @@ extern "C" void __imp__sub_82641280(PPCContext& __restrict ctx, uint8_t* base) {
 ANY360_XDK_BIND(82641378, CrtFloorNative)
 ANY360_XDK_BIND(82641280, CrtFloorNative)
 void SharedOriginal(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 0; }
+void CeilOriginal(PPCContext& ctx, uint8_t*) { ctx.f1.f64 = std::ceil(ctx.f1.f64); }
 void ByKindOnlyOriginal(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 1; }
 
 void ByAddress() {
@@ -955,6 +956,28 @@ void ByAddress() {
   size_t unregistered = 0;
   for (const BoundCounts& b : GetBoundCounts()) unregistered += b.addresses.empty() && b.kind == "floor" && b.compared >= 1;
   CHECK(unregistered >= 1);
+  // The periodic report names every counted kind's address: floor's on its own line with the address not called, and
+  // a kind with one address in the line of those.
+  const auto line_with = [](const char* start) {
+    for (const std::string& line : VerifyByAddressLines(false)) {
+      if (line.starts_with(start)) return line;
+    }
+    return std::string();
+  };
+  const std::string floor_line = line_with("floor: "), single_line = line_with("kinds with one address known: ");
+  CHECK(floor_line.find("82641378: ") != std::string::npos && floor_line.find("82641280: 0 compared") != std::string::npos);
+  RegisterBound(0x82000040, &CeilOriginal, "CrtCeilNative");
+  g_mode = Mode::kVerify;
+  {
+    PPCContext ctx = Entry(rng);
+    ctx.f1.f64 = 3.25;
+    CrtCeilNative(ctx, g_memory.base, &CeilOriginal);
+  }
+  g_mode = Mode::kNative;
+  const std::string after = line_with("kinds with one address known: ");
+  CHECK(after.find("ceil 82000040: 1 compared, 0 different") != std::string::npos ||
+        line_with("ceil: ").find("82000040: ") != std::string::npos);
+  CHECK(after.find("floor ") == std::string::npos && single_line.find("floor ") == std::string::npos);
 }
 
 // The error line's bytes: where the sides first differ, how many bytes differ, each side's 8 bytes there and the

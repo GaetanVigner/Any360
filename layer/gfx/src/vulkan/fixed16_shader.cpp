@@ -45,6 +45,9 @@
 //   imageStore(dest, dest + ivec2(p), value);                                          // to half floats
 //   imageStore(dest, dest + ivec2(p), floor(clamp(value, 0.0, 1.0) * 255.0 + 0.5) / 255.0);  // to 8 bits (.zyxw swapped)
 //
+// A half-float target into a k_8_8_8_8 texture, as the CPU path converts it: the pixel's samples summed, times
+// 2^bias / samples, clamped to 0...1 and rounded to 8 bits as above (.zyxw swapped).
+//
 // A k_8_8_8_8 target into a k_1_5_5_5 texture, as the CPU path converts it (resolve_cpu.cpp, the unorm conversion):
 // each selected sample's bytes times 1/255 summed in order, times 2^bias / samples (pushed as the CPU computes it),
 // clamped to 0...1, red and blue swapped when the destination asks for it, each component times 31 (alpha 1) rounded
@@ -72,10 +75,10 @@ namespace any360::gfx::vk {
 std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
   // Fixed16Mode (renderer.h): 0 k_16_16_16_16 to 16-bit unorm, 1 half floats, 2 k_16_16_16_16 to half floats,
   // 3 k_16_16_16_16 to 8-bit unorm, 4 the same with red and blue swapped, 5 k_8_8_8_8 to k_1_5_5_5, 6 the same with
-  // red and blue swapped.
+  // red and blue swapped, 7 half floats to 8-bit unorm, 8 the same with red and blue swapped.
   const bool to_1555 = mode == 5 || mode == 6;
-  const bool half_float = mode == 1, fixed_float = mode >= 2 && !to_1555, to_half = mode == 1 || mode == 2;
-  const bool to_8 = mode == 3 || mode == 4;
+  const bool half_float = mode == 1 || mode >= 7, fixed_float = mode >= 2 && mode <= 4, to_half = mode == 1 || mode == 2;
+  const bool to_8 = mode == 3 || mode == 4 || mode >= 7;
   spv::SpvBuildLogger logger;
   spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
   b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
@@ -226,7 +229,7 @@ std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
                                         splat(255.0f)),
                                   splat(0.5f))}),
                       splat(255.0f));
-        if (mode == 4) {
+        if (mode == 4 || mode == 8) {
           value = b.createOp(spv::OpVectorShuffle, t_vec4,
                              std::vector<spv::IdImmediate>{{true, value}, {true, value}, {false, 2}, {false, 1}, {false, 0}, {false, 3}});
         }

@@ -346,9 +346,9 @@
   },
   "command_cursor": {
    "value": 48,
-   "evidence": "1 functions of the same instructions, all agreeing (33 of 41 pairings)",
+   "evidence": "the word RingAlloc takes the room from and hands back",
    "functions": [
-    "sub_888E4418"
+    "sub_888E6C10"
    ],
    "reference": 48
   },
@@ -842,6 +842,15 @@
    ],
    "reference": 368
   },
+  "command_limit": {
+   "value": 52,
+   "evidence": "read in the title's code: the opened segment's limit stored (stw r8,52(r31)) and read back before a write (lwz r11,52(r3)), the reference's place",
+   "functions": [
+    "sub_888E5930",
+    "sub_888E5700"
+   ],
+   "reference": 52
+  },
   "shader_flags": {
    "value": 10942,
    "evidence": "the byte SetVertexShader clears one bit of",
@@ -899,6 +908,22 @@
     "sub_888E9DE8"
    ],
    "reference": 12472
+  },
+  "shader_stream_stride": {
+   "value": 12008,
+   "evidence": "read in the title's code: BeginVertices compares the call's stride / 4 with the byte at 12008 (Crackdown's sub_826B91E0: 11552), as its indexed draw does and as SetStreamSource stores it",
+   "functions": [
+    "sub_888E3F80"
+   ],
+   "reference": 11552
+  },
+  "segment": {
+   "value": 13724,
+   "evidence": "read in the title's code: the open segment: lwz r3,13724(r31), then its words from +152 (lwz r11,152(r3)); 584 past the reference's 13140, as segment_top 15124 and segment_start 15136 are",
+   "functions": [
+    "sub_888E5930"
+   ],
+   "reference": 13140
   },
   "tiled_mask": {
    "value": 16,
@@ -1023,7 +1048,6 @@
   "stream_bound",
   "texture_mip_floor",
   "texture_mip_ceiling",
-  "shader_stream_stride",
   "zero_float",
   "color_info",
   "color_mask",
@@ -1031,8 +1055,6 @@
   "target_as_wide",
   "tiling_options",
   "tiling_pending[0]",
-  "command_limit",
-  "segment",
   "color_control",
   "blend_color",
   "clip_planes",
@@ -1107,7 +1129,6 @@
   "stream_bound": 12180,
   "texture_mip_floor": 11670,
   "texture_mip_ceiling": 11696,
-  "shader_stream_stride": 11552,
   "zero_float": 2181505756,
   "color_info": 10244,
   "color_mask": 10332,
@@ -1115,8 +1136,6 @@
   "target_as_wide": 11748,
   "tiling_options": 10815,
   "tiling_pending[0]": 11841,
-  "command_limit": 52,
-  "segment": 13140,
   "color_control": 10428,
   "blend_color": 10336,
   "clip_planes": 10144,
@@ -1221,10 +1240,6 @@
   "tiling_pending[0]": {
    "value": 12297,
    "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
-  },
-  "command_limit": {
-   "value": 52,
-   "evidence": "4 of 6 pairings"
   },
   "color_control": {
    "value": 10556,
@@ -1368,8 +1383,10 @@
   "sub_888E4A18": "ec5c05796f67a389",
   "sub_888E4E08": "f9f2d475cbe37802",
   "sub_888E5700": "ae4b19569c7b3c74",
+  "sub_888E5930": "5f4d04b37c59c397",
   "sub_888E69E0": "fdd1568485044b23",
   "sub_888E6B18": "e22b60e6611af410",
+  "sub_888E6C10": "d175c1aabb6125d7",
   "sub_888E9468": "2b9066acb1b0b439",
   "sub_888E9DE8": "80a015bbcf827170",
   "sub_888EAA10": "891b61b4e3009a9d",

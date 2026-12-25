@@ -525,9 +525,9 @@
   },
   "command_cursor": {
    "value": 40,
-   "evidence": "1 functions of the same instructions, all agreeing (82 of 124 pairings)",
+   "evidence": "the word RingAlloc takes the room from and hands back",
    "functions": [
-    "sub_82558E00"
+    "sub_8253E260"
    ],
    "reference": 48
   },
@@ -1217,6 +1217,14 @@
    ],
    "reference": 54
   },
+  "command_limit": {
+   "value": 44,
+   "evidence": "read in the title's code: RingAlloc compares the cursor plus 4 * dwords with the word at 44 and makes room past it (lwz r11,40(r31); lwz r10,44(r31); add r11,r30,r11; cmplw cr6,r11,r10; ble), the cursor its result (Crackdown: 52)",
+   "functions": [
+    "sub_8253E260"
+   ],
+   "reference": 52
+  },
   "shader_flags": {
    "value": 10810,
    "evidence": "the byte SetVertexShader clears one bit of",
@@ -1411,7 +1419,6 @@
   "fetch_dirty",
   "stencil_enable_set",
   "tiling_hiz_pitch",
-  "command_limit",
   "clip_plane_flag",
   "viewport_set",
   "scissor_set",
@@ -1455,7 +1462,6 @@
   "fetch_dirty": 24,
   "stencil_enable_set": 11600,
   "tiling_hiz_pitch": 12892,
-  "command_limit": 52,
   "clip_plane_flag": 10292,
   "viewport_set": 12368,
   "scissor_set": 12396,
@@ -1509,10 +1515,6 @@
   "stencil_enable_set": {
    "value": 11608,
    "evidence": "2 of 3 pairings"
-  },
-  "command_limit": {
-   "value": 44,
-   "evidence": "10 of 13 pairings"
   },
   "clip_plane_flag": {
    "value": 10292,
@@ -1593,6 +1595,7 @@
   "sub_8253DEC0": "e768db5f30bcb010",
   "sub_8253E060": "e15d8174f8770dd1",
   "sub_8253E180": "e2a0c6dbe2cb4f0c",
+  "sub_8253E260": "baecc22f8983d1d5",
   "sub_8253E398": "353e3ed3057946ef",
   "sub_8253EA08": "13731e65247aa527",
   "sub_8253EB38": "09bc8f050f9d240a",

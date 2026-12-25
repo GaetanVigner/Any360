@@ -46,7 +46,7 @@ def read_profiles(paths):
             elif kind == 'called':
                 key = (row['address'].upper(), row['symbol'])
                 called[key] = called.get(key, 0.0) + ms
-            else:
+            elif kind == 'host':
                 host[row['symbol']] = host.get(row['symbol'], 0.0) + ms
     n = float(len(paths))
     return tuple({k: v / n for k, v in d.items()} for d in (own, total, self_, host, called))

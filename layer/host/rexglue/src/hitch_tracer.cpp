@@ -27,6 +27,7 @@ int64_t NowNs() {
 }
 
 constexpr uint32_t kArmFrames = 300;   // fast frames in a row before a hitch is traced (play, not loading screens)
+constexpr double kReportSpacing = 2;   // seconds from a report to the next, armed by time
 constexpr int kSampleEveryMs = 2;
 constexpr int kLongestTraceMs = 2000;  // a frame longer than that is a hang: the hang watchdogs report those
 
@@ -110,8 +111,15 @@ std::string HitchSampler::End(double hitch_ms) {
   return text;
 }
 
-HitchTracer::HitchTracer(double threshold_ms, std::string folder, int max_reports, std::function<void(const std::string&)> log)
-    : threshold_ms_(threshold_ms), folder_(std::move(folder)), max_reports_(max_reports), log_(std::move(log)) {
+bool HitchArmed(uint32_t fast_streak, double after_seconds, double running, double since_report) {
+  if (after_seconds <= 0) return fast_streak >= kArmFrames;
+  return running >= after_seconds && since_report >= kReportSpacing;
+}
+
+HitchTracer::HitchTracer(double threshold_ms, std::string folder, int max_reports, std::function<void(const std::string&)> log,
+                         double after_seconds)
+    : threshold_ms_(threshold_ms), folder_(std::move(folder)), max_reports_(max_reports), after_seconds_(after_seconds),
+      log_(std::move(log)) {
 #if defined(_WIN32)
   timeBeginPeriod(1);  // sleeps of 1-2 ms, not the default 15.6 (the samples' spacing)
 #endif
@@ -140,6 +148,8 @@ void HitchTracer::Frame() {
 void HitchTracer::Run() {
   HitchSampler sampler;
   int reports = 0;
+  const int64_t started = NowNs();
+  int64_t reported = started - int64_t(kReportSpacing * 1e9);
   auto refreshed = std::chrono::steady_clock::time_point{};
   while (!stop_ && reports < max_reports_) {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -150,7 +160,10 @@ void HitchTracer::Run() {
       refreshed = std::chrono::steady_clock::now();
     }
     const int64_t last = last_frame_ns_.load(std::memory_order_acquire);
-    if (!last || fast_streak_.load(std::memory_order_relaxed) < kArmFrames) continue;
+    const int64_t now = NowNs();
+    if (!last || !HitchArmed(fast_streak_.load(std::memory_order_relaxed), after_seconds_, double(now - started) / 1e9,
+                             double(now - reported) / 1e9))
+      continue;
     if (double(NowNs() - last) / 1e6 < threshold_ms_) continue;
     // A frame running past the threshold: sample until the next one (or until it is a hang, not a hitch).
     const uint64_t frames = frames_.load(std::memory_order_acquire);
@@ -172,6 +185,7 @@ void HitchTracer::Run() {
     ++reports;
     if (log_) log_("Any360: hitch of " + std::to_string(int(hitch_ms + 0.5)) + " ms traced to " + path.string());
     fast_streak_.store(0, std::memory_order_relaxed);  // armed again after another run of fast frames
+    reported = NowNs();
   }
 }
 

@@ -408,7 +408,7 @@
        l.color_mask = 10460u;
        l.depth_control = 10548u;
        l.depth_word = 10560u;
-       l.command_limit = 128u;
+       l.command_limit = 52u;
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
@@ -446,6 +446,7 @@
        l.dirty_top[10] = 56u;
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
+       l.command_cursor = 48u;
        l.index_buffer = 11820u;
        l.blend_flags = 11852u;
        l.reset_index = 10456u;
@@ -502,7 +503,6 @@
        l.target_format_mask = 0xFFFFFFFFu;
        l.depth_word_mask = 0xFFFFFFFFu;
        l.shader_flag_mask = 0xFFFFFFFFu;
-       l.command_cursor = 0xFFFFFFFFu;
        l.command_end = 0xFFFFFFFFu;
        l.begin_end = 0xFFFFFFFFu;
        l.segment = 0xFFFFFFFFu;
@@ -1269,6 +1269,7 @@
        l.dirty_top[10] = 56u;
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
+       l.command_limit = 52u;
        l.shader_flags = 10942u;
        l.shader_flag_mask = 128u;
        l.texture_record = 112u;
@@ -1303,7 +1304,6 @@
        l.tiling_options = 0xFFFFFFFFu;
        l.tiling_pending[0] = 0xFFFFFFFFu;
        l.recording_mask = 0xFFFFFFFFu;
-       l.command_limit = 0xFFFFFFFFu;
        l.blend_color = 0xFFFFFFFFu;
        l.clip_planes = 0xFFFFFFFFu;
        l.clip_plane_flag = 0xFFFFFFFFu;
@@ -1408,6 +1408,8 @@
        l.dirty_top[8] = 25u;
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
+       l.command_cursor = 0u;
+       l.command_limit = 4u;
        l.recording_mask = 128u;
        l.direct_scratch_mask = 4u;
        l.constant_dirty = 0xFFFFFFFFu;
@@ -1465,9 +1467,7 @@
        l.target_format_mask = 0xFFFFFFFFu;
        l.depth_word_mask = 0xFFFFFFFFu;
        l.shader_flag_mask = 0xFFFFFFFFu;
-       l.command_cursor = 0xFFFFFFFFu;
        l.command_end = 0xFFFFFFFFu;
-       l.command_limit = 0xFFFFFFFFu;
        l.begin_end = 0xFFFFFFFFu;
        l.segment = 0xFFFFFFFFu;
        l.color_control = 0xFFFFFFFFu;
@@ -1874,6 +1874,7 @@
        l.dirty_top[8] = 45u;
        l.dirty_word[9] = 32u;
        l.dirty_top[9] = 54u;
+       l.command_limit = 44u;
        l.shader_flags = 10810u;
        l.shader_flag_mask = 128u;
        l.texture_record = 80u;
@@ -1901,7 +1902,6 @@
        l.fetch_dirty = 0xFFFFFFFFu;
        l.stencil_enable_set = 0xFFFFFFFFu;
        l.tiling_hiz_pitch = 0xFFFFFFFFu;
-       l.command_limit = 0xFFFFFFFFu;
        l.clip_plane_flag = 0xFFFFFFFFu;
        l.viewport_set = 0xFFFFFFFFu;
        l.scissor_set = 0xFFFFFFFFu;
@@ -2030,6 +2030,7 @@
        l.dirty_top[10] = 56u;
        l.float_constant_base[0] = 120u;
        l.float_constant_base[1] = 376u;
+       l.command_limit = 52u;
        l.shader_flags = 10942u;
        l.shader_flag_mask = 128u;
        l.index_buffer = 11992u;
@@ -2037,6 +2038,8 @@
        l.stage_lod_limit = 12178u;
        l.sampler_filter_table = 2282825600u;
        l.tile_rects = 12928u;
+       l.shader_stream_stride = 12008u;
+       l.segment = 13724u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
@@ -2059,7 +2062,6 @@
        l.stream_bound = 0xFFFFFFFFu;
        l.texture_mip_floor = 0xFFFFFFFFu;
        l.texture_mip_ceiling = 0xFFFFFFFFu;
-       l.shader_stream_stride = 0xFFFFFFFFu;
        l.zero_float = 0xFFFFFFFFu;
        l.color_info = 0xFFFFFFFFu;
        l.color_mask = 0xFFFFFFFFu;
@@ -2067,8 +2069,6 @@
        l.target_as_wide = 0xFFFFFFFFu;
        l.tiling_options = 0xFFFFFFFFu;
        l.tiling_pending[0] = 0xFFFFFFFFu;
-       l.command_limit = 0xFFFFFFFFu;
-       l.segment = 0xFFFFFFFFu;
        l.color_control = 0xFFFFFFFFu;
        l.blend_color = 0xFFFFFFFFu;
        l.clip_planes = 0xFFFFFFFFu;
@@ -2441,6 +2441,8 @@
        l.dirty_word[9] = 32u;
        l.dirty_top[9] = 54u;
        l.float_constant_base[1] = 368u;
+       l.command_cursor = 40u;
+       l.command_limit = 44u;
        l.texture_record = 80u;
        l.stream_record = 64u;
        l.stream_offset = 1u;
@@ -2450,7 +2452,6 @@
        l.segment_chain = 13016u;
        l.no_segment_mask = 64u;
        l.top_round_mask = 4095u;
-       l.command_cursor = 40u;
        l.reset_index = 10328u;
        l.tile_rects = 12484u;
        l.tiled_mask = 16u;
@@ -2475,7 +2476,6 @@
        l.tiling_pending[0] = 0xFFFFFFFFu;
        l.tiling_hiz_pitch = 0xFFFFFFFFu;
        l.shader_flag_mask = 0xFFFFFFFFu;
-       l.command_limit = 0xFFFFFFFFu;
        l.clip_plane_flag = 0xFFFFFFFFu;
        l.viewport_set = 0xFFFFFFFFu;
        l.scissor_set = 0xFFFFFFFFu;

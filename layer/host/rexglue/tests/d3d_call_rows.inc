@@ -3,7 +3,8 @@
 // code calls that itself calls others (the destroy, the kick, the release list's next block, BeginVertices) is a
 // stand-in that notes its registers, and the native must make the same calls; one that calls nothing (memcpy) is the
 // title's. WHOLE: everything the function calls is the title's. Another title runs the rows d3d_title_rows.json's
-// "calls" gives it.
+// "calls" gives it. An address of 0000000<n> stands for a function Crackdown's runtime has no known copy of: a row for the
+// other titles only.
 CALL_ROW("D3DResource AddRef", 826ACC90, (RefCounts<false>), WHOLE)
 CALL_ROW("D3DResource Release", 826ACD08, (RefCounts<true>), STOPS)
 CALL_ROW("D3DVertexBuffer Unlock", 826ACE90, (Unlock), WHOLE)
@@ -15,3 +16,5 @@ CALL_ROW("FlushFetchConstants (records)", 826C5D40, (GroupRecords<false>), STOPS
 CALL_ROW("FlushWaitGroup (PM4)", 826C5BC0, (Group<true>), STOPS)
 CALL_ROW("FlushWaitGroup (records)", 826C5BC0, (GroupRecords<true>), STOPS)
 CALL_ROW("DrawVerticesUP", 826B9688, (DrawUp), STOPS)
+CALL_ROW("RingAlloc", 00000001, (RingAlloc), STOPS)
+CALL_ROW("GpuBeginShaderConstantF4", 00000002, (ShaderConstantF4), STOPS)
