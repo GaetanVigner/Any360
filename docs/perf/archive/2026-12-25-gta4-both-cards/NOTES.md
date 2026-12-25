@@ -35,3 +35,6 @@ Limits: the replay is timed, so the settings do not show the same scenes, and un
 
 Profiles: one launch a card at x1, 120 s from 90 s after the start (`RTX-profile.txt`, `Radeon-profile.txt`). These
 launches are not in the tables.
+
+verify-docks-0.1.1324.txt: the last report of the docks verify of 2026-12-24 (port 0df0375, 940 s), the source of the title's
+entries on 0.1.1324 in db/native_proofs.json.
