@@ -7,7 +7,8 @@ counts, by category:
 - total: the title's functions inside its library ranges (titles/<title>/modules.json, kind library);
 - bound: those the title's port binds to a native of Any360 on its published branch (origin/main, or the
   progress.json's port_ref), read through git without touching its checkout: its sources' bind lines (inventory.BIND,
-  one-native macros such as ANY360_XDK_BIND_XAUDIO_MIX included) and the bindings Any360's generators write at build
+  one-native macros such as ANY360_XDK_BIND_XAUDIO_MIX included, those of an #if branch that no build of the port
+  compiles left out: tools/compiled_code.py) and the bindings Any360's generators write at build
   time for each generator call its CMake files make (GENERATORS, run here on its generated folder), but
   not those whose kind runs the title's own code (TITLE_CODE: the D3D render and sampler state getters);
   title_local: those it binds to its own decompiled copy (`decomp::`), which Any360's shared native is to replace
@@ -40,6 +41,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+from compiled_code import compiled, undefined_macros  # noqa: E402
+
 DB = ROOT / 'db'
 TITLES = ROOT / 'titles'
 SNAPSHOT = DB / 'library_progress.json'
@@ -190,7 +193,7 @@ def git(repo, *args, data=None):
 
 def published(cfg):
     """The port's published tree, read through git without touching its checkout: {'ref', 'commit', 'src':
-    [(path under port_src, text)], 'cmake': [(path, text)]} (CMakeLists.txt and *.cmake of the repository), or None
+    [(path under port_src, text without the code no build compiles)], 'cmake': [(path, text)]} (CMakeLists.txt and *.cmake of the repository), or None
     when the repository or the ref is not on this machine."""
     srcs = [Path(s) for s in cfg.get('port_src', [])]
     if not srcs or not srcs[0].exists():
@@ -211,10 +214,11 @@ def published(cfg):
     wanted = [n for n in names if n.endswith(SOURCES) and any(n.startswith(p) for p in prefixes)]
     cmake = [n for n in names if n.endswith('CMakeLists.txt') or n.endswith('.cmake')]
     texts = read_blobs(top, ref, wanted + cmake)
+    undefined = undefined_macros([texts[n] for n in wanted], top, ref)
     src = []
     for n in wanted:
         prefix = next(p for p in prefixes if n.startswith(p))
-        src.append((n[len(prefix):], texts[n]))
+        src.append((n[len(prefix):], compiled(texts[n], undefined)))
     return {'ref': ref, 'commit': commit, 'top': top, 'src': src, 'cmake': [(n, texts[n]) for n in cmake]}
 
 

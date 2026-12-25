@@ -50,6 +50,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_dirty  # noqa: E402
 import inventory  # noqa: E402
+from compiled_code import compiled, undefined_macros  # noqa: E402
 
 DEFINE = re.compile(r'^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL|REX_FUNC)\((?:__imp__)?(?:guest_[a-z0-9]+_)?sub_([0-9A-Fa-f]{8})\)')
 HEX = re.compile(r'0x[0-9a-fA-F]{6,8}')
@@ -285,8 +286,10 @@ def port_bindings(cfg):
     roots = [Path(p) for p in cfg.get('port_src', []) if Path(p).exists()]
     files = [p for r in roots for p in sorted(r.rglob('*')) if p.suffix in ('.cpp', '.h', '.inc')]
     files += [p for r in roots for p in sorted((r.parent / 'out' / 'build').glob('*_x*_*.cpp'))]
+    texts = {p: p.read_text(encoding='utf-8', errors='replace') for p in files}
+    undefined = undefined_macros(texts.values(), roots[0]) if roots else set()
     for path in files:
-        text = path.read_text(encoding='utf-8', errors='replace')
+        text = compiled(texts[path], undefined)
         for m in BIND_MACRO.finditer(text):
             line_start = text.rfind('\n', 0, m.start()) + 1
             if text[line_start:m.start()].strip().startswith(('#', '//')):

@@ -17,11 +17,15 @@ Addresses, counts and host-side names only: no game code.
 import argparse
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from compiled_code import compiled, undefined_macros  # noqa: E402
+
 FUNC = re.compile(r'DEFINE_REX_FUNC\(sub_([0-9A-Fa-f]{8})\)')
 MNEMONIC = re.compile(r'^[ \t]*// [a-z][a-z0-9_.]*[+-]?(?: [^\n]*)?\n(?![ \t]*//)', re.M)
 BIND = re.compile(r'(?P<macro>REX_HOOK(?:_RAW)?|(?<!DECLARE_)REX_FUNC|[A-Z][A-Z0-9_]*_BIND(?:_[A-Z0-9]+)*)\(\s*(?:sub_|0x)?'
@@ -68,9 +72,11 @@ def bind_handler(m):
 
 
 def source_files(port_src):
-    """[(path relative to port_src, text)] of the port's C++ sources on disk."""
-    return [(str(path.relative_to(port_src)).replace('\\', '/'), read(path)) for path in sorted(port_src.rglob('*'))
-            if path.suffix in ('.cpp', '.h', '.inc', '.hpp')]
+    """[(path relative to port_src, text)] of the port's C++ sources on disk, without the code no build compiles."""
+    files = [(str(path.relative_to(port_src)).replace('\\', '/'), read(path)) for path in sorted(port_src.rglob('*'))
+             if path.suffix in ('.cpp', '.h', '.inc', '.hpp')]
+    undefined = undefined_macros([text for _, text in files], port_src)
+    return [(rel, compiled(text, undefined)) for rel, text in files]
 
 
 def bindings(port_src):
