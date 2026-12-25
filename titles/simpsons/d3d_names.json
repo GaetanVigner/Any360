@@ -191,9 +191,9 @@
   "92% the same as crackdown's"
  ],
  "0x8244CEA0": [
-  "D3DDevice_EndVertices",
-  "the cursor (+48) set to the end BeginVertices reserved (+13428); then, with +10940 bit 7 clear, the title's end-of-vertices function sub_824605C0",
-  "read in its code"
+  "D3DDevice_EndIndexedVertices",
+  "the same code as D3DDevice_EndVertices (0x8244C8F0): the cursor (+48) set to the end reserved (+13428); then, with +10940 bit 7 clear, sub_824605C0",
+  "between BeginIndexedVertices (0x8244C970) and DrawIndexedVerticesUP (0x8244CEC0, which calls the first and has this code inline), as EndVertices is between BeginVertices and DrawVerticesUP; no caller"
  ],
  "0x8244D360": [
   "D3DDevice_DrawIndexedVertices",
