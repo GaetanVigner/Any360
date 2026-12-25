@@ -306,6 +306,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 - `D3DDevice_SetSamplerState_BorderColor`, wrong (tdu 0x82667850, fixed in 0.1.1298): the old runtime has another dirty bit and word
 - `D3DQuery_GetData`, trap (any): changes the frame pacing: bound behind a switch of the port, measured before it is on
 - `D3DQuery_GetData`, slower (crackdown 0x826C0D38, open): in each launch's worst 10 s period the 1% low goes from 17.1 to 15.8 FPS with it (5 launches each, Radeon); the average does not move
+- `D3DResource_LockCpu`, wrong (crackdown 0x826AC8F0, fixed in 0.1.1476): r3 without its upper half (GPU view, flag 0x10), no decline on an unread field: 119 of 256 calls different on its own code before; bound in the port since 2026-11-14 (9244a33), so its in-game proofs and benches before 0.1.1476 need doing again
 
 ## C runtime
 
