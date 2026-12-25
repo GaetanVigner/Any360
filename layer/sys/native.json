@@ -76,6 +76,7 @@
   "_get_exp",
   "_set_exp",
   "_add_exp",
+  "D3DResource_Unlock",
   "D3DResource_LockCpu",
   "D3DDevice_SetTexture",
   "D3DDevice_SetRenderState_AlphaBlendEnable",
@@ -306,6 +307,8 @@
   "exp",
   "Lionhead HuffmanDxt1Image",
   "Lionhead HuffmanAlphaImage",
+  "Lionhead Envelope",
+  "Lionhead Clamp",
   "Lionhead NoiseShapeBlock"
  ]
 }

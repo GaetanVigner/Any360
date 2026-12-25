@@ -3349,6 +3349,16 @@
   "note": "reference count - 1; at 0 the parent released, the resource destroyed"
  },
  {
+  "name": "D3DResource_Unlock",
+  "library": "D3D",
+  "any360": "native",
+  "titles": {
+   "simpsons": "0x82441470",
+   "crackdown": "0x826ACB80"
+  },
+  "note": "d3d_draw::ResourceUnlock (any360/host/d3d_draw.h) on any360::xdk::D3dResourceUnlock: the unlock of a resource, r3 the resource and r5 its mip tail (0: none); D3DVertexBuffer_Unlock is the same with no mip tail"
+ },
+ {
   "name": "D3DVertexBuffer_Lock",
   "library": "D3D",
   "any360": "native",
@@ -4134,6 +4144,32 @@
    "forza2": "0x82755D28"
   },
   "note": "Havok's own, inside its code in the three titles: the bytes before the terminator. Any360: xdk::CrtStrlen (model, xdk_crt_tests, xdk_crt_bench; checked in Crackdown); not bound, the middleware kept as it is until per-title fine-tuning"
+ },
+ {
+  "name": "Lionhead Clamp",
+  "library": "Lionhead",
+  "any360": "native",
+  "titles": {
+   "fable2": "0x82C5F2D8"
+  },
+  "note": "The clamp of lhaudio's dynamics processor over a whole block (2008 build), called by 82C5F810. Bound with ANY360_ENGINE_BIND_LIONHEAD_CLAMP (any360/host/engine_natives.h); docs/perf/archive/2026-12-23-lionhead-dynamics",
+  "engine": {
+   "name": "lionhead",
+   "version": "2008"
+  }
+ },
+ {
+  "name": "Lionhead Envelope",
+  "library": "Lionhead",
+  "any360": "native",
+  "titles": {
+   "fable2": "0x82C613D0"
+  },
+  "note": "The envelope follower of lhaudio's dynamics processor (2008 build), called by 82C5F810. Bound with ANY360_ENGINE_BIND_LIONHEAD_ENVELOPE (any360/host/engine_natives.h); docs/perf/archive/2026-12-23-lionhead-dynamics",
+  "engine": {
+   "name": "lionhead",
+   "version": "2008"
+  }
  },
  {
   "name": "Lionhead HuffmanAlphaImage",
