@@ -3596,7 +3596,8 @@
    "crackdown": "0x826C4C70",
    "tdu": "0x8268F160",
    "forza2": "0x82376FE8",
-   "sonic06": "0x8253E798"
+   "sonic06": "0x8253E798",
+   "nfsmw": "0x825A23A8"
   },
   "note": "dcbf over [r3, r4) then sync (no-ops recompiled)"
  },

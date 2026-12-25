@@ -49,7 +49,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_EmptyShaderExports` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
 | `D3D_EndTiledRecording` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, EndTiledRecordingOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_EndVizQuery` | proven | simpsons | - | 0.1.568, 0.1.1298 | 1.66x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::EndVizQuery>)`<br>needs `d3d_layout` |
-| `D3D_FlushCpuCacheRange` | proven | crackdown, forza2, gta4, sonic06, tdu | - | 0.1.568, 0.1.568 | 356.77x; 0 B; 100x | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::FlushCpuRange>)`<br>needs `d3d_layout` |
+| `D3D_FlushCpuCacheRange` | proven | crackdown, forza2, gta4, nfsmw, sonic06, tdu | - | 0.1.568, 0.1.568 | 356.77x; 0 B; 100x | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::FlushCpuRange>)`<br>needs `d3d_layout` |
 | `D3D_FlushFetchConstants` | proven | crackdown, gta4 | - | 0.1.568, 0.1.1298 | 3.39x; 0 B; limit open | `ANY360_D3D_BIND(<address>, FlushFetchConstantsOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_FlushShaders` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, FlushShadersOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_FlushStateGroup` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, FlushStateOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
