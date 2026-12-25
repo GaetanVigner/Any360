@@ -16,7 +16,7 @@
    "mirrorsedge": 34740,
    "simpsons": 12354,
    "splitsecond": 14328,
-   "svr2009": 4017,
+   "svr2009": 21887,
    "tdu": 9476
   },
   "command processor:DRAW_INDX_2": {
@@ -25,7 +25,7 @@
    "mirrorsedge": 1089,
    "simpsons": 464,
    "splitsecond": 12676,
-   "svr2009": 6240,
+   "svr2009": 23355,
    "tdu": 288
   },
   "command processor:EVENT_WRITE": {
@@ -34,7 +34,7 @@
    "mirrorsedge": 10379,
    "simpsons": 360,
    "splitsecond": 4271,
-   "svr2009": 240,
+   "svr2009": 1185,
    "tdu": 5829
   },
   "command processor:EVENT_WRITE_EXT": {
@@ -49,7 +49,7 @@
    "mirrorsedge": 254,
    "simpsons": 502,
    "splitsecond": 1875,
-   "svr2009": 960,
+   "svr2009": 1044,
    "tdu": 38
   },
   "command processor:EVENT_WRITE_ZPD": {
@@ -62,7 +62,7 @@
    "mirrorsedge": 37073,
    "simpsons": 9311,
    "splitsecond": 25963,
-   "svr2009": 7854,
+   "svr2009": 23878,
    "tdu": 1734
   },
   "command processor:IM_LOAD_IMMEDIATE": {
@@ -71,7 +71,7 @@
    "mirrorsedge": 757,
    "simpsons": 5929,
    "splitsecond": 4201,
-   "svr2009": 1380,
+   "svr2009": 4698,
    "tdu": 424
   },
   "command processor:INDIRECT_BUFFER": {
@@ -80,7 +80,7 @@
    "mirrorsedge": 549,
    "simpsons": 4118,
    "splitsecond": 4563,
-   "svr2009": 1680,
+   "svr2009": 3780,
    "tdu": 108
   },
   "command processor:INTERRUPT": {
@@ -89,7 +89,7 @@
    "mirrorsedge": 37,
    "simpsons": 26,
    "splitsecond": 280,
-   "svr2009": 240,
+   "svr2009": 261,
    "tdu": 14
   },
   "command processor:INVALIDATE_STATE": {
@@ -98,7 +98,7 @@
    "mirrorsedge": 672,
    "simpsons": 6050,
    "splitsecond": 3565,
-   "svr2009": 1380,
+   "svr2009": 3585,
    "tdu": 19
   },
   "command processor:LOAD_ALU_CONSTANT": {
@@ -107,7 +107,7 @@
    "mirrorsedge": 31395,
    "simpsons": 8645,
    "splitsecond": 22342,
-   "svr2009": 4257
+   "svr2009": 16658
   },
   "command processor:MEM_WRITE": {
    "codbo": 8,
@@ -118,7 +118,7 @@
    "mirrorsedge": 12,
    "simpsons": 26,
    "splitsecond": 47,
-   "svr2009": 240
+   "svr2009": 261
   },
   "command processor:SET_BIN_MASK_HI": {
    "codbo": 11,
@@ -126,7 +126,7 @@
    "mirrorsedge": 20513,
    "simpsons": 24,
    "splitsecond": 5269,
-   "svr2009": 240,
+   "svr2009": 261,
    "tdu": 544
   },
   "command processor:SET_BIN_MASK_LO": {
@@ -135,7 +135,7 @@
    "mirrorsedge": 70377,
    "simpsons": 180,
    "splitsecond": 23781,
-   "svr2009": 480,
+   "svr2009": 522,
    "tdu": 18291
   },
   "command processor:SET_BIN_SELECT_HI": {
@@ -144,7 +144,7 @@
    "mirrorsedge": 13,
    "simpsons": 24,
    "splitsecond": 49,
-   "svr2009": 240,
+   "svr2009": 261,
    "tdu": 4
   },
   "command processor:SET_BIN_SELECT_LO": {
@@ -153,7 +153,7 @@
    "mirrorsedge": 50,
    "simpsons": 24,
    "splitsecond": 109,
-   "svr2009": 240,
+   "svr2009": 261,
    "tdu": 21
   },
   "command processor:SET_CONSTANT": {
@@ -169,7 +169,7 @@
    "mirrorsedge": 2000,
    "simpsons": 5235,
    "splitsecond": 4452,
-   "svr2009": 2400,
+   "svr2009": 3933,
    "tdu": 367
   },
   "command processor:XE_SWAP": {
@@ -178,7 +178,7 @@
    "mirrorsedge": 12,
    "simpsons": 26,
    "splitsecond": 47,
-   "svr2009": 240,
+   "svr2009": 261,
    "tdu": 4
   },
   "primitive types:kLineList": {
@@ -193,13 +193,13 @@
    "mirrorsedge": 576,
    "simpsons": 28,
    "splitsecond": 10936,
-   "svr2009": 5760
+   "svr2009": 21888
   },
   "primitive types:kQuadList": {
    "forza2": 155,
    "simpsons": 252,
    "splitsecond": 1197,
-   "svr2009": 4017
+   "svr2009": 4238
   },
   "primitive types:kRectangleList": {
    "codbo": 156,
@@ -207,7 +207,7 @@
    "mirrorsedge": 240,
    "simpsons": 294,
    "splitsecond": 1630,
-   "svr2009": 240,
+   "svr2009": 723,
    "tdu": 91
   },
   "primitive types:kTriangleFan": {
@@ -227,6 +227,7 @@
    "mirrorsedge": 5,
    "simpsons": 11866,
    "splitsecond": 10746,
+   "svr2009": 17649,
    "tdu": 7393
   },
   "texture formats:k_16": {
@@ -279,6 +280,7 @@
   },
   "texture formats:k_32_FLOAT": {
    "splitsecond": 2345,
+   "svr2009": 31773,
    "tdu": 62
   },
   "texture formats:k_5_6_5": {
@@ -301,7 +303,7 @@
    "mirrorsedge": 806,
    "simpsons": 3659,
    "splitsecond": 7920,
-   "svr2009": 600,
+   "svr2009": 1293,
    "tdu": 945
   },
   "texture formats:k_8_8_8_8_AS_16_16_16_16": {
@@ -317,6 +319,7 @@
    "mirrorsedge": 85005,
    "simpsons": 1990,
    "splitsecond": 1403,
+   "svr2009": 13633,
    "tdu": 20732
   },
   "texture formats:k_DXT1_AS_16_16_16_16": {
@@ -325,6 +328,7 @@
   "texture formats:k_DXT2_3": {
    "codbo": 2325,
    "simpsons": 1150,
+   "svr2009": 2205,
    "tdu": 90
   },
   "texture formats:k_DXT4_5": {
@@ -333,7 +337,7 @@
    "mirrorsedge": 16660,
    "simpsons": 491,
    "splitsecond": 1159,
-   "svr2009": 3417,
+   "svr2009": 12423,
    "tdu": 1928
   },
   "texture formats:k_DXT4_5_AS_16_16_16_16": {
@@ -344,6 +348,9 @@
   },
   "vertex formats:k_10_11_11": {
    "forza2": 38685
+  },
+  "vertex formats:k_11_11_10": {
+   "svr2009": 11466
   },
   "vertex formats:k_16_16": {
    "forza2": 12412,
@@ -364,6 +371,7 @@
    "forza2": 7246,
    "mirrorsedge": 34816,
    "splitsecond": 5736,
+   "svr2009": 15332,
    "tdu": 3012
   },
   "vertex formats:k_2_10_10_10": {
@@ -379,7 +387,7 @@
    "mirrorsedge": 394,
    "simpsons": 4225,
    "splitsecond": 6411,
-   "svr2009": 240,
+   "svr2009": 14289,
    "tdu": 91
   },
   "vertex formats:k_32_32_32_FLOAT": {
@@ -388,7 +396,7 @@
    "mirrorsedge": 34814,
    "simpsons": 17745,
    "splitsecond": 9363,
-   "svr2009": 4257,
+   "svr2009": 15283,
    "tdu": 1732
   },
   "vertex formats:k_32_32_FLOAT": {
@@ -397,7 +405,7 @@
    "mirrorsedge": 9886,
    "simpsons": 13070,
    "splitsecond": 2369,
-   "svr2009": 4017,
+   "svr2009": 4756,
    "tdu": 6645
   },
   "vertex formats:k_32_FLOAT": {
@@ -412,6 +420,7 @@
    "mirrorsedge": 96570,
    "simpsons": 10078,
    "splitsecond": 6948,
+   "svr2009": 29115,
    "tdu": 3382
   }
  }

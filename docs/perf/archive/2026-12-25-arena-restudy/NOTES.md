@@ -177,6 +177,9 @@ its level does not prove a leak.
 - **Black Ops.** The memory does not follow the live textures: 1,141 textures at 4,653 MB, then 1,356 at 7,642 MB
   90 s later. Two other launches of that day reached 6.1-6.3 GB. On 0.1.1391 a verify run on another route stayed at
   3.6-4.8 GB with 942 textures, so it is **not known** whether the growth is still there.
+  **Checked the same day on 0.1.1415** (route 1, no verify, no profiler, RTX, scale 2, 200 s): 3.1 GB at 13 s, 5.6 GB at
+  most, 4.7 GB at the end: the growth did not come back. The 0.1.1152 launch had the profiler on from 85 to 145 s and its
+  largest jumps came during and after it, so the profiler or the older code explains it; not told apart.
 - **Fable II.** 4,430 -> 4,557 MB in 150 s of play while textures went 642 -> 892. The last +210 MB came right after
   the profile was written, so they are most likely the profiler's: the 0.1.1326 launch jumps by
   220 MB at the same moment.
