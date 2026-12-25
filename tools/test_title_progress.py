@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inventory
 import title_progress as tp
 
 EXPORTS = {'NtClose': 'files', 'XamInputGetState': 'input', 'XamInputSetState': 'input'}
@@ -75,6 +76,21 @@ class Bound(unittest.TestCase):
         names = {0x82C5F2D8: 'Lionhead Clamp', 0x8222C3E8: 'floor'}
         self.assertEqual([(r['kind'], r['state'], r['module']) for r in tp.outside_ranges(rows, names, engines)], [
             ('engine', 'recompiled', 'lionhead engine'), ('engine', 'native', 'lionhead engine'), ('library', 'native', tp.OUTSIDE)])
+
+    def test_a_rewrite_of_the_port_is_game_code(self):
+        define = 'extern "C" void sub_{}(PPCContext& __restrict ctx, uint8_t* base) {{\n  {}\n}}\n'
+        bound = inventory.bindings_in([('own.cpp', define.format('82284448', 'Search(ctx, base);')
+                                        + 'ANY360_XDK_BOUND(82284448, Fable2IdSearch)\n'),
+                                       ('trace.cpp', define.format('8220BDD8', '__imp__sub_8220BDD8(ctx, base);')),
+                                       ('other.cpp', '// ANY360_XDK_BOUND(82100000, Gone)\nANY360_XDK_BOUND(82200000, Elsewhere)\n'),
+                                       ('native.cpp', define.format('8868D830', 'xdk::KIND(SetIndices)(ctx, base, &__imp__sub_8868D830);')
+                                        + 'ANY360_XDK_BOUND(8868D830, KIND(SetIndices))\n')])
+        self.assertEqual({a: b['handler'] for a, b in bound.items()}, {0x82284448: 'Fable2IdSearch', 0x8868D830: 'KIND'})
+        row = {'address': '82284448', 'module': 'game', 'kind': 'game', 'state': 'native', 'macro': bound[0x82284448]['macro']}
+        self.assertEqual(tp.outside_ranges([row], {}, {})[0]['kind'], 'game')
+
+    def test_a_small_share_does_not_read_as_none(self):
+        self.assertEqual([tp.percent(n, 45907) for n in (0, 2, 5, 276)], ['0%', '<0.01%', '0.01%', '0.6%'])
 
     def test_the_bindings_of_the_repository(self):
         graphics = tp.graphics_names()

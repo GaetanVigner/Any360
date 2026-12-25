@@ -36,6 +36,9 @@ COMMENT = re.compile(r'(?:^[ \t]*//[^\n]*\n)+', re.M)
 WRITTEN = re.compile(r'\bvoid\s+sub_(?P<address>[0-9A-Fa-f]{8})\s*\(\s*PPCContext\b[^;{}]*\)\s*\{')
 NATIVE_CALL = re.compile(r'(?:\bxdk::(?P<handler>[A-Za-z_]\w*)(?:<[^;()]*>|\(\s*\w+\s*\))?|(?<![\w:])(?P<kind>KIND)\(\s*\w+\s*\))'
                          r'\s*\(\s*ctx\s*,\s*base\s*,\s*&?\s*__imp__sub_(?P<address>[0-9A-Fa-f]{8})\b')
+# A title function the port rewrote itself (WRITTEN, no Any360 native in it) and registered under its own handler's name.
+REGISTERED = re.compile(r'^\s*ANY360_XDK_BOUND\(\s*(?P<address>[0-9A-Fa-f]{8})\s*,\s*(?P<handler>[A-Za-z_]\w*)\s*\)', re.M)
+OWN_REWRITE = 'own rewrite'  # the "macro" of such a binding
 ANY_COMMENT = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', re.S)
 
 
@@ -104,6 +107,15 @@ def written_bindings(text):
     return out
 
 
+def own_rewrites(text):
+    """[(address, handler)] of the functions of the title a source defines by hand and registers with ANY360_XDK_BOUND.
+    One defined and not registered is a hook around the title's own code (a trace, a count): not a rewrite."""
+    code = ANY_COMMENT.sub(lambda m: m.group() if m.group()[0] == '"' else re.sub(r'[^\n]', ' ', m.group()), text)
+    defined = {m.group('address').upper() for m in WRITTEN.finditer(code)}
+    return [(int(m.group('address'), 16), m.group('handler')) for m in REGISTERED.finditer(code)
+            if m.group('address').upper() in defined]
+
+
 def bindings(port_src):
     """address -> {handler, file, purpose} for every function the port binds to native code."""
     return bindings_in(source_files(port_src)) if port_src else {}
@@ -133,6 +145,9 @@ def bindings_in(files):
         for address, handler in written_bindings(text):
             bound.setdefault(address, {'handler': handler, 'file': rel, 'purpose': '', 'impl': '', 'header': header,
                                        'macro': ''})
+        for address, handler in own_rewrites(text):
+            bound.setdefault(address, {'handler': handler, 'file': rel, 'purpose': '', 'impl': '', 'header': header,
+                                       'macro': OWN_REWRITE})
     # The handler's definition usually lives in another file, under the comment that says what the replacement does:
     # that comment is the purpose, that file the implementation.
     by_handler = {}

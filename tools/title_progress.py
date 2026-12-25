@@ -303,6 +303,8 @@ def bar(out, y, label, segments, total, text):
 
 def percent(part, total):
     share = part / max(total, 1) * 100
+    if 0 < share < 0.01:
+        return '<0.01%'
     return f'{share:.0f}%' if share >= 10 or share == 0 else f'{share:.1f}%' if share >= 0.1 else f'{share:.2f}%'
 
 
