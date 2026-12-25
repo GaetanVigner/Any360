@@ -106,16 +106,21 @@ def lists(natives, title, report, unread=(), named=None):
             found = [f for f in n.get('findings', []) if f['title'] in (title, 'any') and f['fixed'] == 'no'
                      and (not address or int(f.get('address', address), 16) == int(address, 16))]
             against = [f for f in found if f['kind'] != 'trap']
+            verdict = report.get(n['native'], {}).get('state', 'none') if how.startswith('db/libs') else 'recognised'
             if n['state'] == 'title_code':
                 row = 'not_to_bind', address, "the title's own code is kept on purpose, measured faster"
             elif against:
                 row = 'not_to_bind', address, '; '.join(f"{f['kind']}: {f['note']}" for f in against)
             elif address is None:
                 row = 'not_to_bind', None, how
+            elif verdict in ('none', 'similar', 'differs'):
+                row = 'not_to_bind', address, f'named there by db/libs, but the recogniser says: {WHY[verdict]}'
             elif 'in' in n:
                 row = 'not_to_bind', address, 'no line of its own: it runs inside ' + ', '.join(n['in'])
             else:
                 name, why = standing(n, title, address)
+                if verdict != 'recognised':
+                    how += f'; to check, the recogniser says: {WHY[verdict]}'
                 why += f'; found by {how}' + ''.join(f"; trap: {f['note']}" for f in found)
                 if not why.startswith('proven here'):
                     lacks = missing(n, unread)

@@ -128,7 +128,12 @@ def test_port_lists():
     assert new['bind_now'] == {'cull': ('0x82000060', 'proven in a; still to prove here; found by the recogniser (exact)')}, new
     assert '0x82000070' in new['not_to_bind']['floor'][1]
     assert 'the layout lacks mode_control: it may decline' in names('new', ['mode_control', 'zero_float'])['bind_now']['cull'][1]
-    two = native_port.lists(entries(), 'a', {}, (), {'cull': ['0x82000030', '0x82000090']})['bind_now']
+    named, seen = {'cull': ['0x82000030', '0x82000090']}, {'cull': {'state': 'ambiguous'}}
+    for verdict in ('similar', 'differs', 'none'):
+        rows = native_port.lists(entries(), 'a', {'cull': {'state': verdict}}, (), named)
+        assert [a for _, a, _ in rows['bind_now']] == ['0x82000030'], 'db/libs does not overrule the recogniser'
+        assert any(a == '0x82000090' and 'the recogniser says' in why for _, a, why in rows['not_to_bind']), rows
+    two = native_port.lists(entries(), 'a', seen, (), named)['bind_now']
     assert [(a, why.split('; ')[0].split(' (')[0]) for n, a, why in two] == [
         ('0x82000030', 'proven here'), ('0x82000090', 'proven in a at another address')], two
     assert 'the layout lacks mode_control[3]: it declines if' in names('new', ['mode_control[3]'])['bind_now']['cull'][1]

@@ -240,9 +240,12 @@ def body_lines(text, start):
 
 # Not followed: the layout's fields are read one by one (Code.layout), and the verify's own code (which side runs, what is
 # compared and counted, its reports) is not what a native computes.
-LEFT_OUT = re.compile(r'D3dLayout|(?:Crt)?SlowCall|Run\w*Slow|RunSides|RunDynamics|Resolve|ModeOf|'
+LEFT_OUT = re.compile(r'(?:Crt)?SlowCall|Run\w*Slow|RunSides|RunDynamics|Resolve|ModeOf|'
                       r'SlowMode|Counters|Note(?:Shape|Verified)|Timed|Bound\w*|\w*RegisterDifference|CountD3dWait|'
                       r'ReportTimes|kNames')
+
+NATIVE_STEMS = {p.stem for p in (NATIVES_H, FIBERS_H, DRAW_H, ENGINES_H)}
+VERIFY_FILES = ('xdk_natives', 'engine_natives')
 
 
 class Code:
@@ -269,7 +272,7 @@ class Code:
             text = self.ATTRIBUTE.sub(lambda m: '_' * len(m.group()), text)
             for m in [*self.TYPE.finditer(text), *self.FUNCTION.finditer(text), *self.NAMED.finditer(text)]:
                 name = next(g for g in m.groups() if g)
-                if not LEFT_OUT.fullmatch(name):
+                if name != 'D3dLayout' and not (p.stem in VERIFY_FILES and LEFT_OUT.fullmatch(name)):
                     self.defined.setdefault(name, {}).setdefault(p, []).append((p, *body_lines(text, m.start())))
 
     def body(self, place):
@@ -294,8 +297,11 @@ class Code:
 
     def meant(self, name, source, xdk):
         """The files whose definition of `name` a use in the file `source` means: layer/xdk's after `xdk::`, else the
-        same file's, else those of the files it sees."""
+        same file's, else those of the files it sees, else the only one of the natives' own files."""
         files = [p for p in self.defined.get(name, {}) if p in self.seen(source)]
+        if not files and (source in (NATIVES_H, DRAW_H) or (ROOT / 'layer' / 'xdk') in source.parents):
+            own = [p for p in self.defined.get(name, {}) if p.stem in NATIVE_STEMS or 'host' not in p.relative_to(ROOT).parts]
+            files = own if len(own) == 1 else []
         inner = [p for p in files if (ROOT / 'layer' / 'xdk') in p.parents]
         if xdk and inner:
             return inner
@@ -325,7 +331,8 @@ class Code:
         if where == 'engine':
             what = 'Lionhead' + ''.join(w.capitalize() for w in what.split('LIONHEAD_')[1].split('_'))
             names = [n for n in self.defined if n.startswith(what)]
-        out, todo = {}, [(n, p) for n in names for home in homes for p in self.meant(n, home, False)]
+        out, todo = {}, [(n, p) for n in names for home in homes
+                         for p in self.defined.get(n, {}) if p in self.seen(home)]
         while todo:
             key = todo.pop()
             if key not in out:
@@ -389,7 +396,7 @@ def refresh_versions(rows, bindings, code):
            'first_tag': first, 'natives': {}}
     for b in bindings['natives']:
         n = b['native']
-        out['natives'][n] = [came.get(n, 'unknown'), *changed.get(n, ('unknown', 'unknown'))]
+        out['natives'][n] = [b.get('arrived') or came.get(n, 'unknown'), *changed.get(n, ('unknown', 'unknown'))]
     lines = ['{', f' "_comment": {json.dumps(out["_comment"])},', f' "first_tag": "{first}",', ' "natives": {']
     lines.append(',\n'.join(f'  {json.dumps(n)}: {json.dumps(v)}' for n, v in out['natives'].items()))
     VERSIONS.write_bytes(('\n'.join(lines + [' }', '}', ''])).encode('utf-8'))

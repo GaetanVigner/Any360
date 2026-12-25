@@ -147,7 +147,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3DDevice_GetSamplerState_MaxMipLevel` | title's code kept | crackdown, forza2 | - | 0.1.568, 0.1.1298 | 1.09x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Field<any360::xdk::d3d_fields::kGetMaxMipLevel>>)`<br>needs `d3d_layout` |
 | `D3DDevice_GetSamplerState_MipFilter` | title's code kept | crackdown, forza2, tdu | - | 0.1.568, 0.1.1298 | 0.95x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Field<any360::xdk::d3d_fields::kGetMipFilter>>)`<br>needs `d3d_layout` |
 | `D3DDevice_GpuBeginShaderConstantF4` | to prove | - | - | 0.1.568, 0.1.1298 | 1.59x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::GpuBeginShaderConstantF4>)`<br>needs `d3d_layout` |
-| `D3DDevice_Resolve` | to prove | - | - | 0.1.568, 0.1.568 | 1.19x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResolveOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DDevice_Resolve` | to prove | - | - | 0.1.568, 0.1.1298 | 1.19x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResolveOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_SetClipPlane` | proven | crackdown, gta4, simpsons, sonic06, tdu | - | 0.1.568, 0.1.1298 | 1.51x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetClipPlane>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetDepthStencilSurface` | to prove | - | - | 0.1.568, 0.1.1298 | 1.77x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetDepthStencilSurface>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetIndices` | proven | burnoutparadise, crackdown, fable2, forza2, gta4, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1298 | 1.14x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetIndices>)`<br>needs `d3d_layout` |
@@ -239,7 +239,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3DResource_GetType` | proven | burnoutparadise, codbo, crackdown, fable2, forza2, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.568 | 1.21x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::ResourceType>)`<br>needs `d3d_layout` |
 | `D3DResource_LockCpu` | to prove | - | - | 0.1.568, 0.1.1298 | 0.95x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResourceLockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DResource_Release` | proven | burnoutparadise, codbo, crackdown, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.692 | 2.99x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResourceReleaseOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3DResource_Unlock` | to prove | - | - | 0.1.1353, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, ResourceUnlockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DResource_Unlock` | to prove | - | - | 0.1.846, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, ResourceUnlockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DVertexBuffer_Lock` | to prove | - | - | 0.1.846, 0.1.1298 | 1.6x; 0 B; limit open | `ANY360_D3D_BIND(<address>, VertexBufferLockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DVertexBuffer_Unlock` | proven | burnoutparadise, crackdown, forza2, gta4, simpsons, splitsecond, svr2009, tdu | - | 0.1.692, 0.1.846 | 5x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::VertexBufferUnlock>)`<br>`ANY360_D3D_BIND(<address>, VertexBufferUnlockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 
@@ -410,8 +410,8 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 
 | Native | State | Proven in | Not for | Since, changed | Against the title's code | Bind |
 |---|---|---|---|---|---|---|
-| `Lionhead Clamp` (lionhead 2008) | proven | fable2 | - | 0.1.1353, 0.1.1324 | unknown | `ANY360_ENGINE_BIND_LIONHEAD_CLAMP(<address>)` |
-| `Lionhead Envelope` (lionhead 2008) | proven | fable2 | - | 0.1.1353, 0.1.1324 | unknown | `ANY360_ENGINE_BIND_LIONHEAD_ENVELOPE(<address>, <build>)` |
+| `Lionhead Clamp` (lionhead 2008) | proven | fable2 | - | 0.1.1324, 0.1.1324 | unknown | `ANY360_ENGINE_BIND_LIONHEAD_CLAMP(<address>)` |
+| `Lionhead Envelope` (lionhead 2008) | proven | fable2 | - | 0.1.1324, 0.1.1324 | unknown | `ANY360_ENGINE_BIND_LIONHEAD_ENVELOPE(<address>, <build>)` |
 | `Lionhead HuffmanAlphaImage` (lionhead 2008) | to prove | - | - | 0.1.1160, 0.1.1160 | unknown | `ANY360_ENGINE_BIND_LIONHEAD_HUFFMAN_ALPHA(<address>, <build>)` |
 | `Lionhead HuffmanDxt1Image` (lionhead 2008) | to prove | - | - | 0.1.1160, 0.1.1160 | unknown | `ANY360_ENGINE_BIND_LIONHEAD_HUFFMAN_DXT1(<address>, <build>)` |
 | `Lionhead NoiseShapeBlock` (lionhead 2008) | proven, to review | fable2 (to review) | - | 0.1.1181, 0.1.1181 | unknown | `ANY360_ENGINE_BIND_LIONHEAD_NOISE_SHAPE_BLOCK(<address>, <build>)` |

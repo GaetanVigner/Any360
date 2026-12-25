@@ -1,5 +1,5 @@
 {
- "_comment": "How a port binds each Any360 native (hand-kept, one entry a line; tools/native_catalogue.py reads it). `bind`: the lines, <address> eight hexadecimal digits without 0x, the other <...> the title's own values; `in`: the natives it runs inside, with no line of its own; `generator`: what writes the line for a port; `settings`: what the native needs to run (keys of `settings`); `variants`: which line is for which build. `handlers_without_entry`: the host handlers that are no native of db/xdk.json, and why.",
+ "_comment": "How a port binds each Any360 native (hand-kept, one entry a line; tools/native_catalogue.py reads it). `bind`: the lines, <address> eight hexadecimal digits without 0x, the other <...> the title's own values; `in`: the natives it runs inside, with no line of its own; `generator`: what writes the line for a port; `settings`: what the native needs to run (keys of `settings`); `variants`: which line is for which build. `arrived`: the first version with it, when its database entry came later than its code. `handlers_without_entry`: the host handlers that are no native of db/xdk.json, and why.",
  "settings": {"any360_xdk_unchecked": "--any360_xdk_unchecked=true (off by default: the title's own code runs)", "d3d_layout": "the title's D3D layout: any360_d3d_layout(<target> <title> <generated folder>)", "d3d_runtime": "the title's D3D runtime values, any360::host::rexglue::d3d_draw"},
  "natives": [
   {"native": "_add_exp", "bind": ["ANY360_XDK_BIND(<address>, CrtAddExp)"]},
@@ -231,7 +231,7 @@
   {"native": "D3DResource_GetType", "bind": ["ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::ResourceType>)"], "settings": ["d3d_layout"]},
   {"native": "D3DResource_LockCpu", "bind": ["ANY360_D3D_BIND(<address>, ResourceLockOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "D3DResource_Release", "bind": ["ANY360_D3D_BIND(<address>, ResourceReleaseOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
-  {"native": "D3DResource_Unlock", "bind": ["ANY360_D3D_BIND(<address>, ResourceUnlockOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
+  {"native": "D3DResource_Unlock", "arrived": "0.1.846", "bind": ["ANY360_D3D_BIND(<address>, ResourceUnlockOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "D3DVertexBuffer_Lock", "bind": ["ANY360_D3D_BIND(<address>, VertexBufferLockOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "D3DVertexBuffer_Unlock", "bind": ["ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::VertexBufferUnlock>)", "ANY360_D3D_BIND(<address>, VertexBufferUnlockOrOriginal)"], "settings": ["d3d_layout", "d3d_runtime"]},
   {"native": "DeleteFiber", "bind": ["ANY360_XDK_BIND(<address>, XapiDeleteFiber)"], "generator": "any360_bind_xapi_fibers(<target> <generated folder>)"},
@@ -248,8 +248,8 @@
   {"native": "ispunct", "bind": ["ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)"], "generator": "any360_bind_xdk_crt(<target> <generated folder>)"},
   {"native": "isspace", "bind": ["ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)"], "generator": "any360_bind_xdk_crt(<target> <generated folder>)"},
   {"native": "isxdigit", "bind": ["ANY360_XDK_BIND_WITH(<address>, CrtCtypeNative, &<build>)"], "generator": "any360_bind_xdk_crt(<target> <generated folder>)"},
-  {"native": "Lionhead Clamp", "bind": ["ANY360_ENGINE_BIND_LIONHEAD_CLAMP(<address>)"]},
-  {"native": "Lionhead Envelope", "bind": ["ANY360_ENGINE_BIND_LIONHEAD_ENVELOPE(<address>, <build>)"]},
+  {"native": "Lionhead Clamp", "arrived": "0.1.1324", "bind": ["ANY360_ENGINE_BIND_LIONHEAD_CLAMP(<address>)"]},
+  {"native": "Lionhead Envelope", "arrived": "0.1.1324", "bind": ["ANY360_ENGINE_BIND_LIONHEAD_ENVELOPE(<address>, <build>)"]},
   {"native": "Lionhead HuffmanAlphaImage", "bind": ["ANY360_ENGINE_BIND_LIONHEAD_HUFFMAN_ALPHA(<address>, <build>)"]},
   {"native": "Lionhead HuffmanDxt1Image", "bind": ["ANY360_ENGINE_BIND_LIONHEAD_HUFFMAN_DXT1(<address>, <build>)"]},
   {"native": "Lionhead NoiseShapeBlock", "bind": ["ANY360_ENGINE_BIND_LIONHEAD_NOISE_SHAPE_BLOCK(<address>, <build>)"]},
