@@ -30,14 +30,14 @@
   "game": "the first functions replaced by host code (the count is in the table above)"
  },
  "run": [
-  "Any360 is optional here: without it the build is upstream's. Build with an Any360 checkout, then launch with both bindings:",
+  "Build with an Any360 checkout: the game then runs on Any360 by default, its system calls on `any360::sys` and its graphics on `any360::gfx` (`--any360_gpu=false --any360_sys_groups=none` runs ReXGlue's runtime instead; without an Any360 checkout the build is upstream's):",
   "",
   "```",
   "cmake --preset win-amd64-relwithdebinfo -DSIMPSONS_ANY360_DIR=<an Any360 checkout>",
-  "simpsons.exe --any360_gpu=true --any360_sys_groups=stateless,files,objects,threads,memory,xam,input,audio",
+  "simpsons.exe",
   "```",
   "",
-  "The whole game plays this way: levels, saves, sound, gamepad, split-screen co-op. The library functions run on `any360::xdk` by default in such a build (`--any360_xdk_natives=false` runs the game's own; `--any360_xdk_verify=true` runs both on every call and compares them)."
+  "The whole game plays on Any360: levels, saves, sound, gamepad, split-screen co-op. The library functions run on `any360::xdk` by default in such a build (`--any360_xdk_natives=false` runs the game's own; `--any360_xdk_verify=true` runs both on every call and compares them)."
  ],
  "build": [
   "As upstream's port, on Linux and Windows: [docs/LEGACY_README.md](docs/LEGACY_README.md) has upstream's page (requirements, installation from your ISO, configuration, building from source, known issues)."
