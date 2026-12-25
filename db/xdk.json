@@ -255,6 +255,15 @@
   "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68); Fable II's build (not matched by tools/xdk_crt.py: its locale pointer's address-half offsets): 0 different off-game, 2.4-3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised). Split/Second's SPLITSECOND1.DLL has its own (also at: splitsecond 0x888BBF58)"
  },
  {
+  "name": "atol",
+  "library": "CRT",
+  "any360": "todo",
+  "titles": {
+   "simpsons": "0x82A3C658"
+  },
+  "note": "strtol(s, NULL, 10): the same three instructions as atoi, 32 bytes before it. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions)"
+ },
+ {
   "name": "ceil",
   "library": "CRT",
   "any360": "native",
@@ -499,7 +508,8 @@
    "farcry3": "0x8360D4B0",
    "gta4": "0x82990830",
    "fable2": "0x82CA2C60",
-   "codbo": "0x825F8A40"
+   "codbo": "0x825F8A40",
+   "svr2009": "0x8257B820"
   },
   "note": "the long forward copy; leaves its destination register (64 bits) at r1 - 8. Any360: xdk::CrtMemcpy, the one function the three titles bind (docs/NATIVE_FUNCTIONS.md). Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, then reproduced by the race test xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read in overlapping pieces (both ends first, 128 bytes or less) or by the host's memmove (rep movsb from 8 KB to 1.5 MB), so with another thread writing the source a copy could return one of its aligned doublewords (words when source and destination differ by 4 mod 8) torn between two values, which the function's own code never does; every title binding it; fixed in: 0.1.1203 (crt.h MoveAscending / MoveDescending: the source read and the destination written in the original's whole aligned pieces; xdk_copy_race_tests beside the title's functions)"
  },
@@ -2280,7 +2290,8 @@
    "mirrorsedge": "0x82800858",
    "codbo": "0x824A8138",
    "simpsons": "0x8243A4A0",
-   "forza2": "0x8236EF88"
+   "forza2": "0x8236EF88",
+   "svr2009": "0x82258750"
   },
   "note": "RB_COLORCONTROL bits 0-2; dirty 0x200"
  },
@@ -2293,7 +2304,8 @@
    "mirrorsedge": "0x82800398",
    "codbo": "0x824A7C78",
    "simpsons": "0x82439F60",
-   "forza2": "0x8236EAC0"
+   "forza2": "0x8236EAC0",
+   "svr2009": "0x82258290"
   },
   "note": "RB_COLORCONTROL bit 3; dirty 0x200, 0x40000"
  },
@@ -2307,7 +2319,8 @@
    "mirrorsedge": "0x82801958",
    "codbo": "0x824A9230",
    "simpsons": "0x8243B7A8",
-   "forza2": "0x82370080"
+   "forza2": "0x82370080",
+   "svr2009": "0x82259840"
   },
   "note": "sets ALPHA_TO_MASK_ENABLE (RB_COLORCONTROL) and its dirty bits"
  },
@@ -2321,7 +2334,8 @@
    "mirrorsedge": "0x82801988",
    "codbo": "0x824A9260",
    "simpsons": "0x8243B7D8",
-   "forza2": "0x823700B0"
+   "forza2": "0x823700B0",
+   "svr2009": "0x82259870"
   },
   "note": "sets ALPHA_TO_MASK_OFFSET0-3 (RB_COLORCONTROL) and its dirty bits"
  },
@@ -2373,7 +2387,8 @@
    "mirrorsedge": "0x82800C80",
    "codbo": "0x824A8560",
    "simpsons": "0x8243A8E8",
-   "forza2": "0x8236F3A0"
+   "forza2": "0x8236F3A0",
+   "svr2009": "0x82258B78"
   },
   "note": "sets STENCILFAIL_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2387,7 +2402,8 @@
    "mirrorsedge": "0x82800C50",
    "codbo": "0x824A8530",
    "simpsons": "0x8243A8B8",
-   "forza2": "0x8236F370"
+   "forza2": "0x8236F370",
+   "svr2009": "0x82258B48"
   },
   "note": "sets STENCILFUNC_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2411,7 +2427,8 @@
    "mirrorsedge": "0x82800CF0",
    "codbo": "0x824A85D0",
    "simpsons": "0x8243A958",
-   "forza2": "0x8236F410"
+   "forza2": "0x8236F410",
+   "svr2009": "0x82258BE8"
   },
   "note": "sets STENCILZPASS_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2444,7 +2461,8 @@
    "mirrorsedge": "0x82800CB8",
    "codbo": "0x824A8598",
    "simpsons": "0x8243A920",
-   "forza2": "0x8236F3D8"
+   "forza2": "0x8236F3D8",
+   "svr2009": "0x82258BB0"
   },
   "note": "sets STENCILZFAIL_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2469,7 +2487,8 @@
    "mirrorsedge": "0x82800338",
    "codbo": "0x824A7C18",
    "simpsons": "0x82439F00",
-   "forza2": "0x8236EA60"
+   "forza2": "0x8236EA60",
+   "svr2009": "0x82258230"
   },
   "note": "PA_SU_SC_MODE_CNTL bits 0-2; dirty 0x40"
  },
@@ -2522,7 +2541,8 @@
    "mirrorsedge": "0x82800368",
    "codbo": "0x824A7C48",
    "simpsons": "0x82439F30",
-   "forza2": "0x8236EA90"
+   "forza2": "0x8236EA90",
+   "svr2009": "0x82258260"
   },
   "note": "sets POLYMODE, FRONT_PTYPE, BACK_PTYPE (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2536,7 +2556,8 @@
    "mirrorsedge": "0x82800FB8",
    "codbo": "0x824A8890",
    "simpsons": "0x8243AC10",
-   "forza2": "0x8236F6C8"
+   "forza2": "0x8236F6C8",
+   "svr2009": "0x82258EA0"
   },
   "note": "sets MSAA_ENABLE (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2550,7 +2571,8 @@
    "mirrorsedge": "0x82801900",
    "codbo": "0x824A91D8",
    "simpsons": "0x8243B750",
-   "forza2": "0x82370028"
+   "forza2": "0x82370028",
+   "svr2009": "0x822597E8"
   },
   "note": "sets MULTI_PRIM_IB_ENA (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2653,7 +2675,8 @@
    "mirrorsedge": "0x82800BB0",
    "codbo": "0x824A8490",
    "simpsons": "0x8243A818",
-   "forza2": "0x8236F2D0"
+   "forza2": "0x8236F2D0",
+   "svr2009": "0x82258AA8"
   },
   "note": "sets STENCILFAIL (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2667,7 +2690,8 @@
    "mirrorsedge": "0x82800B80",
    "codbo": "0x824A8460",
    "simpsons": "0x8243A7E8",
-   "forza2": "0x8236F2A0"
+   "forza2": "0x8236F2A0",
+   "svr2009": "0x82258A78"
   },
   "note": "sets STENCILFUNC (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2691,7 +2715,8 @@
    "mirrorsedge": "0x82800C20",
    "codbo": "0x824A8500",
    "simpsons": "0x8243A888",
-   "forza2": "0x8236F340"
+   "forza2": "0x8236F340",
+   "svr2009": "0x82258B18"
   },
   "note": "sets STENCILZPASS (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2724,7 +2749,8 @@
    "mirrorsedge": "0x82800BE8",
    "codbo": "0x824A84C8",
    "simpsons": "0x8243A850",
-   "forza2": "0x8236F308"
+   "forza2": "0x8236F308",
+   "svr2009": "0x82258AE0"
   },
   "note": "sets STENCILZFAIL (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2737,7 +2763,8 @@
    "mirrorsedge": "0x82800B48",
    "codbo": "0x824A8428",
    "simpsons": "0x8243A7B0",
-   "forza2": "0x8236F268"
+   "forza2": "0x8236F268",
+   "svr2009": "0x82258A40"
   },
   "note": "sets BACKFACE_ENABLE (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2771,7 +2798,8 @@
    "mirrorsedge": "0x82801210",
    "codbo": "0x824A8AE8",
    "simpsons": "0x8243AF00",
-   "forza2": "0x8236F938"
+   "forza2": "0x8236F938",
+   "svr2009": "0x822590F8"
   },
   "note": "sets PARAM_WRAP_0 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2910,7 +2938,8 @@
    "mirrorsedge": "0x82801320",
    "codbo": "0x824A8BF8",
    "simpsons": "0x8243B010",
-   "forza2": "0x8236FA48"
+   "forza2": "0x8236FA48",
+   "svr2009": "0x82259208"
   },
   "note": "sets PARAM_WRAP_7 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2954,7 +2983,8 @@
    "mirrorsedge": "0x82800AD0",
    "codbo": "0x824A83B0",
    "simpsons": "0x8243A738",
-   "forza2": "0x8236F1F0"
+   "forza2": "0x8236F1F0",
+   "svr2009": "0x822589C8"
   },
   "note": "sets ZFUNC (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2969,7 +2999,8 @@
    "codbo": "0x824A8380",
    "simpsons": "0x8243A708",
    "fable2": "0x8226B018",
-   "forza2": "0x8236F1C0"
+   "forza2": "0x8236F1C0",
+   "svr2009": "0x82258998"
   },
   "note": "RB_DEPTHCONTROL bit 2; dirty 0x800"
  },
@@ -3025,6 +3056,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
+   "simpsons": "0x82466608",
    "crackdown": "0x826B1840",
    "forza2": "0x823709D8",
    "sonic06": "0x82543308",
@@ -3938,7 +3970,8 @@
    "mirrorsedge": "0x82801B40",
    "codbo": "0x824A9408",
    "simpsons": "0x8243B990",
-   "forza2": "0x82370268"
+   "forza2": "0x82370268",
+   "svr2009": "0x82259A28"
   },
   "note": "sets bit 2 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -3952,7 +3985,8 @@
    "mirrorsedge": "0x82801B10",
    "codbo": "0x824A93D8",
    "simpsons": "0x8243B960",
-   "forza2": "0x82370238"
+   "forza2": "0x82370238",
+   "svr2009": "0x822599F8"
   },
   "note": "sets bit 3 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -3966,7 +4000,8 @@
    "mirrorsedge": "0x82801B70",
    "codbo": "0x824A9438",
    "simpsons": "0x8243B9C0",
-   "forza2": "0x82370298"
+   "forza2": "0x82370298",
+   "svr2009": "0x82259A58"
   },
   "note": "sets bit 5 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -4217,6 +4252,69 @@
    "name": "lionhead",
    "version": "2008"
   }
+ },
+ {
+  "name": "luaD_poscall",
+  "library": "Lua",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x82228B28"
+  },
+  "note": "Lua 5.1.2. (L, first result): the return hooks, then the results moved to the caller. 222 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame"
+ },
+ {
+  "name": "luaD_precall",
+  "library": "Lua",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x82228830"
+  },
+  "note": "Lua 5.1.2. (L, func, nresults): a new CallInfo for a Lua function, or the C function called. 441 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame"
+ },
+ {
+  "name": "luaH_get",
+  "library": "Lua",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x822285D8"
+  },
+  "note": "Lua 5.1.2. (table, key): by the key's type: nil, string (luaH_getstr), whole number (luaH_getnum, 82229260), else the main position's chain. 379 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame"
+ },
+ {
+  "name": "luaH_getstr",
+  "library": "Lua",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x82228570"
+  },
+  "note": "Lua 5.1.2. (table, string): the hash chain of a string key; the value, or the shared nil object at a miss. 1188 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame"
+ },
+ {
+  "name": "luaT_gettm",
+  "library": "Lua",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x82228518"
+  },
+  "note": "Lua 5.1.2. (metatable, event, name): the metamethod, its absence cached in the table's flags (byte 6). 252 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame"
+ },
+ {
+  "name": "luaV_execute",
+  "library": "Lua",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x822DE008"
+  },
+  "note": "Lua 5.1.2, lua_Number a float (TValue 8 bytes, Node 20). The interpreter's loop (L in r3, nexeccalls in r4). Every Lua function of Fable II together: 9.6 s of 120 s in play, about 8% of a core (0.1.1413, RTX). 1215 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame"
+ },
+ {
+  "name": "luaV_gettable",
+  "library": "Lua",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x822286D0"
+  },
+  "note": "Lua 5.1.2. (L, object, key, result): the table's value, or its __index metamethod's, followed in a loop. 921 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame"
  },
  {
   "name": "CloseHandle",
