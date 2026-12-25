@@ -26,7 +26,7 @@
   "game": "not started (the count is in the table above)"
  },
  "run": [
-  "Both bindings are on by default: the game's DLL modules load through Any360, every system call is on `any360::sys` and the GPU on `any360::gfx` (Vulkan). Menus and races play; races are still slow (see the benchmark).",
+  "Both bindings are on by default: the game's DLL modules load through Any360, the system calls are on `any360::sys`, but for the video calls that no Any360 binding has yet (ReXGlue's runtime answers them), and the GPU on `any360::gfx` (Vulkan). Menus and races play; races are still slow (see the benchmark).",
   "",
   "```",
   "splitsecond.exe",

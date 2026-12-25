@@ -21,7 +21,7 @@
   "game": "not started (the count is in the table above)"
  },
  "run": [
-  "Both bindings are on by default: `codbo.exe` draws through `any360::gfx` (Vulkan) and makes every Xbox system call on `any360::sys`, as Any360Launcher starts it. To run on ReXGlue's runtime instead, as recompiled:",
+  "Both bindings are on by default: `codbo.exe` draws through `any360::gfx` (Vulkan) and makes its Xbox system calls on `any360::sys`, but for the video calls that no Any360 binding has yet (ReXGlue's runtime answers them), as Any360Launcher starts it. To run on ReXGlue's runtime instead, as recompiled:",
   "",
   "```",
   "codbo.exe --any360_gpu=false --any360_sys_groups=none",
