@@ -1,6 +1,6 @@
 # Burnout Paradise: in-game verify and D3D self-test on Any360 0.1.1391
 
-Port eec223f (not on the port's main yet), 2026-12-25, Radeon (Any360's Vulkan device "AMD Radeon(TM) Graphics"), minimized.
+Port eec223f, 2026-12-25, Radeon (Any360's Vulkan device "AMD Radeon(TM) Graphics"), minimized.
 
 - `verify.txt`: the version line and the last report of the verify (`--any360_xdk_verify=true --any360_xdk_unchecked=true`,
   drive route, 9 minutes): 134,000,000 calls, 0 different, 0 not settled, counted for each address. "Not compared": the
