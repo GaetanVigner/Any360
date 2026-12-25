@@ -111,6 +111,24 @@ def test_what_a_change_leaves_of_a_proof():
         assert set(found) == {'review'}, found
 
 
+def test_no_effect_changes():
+    found = nc.load(nc.BINDINGS).get('no_effect', [])
+    versions = nc.commit_versions()
+    assert found and not nc.no_effect_problems(found, versions), nc.no_effect_problems(found, versions)
+    good = found[0]
+    for change, text in (({'commit': '0' * 40}, 'no commit'), ({'version': '0.1.1'}, 'came in'), ({'reason': ' '}, 'no reason'),
+                         ({'definition': 'XAudioXmaSubmitStack'}, 'does not touch it'), ({'file': 'gone.h'}, 'no file'),
+                         ({'commit': good['commit'][:6]}, 'no commit')):
+        expect(nc.no_effect_problems([{**good, **change}], versions), text)
+    expect(nc.no_effect_problems([good, good], versions), 'entered twice')
+    bindings, code = nc.load(nc.BINDINGS), nc.code_kinds()
+    one = [b for b in bindings['natives'] if b['native'] == good['native']]
+    with_it = nc.code_changes({**bindings, 'natives': one}, code, versions)[good['native']][0]
+    without = nc.code_changes({**bindings, 'natives': one, 'no_effect': []}, code, versions)[good['native']][0]
+    assert nc.native_proofs.version(with_it) < nc.native_proofs.version(without) == nc.native_proofs.version(good['version']), (
+        with_it, without)
+
+
 def test_port_lists():
     report = {'cull': {'state': 'recognised', 'address': '0x82000060', 'level': 'exact'},
               'floor': {'state': 'ambiguous', 'addresses': ['0x82000070', '0x82000080']}}

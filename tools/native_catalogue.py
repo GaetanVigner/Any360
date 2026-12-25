@@ -356,26 +356,65 @@ class Code:
         return sorted(set(re.findall(r'(?:\.|->|D3dLayout::)(\w+)\b', text)) & fields - {'state_dirty', 'fetch_dirty', 'constant_dirty'})
 
 
+def no_effect_problems(entries, versions):
+    """What is wrong in the list of the changes read as having no effect (`no_effect` of db/native_bindings.json): a commit
+    that is not in HEAD's history or came in another version, or that does not touch the definition in the file."""
+    out, seen = [], set()
+    for e in entries:
+        where = f"no_effect {e.get('native', '?')} / {e.get('definition', '?')}"
+        missing = [f for f in ('native', 'definition', 'file', 'version', 'commit', 'reason') if not str(e.get(f, '')).strip()]
+        if missing:
+            out.append(f"{where}: no {', '.join(missing)}")
+            continue
+        key = e['native'], e['definition'], e['file'], e['commit']
+        if key in seen:
+            out.append(f'{where}: entered twice')
+        seen.add(key)
+        full = [c for c in versions if c.startswith(e['commit'])] if re.fullmatch('[0-9a-f]{8,40}', e['commit']) else []
+        if len(full) != 1:
+            out.append(f"{where}: no commit {e['commit']} in the history")
+            continue
+        if versions[full[0]] != e['version']:
+            out.append(f"{where}: {e['commit']} came in {versions[full[0]]}, not {e['version']}")
+        try:
+            lines = git('blame', '-l', '-s', '-w', full[0], '--', e['file']).splitlines()
+            text = git('show', f"{full[0]}:{e['file']}")
+        except subprocess.CalledProcessError:
+            out.append(f"{where}: no file {e['file']} at {e['commit']}")
+            continue
+        text = Code.ATTRIBUTE.sub(lambda m: '_' * len(m.group()), text)
+        places = [body_lines(text, m.start()) for r in (Code.TYPE, Code.FUNCTION, Code.NAMED) for m in r.finditer(text)
+                  if e['definition'] in m.groups()]
+        if not any(line.lstrip('^').startswith(full[0][:39]) for a, b in places for line in lines[a:b + 1]):
+            out.append(f"{where}: {e['commit']} does not touch it in {e['file']}")
+    return out
+
+
 def code_changes(bindings, code, versions):
     """{native: (version, what)}: the last change of the code its bind line reaches, and the function changed; when git
-    gives none for a function, the last change of the files, what being "file <name>"."""
+    gives none for a function, the last change of the files, what being "file <name>". A change listed in `no_effect` (this
+    commit, in this definition, for this native) counts for nothing; a later one of the same lines does."""
     source, blames = Code(), {}
     short = {c[:39]: v for c, v in versions.items()}
+    skipped = {}
+    for e in bindings.get('no_effect', []):
+        skipped.setdefault((e['native'], e['definition'], ROOT / e['file']), []).append(e['commit'][:39])
 
     def blamed(p):
         if p not in blames:
             lines = git('blame', '-l', '-s', '-w', 'HEAD', '--', p.relative_to(ROOT).as_posix()).splitlines()
-            found = [short.get(line.split(' ', 1)[0].lstrip('^')[:39]) for line in lines]
-            blames[p] = [native_proofs.version(v) if v else None for v in found]
+            found = [line.split(' ', 1)[0].lstrip('^')[:39] for line in lines]
+            blames[p] = [(native_proofs.version(short[c]) if short.get(c) else None, c) for c in found]
         return blames[p]
     out = {}
     for b in bindings['natives']:
         reached, functions = source.of_native(b['native'], bindings, code), []
         for (n, _), places in reached.items():
             for p, first, last in places:
-                functions += [(v, n) for v in blamed(p)[first:last + 1] if v]
+                left = tuple(skipped.get((b['native'], n, p), ()))
+                functions += [(v, n) for v, c in blamed(p)[first:last + 1] if v and not (left and c.startswith(left))]
         files = [] if functions else [(v, f'file {p.name}') for p in {place[0] for places in reached.values() for place in places}
-                                      for v in blamed(p) if v]
+                                      for v, _ in blamed(p) if v]
         if functions or files:
             v, what = max(functions or files)
             out[b['native']] = '.'.join(map(str, v)), what
@@ -513,7 +552,9 @@ def page(entries, settings):
              'only its file is known to have changed since, or a version is not known; it is not a sign that the native is '
              'wrong. The code of the verify is not followed: a native-mode call never runs it, so a change there leaves the '
              'proofs as they are. One exception: when a version corrects the verify because it compared too little, the proofs '
-             'made by the old one are to review by hand, for what it did not compare. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) '
+             'made by the old one are to review by hand, for what it did not compare. A change of a native read by hand as having '
+             'no effect (code moved, the same body) leaves its proofs too: `no_effect` in '
+             '[db/native_bindings.json](../db/native_bindings.json) lists each with its commit and the reason. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) '
              'today. "unknown" is a value no source gives; the versions are tagged from 0.1.568 on, which stands for "then or before".', '',
              'A native is counted here once, whatever the number of titles. The library inventory (`db/libs/`) counts addresses '
              'instead: one native is at several addresses, a title or more each (on 2026-12-25, in 0.1.1352, 14 titles gave '
@@ -581,6 +622,8 @@ def main():
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     found = problems(load(DB / 'xdk.json'), load(BINDINGS), code_kinds()) + native_proofs.repository_problems()
+    if load(BINDINGS).get('no_effect'):
+        found += no_effect_problems(load(BINDINGS)['no_effect'], commit_versions())
     if found:
         print('\n'.join(found))
         return 1

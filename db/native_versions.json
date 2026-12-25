@@ -297,7 +297,7 @@
   "XAudio mix": ["0.1.1019", "0.1.1203", "XMemCpyAccepts"],
   "XAudio mix ramp": ["0.1.568", "0.1.1123", "XAudioMixRampSimd"],
   "XAudio reverb": ["0.1.568", "0.1.1324", "XAudioReverb"],
-  "XAudio XMA submit": ["0.1.1123", "0.1.1140", "XmaRegisterStores"],
+  "XAudio XMA submit": ["0.1.1123", "0.1.1123", "kXAudioXmaSubmitMaxEntries"],
   "XMemCpy": ["0.1.568", "0.1.1203", "XMemCpyAccepts"],
   "XMemDecompressStream": ["0.1.1203", "0.1.1203", "kXMemFailed"],
   "XMemSet": ["0.1.568", "0.1.568", "XMemSetAccepts"],
