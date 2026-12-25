@@ -26,6 +26,12 @@
    "kind": "library"
   },
   {
+   "start": "0x8298EB90",
+   "end": "0x82990830",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
    "start": "0x82990830",
    "end": "0x829A02B0",
    "name": "C runtime (CRT)",
