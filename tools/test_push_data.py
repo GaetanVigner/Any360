@@ -149,9 +149,11 @@ def test_data_files():
 
 def test_tests_for_names():
     assert pd.tests_for(['db/xdk_seed.json', 'titles/tdu/modules.json', 'docs/d3d_names.json']) == pd.TESTS
-    for name in ('d3d_names.json', 'crt_names.json'):
-        assert pd.tests_for(['db/xdk_seed.json', f'titles/tdu/{name}']) == pd.TESTS + pd.NAME_TESTS
-    assert all((pd.ROOT / 'tools' / t).exists() for t in pd.TESTS + pd.NAME_TESTS)
+    d3d, crt = pd.NAME_TESTS['d3d_names.json'], pd.NAME_TESTS['crt_names.json']
+    assert pd.tests_for(['db/xdk_seed.json', 'titles/tdu/d3d_names.json']) == pd.TESTS + d3d
+    assert pd.tests_for(['titles/tdu/crt_names.json']) == pd.TESTS + crt
+    assert pd.tests_for(['titles/tdu/crt_names.json', 'titles/gta4/d3d_names.json']) == pd.TESTS + d3d + crt
+    assert all((pd.ROOT / 'tools' / t).exists() for t in pd.TESTS + d3d + crt)
 
 
 def test_a_failing_test_stops():

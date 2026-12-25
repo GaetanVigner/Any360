@@ -35,10 +35,9 @@ GENERATED = ('db/system_calls.json', 'db/instructions.json', 'db/xdk.json', 'db/
              'docs/progress.svg', 'docs/history.json')
 GENERATORS = ('build_db.py', 'native_catalogue.py', 'progress_page.py')
 TESTS = ('test_native_proofs.py', 'test_native_catalogue.py', 'test_library_progress.py')
-# The names choose the functions the benches' reference models are made from and the layout mapper pairs: a change to one
-# runs these tests too (some four minutes: the mapper runs on every title).
-NAME_FILES = ('d3d_names.json', 'crt_names.json')
-NAME_TESTS = ('test_d3d_title_rows.py', 'test_d3d_layout_map.py')
+# The names choose the functions the benches' reference models are made from: a change to one runs its tests too (some four
+# minutes for d3d_names.json: the layout mapper runs on every title).
+NAME_TESTS = {'d3d_names.json': ('test_d3d_title_rows.py', 'test_d3d_layout_map.py'), 'crt_names.json': ('test_crt_names.py',)}
 # The files kept one entry a line, and what tells an entry from another.
 ENTRIES = {'db/native_proofs.json': ('native', 'title', 'address', 'kind', 'version', 'note'),
            'db/xdk_seed.json': ('name',), 'db/native_bindings.json': ('native', 'handler', 'definition', 'file', 'commit')}
@@ -326,8 +325,8 @@ def push(base, root=ROOT, tool=(sys.executable, '-I', str(ROOT / 'tools' / 'push
 
 
 def tests_for(paths):
-    named = any(p.startswith('titles/') and p.rsplit('/', 1)[1] in NAME_FILES for p in paths)
-    return TESTS + NAME_TESTS if named else TESTS
+    changed = {p.rsplit('/', 1)[1] for p in paths if p.startswith('titles/')}
+    return TESTS + tuple(t for name, tests in NAME_TESTS.items() if name in changed for t in tests)
 
 
 def one_round(commits, tests, dry_run):
