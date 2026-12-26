@@ -24,6 +24,9 @@ struct ModuleNativesTest {
   bool* process_wrong;
   // TakeD3dLayout in the module with a layout as an old d3d_layout.h gives it.
   void (*old_layout)();
+  // The module's own mftb (what its recompiled code calls), and the frequency KeQueryPerformanceFrequency tells it.
+  uint64_t (*mftb)();
+  uint32_t (*frequency)();
 };
 
 inline constexpr uint32_t kTestArena = 0x40000000u, kTestArenaSize = 0x20000u;

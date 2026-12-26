@@ -119,9 +119,24 @@ struct Runner {
   std::vector<uint8_t> at_start;
   Result r;
   std::vector<uint32_t> own_ticks, mine_ticks;  // a timed call each
-  uint32_t ran = 0, not_run = 0, nothing_compared = 0;  // cases
+  uint32_t ran = 0, not_run = 0, stopped = 0, nothing_compared = 0;  // cases
 };
 Runner g_run;
+
+// What the thread of WatchSelfTest reads of a self-test whose thread does not come back from a call.
+struct Watched {
+  std::atomic<uint64_t> call{0};  // the call under way, counted over all the cases; 0: between two
+  std::mutex mutex;
+  std::string report, name;
+  size_t left = 0;
+};
+Watched g_watched;
+
+void Report(Runner& run, const std::string& text) {
+  run.report += text;
+  const std::lock_guard lock(g_watched.mutex);
+  g_watched.report = run.report;
+}
 
 void Randomize(Runner& run) {
   uint8_t* p = g_mem.Host(run.scratch);
@@ -134,8 +149,18 @@ void Randomize(Runner& run) {
 // The case ended without its result: its inputs use fields the title's layout lacks.
 void RefuseCase(Runner& run) {
   Write(run.memory.restored, run.at_start);
-  run.report += NotRunLine(run.r.name, run.s.missing);
+  Report(run, NotRunLine(run.r.name, run.s.missing));
   ++run.not_run;
+  run.in_case = false;
+  ++run.index;
+}
+// The case reached the runtime's GPU wait: the next one runs.
+void StopCase(Runner& run) {
+  Write(run.memory.restored, run.at_start);
+  const std::string line = WaitedLine(run.r.name, run.i, run.phase == 1, run.s.waited);
+  REXLOG_WARN("Any360 D3D self-test: {}", line.substr(0, line.size() - 1));
+  Report(run, line);
+  ++run.stopped;
   run.in_case = false;
   ++run.index;
 }
@@ -155,6 +180,10 @@ bool StartCase(Runner& run, const Case& c) {
   run.memory = MemoryOf(c, run.s);
   run.at_start = Read(run.memory.restored);
   REXLOG_INFO("Any360 D3D self-test: {}", c.name);
+  {
+    const std::lock_guard lock(g_watched.mutex);
+    g_watched.name = c.name, g_watched.left = Cases().size() - run.index - 1;
+  }
   if (Rehearse(c, run.s, run.seed, run.memory)) return true;
   RefuseCase(run);
   return false;
@@ -207,6 +236,7 @@ void OneCall(Runner& run, const Case& c) {
     const bool original_now = (side == 0) == bool(run.i & 1);
     PPCContext& ctx = original_now ? own : mine;
     SyncCsr(ctx);
+    const WatchedWaits waits;
     const uint64_t a = Ticks();
     for (int k = 0; k < kRepeat; ++k) {
       RestoreArguments(ctx, call);
@@ -215,6 +245,10 @@ void OneCall(Runner& run, const Case& c) {
     }
     (original_now ? own_ticks : mine_ticks) = Ticks() - a;
     Write(restored, before);
+    if (waits.Reached()) {
+      s.waited = original_now ? CallSetup::Waited::kOriginal : CallSetup::Waited::kReplacement;
+      return;
+    }
   }
   if (taken) run.own_ticks.push_back(uint32_t(own_ticks)), run.mine_ticks.push_back(uint32_t(mine_ticks));
 }
@@ -229,7 +263,7 @@ void EndCase(Runner& run) {
     r.original_ns = std::max(Median(run.own_ticks) - overhead, 0.0) * NsPerTick() / kRepeat;
     r.native_ns = std::max(Median(run.mine_ticks) - overhead, 0.0) * NsPerTick() / kRepeat;
   }
-  run.report += ReportLine(r);
+  Report(run, ReportLine(r));
   ++run.ran;
   run.nothing_compared += r.native_calls == 0;
   run.in_case = false;
@@ -253,6 +287,9 @@ void EndCase(Runner& run) {
 #endif
   std::_Exit(0);
 }
+
+// The step's `stuck` (d3d_wait_watch.h): the case under way goes back to its wait each time the wait is ended.
+void StuckInWait() { Finish(g_run.report + StuckLine(g_run.r.name, true, Cases().size() - g_run.index - 1)); }
 
 bool Start(Runner& run, const PPCContext& ctx, uint8_t* base, uint32_t device) {
   g_mem.base = base;
@@ -311,9 +348,19 @@ void WatchSelfTest() {
   std::thread([] {
     std::this_thread::sleep_for(std::chrono::seconds(kSelfTestWait));
     const Progress progress = g_progress.load(std::memory_order_relaxed);
-    if (progress == Progress::kRunning) return;
-    REXLOG_ERROR("{}", WaitingLine(g_registered.load(std::memory_order_relaxed), progress == Progress::kCounting,
-                                   REXCVAR_GET(any360_d3d_selftest_after)));
+    if (progress != Progress::kRunning) {
+      REXLOG_ERROR("{}", WaitingLine(g_registered.load(std::memory_order_relaxed), progress == Progress::kCounting,
+                                     REXCVAR_GET(any360_d3d_selftest_after)));
+    }
+    for (LongCall call; !call.Look(g_watched.call.load(std::memory_order_relaxed));) {
+      std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+    std::string report;
+    {
+      const std::lock_guard lock(g_watched.mutex);
+      report = g_watched.report + StuckLine(g_watched.name, false, g_watched.left);
+    }
+    Finish(report);
   }).detach();
 }
 
@@ -350,6 +397,8 @@ void FirstDevice(const PPCContext& ctx, uint8_t* base, uint32_t device) {
   const uint64_t budget = uint64_t(double(std::max(REXCVAR_GET(any360_d3d_selftest_slice_ms), 1)) * 1e6 / ns);
   // The title's thread gets its MXCSR back as it was (its context's cache of the flush bits stays true).
   const uint32_t title_csr = _mm_getcsr();
+  xdk::D3dWatchedWaits().stuck = &StuckInWait;
+  static uint64_t calls = 0;
   while (Ticks() - now < budget) {
     const std::string only = REXCVAR_GET(any360_d3d_selftest_only);
     const auto wanted = [&](const std::string& name) {
@@ -364,15 +413,21 @@ void FirstDevice(const PPCContext& ctx, uint8_t* base, uint32_t device) {
     while (run.index < Cases().size() && !run.in_case && !only.empty() && !wanted(Cases()[run.index].name)) ++run.index;
     if (run.index >= Cases().size()) {
       char line[120];
-      std::snprintf(line, sizeof line, "%u cases run (%u with nothing compared), %u not run\n", run.ran,
-                    run.nothing_compared, run.not_run);
+      std::snprintf(line, sizeof line, "%u cases run (%u with nothing compared), %u not run, %u stopped at a GPU wait\n",
+                    run.ran, run.nothing_compared, run.not_run, run.stopped);
       Finish(run.report + line);
     }
     const Case& c = Cases()[run.index];
     if (!run.in_case && !StartCase(run, c)) continue;
+    g_watched.call.store(++calls, std::memory_order_relaxed);
     OneCall(run, c);
+    g_watched.call.store(0, std::memory_order_relaxed);
     if (run.s.missing.Any()) {
       RefuseCase(run);
+      continue;
+    }
+    if (run.s.waited != CallSetup::Waited::kNo) {
+      StopCase(run);
       continue;
     }
     if (++run.i >= c.calls) {

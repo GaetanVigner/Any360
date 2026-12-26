@@ -67,7 +67,9 @@ uint32_t KeRemoveQueueDpc(Guest g, uint32_t dpc);
 // Stops the DPC thread (after the routine it is running) and empties the queue; the scheduler's Shutdown calls it.
 void ResetDpcs();
 
-uint32_t KeQueryPerformanceFrequency();  // 50 MHz, the Xenon time base
+uint32_t KeQueryPerformanceFrequency();  // TimeBaseHz() (time_base.h), the rate mftb counts at
+// `report` is called once, by the first KeQueryPerformanceFrequency from now on, with its answer.
+void OnFrequencyAsked(void (*report)(uint32_t rate));
 
 // ERWLOCK (0x38 bytes): lock count (-1 free), writers waiting, readers waiting, readers in, the writers' synchronization
 // event, the readers' semaphore and a spin lock, worked as the reference does. Acquiring waits on the event or the

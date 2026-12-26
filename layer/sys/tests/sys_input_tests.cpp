@@ -416,6 +416,75 @@ void PlayerTests() {
   CHECK(glyphs.For(0, XboxControl::kA, later + std::chrono::milliseconds(300)).family == F::kKeyboardMouse);
 }
 
+// One player: every pad and the keyboard are user 0's; the slots underneath stay those of several players.
+void OnePlayerTests() {
+  constexpr uint32_t kNone = PlayerSlots::kNone;
+  CHECK(!PlayerSlots{}.one_player());
+  PlayerSlots p;
+  p.set_one_player(true);
+  p.set_keyboard_user(2);
+  for (uint32_t u = 0; u < 5; ++u) CHECK(!p.Connected(u) && p.PadIn(u) == kNone);
+  // The keyboard alone connects user 0, whatever player it was given.
+  CHECK(p.keyboard_user() == 0 && p.ConnectKeyboard(50) == 0 && p.UserOf(50) == 0 && p.Connected(0) && !p.Connected(2));
+  CHECK(p.Disconnected(50) == kNone && !p.Connected(0));
+  // Six pads: all user 0, none waiting.
+  for (uint32_t d = 10; d < 16; ++d) CHECK(p.ConnectPad(d, d) == 0 && p.ConnectPad(d, d) == 0 && p.UserOf(d) == 0);
+  CHECK(p.Connected(0) && p.PadIn(0) == 10);
+  for (uint32_t u = 1; u < 4; ++u) CHECK(!p.Connected(u) && p.PadIn(u) == kNone);
+  // Pads leaving, in a slot or not: nobody is moved to another player, user 0 stays connected until the last.
+  CHECK(p.Disconnected(10) == kNone && p.UserOf(10) == kNone && p.Connected(0) && p.UserOf(14) == 0 && p.UserOf(15) == 0);
+  CHECK(p.Disconnected(15) == kNone && p.UserOf(15) == kNone);
+  for (uint32_t d = 11; d < 15; ++d) CHECK(p.Connected(0) && p.Disconnected(d) == kNone);
+  CHECK(!p.Connected(0) && p.PadIn(0) == kNone && p.UserOf(1234) == kNone);
+  // The same pads with several players: their slots.
+  PlayerSlots q;
+  q.set_one_player(true);
+  for (uint32_t d = 0; d < 5; ++d) q.ConnectPad(d, 100 + d);
+  q.set_one_player(false);
+  for (uint32_t d = 0; d < 4; ++d) CHECK(q.UserOf(d) == d && q.PadIn(d) == d);
+  CHECK(q.UserOf(4) == kNone);
+}
+
+// What a merged state holds beyond a pad's part in it.
+void WithoutPadTests() {
+  GamepadState merged, pad;
+  const GamepadState none;
+  CHECK(WithoutPad(none, none) == none);
+  merged.buttons = 0x3000, merged.left_trigger = 200, merged.right_trigger = 200;
+  merged.thumb_lx = 32767, merged.thumb_ly = -32768, merged.thumb_rx = 20000, merged.thumb_ry = -20000;
+  CHECK(WithoutPad(merged, none) == merged && WithoutPad(merged, merged) == none);
+  // Its buttons; a trigger from half as far; an axis from half as far on the same side.
+  pad.buttons = 0x1001, pad.left_trigger = 100, pad.right_trigger = 99;
+  pad.thumb_lx = 16384, pad.thumb_ly = -16383, pad.thumb_rx = -20000, pad.thumb_ry = 20000;
+  GamepadState rest = WithoutPad(merged, pad);
+  CHECK(rest.buttons == 0x2000 && rest.left_trigger == 0 && rest.right_trigger == 200);
+  CHECK(rest.thumb_lx == 0 && rest.thumb_ly == -32768 && rest.thumb_rx == 20000 && rest.thumb_ry == -20000);
+  pad.thumb_ly = -16384;
+  CHECK(WithoutPad(merged, pad).thumb_ly == 0);
+}
+
+// ActiveDevice::Prefer: a connected device's family at once, over a change still held back; not counted as used.
+void PreferTests() {
+  using F = ControllerFamily;
+  const auto t0 = std::chrono::steady_clock::time_point{};
+  ActiveDevice a;
+  a.Connected(1, F::kKeyboardMouse);
+  a.Connected(2, F::kPs5);
+  a.Connected(3, F::kSwitch);
+  CHECK(a.Shown(t0) == F::kKeyboardMouse);
+  const uint32_t before = a.generation();
+  a.Prefer(2);
+  CHECK(a.Shown(t0) == F::kPs5 && a.generation() == before + 1);
+  a.Prefer(2);
+  a.Prefer(99);
+  CHECK(a.Shown(t0) == F::kPs5 && a.generation() == before + 1);
+  a.Input(3, t0);
+  a.Prefer(2);
+  CHECK(a.Shown(t0 + std::chrono::seconds(1)) == F::kPs5);
+  a.Disconnected(2);  // the one used, not the one preferred before
+  CHECK(a.Shown(t0) == F::kSwitch);
+}
+
 // Every glyph name the query can answer is in the family's committed glyph set (assets/glyphs/<set>.json).
 void GlyphSetTests() {
   for (size_t f = 0; f < size_t(ControllerFamily::kCount); ++f) {
@@ -536,7 +605,15 @@ void Bench() {
     return size_t(slots.ConnectPad(1, 101));
   });
   measure("PlayerSlots::UserOf", [&](int i) { return size_t(slots.UserOf(uint32_t(i & 3))); });
+  PlayerSlots one;
+  one.set_one_player(true);
+  for (uint32_t d = 0; d < 3; ++d) one.ConnectPad(d, 100 + d);
+  measure("PlayerSlots::UserOf (one player)", [&](int i) { return size_t(one.UserOf(uint32_t(i & 3))); });
   GamepadState a = Pad(), c = Pad();
+  measure("WithoutPad", [&](int i) {
+    c.thumb_lx = int16_t(i * 7), c.left_trigger = uint8_t(i);
+    return size_t(WithoutPad(a, c).buttons);
+  });
   measure("IsRealInput", [&](int i) {
     c.thumb_lx = int16_t(i * 7), c.left_trigger = uint8_t(i);
     return size_t(IsRealInput(a, c));
@@ -551,6 +628,9 @@ int main(int argc, char** argv) {
   GlyphTests();
   GlyphSetTests();
   PlayerTests();
+  OnePlayerTests();
+  WithoutPadTests();
+  PreferTests();
   DefaultKeyboardTests();
   if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench();
   std::printf("sys_input_tests: %d failing checks\n", g_failures);

@@ -10,40 +10,48 @@ add_executable(xdk_crt_tests tests/xdk_crt_tests.cpp)
 target_link_libraries(xdk_crt_tests PRIVATE any360_xdk)
 target_compile_options(xdk_crt_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_crt_tests COMMAND xdk_crt_tests)
+any360_parallel_tests(xdk_crt_tests)
 add_test(NAME xdk_crt_tests_sse COMMAND xdk_crt_tests)
+any360_parallel_tests(xdk_crt_tests_sse)
 set_tests_properties(xdk_crt_tests_sse PROPERTIES ENVIRONMENT ANY360_HOST_SIMD=sse)
 
 add_executable(xdk_xapi_tests tests/xdk_xapi_tests.cpp)
 target_link_libraries(xdk_xapi_tests PRIVATE any360_xdk)
 target_compile_options(xdk_xapi_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_xapi_tests COMMAND xdk_xapi_tests)
+any360_parallel_tests(xdk_xapi_tests)
 
 add_executable(xdk_xaudio_tests tests/xdk_xaudio_tests.cpp)
 target_link_libraries(xdk_xaudio_tests PRIVATE any360_xdk)
 target_compile_options(xdk_xaudio_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_xaudio_tests COMMAND xdk_xaudio_tests)
+any360_parallel_tests(xdk_xaudio_tests)
 
 add_executable(xdk_xaudio_mix_tests tests/xdk_xaudio_mix_tests.cpp)
 target_link_libraries(xdk_xaudio_mix_tests PRIVATE any360_xdk)
 target_compile_options(xdk_xaudio_mix_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_xaudio_mix_tests COMMAND xdk_xaudio_mix_tests)
+any360_parallel_tests(xdk_xaudio_mix_tests)
 
 add_executable(xdk_crt_math_tests tests/xdk_crt_math_tests.cpp)
 target_link_libraries(xdk_crt_math_tests PRIVATE any360_xdk)
 target_compile_options(xdk_crt_math_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_crt_math_tests COMMAND xdk_crt_math_tests)
+any360_parallel_tests(xdk_crt_math_tests)
 
 # The reverb's model and native leaf are recompiled statements: labels and temporaries they do not all use.
 add_executable(xdk_xaudio_reverb_tests tests/xdk_xaudio_reverb_tests.cpp)
 target_link_libraries(xdk_xaudio_reverb_tests PRIVATE any360_xdk)
 target_compile_options(xdk_xaudio_reverb_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-parameter)
 add_test(NAME xdk_xaudio_reverb_tests COMMAND xdk_xaudio_reverb_tests)
+any360_parallel_tests(xdk_xaudio_reverb_tests)
 
 # XAudio's I3DL2 reverb as C++ against Fable II's recompiled code (its model: recompiled statements).
 add_executable(xdk_xaudio_i3dl2_tests tests/xdk_xaudio_i3dl2_tests.cpp)
 target_link_libraries(xdk_xaudio_i3dl2_tests PRIVATE any360_xdk)
 target_compile_options(xdk_xaudio_i3dl2_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-parameter)
 add_test(NAME xdk_xaudio_i3dl2_tests COMMAND xdk_xaudio_i3dl2_tests)
+any360_parallel_tests(xdk_xaudio_i3dl2_tests)
 add_executable(xdk_xaudio_i3dl2_bench tests/xdk_xaudio_i3dl2_bench.cpp)
 add_executable(xdk_xaudio_i3dl2_stages_bench tests/xdk_xaudio_i3dl2_stages_bench.cpp)
 target_link_libraries(xdk_xaudio_i3dl2_stages_bench PRIVATE any360_xdk)
@@ -54,11 +62,13 @@ add_executable(xdk_libpng_tests tests/xdk_libpng_tests.cpp)
 target_link_libraries(xdk_libpng_tests PRIVATE any360_xdk)
 target_compile_options(xdk_libpng_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_libpng_tests COMMAND xdk_libpng_tests)
+any360_parallel_tests(xdk_libpng_tests)
 
 add_executable(xdk_zlib_tests tests/xdk_zlib_tests.cpp)
 target_link_libraries(xdk_zlib_tests PRIVATE any360_xdk)
 target_compile_options(xdk_zlib_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_zlib_tests COMMAND xdk_zlib_tests)
+any360_parallel_tests(xdk_zlib_tests)
 
 add_executable(xdk_d3d_tests tests/xdk_d3d_tests.cpp)
 target_link_libraries(xdk_d3d_tests PRIVATE any360_xdk)
@@ -76,6 +86,7 @@ add_executable(xdk_d3d_state_tests tests/xdk_d3d_state_tests.cpp)
 target_link_libraries(xdk_d3d_state_tests PRIVATE any360_xdk)
 target_compile_options(xdk_d3d_state_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_d3d_state_tests COMMAND xdk_d3d_state_tests)
+any360_parallel_tests(xdk_d3d_state_tests)
 
 # Not tests: they print timings (xdk_crt_bench [repeats], xdk_xapi_bench [repeats]).
 add_executable(xdk_crt_bench tests/xdk_crt_bench.cpp)
@@ -130,6 +141,7 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2 svr
   string(JSON XDK_CRT_REF_IMAGE ERROR_VARIABLE XDK_CRT_REF_NO_IMAGE GET "${XDK_CRT_REF_JSON}" image)
   if(NOT XDK_CRT_REF_NO_IMAGE AND EXISTS ${XDK_CRT_REF_IMAGE})
     add_test(NAME ${XDK_CRT_REF_TARGET}_check COMMAND ${XDK_CRT_REF_TARGET} ${XDK_CRT_REF_IMAGE} 1 check)
+    any360_parallel_tests(${XDK_CRT_REF_TARGET}_check)
   endif()
   # The six copies racing a writer of their source and a reader of their destination, the title's function beside
   # ours (xdk_copy_race_tests_<title>): wherever the title's shows no torn or half-written piece, ours shows none.
@@ -163,8 +175,52 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2 svr
                              -Wno-unused-but-set-variable -Wno-unused-parameter)
     endforeach()
     add_test(NAME xdk_xaudio_mix_original_tests COMMAND xdk_xaudio_mix_original_tests)
+    any360_parallel_tests(xdk_xaudio_mix_original_tests)
   endif()
 endforeach()
+# A native against the function of every title that has it (xdk_<name>_tests <title>): the functions are found by their
+# instructions and modelled by tools/xdk_title_models.py into the build folder, for the titles whose generated code is on
+# this machine; a title without skips. Further arguments: `bench` for xdk_<name>_bench, which times the title's code
+# beside the native.
+function(any360_xdk_title_tests name)
+  if(NOT Python3_Interpreter_FOUND)
+    message(STATUS "xdk_${name}_tests: skipped, no Python")
+    return()
+  endif()
+  set(_tools ${CMAKE_CURRENT_SOURCE_DIR}/../../tools)
+  file(GLOB _configs CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/*/pipeline.json
+       ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/*/progress.json)
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/${name}_models)
+  set(_titles burnoutparadise codbo crackdown fable2 farcry3 forza2 gta4 mirrorsedge nfsmw simpsons sonic06 splitsecond
+      svr2009 tdu)
+  set(_parts)
+  foreach(_title ${_titles})
+    set(_part ${_out}/xdk_${name}_part_${_title}.json)
+    add_custom_command(OUTPUT ${_part}
+      COMMAND Python3::Interpreter -I ${_tools}/xdk_title_models.py ${name} ${_out} ${_title}
+      DEPENDS ${_tools}/xdk_title_models.py ${_tools}/xdk_crt.py ${_tools}/xdk_crt_signatures.json ${_tools}/ppc_model.py
+              ${_tools}/d3d_texture_models.py ${_configs}
+      COMMENT "${_title}'s ${name} model (tools/xdk_title_models.py)" VERBATIM)
+    list(APPEND _parts ${_part})
+  endforeach()
+  add_custom_command(OUTPUT ${_out}/xdk_${name}_models.h
+    COMMAND Python3::Interpreter -I ${_tools}/xdk_title_models.py --join ${name} ${_out} ${_titles}
+    DEPENDS ${_parts} VERBATIM)
+  foreach(_kind tests ${ARGN})
+    add_executable(xdk_${name}_${_kind} tests/xdk_${name}_${_kind}.cpp ${_out}/xdk_${name}_models.h)
+    target_include_directories(xdk_${name}_${_kind} PRIVATE ${_out})
+    target_link_libraries(xdk_${name}_${_kind} PRIVATE any360_xdk any360_sys)
+    target_compile_options(xdk_${name}_${_kind} PRIVATE -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter)
+  endforeach()
+  foreach(_title ${_titles})
+    add_test(NAME xdk_${name}_tests_${_title} COMMAND xdk_${name}_tests ${_title})
+    set_tests_properties(xdk_${name}_tests_${_title} PROPERTIES SKIP_RETURN_CODE 77)
+  endforeach()
+endfunction()
+any360_xdk_title_tests(xapi_clock)
+any360_xdk_title_tests(crt_qsort bench)
+
 # Every C runtime, XAPI and XAudio fill address a title binds against the title's own recompiled function
 # (xdk_own_code_tests_<title>): the rows and the models are tools/own_code_checks.py's, from what tools/xdk_crt.py
 # recognises, the port's bind lines and titles/<title>/own_code.json. <title>_control runs changed natives, which must
@@ -246,7 +302,9 @@ foreach(_title crackdown mirrorsedge simpsons codbo fable2 forza2 svr2009 gta4 f
   target_compile_options(${_target} PRIVATE -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function)
   add_test(NAME ${_target} COMMAND ${_target})
+  any360_parallel_tests(${_target})
   add_test(NAME ${_target}_control COMMAND ${_target} control)
+  any360_parallel_tests(${_target}_control)
 endforeach()
 # memcpy's build with the 4-byte head and the 12-byte tail against the native, through the ABI on the title's own
 # recompiled function (xdk_memcpy_builds_tests_<title>, built where the title's generated code is): title, address.
@@ -289,6 +347,7 @@ foreach(_build ${XDK_MEMCPY_BUILDS})
   target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter)
   add_test(NAME ${_target} COMMAND ${_target})
+  any360_parallel_tests(${_target})
   # The same build racing a writer of its source (xdk_memcpy_race_tests_<title>): no torn doubleword from the title's
   # code or crt.h's copies.
   set(_race xdk_memcpy_race_tests_${_title})
@@ -402,6 +461,7 @@ foreach(_build ${XDK_MIX_BUILDS} ${XDK_I3DL2_BUILDS})
   target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter)
   add_test(NAME ${_target} COMMAND ${_target} ${_image})
+  any360_parallel_tests(${_target})
 endforeach()
 # XAudio's submit of its XMA contexts (xdk_xaudio_xma_builds_tests_<title>_<address>) and its process of an I3DL2
 # effect (xdk_xaudio_effect_builds_tests_<title>) against each title's own recompiled code, modelled by
@@ -531,8 +591,10 @@ foreach(_build ${XDK_XMA_BUILDS} ${XDK_EFFECT_BUILDS})
                          -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function)
   if(_what STREQUAL "effect")
     add_test(NAME ${_target} COMMAND ${_target} ${_image})
+    any360_parallel_tests(${_target})
   else()
     add_test(NAME ${_target} COMMAND ${_target})
+    any360_parallel_tests(${_target})
   endif()
 endforeach()
 # The XDK's XMemDecompressStream against each title's own code (xdk_xmem_stream_builds_tests_<title>, built where the
@@ -576,6 +638,7 @@ foreach(_build ${XDK_XMEM_BUILDS})
                          -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function
                          -Wno-deprecated-declarations)
   add_test(NAME ${_target} COMMAND ${_target} ${_image})
+  any360_parallel_tests(${_target})
 endforeach()
 # D3D_TextureLevelBytes and its format block function of every module on this machine against the natives
 # (xdk_d3d_level_builds_tests), the form of each read from its code (tools/d3d_level_bytes.py).
@@ -613,22 +676,29 @@ if(Python3_Interpreter_FOUND)
   target_compile_options(xdk_d3d_level_builds_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function)
   add_test(NAME xdk_d3d_level_builds_tests COMMAND xdk_d3d_level_builds_tests)
+  any360_parallel_tests(xdk_d3d_level_builds_tests)
   add_test(NAME tools_d3d_level_bytes_tests
            COMMAND Python3::Interpreter -I ${_tools}/test_d3d_level_bytes.py)
+  any360_parallel_tests(tools_d3d_level_bytes_tests)
 endif()
 if(Python3_Interpreter_FOUND)
   add_test(NAME tools_xaudio_bindings_tests
            COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xaudio_bindings.py --titles)
+  any360_parallel_tests(tools_xaudio_bindings_tests)
   # The vmaddfp form header built for real on copies of two titles' generated ramps: a regeneration taken at the next
   # build, a body of both forms or none stopping the build with the title's name.
   add_test(NAME tools_vmaddfp_form_build_tests
            COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_vmaddfp_form_build.py
                    ${CMAKE_COMMAND} ${CMAKE_MAKE_PROGRAM} ${CMAKE_CURRENT_BINARY_DIR}/vmaddfp_form_build)
+  any360_parallel_tests(tools_vmaddfp_form_build_tests)
+  set_tests_properties(tools_vmaddfp_form_build_tests PROPERTIES PROCESSORS 2)
   set_tests_properties(tools_vmaddfp_form_build_tests PROPERTIES SKIP_RETURN_CODE 77)
   # A title's XAudio bindings checked against its generated code's vmaddfp in its build (any360_check_xaudio_binds).
   add_test(NAME tools_xaudio_check_build_tests
            COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xaudio_check_build.py
                    ${CMAKE_COMMAND} ${CMAKE_MAKE_PROGRAM} ${CMAKE_CURRENT_BINARY_DIR}/xaudio_check_build)
+  any360_parallel_tests(tools_xaudio_check_build_tests)
+  set_tests_properties(tools_xaudio_check_build_tests PROPERTIES PROCESSORS 2)
 endif()
 # The D3D binders' natives on Crackdown's and Mirror's Edge's layouts against those titles' own functions (their
 # recompiled statements made into models by tools/ppc_model.py into the build folder): the end-to-end test of the

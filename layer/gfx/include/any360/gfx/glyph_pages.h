@@ -29,12 +29,29 @@ struct GlyphCell {
   // kAsBound: the glyph of what the control is bound to; kWholeStick: the whole stick (or pad) that control is on (a
   // title's "move" prompt drawn for a stick's axis).
   enum class Form : uint8_t { kAsBound, kWholeStick } form = Form::kAsBound;
+  // One half of a stick axis (+1 right or up, -1 left or down; kAsBound only): the glyph of what drives that half, a
+  // key on the keyboard. 0: the whole axis. Ignored for the other controls.
+  int8_t direction = 0;
+  // The picture of the button held down: the same art drawn with kHeldLook.
+  bool held = false;
 };
+
+// How the held picture differs from the released one, in shares of the glyph's square (the cell's smaller side).
+struct HeldLook {
+  double size = 1;         // the glyph's size
+  double drop = 0;         // how far it sits below the cell's middle
+  double halo = 0;         // the halo's strength around it (0: none)
+  double halo_radius = 0;  // how far the halo reaches
+  uint32_t halo_colour = 0x00FFFFFF;  // R in the low byte
+};
+inline constexpr HeldLook kHeldLook{.size = 0.92};
 
 struct GlyphPage {
   uint32_t base = 0;               // the page texture's base address
   uint32_t width = 0, height = 0;  // the page's size, texels
   std::vector<GlyphCell> cells;
+  // Host texels a guest texel of this page (1 to 8; more is taken as 8 and reported by last_error); 0: GlyphPages's.
+  uint32_t scale = 0;
 };
 
 // The whole stick a control is on, as the sets draw it: "left_x+", "left_y", "left_stick" -> "left_x" (the stick with no
@@ -47,10 +64,16 @@ std::string_view WholeStick(std::string_view control);
 void FitGlyph(const sys::RgbaImage& src, uint32_t sx, uint32_t sy, uint32_t size, uint32_t* dst, uint32_t dst_stride,
               uint32_t width, uint32_t height);
 
+// FitGlyph for a held button: the art smaller and lower as `look` says, over a halo made of its own blurred alpha. All
+// of it stays inside the rectangle, the halo fading out before the edges.
+void FitHeldGlyph(const sys::RgbaImage& src, uint32_t sx, uint32_t sy, uint32_t size, uint32_t* dst, uint32_t dst_stride,
+                  uint32_t width, uint32_t height, const HeldLook& look = kHeldLook);
+
 class GlyphPages {
  public:
   using GlyphFn = std::function<sys::Glyph(uint32_t, sys::XboxControl)>;
-  // `glyphs_dir`: assets/glyphs (<set>.json, <set>_128.png, <set>_64.png). `scale`: host texels a guest texel.
+  // `glyphs_dir`: assets/glyphs (<set>.json, <set>_128.png, <set>_64.png). `scale`: host texels a guest texel
+  // of the pages that name none.
   explicit GlyphPages(std::string glyphs_dir, uint32_t scale = 4);
 
   // The pages to patch (replacing the previous list; pages no longer listed lose their patch at the next Update).
@@ -60,7 +83,7 @@ class GlyphPages {
   // missing) keeps the title's own.
   bool Update(uint32_t generation, const GlyphFn& glyph, TexturePatches& patches);
 
-  // Diagnostics: the last problem met (a set that would not load), and patches set so far.
+  // Diagnostics: the last problem met (a set that would not load, a page's scale out of range), and patches set so far.
   const std::string& last_error() const { return last_error_; }
   uint32_t patches_set() const { return patches_set_; }
 

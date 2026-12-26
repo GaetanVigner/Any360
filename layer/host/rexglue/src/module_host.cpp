@@ -9,6 +9,7 @@
 #include <vector>
 
 #include <rex/assert.h>
+#include <rex/chrono/clock.h>
 
 #if defined(_WIN32)
 extern "C" __declspec(dllimport) void* __stdcall GetModuleHandleW(const wchar_t* name);
@@ -136,6 +137,9 @@ void FirstDevice(const PPCContext& ctx, uint8_t* base, uint32_t device) {
 }  // namespace d3d
 
 }  // namespace any360::host::rexglue
+
+// The module's own mftb: the executable's time base.
+uint64_t rex::chrono::Clock::QueryGuestTickCount() { return any360::host::rexglue::GuestTimeBase(); }
 
 namespace any360::host {
 #define ANY360_HOST_RUN(returns, space, name, parameters, arguments)                           \

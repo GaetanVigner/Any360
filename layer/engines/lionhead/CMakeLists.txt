@@ -9,6 +9,7 @@ add_executable(lionhead_huffman_image_tests tests/lionhead_huffman_image_tests.c
 target_link_libraries(lionhead_huffman_image_tests PRIVATE any360_engine_lionhead)
 target_compile_options(lionhead_huffman_image_tests PRIVATE -Wall -Wextra)
 add_test(NAME lionhead_huffman_image_tests COMMAND lionhead_huffman_image_tests)
+any360_parallel_tests(lionhead_huffman_image_tests)
 
 # Each engine build at hand against a title's own recompiled code (lionhead_huffman_image_builds_tests_<title>,
 # built where the title's generated code and image are): title, the colour and alpha decoders' addresses, then the
@@ -78,6 +79,7 @@ foreach(_build ${LIONHEAD_HUFFMAN_BUILDS})
   target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter)
   add_test(NAME ${_target} COMMAND ${_target} ${_image})
+  any360_parallel_tests(${_target})
 endforeach()
 
 add_executable(lionhead_noise_shaping_tests tests/lionhead_noise_shaping_tests.cpp)
@@ -85,6 +87,7 @@ target_link_libraries(lionhead_noise_shaping_tests PRIVATE any360_engine_lionhea
 target_compile_options(lionhead_noise_shaping_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                        -Wno-unused-but-set-variable -Wno-unused-parameter)
 add_test(NAME lionhead_noise_shaping_tests COMMAND lionhead_noise_shaping_tests)
+any360_parallel_tests(lionhead_noise_shaping_tests)
 
 # The dither and noise-shaping block against each build's own code (lionhead_noise_shaping_builds_tests_<title>):
 # title, the block function's address, then the build's constants (lionhead::NoiseShapingBuild: 2.0, 1.0, -1.0, 0.0,
@@ -142,6 +145,7 @@ foreach(_build ${LIONHEAD_NOISE_SHAPING_BUILDS})
   target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter)
   add_test(NAME ${_target} COMMAND ${_target} ${_image})
+  any360_parallel_tests(${_target})
 endforeach()
 
 add_executable(lionhead_dynamics_tests tests/lionhead_dynamics_tests.cpp)
@@ -149,6 +153,7 @@ target_link_libraries(lionhead_dynamics_tests PRIVATE any360_engine_lionhead)
 target_compile_options(lionhead_dynamics_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                        -Wno-unused-but-set-variable -Wno-unused-parameter)
 add_test(NAME lionhead_dynamics_tests COMMAND lionhead_dynamics_tests)
+any360_parallel_tests(lionhead_dynamics_tests)
 
 # lhaudio's envelope follower and clamp against each build's own code (lionhead_dynamics_builds_tests_<title>): title,
 # the follower's and the clamp's addresses, then the build's constants (lionhead::DynamicsBuild: the floor, 0.0f,
@@ -200,4 +205,5 @@ foreach(_build ${LIONHEAD_DYNAMICS_BUILDS})
   target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter)
   add_test(NAME ${_target} COMMAND ${_target} ${_image})
+  any360_parallel_tests(${_target})
 endforeach()

@@ -10,6 +10,10 @@
 //   old_layout, old_layout_module
 //              the executable's or the module's D3D layout as an old d3d_layout.h gives it: its setters run the title's
 //              own code, one line in the log
+//   clock [s [rate]]
+//              the time elapsed over s seconds (10) as a title computes it, the difference of two mftb over the frequency
+//              KeQueryPerformanceFrequency tells it, in the executable and in the module: the host's within 10 us; one
+//              order for the values read in the two. Over 49,875,000, the constant some titles hold: how far off
 //   bench [n]  ns a call of the same handler bound in the module and in the executable
 // host_module_natives_no_table is the same title without the table: it stops at the module with what is missing.
 // Run: host_module_natives_tests <mode>
@@ -21,10 +25,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "any360/host/d3d_draw.h"
 #include "any360/host/module_host.h"
+#include "any360/host/system.h"
+#include "any360/sys/threading.h"
+#include "any360/sys/time_base.h"
 #include "host_module_natives.h"
 
 #if defined(_WIN32)
@@ -41,6 +49,12 @@ extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* module, co
 STUB(XUsbcamCreate) STUB(XUsbcamDestroy) STUB(XUsbcamGetState) STUB(XUsbcamSetCaptureMode) STUB(XUsbcamGetConfig)
 STUB(XUsbcamSetConfig) STUB(XUsbcamReadFrame) STUB(XUsbcamSnapshot) STUB(XUsbcamSetView) STUB(XUsbcamGetView)
 STUB(XUsbcamReset)
+// As a title's system_exports.inc.
+ANY360_REXGLUE_BIND_TIME_BASE()
+extern "C" void any360_KeQueryPerformanceFrequency(PPCContext& ctx, uint8_t* base);
+extern "C" void __imp__KeQueryPerformanceFrequency(PPCContext& __restrict ctx, uint8_t* base) {
+  any360_KeQueryPerformanceFrequency(ctx, base);
+}
 #endif
 
 extern "C" void __imp__sub_82000100(PPCContext& __restrict, uint8_t*) {}
@@ -260,6 +274,51 @@ void Table() {
 }
 #endif
 
+#if !defined(ANY360_TEST_NO_TABLE)
+struct ClockReading {
+  double host_ns = 0, apart_ns = 1e30;
+  uint64_t ticks = 0;
+};
+// A read of `mftb` and the host's clock around it: the closest of 200.
+ClockReading ReadClocks(uint64_t (*mftb)()) {
+  ClockReading best;
+  for (int i = 0; i < 200; ++i) {
+    const auto a = std::chrono::steady_clock::now();
+    const uint64_t ticks = mftb();
+    const auto b = std::chrono::steady_clock::now();
+    const double gap = std::chrono::duration<double, std::nano>(b - a).count();
+    if (gap < best.apart_ns) best = {std::chrono::duration<double, std::nano>(a.time_since_epoch()).count() + gap / 2, gap, ticks};
+  }
+  return best;
+}
+void ElapsedAsATitleHasIt(const ModuleNativesTest& m, int seconds) {
+  PPCContext ctx{};
+  __imp__KeQueryPerformanceFrequency(ctx, nullptr);
+  const uint32_t told = ctx.r3.u32;
+  CHECK(told == any360::sys::KeQueryPerformanceFrequency() && told == m.frequency());
+  uint64_t (*const mftb[2])() = {[] { return rex::chrono::Clock::QueryGuestTickCount(); }, m.mftb};
+  uint64_t last = 0, backwards = 0;
+  for (int i = 0; i < 1'000'000; ++i) {
+    const uint64_t now = mftb[i & 1]();
+    backwards += now < last;
+    last = now;
+  }
+  CHECK(backwards == 0);
+  const ClockReading start[2] = {ReadClocks(mftb[0]), ReadClocks(mftb[1])};
+  std::this_thread::sleep_for(std::chrono::seconds(seconds));
+  for (int side = 0; side < 2; ++side) {
+    const ClockReading end = ReadClocks(mftb[side]);
+    const double host = end.host_ns - start[side].host_ns, ticks = double(end.ticks - start[side].ticks);
+    const double by_told = ticks * 1e9 / told - host, by_constant = ticks * 1e9 / 49'875'000 - host;
+    std::printf("  %s: %.6f s of the host; over the %u it is told %+.0f ns; over 49875000 %+.0f ns (%+.4f%%)\n",
+                side ? "guest DLL" : "executable", host * 1e-9, told, by_told, by_constant, by_constant / host * 100);
+    CHECK(by_told > -10'000 && by_told < 10'000);
+    const double expected = host * (double(told) / 49'875'000 - 1);
+    CHECK(by_constant > expected - 10'000 && by_constant < expected + 10'000);
+  }
+}
+#endif
+
 double Time(GuestFunction f, uint32_t r3, uint32_t r4, uint32_t r5, uint32_t calls) {
   PPCContext ctx = Entry(r3, r4, r5);
   uint8_t* base = Base();
@@ -315,6 +374,7 @@ int main() {
 #else
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "native";
+  if (mode == "clock" && argc > 3) CHECK(any360::sys::SetTimeBaseHz(std::strtoull(argv[3], nullptr, 10)));
   if (mode == "resolved" || mode == "original" || mode == "verify" || mode == "bench") {
     Run(&sub_82000100, kBuffer, 0, 16);
     if (mode == "original") hx::g_mode = hx::Mode::kOriginal;
@@ -329,7 +389,9 @@ int main(int argc, char** argv) {
   std::fflush(stdout);
   CHECK(m->mode_value() == uint32_t(before));
 
-  if (mode == "bench") {
+  if (mode == "clock") {
+    ElapsedAsATitleHasIt(*m, argc > 2 ? std::max(1, std::atoi(argv[2])) : 10);
+  } else if (mode == "bench") {
     Bench(*m, argc > 2 ? uint32_t(std::strtoul(argv[2], nullptr, 10)) : 2'000'000);
   } else if (mode == "old_layout") {
     OldLayoutInExecutable();

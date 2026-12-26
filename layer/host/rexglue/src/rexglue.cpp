@@ -68,6 +68,7 @@
 #include "any360/sys/graphics.h"
 #include "any360/sys/guest_writes.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/time_base.h"
 #include "any360/sys/wait_lanes.h"
 #include "any360/sys/xam.h"
 
@@ -1827,6 +1828,8 @@ void StopGraphics() {
 }
 
 bool GraphicsBound() { return g_bound; }
+
+uint64_t GuestTimeBase() { return any360::sys::TimeBase(); }
 
 double GuestVblankHz(double requested, bool vsync) {
   if (requested > 0.0) return requested;

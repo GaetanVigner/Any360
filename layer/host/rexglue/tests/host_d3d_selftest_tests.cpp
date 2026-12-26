@@ -7,6 +7,10 @@
 // - SetRenderState_DepthBias on its real inputs: a call that differs by a signalling NaN's quiet bit alone (the native
 //   keeps the input's bits, the translation sets it) is counted as expected; any other difference on such an input, and
 //   the quiet bit on another input, as different;
+// - a call that reaches the runtime's GPU wait returns, is stopped and leaves the memory as it was, on either side; one
+//   that goes back to its wait each time is told apart; a call that does not return is seen from another thread;
+// - a runtime that takes room through a pair of the device is given it on the case's device, or refuses the draws'
+//   inputs when the pair's function was not read;
 // - the physical memory is compared for the cases that say they use it, and left alone for the others;
 // - DrawPrimitiveUP's inputs never enter the title's shader or state helper;
 // - DrawVerticesUP ends as the title's form says (g_draw_up_form): r3, the tail and its frame, the cursor; no form, no
@@ -588,6 +592,124 @@ void TestPhysical() {
 }
 
 // -----------------------------------------------------------------------------------------------------------------
+// The GPU waits.
+
+int g_steps_left = 0;  // steps the wait would go on for, were it not ended
+int g_steps = 0, g_stuck = 0;
+void StepGoesOn(PPCContext& c, uint8_t*) {
+  ++g_steps;
+  c.r3.u64 = g_steps_left > 0 && g_steps_left-- > 0;
+}
+bool g_wait_in_original = false, g_wait_in_replacement = false;
+void WaitLoop() {
+  PPCContext c{};
+  do hx::D3dGpuWaitStep(c, g_base, &StepGoesOn);
+  while (c.r3.u32);
+}
+void WaitingOriginal(PPCContext& ctx, uint8_t* base) {
+  base[kScratch + 16] = 0x5A;
+  if (g_wait_in_original) WaitLoop();
+  ctx.r3.u64 = 7;
+}
+bool WaitingReplacement(PPCContext& ctx, uint8_t* base) {
+  base[kScratch + 16] = 0x5A;
+  if (g_wait_in_replacement) WaitLoop();
+  ctx.r3.u64 = 7;
+  return true;
+}
+void TestWaits() {
+  using d3d::Compared;
+  using Waited = d3d::CallSetup::Waited;
+  hx::D3dWaitWatch& watch = hx::D3dWatchedWaits();
+  d3d::Case c;
+  c.name = "waits", c.original = &WaitingOriginal, c.native = &WaitingReplacement, c.setup = &NoInputs;
+  const auto play = [&](bool original, bool replacement, int left, Waited side) {
+    g_wait_in_original = original, g_wait_in_replacement = replacement, g_steps_left = left, g_steps = 0;
+    d3d::CallSetup s = NewSetup();
+    const d3d::CallMemory memory = d3d::MemoryOf(c, s);
+    const std::vector<uint8_t> before = d3d::Read(memory.restored);
+    PPCContext call = Seed();
+    d3d::Result r;
+    const Compared how = d3d::CompareCall(c, s, g_base, memory, call, 12, r);
+    CHECK(s.waited == side && !watch.on);
+    CHECK(d3d::Read(memory.restored) == before);
+    if (side != Waited::kNo) CHECK(r.calls == 0 && r.native_calls == 0 && r.different == 0);
+    return how;
+  };
+  CHECK(play(false, false, 1 << 30, Waited::kNo) == Compared::kSame && g_steps == 0);
+  CHECK(play(true, false, 1 << 30, Waited::kOriginal) == Compared::kWaited && g_steps == 1);
+  CHECK(play(false, true, 1 << 30, Waited::kReplacement) == Compared::kWaited && g_steps == 1);
+  CHECK(play(true, true, 1 << 30, Waited::kOriginal) == Compared::kWaited && g_steps == 1);
+  CHECK(play(true, true, 0, Waited::kNo) == Compared::kSame && g_steps == 2);  // a wait over at its first step
+  CHECK(play(false, false, 1 << 30, Waited::kNo) == Compared::kSame);          // the next case's
+  // Outside of the self-test's calls a wait goes on.
+  g_steps_left = 3, g_steps = 0;
+  WaitLoop();
+  CHECK(g_steps == 4 && watch.steps <= 1);
+  // A call that goes back to its wait.
+  g_stuck = 0;
+  watch.stuck = [] { ++g_stuck; };
+  {
+    const d3d::WatchedWaits waits;
+    for (uint32_t i = 0; i < hx::kD3dWaitSteps + 2; ++i) g_steps_left = 1 << 30, WaitLoop();
+    CHECK(waits.Reached() && g_stuck == 2);
+  }
+  watch.stuck = nullptr;
+  CHECK(!d3d::WatchedWaits().Reached());
+  const std::string line = d3d::WaitedLine("DrawVerticesUP", 217, false, Waited::kOriginal);
+  CHECK(line.find("DrawVerticesUP ") == 0 && line.back() == '\n');
+  CHECK(line.find("stopped: compared call 217 of the original reached the runtime's GPU wait") != std::string::npos);
+  CHECK(d3d::WaitedLine("a", 1, true, Waited::kReplacement).find("timed call 1 of the replacement") != std::string::npos);
+  CHECK(d3d::StuckLine("a", true, 3).find("a does not return: it goes back to the runtime's GPU wait") == 0);
+  CHECK(d3d::StuckLine("a", false, 3).find("a does not return after 60 s; the self-test ends here, 3 cases") == 0);
+  // A look a second: the same call for the whole time, never the time between two calls or many short ones.
+  d3d::LongCall one, many, none;
+  for (int i = 0; i < 3 * d3d::kSelfTestCallLongest; ++i) {
+    CHECK(one.Look(5) == (i >= d3d::kSelfTestCallLongest));
+    CHECK(!many.Look(uint64_t(i / 2 + 1)) && !none.Look(0));
+  }
+  CHECK(!one.Look(6) && !one.Look(0));
+}
+
+// -----------------------------------------------------------------------------------------------------------------
+// The pair the runtime takes room through.
+
+void TestAllocator() {
+  namespace xs = hx::d3d_state;
+  using any360::xdk::D3dAllocator;
+  any360::xdk::D3dTitleLayout<any360::xdk::kD3dLayoutVersion> title;
+  static_cast<D3dLayout&>(title) = WholeLayout();
+  title.allocator = {13164, 0x82681958u};
+  hx::SetD3dLayout(title);
+  CHECK(xs::g_allocator.at == 13164 && xs::g_allocator.segment == 0x82681958u);
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+  hx::SetD3dLayout(D3dLayout{});
+#pragma clang diagnostic pop
+  CHECK(xs::g_allocator.at == 0 && xs::g_allocator.segment == 0);
+  hx::UseD3dLayout(D3dLayout{});
+  constexpr uint32_t kAt = 20480;  // past the reference's fields
+  for (void (*const setup)(d3d::CallSetup&, PPCContext&) :
+       {&d3d::state::DrawUps::Setup, &d3d::state::Begin<false, false>::Setup, &d3d::state::Begin<false, true>::Setup}) {
+    const auto play = [&](D3dAllocator pair, uint32_t function, uint32_t context, bool runs) {
+      xs::g_allocator = pair;
+      ClearDevice();
+      d3d::CallSetup s = NewSetup();
+      d3d::Put32(s, kDevice + kAt, 0x8267F7E0u), d3d::Put32(s, kDevice + kAt + 4, 0x7E000000u);
+      PPCContext ctx = Seed();
+      setup(s, ctx);
+      CHECK(d3d::state::Get32(s, kDevice + kAt) == function && d3d::state::Get32(s, kDevice + kAt + 4) == context);
+      CHECK(s.missing.Any() == !runs);
+      if (!runs) CHECK(s.missing.Names().find("the allocator's function for a segment") != std::string::npos);
+    };
+    play({}, 0x8267F7E0u, 0x7E000000u, true);
+    play({kAt, 0x82681958u}, 0x82681958u, kDevice, true);
+    play({kAt, 0}, 0x8267F7E0u, 0x7E000000u, false);
+  }
+  xs::g_allocator = {};
+}
+
+// -----------------------------------------------------------------------------------------------------------------
 // DrawPrimitiveUP's and the Begin draws' inputs against the title's helpers.
 
 int g_shader_helper = 0, g_other_helpers = 0;
@@ -985,6 +1107,8 @@ int main() {
   RUN(TestCompared);
   RUN(TestSignallingNan);
   RUN(TestPhysical);
+  RUN(TestWaits);
+  RUN(TestAllocator);
   RUN(TestHelpersEntered);
   RUN(TestDrawUpForms);
   RUN(TestCharacters);

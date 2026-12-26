@@ -111,6 +111,49 @@ void PlaceTests() {
   CHECK(!XboxPlaceOf("key:space") && !XboxPlaceOf("mouse:left") && !XboxPlaceOf("") && !XboxPlaceOf("key:wasd"));
 }
 
+// The halves of the four axes in the query's answers.
+void HalfTests() {
+  constexpr X kAxes[] = {X::kLeftX, X::kLeftY, X::kRightX, X::kRightY};
+  const auto now = Clock::now();
+  const auto query = [&](const char* file, F family) {
+    GlyphQuery q{InputBindings::Parse(file)};
+    q.user(0).Connected(1, family);
+    q.user(0).Input(1, now);
+    return q;
+  };
+  for (F family : {F::kXbox360, F::kXboxOne, F::kPs3, F::kPs4, F::kPs5, F::kSwitch, F::kSteamController, F::kSteamDeck}) {
+    GlyphQuery q = query(kEmpty, family);
+    for (X axis : kAxes) {
+      const Glyph g = q.For(0, axis, now);
+      CHECK(g.plus == std::string(Name(axis)) + "+" && g.minus == std::string(Name(axis)) + "-" && g.Half(1) == g.plus &&
+            g.Half(-1) == g.minus && g.control == Name(axis));
+    }
+    CHECK(q.For(0, X::kA, now).plus.empty() && q.For(0, X::kA, now).minus.empty());
+  }
+  // Swapped sticks, one axis inverted: the same half of the axis bound.
+  GlyphQuery swapped = query(R"({"version": 1, "profiles": {"gamepad": {"xbox:left_x": ["right_x"],
+      "xbox:left_y": [{"control": "right_y", "invert": true}], "xbox:right_x": ["left_x"]}}})", F::kXbox360);
+  CHECK(swapped.For(0, X::kLeftX, now).plus == "right_x+" && swapped.For(0, X::kLeftX, now).minus == "right_x-");
+  CHECK(swapped.For(0, X::kLeftY, now).plus == "right_y+" && swapped.For(0, X::kLeftY, now).minus == "right_y-");
+  CHECK(swapped.For(0, X::kRightX, now).plus == "left_x+" && swapped.For(0, X::kRightY, now).minus == "right_y-");
+  // Buttons on an axis; one direction only.
+  GlyphQuery buttons = query(R"({"version": 1, "profiles": {"gamepad": {
+      "xbox:left_y": ["dpad_up", {"control": "dpad_down", "value": -1}], "xbox:left_x": ["east"]}}})", F::kSwitch);
+  CHECK(buttons.For(0, X::kLeftY, now).plus == "dpad_up" && buttons.For(0, X::kLeftY, now).minus == "dpad_down");
+  CHECK(buttons.For(0, X::kLeftX, now).plus == "east" && buttons.For(0, X::kLeftX, now).minus.empty());
+  // The keyboard: Any360's keys, then a player's; no layout, nothing.
+  GlyphQuery keys{InputBindings::Parse(kEmpty).WithDefaultKeyboard()};
+  keys.user(0).Connected(1, F::kKeyboardMouse);
+  keys.user(0).Input(1, now);
+  CHECK(keys.For(0, X::kLeftY, now).plus == "key:w" && keys.For(0, X::kLeftY, now).minus == "key:s");
+  CHECK(keys.For(0, X::kLeftX, now).plus == "key:d" && keys.For(0, X::kLeftX, now).minus == "key:a");
+  CHECK(keys.For(0, X::kRightX, now).plus == "mouse:x" && keys.For(0, X::kRightY, now).minus == "mouse:y");
+  GlyphQuery own = query(R"({"version": 1, "profiles": {"keyboard_mouse": {
+      "xbox:left_x": ["key:l", {"control": "key:j", "value": -1}]}}})", F::kKeyboardMouse);
+  CHECK(own.For(0, X::kLeftX, now).plus == "key:l" && own.For(0, X::kLeftX, now).minus == "key:j");
+  CHECK(own.For(0, X::kLeftY, now).plus.empty() && own.For(0, X::kLeftY, now).minus.empty());
+}
+
 void ChooseTests() {
   const PromptTable t = Table();
   auto is = [](const PromptChoice& c, uint32_t id, Art art, int art_set) {
@@ -170,6 +213,12 @@ void ChooseTests() {
     Players p(R"({"version": 1, "profiles": {"gamepad": {"xbox:left_y": [{"control": "left_y", "invert": true}]}}})",
               F::kXbox360);
     CHECK(is(p.Choose(t, 17), 17, Art::kTitle, 0));
+  }
+  // Buttons driving an axis: each half shows its own.
+  {
+    Players p(R"({"version": 1, "profiles": {"gamepad": {"xbox:left_y": ["north", {"control": "south", "value": -1}]}}})",
+              F::kXbox360);
+    CHECK(is(p.Choose(t, 17), 4, Art::kTitle, 0) && is(p.Choose(t, 19), 1, Art::kTitle, 0));
   }
   // A button bound to a stick's half: the title's prompt for that half; to a place the title has no id for: glyphs.
   {

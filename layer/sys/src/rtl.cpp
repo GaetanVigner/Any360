@@ -573,7 +573,6 @@ uint32_t RtlImageDirectoryEntryToData(Guest g, uint32_t base, uint32_t mapped_as
   return 0;
 }
 
-void RtlCaptureContext() {}
 void RtlUnwind() {}
 void __C_specific_handler() {}
 

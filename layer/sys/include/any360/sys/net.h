@@ -2,10 +2,16 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
+#include <condition_variable>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <map>
 #include <mutex>
+#include <thread>
+#include <utility>
+#include <vector>
 
 #include "guest.h"
 #include "instance.h"
@@ -37,8 +43,15 @@ inline uint32_t NetDll___WSAFDIsSet(Guest g, uint32_t socket, uint32_t fd_set) {
 //     sends reaches itself (Call of Duty: Black Ops runs a local server over sockets even in solo play), nothing
 //     leaves the machine and no firewall asks.
 //   off: a console with no connection: no XNADDR, every socket call fails with WSAENETDOWN or WSAENOTSOCK.
-// Errors go to the calling thread's WSAGetLastError, as Winsock codes. Overlapped Winsock (WSASend, WSARecv,
-// WSAEventSelect) is not implemented: those calls fail as on a console with no connection.
+// Errors go to the calling thread's WSAGetLastError, as Winsock codes.
+//
+// Overlapped Winsock (WSASend, WSASendTo, WSARecv, WSARecvFrom) and WSAEventSelect: an operation the socket can do at
+// once is done by the call (0 returned); otherwise the call fails with WSA_IO_PENDING and one thread, asleep while no
+// socket it watches is ready, finishes it, in the order asked. A WSAOVERLAPPED is Internal (the NT status,
+// STATUS_PENDING until the end), InternalHigh (the bytes), two offsets and the event at +0x10, cleared when the
+// operation starts and set when it ends; a completion routine is queued to the calling thread as an APC (error, bytes,
+// overlapped) and leaves the event alone. Closing the socket or cancelling ends what is pending with
+// WSA_OPERATION_ABORTED.
 //
 // Ports: the console's services sit below 1024 (VDP's 1000 above all), which a host reserves to privileged processes
 // (Linux: EACCES without root). Every guest port below 1024 is therefore kHostPortShift + port on the host, and the
@@ -58,6 +71,7 @@ constexpr uint16_t SwapPrivilegedPort(uint16_t port) {
 
 class Network {
  public:
+  ~Network() { StopWatch(); }
   enum class Mode { kOff, kLoopback };
   void SetMode(Mode mode) { mode_ = mode; }
   Mode mode() const { return mode_; }
@@ -77,6 +91,23 @@ class Network {
   uint32_t Recv(Guest g, uint32_t s, uint32_t buffer, uint32_t length, uint32_t flags);
   uint32_t RecvFrom(Guest g, uint32_t s, uint32_t buffer, uint32_t length, uint32_t flags, uint32_t from,
                     uint32_t from_length_ptr);
+  // WSASend / WSASendTo (`to` null: WSASend) and WSARecv / WSARecvFrom. `buffers` is `count` WSABUFs {length, address};
+  // `done` gets the bytes of an operation done by the call. With no overlapped structure they act as SendTo and
+  // RecvFrom over all the buffers. `thread` is the KTHREAD a completion routine is queued to.
+  uint32_t SendOverlapped(Guest g, uint32_t s, uint32_t buffers, uint32_t count, uint32_t done, uint32_t flags, uint32_t to,
+                          uint32_t to_length, uint32_t overlapped, uint32_t routine, uint32_t thread);
+  uint32_t RecvOverlapped(Guest g, uint32_t s, uint32_t buffers, uint32_t count, uint32_t done, uint32_t flags_ptr,
+                          uint32_t from, uint32_t from_length_ptr, uint32_t overlapped, uint32_t routine, uint32_t thread);
+  // WSAGetOverlappedResult: 1 with the bytes and flags; 0 with WSA_IO_INCOMPLETE while it is pending (unless `wait`), or
+  // with the operation's error.
+  uint32_t OverlappedResult(Guest g, uint32_t s, uint32_t overlapped, uint32_t transferred, uint32_t wait, uint32_t flags);
+  uint32_t CancelOverlapped(Guest g, uint32_t s);
+  // WSAEventSelect: the socket turns non-blocking and `event` is set when one of `events` (FD_READ 1, FD_WRITE 2,
+  // FD_ACCEPT 8, FD_CONNECT 0x10, FD_CLOSE 0x20) happens, once until the call that takes it (a receive, an accept, a
+  // send that would block, a connect). An accepted socket has its listener's.
+  uint32_t EventSelect(uint32_t s, uint32_t event, uint32_t events);
+  // Ends the thread behind the pending operations and events: the guest memory is about to go.
+  void StopWatch();
   // getsockname (peer false) and getpeername.
   uint32_t Name(Guest g, uint32_t s, bool peer, uint32_t name, uint32_t length_ptr);
   // FIONBIO (the argument a 32-bit flag) and FIONREAD (the bytes a receive would return, written to the argument).
@@ -116,9 +147,44 @@ class Network {
   struct Entry {
     int64_t host = -1;
     uint32_t type = 0;
+    bool listening = false, connected = false;
+    uint32_t event = 0, events = 0;                 // WSAEventSelect's
+    bool receive_seen = false, send_seen = false;   // reported, until the call that takes it
+    bool connect_seen = false, close_seen = false;  // reported
+  };
+  struct Operation {
+    uint32_t socket = 0;
+    bool send = false, addressed = false;
+    int flags = 0;
+    std::vector<std::pair<uint32_t, uint32_t>> buffers;  // address, length
+    uint32_t address = 0;                                // a send's destination
+    uint16_t port = 0;
+    uint32_t from = 0, from_length = 0;
+    uint32_t overlapped = 0, event = 0, routine = 0, thread = 0;
+    uint32_t sent = 0;
   };
   Entry* Find(uint32_t s);
   bool Off();
+  // With mutex_ held. Attempt: whether the operation is over (`bytes`, `error`), false when it has to wait.
+  bool Attempt(Guest g, const Entry& entry, Operation& operation, uint32_t& bytes, uint32_t& error);
+  uint32_t Start(Guest g, Operation& operation, uint32_t done);
+  void Finish(Guest g, const Operation& operation, uint32_t bytes, uint32_t error);
+  void Abort(Guest g, uint32_t s);
+  void Report(Guest g, Entry& entry);
+  void StartWatch();
+  void Wake();
+  void Watch();
+  // A call that took what WSAEventSelect reported.
+  void Rearm(uint32_t s, bool send);
+  std::deque<Operation> operations_;
+  std::condition_variable finished_;
+  std::vector<uint8_t> gathered_;
+  std::thread watch_;
+  std::mutex watch_mutex_;  // starting and stopping it
+  bool watch_stop_ = false;
+  std::atomic<bool> woken_{false};
+  int64_t wake_ = -1;
+  uint16_t wake_port_ = 0;
   Mode mode_ = Mode::kLoopback;
   std::mutex mutex_;
   std::map<uint32_t, Entry> sockets_;

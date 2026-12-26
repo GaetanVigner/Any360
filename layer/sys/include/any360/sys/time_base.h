@@ -1,0 +1,230 @@
+// The guest's time base: the 64-bit counter `mftb` reads, from one clock for the whole title.
+// mftb, QueryPerformanceCounter, KeQueryPerformanceFrequency, KeQueryInterruptTime, GetTickCount and
+// KeTimeStampBundle's interrupt time and tick count all come from it: one rate, one origin (0 when the layer starts).
+//
+// TimeBaseClock reads the processor's counter and scales it with one multiplication (the high half of a 64 x 64-bit
+// product). The counter's own rate is measured against the host's clock, and measured again as the title runs: the
+// clock is a chain of segments of at most a second, each a start (cycles, ticks) and a scale. The first read past a
+// segment's end starts the next one, at or after the last value the old one could give, with the scale that meets the
+// host's clock at its own end. So:
+//   - the count never goes back, on one thread or from one to another;
+//   - it stays with the host's clock, for hours as for seconds;
+//   - a counter that restarted or leapt (a computer that slept) falls outside the segment, and the next one starts
+//     from the host's clock, at most a millisecond after it.
+// Where the processor's counter cannot be trusted (Steady() below, asked once) every read takes the host's clock.
+#pragma once
+
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <mutex>
+
+#if defined(__x86_64__) || defined(_M_X64)
+#include <x86intrin.h>
+#endif
+
+namespace any360::sys {
+
+// The time base's rate, in hertz: the default, and the one some titles' own code divides a difference of mftb by.
+inline constexpr uint64_t kTimeBaseHz = 50'000'000;
+inline constexpr uint64_t kTimeBaseHzInTitles = 49'875'000;
+
+namespace time_base {
+
+inline uint64_t MultiplyHigh(uint64_t a, uint64_t b) { return uint64_t(static_cast<unsigned __int128>(a) * b >> 64); }
+
+// n / d as a 64-bit binary fraction, rounded down; n < d < 2^63.
+constexpr uint64_t Fraction(uint64_t n, uint64_t d) {
+  uint64_t q = 0;
+  for (int i = 0; i < 64; ++i) {
+    n <<= 1, q <<= 1;
+    if (n >= d) n -= d, q |= 1;
+  }
+  return q;
+}
+
+// `count` units of a clock of `hz`, in ticks of one of `rate`, rounded down.
+constexpr uint64_t ToTicks(uint64_t count, uint64_t hz, uint64_t rate) {
+  return count / hz * rate + count % hz * rate / hz;
+}
+
+// The host's two clocks.
+struct HostSource {
+  // The processor's counter, read after every load before it.
+  static uint64_t Cycles() {
+#if defined(__x86_64__) || defined(_M_X64)
+    unsigned processor;
+    return __rdtscp(&processor);
+#else
+    return 0;
+#endif
+  }
+  // The host's monotonic clock (QueryPerformanceCounter, CLOCK_MONOTONIC) and its rate.
+  static uint64_t Host();
+  static uint64_t HostHz();
+  // Whether the processor's counter runs at one rate, the same on every core, and the host uses it itself.
+  static bool Steady();
+};
+
+}  // namespace time_base
+
+// `Source`: Cycles, Host, HostHz, Steady, as time_base::HostSource.
+template <typename Source>
+class TimeBaseClock {
+ public:
+  static constexpr uint64_t kCoreSkew = 100'000;  // cycles two cores' counters may be read apart
+
+  explicit TimeBaseClock(Source source = {}, uint64_t rate = kTimeBaseHz) : source_(source), hz_(rate) {
+    current_.store(&ring_[0], std::memory_order_relaxed);
+    boot_ = last_ = Take();
+  }
+  TimeBaseClock(const TimeBaseClock&) = delete;
+  TimeBaseClock& operator=(const TimeBaseClock&) = delete;
+
+  uint64_t Read() {
+    const Segment* const s = current_.load(std::memory_order_acquire);
+    const uint64_t past = source_.Cycles() - s->cycles.load(std::memory_order_relaxed);
+    if (past < s->span.load(std::memory_order_relaxed)) [[likely]] return At(*s, past);
+    return ReadSlow();
+  }
+
+  // The rate of the clock, before its first read; false after it.
+  bool SetRate(uint64_t rate) {
+    std::lock_guard lock(mutex_);
+    if (mode_.load(std::memory_order_relaxed) != Mode::kUnknown) return rate == hz_;
+    hz_ = rate;
+    return true;
+  }
+
+  // Whether the processor's counter is used (known after the first read).
+  bool FromProcessor() const { return mode_.load(std::memory_order_acquire) == Mode::kProcessor; }
+  // Segments started, and those started because the counter had jumped.
+  uint64_t segments() const { return segments_.load(std::memory_order_relaxed); }
+  uint64_t jumps() const { return jumps_.load(std::memory_order_relaxed); }
+  // The time base as the host's clock has it now, at the same origin.
+  uint64_t HostTicks() { return Ticks(source_.Host()); }
+
+  Source& source() { return source_; }
+
+ private:
+  // In ticks:
+  uint64_t Window() const { return hz_; }           // the longest segment: 1 s
+  uint64_t First() const { return hz_ / 500; }      // the least the first rate is measured over: 2 ms
+  uint64_t Jump() const { return hz_ / 10'000; }    // a counter off its rate by 0.1% and 100 us has jumped
+  uint64_t Late() const { return hz_ / 1000; }      // the most a value was ever ahead of the host's clock: 1 ms
+
+  enum class Mode : uint32_t { kUnknown, kProcessor, kHost };
+  struct Segment {
+    std::atomic<uint64_t> cycles{0}, span{0}, ticks{0}, scale{0};
+  };
+  struct Sample {
+    uint64_t cycles = 0, host = 0;
+  };
+  // A reader keeps a segment for the time of a multiplication: 256 segments are at least seconds of reads.
+  static constexpr size_t kRing = 256;
+
+  static uint64_t At(const Segment& s, uint64_t past) {
+    return s.ticks.load(std::memory_order_relaxed) +
+           time_base::MultiplyHigh(past, s.scale.load(std::memory_order_relaxed));
+  }
+
+  // Both clocks at one moment: the closest pair of counter reads around a read of the host's clock.
+  Sample Take() {
+    Sample best;
+    uint64_t gap = ~uint64_t(0);
+    for (int i = 0; i < 5; ++i) {
+      const uint64_t before = source_.Cycles(), host = source_.Host(), after = source_.Cycles();
+      if (after - before < gap) gap = after - before, best = {before + gap / 2, host};
+    }
+    return best;
+  }
+
+  uint64_t Ticks(uint64_t host) const {
+    return host > boot_.host ? time_base::ToTicks(host - boot_.host, source_.HostHz(), hz_) : 0;
+  }
+
+  [[gnu::noinline, gnu::cold]] uint64_t ReadSlow() {
+    if (mode_.load(std::memory_order_acquire) == Mode::kHost) return HostTicks();
+    std::lock_guard lock(mutex_);
+    if (mode_.load(std::memory_order_relaxed) == Mode::kUnknown) {
+      if (!source_.Steady() || !Measure()) {
+        mode_.store(Mode::kHost, std::memory_order_release);
+        return HostTicks();
+      }
+      mode_.store(Mode::kProcessor, std::memory_order_release);
+      return Start(0, 0);
+    }
+    const Segment& s = *current_.load(std::memory_order_relaxed);
+    const uint64_t begin = s.cycles.load(std::memory_order_relaxed), span = s.span.load(std::memory_order_relaxed);
+    const uint64_t now = source_.Cycles();
+    if (now - begin < span) return At(s, now - begin);
+    if (begin - now < kCoreSkew) return s.ticks.load(std::memory_order_relaxed);
+    const uint64_t end = At(s, span);
+    return Start(end, end - s.ticks.load(std::memory_order_relaxed));
+  }
+
+  // The counter's rate from the start of the clock to now; false for one that no rate fits.
+  bool Measure() {
+    Sample now = Take();
+    while (Ticks(now.host) < First()) now = Take();
+    const uint64_t cycles = now.cycles - boot_.cycles, ticks = Ticks(now.host);
+    if (cycles >> 62 || ticks >= cycles) return false;
+    anchor_ = boot_;
+    rate_ = time_base::Fraction(ticks, cycles);
+    return rate_ != 0;
+  }
+
+  // The next segment, from `least`, the end of the one before (`before` ticks long; 0: none), or the host's clock,
+  // whichever is later. A counter that jumped by more than that segment gave no value in it since: what it gave is no
+  // later than the host's clock and Late().
+  uint64_t Start(uint64_t least, uint64_t before) {
+    const Sample now = Take();
+    const uint64_t host = Ticks(now.host), cycles = now.cycles - last_.cycles, ticks = host - Ticks(last_.host);
+    const uint64_t expected = time_base::MultiplyHigh(cycles, rate_);
+    const uint64_t off = expected > ticks ? expected - ticks : ticks - expected;
+    if (before && off > Jump() && off > ticks / 1000) {
+      jumps_.fetch_add(1, std::memory_order_relaxed);
+      anchor_ = now;
+      if (off >= before && least > host + Late()) least = host + Late();
+    } else if (const uint64_t all = now.cycles - anchor_.cycles, passed = host - Ticks(anchor_.host);
+               passed >= First() && passed < all && !(all >> 62)) {
+      rate_ = time_base::Fraction(passed, all);
+    }
+    last_ = now;
+    const uint64_t from = host > least ? host : least;
+    const uint64_t length = host < First() ? First() : host < Window() ? host : Window();
+    const uint64_t span = uint64_t(double(length) * 0x1p64 / double(rate_));
+    const uint64_t most = rate_ + (rate_ >> 10), fewest = rate_ - (rate_ >> 10);
+    const uint64_t ahead = from - host;
+    uint64_t scale = ahead < length ? time_base::Fraction(length - ahead, span) : fewest;
+    scale = scale > most ? most : scale < fewest ? fewest : scale;
+    Segment& next = ring_[(segments_.fetch_add(1, std::memory_order_relaxed) + 1) % kRing];
+    next.cycles.store(now.cycles, std::memory_order_relaxed);
+    next.span.store(span, std::memory_order_relaxed);
+    next.ticks.store(from, std::memory_order_relaxed);
+    next.scale.store(scale, std::memory_order_relaxed);
+    current_.store(&next, std::memory_order_release);
+    return from;
+  }
+
+  Source source_;
+  uint64_t hz_;
+  std::atomic<const Segment*> current_{nullptr};
+  std::atomic<Mode> mode_{Mode::kUnknown};
+  std::atomic<uint64_t> segments_{0}, jumps_{0};
+  std::mutex mutex_;
+  Sample boot_, last_, anchor_;
+  uint64_t rate_ = 0;  // ticks a cycle, a 64-bit fraction
+  Segment ring_[kRing];
+};
+
+// The title's time base now.
+uint64_t TimeBase();
+// Its rate, KeQueryPerformanceFrequency's answer.
+uint64_t TimeBaseHz();
+// The rate, one of the two above, set at the start: false for another, or once a clock of the title has been read.
+bool SetTimeBaseHz(uint64_t rate);
+// Whether it comes from the processor's counter; the host's clock otherwise.
+bool TimeBaseFromProcessor();
+
+}  // namespace any360::sys

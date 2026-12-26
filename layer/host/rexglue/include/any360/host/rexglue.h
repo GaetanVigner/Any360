@@ -134,7 +134,8 @@ struct GraphicsOptions {
   // Empty: none.
   std::string screenshot_path;
   // The glyph sets (Any360's assets/glyphs, copied beside the title): <set>.json and its atlases. Empty: the
-  // executable's folder's "glyphs". `glyph_scale`: host texels a guest texel of a patched glyph page (1-8).
+  // executable's folder's "glyphs". `glyph_scale`: host texels a guest texel of a patched glyph page (1-8)
+  // that names no scale of its own (GlyphPage::scale).
   std::string glyphs_dir;
   uint32_t glyph_scale = 4;
 };
@@ -200,6 +201,8 @@ bool GraphicsBound();
 // (at most `timeout_us`). 0 and an immediate return while not bound.
 #define ANY360_REXGLUE_GPU_PROGRESS 1
 uint64_t GpuProgress();
+// The guest's time base (any360/sys/time_base.h), the executable's for each of its guest DLL modules.
+uint64_t GuestTimeBase();
 void WaitGpuProgress(uint64_t seen, uint32_t timeout_us);
 
 using GuestFunction = void (*)(PPCContext&, uint8_t*);

@@ -49,10 +49,10 @@ REXCVAR_DEFINE_STRING(any360_xdk_skip, "", "Kernel",
                       "strncmp, strncpy, strrchr, tolower, toupper, wcsncpy, wcscpy, strncat, wcscmp, strlen, strcmp, "
                       "mbtowc, GetLastError, SetLastError, _stricmp, strstr, _finite, _isnan, _sptype, _get_exp, "
                       "_set_exp, _add_exp, XAudio mix ramp, D3D dirty constants, D3D dirty words, D3D set shader constants, XAudio fill, "
-                      "CreateFiber, ConvertThreadToFiber, XAudio mix)");
+                      "CreateFiber, ConvertThreadToFiber, XAudio mix, QueryPerformanceCounter, qsort)");
 REXCVAR_DEFINE_BOOL(any360_xdk_unchecked, false, "Kernel",
                     "Any360: the bound library functions whose in-game check is pending (the C runtime's floor, ceil, "
-                    "unsigned 64-bit to double, memcpy_s, memmove_s and _strtoi64, XAPI's CreateFiber and ConvertThreadToFiber) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
+                    "unsigned 64-bit to double, memcpy_s, memmove_s and _strtoi64, XAPI's CreateFiber, ConvertThreadToFiber and QueryPerformanceCounter, the C runtime's qsort) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
                     "both sides whatever this says)");
 REXCVAR_DEFINE_BOOL(any360_xdk_bench, false, "Kernel",
                     "Any360: every call of a bound library function is timed both ways, its own code and the host "
@@ -93,7 +93,8 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "character class", "strtol", "_strtoi64",
                                             "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp", "CreateFiber",
                                             "ConvertThreadToFiber", "XAudio mix", "D3D CreateTexture",
-                                            "XAudio XMA submit", "XAudio I3DL2 process", "XMemDecompressStream"};
+                                            "XAudio XMA submit", "XAudio I3DL2 process", "XMemDecompressStream",
+                                            "QueryPerformanceCounter", "qsort"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -2423,6 +2424,93 @@ void PutGuestWord(uint32_t address, uint32_t v) {
 
 }  // namespace
 
+void RunClockSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, bool rereads_zero) {
+  const Attribute attribute(original);
+  constexpr uint32_t f = uint32_t(Function::kQueryPerformanceCounter);
+  const Mode mode = SlowMode(f, base);
+  const uint32_t counter = ctx.r3.u32;
+  const auto native = [&](uint64_t& r3) {
+    return any360::xdk::XapiQueryPerformanceCounter(g_memory, counter, rereads_zero, r3,
+                                                    [] { return rex::chrono::Clock::QueryGuestTickCount(); });
+  };
+  if (mode == Mode::kNative) {
+    if (!g_unchecked || !native(ctx.r3.u64)) original(ctx, base);
+    return;
+  }
+  if (mode == Mode::kOriginal || !any360::xdk::IsPlainMemory(counter, 8)) {
+    original(ctx, base);
+    if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  const uint64_t a = Ticks();
+  original(ctx, base);
+  const uint64_t b = Ticks();
+  const uint64_t own = uint64_t(GuestWord(counter)) << 32 | GuestWord(counter + 4);
+  uint64_t r3 = 0;
+  const uint64_t c = Ticks();
+  native(r3);
+  const uint64_t d = Ticks();
+  if (mode == Mode::kBench) {
+    Timed& timed = g_timed[f][0];
+    timed.calls.fetch_add(1, std::memory_order_relaxed);
+    timed.original.fetch_add(b - a, std::memory_order_relaxed);
+    timed.native.fetch_add(d - c, std::memory_order_relaxed);
+    const uint64_t timed_call = g_timed_calls.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (timed_call == 200000 || timed_call % 2000000 == 0) ReportTimes();
+    return;
+  }
+  const uint64_t ours = uint64_t(GuestWord(counter)) << 32 | GuestWord(counter + 4);
+  const char* const differs = r3 != ctx.r3.u64 ? "r3" : ours < own ? "the count went back" : nullptr;
+  NoteVerified(f, differs,
+               differs ? fmt::format("counter at {:08X}: own {:016X} r3 {:X}, native {:016X} r3 {:X}", counter, own,
+                                     ctx.r3.u64, ours, r3)
+                       : std::string());
+}
+
+void RunQsortSlow(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const Attribute attribute(original);
+  constexpr uint32_t f = uint32_t(Function::kQsort);
+  constexpr uint32_t kMostBytes = 16u << 20;  // the largest array copied for the comparison
+  const Mode mode = SlowMode(f, base);
+  if (mode == Mode::kNative) {
+    if (!g_unchecked || !Qsort(ctx, base)) original(ctx, base);
+    return;
+  }
+  const uint32_t array = ctx.r3.u32, count = ctx.r4.u32, width = ctx.r5.u32, compare = ctx.r6.u32;
+  if (mode == Mode::kOriginal || !QsortAccepts(ctx) || uint64_t(count) * width > kMostBytes) {
+    original(ctx, base);
+    if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  const uint32_t size = count * width;
+  uint8_t* const at = g_memory.Host(array);
+  const std::vector<uint8_t> given(at, at + size);
+  const uint64_t r3 = ctx.r3.u64, r4 = ctx.r4.u64, r5 = ctx.r5.u64, r6 = ctx.r6.u64;
+  const uint64_t a = Ticks();
+  original(ctx, base);
+  const uint64_t b = Ticks();
+  const std::vector<uint8_t> own(at, at + size);
+  std::memcpy(at, given.data(), size);
+  ctx.r3.u64 = r3, ctx.r4.u64 = r4, ctx.r5.u64 = r5, ctx.r6.u64 = r6;
+  const uint64_t c = Ticks();
+  Qsort(ctx, base);
+  const uint64_t d = Ticks();
+  if (mode == Mode::kBench) {
+    Timed& timed = g_timed[f][0];
+    timed.calls.fetch_add(1, std::memory_order_relaxed);
+    timed.original.fetch_add(b - a, std::memory_order_relaxed);
+    timed.native.fetch_add(d - c, std::memory_order_relaxed);
+    const uint64_t timed_call = g_timed_calls.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (timed_call == 200000 || timed_call % 2000000 == 0) ReportTimes();
+    return;
+  }
+  const bool differs = std::memcmp(at, own.data(), size) != 0;
+  NoteVerified(f, differs ? "the array" : nullptr,
+               differs ? fmt::format("{} elements of {} bytes at {:08X}, comparator {:08X}", count, width, array, compare)
+                       : std::string());
+  if (differs) std::memcpy(at, own.data(), size);
+}
+
 void XMemCreateDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const uint32_t codec = ctx.r3.u32, flags = ctx.r5.u32, out = ctx.r6.u32;
   SlowMode(uint32_t(Function::kXMemDecompressStream), base);
@@ -2799,7 +2887,16 @@ void RunFiberSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFuncti
 namespace {
 std::atomic<uint64_t> g_wait_steps{0}, g_wait_slept{0}, g_wait_timed_out{0};
 std::atomic<int64_t> g_wait_next_report{0};
+thread_local D3dWaitWatch t_watched_waits;
 }  // namespace
+
+D3dWaitWatch& D3dWatchedWaits() { return t_watched_waits; }
+bool D3dEndsWait() {
+  D3dWaitWatch& watch = t_watched_waits;
+  if (!watch.on) [[likely]] return false;
+  if (++watch.steps > kD3dWaitSteps && watch.stuck) watch.stuck();
+  return true;
+}
 
 void CountD3dWait(bool slept, bool moved) {
   const uint64_t steps = g_wait_steps.fetch_add(1, std::memory_order_relaxed) + 1;

@@ -21,6 +21,9 @@
 
 namespace any360::gfx {
 
+// The largest TexturePatch::scale.
+inline constexpr uint32_t kMaxPatchScale = 8;
+
 struct TexturePatch {
   uint32_t base = 0;            // the texture's base address, as PatchBase takes it
   uint32_t width = 0, height = 0;  // the guest texture's size, texels (a patch applies only at this size)

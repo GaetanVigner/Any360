@@ -4166,6 +4166,58 @@ int main(int argc, char** argv) {
         std::printf("gfx_render_tests: patched texture minified 4x: %u of %u pixels grey (its mips)\n", grey, kSize * kSize);
         CHECK(grey == kSize * kSize);
       }
+      // A page whose patch changes scale (glyph_pages.h, GlyphPage::scale): each scale shown at its own size. The 16x16
+      // region covers 32x32 pixels: one colour at 1x, 4x and 8x, at 2x a one-host-texel checkerboard, which only an
+      // image of twice the guest's size shows pixel for pixel.
+      {
+        const uint32_t base = 0x1A0000, grey = Rgba(0x40, 0x40, 0x40, 0x40);
+        std::memset(g_memory + base, 0x40, 32 * 32 * 4);
+        const uint32_t white = Rgba(255, 255, 255, 255), dark = Rgba(0, 0, 0, 255);
+        uint32_t step = 0;
+        for (const uint32_t scale : {4u, 1u, 2u, 8u, 1u, 2u}) {
+          const uint32_t colour = Rgba(uint8_t(40 * ++step), 0, 255, 255), side = 16 * scale;
+          TexturePatch patch;
+          patch.base = base, patch.width = 32, patch.height = 32, patch.scale = scale;
+          std::vector<uint32_t> pixels(size_t(side) * side, colour);
+          if (scale == 2)
+            for (uint32_t i = 0; i < side * side; ++i) pixels[i] = ((i % side) + (i / side)) & 1 ? white : dark;
+          patch.regions.push_back({0, 0, 16, 16, std::move(pixels)});
+          TexturePatches::Global().Set(patch);
+          const uint32_t uploads_before = renderer.texture_cache()->patched_uploads();
+          uint32_t frames = 0;
+          do scenario("page at another scale", nullptr, [&] { textured(base, 32); });
+          while (renderer.texture_cache()->patched_uploads() == uploads_before && ++frames < 200);
+          const Pixels shown = scenario("page at another scale", nullptr, [&] { textured(base, 32); });
+          const uint32_t region = scale == 2 ? std::min(shown.Count(white), shown.Count(dark)) * 2 : shown.Count(colour);
+          std::printf("gfx_render_tests: a page at %ux after another scale: %u region pixels, %u grey, %u frames later\n", scale,
+                      region, shown.Count(grey), frames);
+          CHECK(region == 32 * 32 && shown.Count(grey) == kSize * kSize - 32 * 32);
+        }
+        TexturePatches::Global().Remove(base);
+      }
+      // A page wider than the device's images once enlarged (8192 texels at 8x): the title's own texture.
+      {
+        const uint32_t base = 0x500000;
+        std::memset(g_memory + base, 0x40, 8192 * 32 * 4);
+        TexturePatch patch;
+        patch.base = base, patch.width = 8192, patch.height = 32, patch.scale = 8;
+        patch.regions.push_back({0, 0, 8192, 1, std::vector<uint32_t>(size_t(8192) * 8 * 8, Rgba(255, 0, 0, 255))});
+        TexturePatches::Global().Set(patch);
+        const uint32_t uploads_before = renderer.texture_cache()->patched_uploads();
+        const Pixels wide = scenario("page too wide to enlarge", nullptr, [&] {
+          s.Shader(0, t::BuildTexturedVertexShader());
+          s.Shader(1, t::BuildTexturedPixelShader(1));
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+          s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | (8192u / 32) << 22 | 1u << 31,
+                 6u | 2u << 6 | base, 8191u | 31u << 13, 0x688u << 1, 0, 1u << 9});
+          s.DrawAuto(kTriangleStrip, 4);
+        });
+        TexturePatches::Global().Remove(base);
+        std::printf("gfx_render_tests: a page too wide to enlarge: %u of %u the guest's grey, device limit %u\n",
+                    wide.Count(Rgba(0x40, 0x40, 0x40, 0x40)), kSize * kSize, device.properties().limits.maxImageDimension2D);
+        CHECK(wide.Count(Rgba(0x40, 0x40, 0x40, 0x40)) == kSize * kSize);
+        CHECK(renderer.texture_cache()->patched_uploads() == uploads_before);
+      }
       // A texture taller than the resolve, within its last 32-row tile (64 rows over 40 resolved, at an address of its
       // own): copied, the rows below the resolve zeros.
       const uint32_t short_rect = kVertices + 0xB00, short_base = 0x140000;
@@ -4433,10 +4485,10 @@ int main(int argc, char** argv) {
   // surface read over it (49).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
-  // over the logged memory exports (17), the two textures over a GPU source they cannot use (19); the k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve is copied from its image (uploaded only without R16_UINT storage images).
+  // over the logged memory exports (17), the two textures over a GPU source they cannot use (19), the page patched at six scales in turn and the page too wide to enlarge (26); the k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve is copied from its image (uploaded only without R16_UINT storage images).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
   // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the 12 to k_8 on the GPU and on the CPU (417); the 96 to k_1_5_5_5 on the GPU and on the CPU and the one under a k_1_5_5_5 texture (514); the 360 of half floats to k_8_8_8_8 and k_2_10_10_10 on the GPU and on the CPU (874).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 + (renderer.Converts1555OnGpu() ? 0u : 1u) && stats.resolves == 874);
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 26 + (renderer.Converts1555OnGpu() ? 0u : 1u) && stats.resolves == 874);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

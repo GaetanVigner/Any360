@@ -127,6 +127,28 @@ assignment) and reports real input to the user's glyph query; `Xam` asks each us
 profile. `host_players_tests` runs it on the runtime's own `InputSystem` with a fake driver: split screen, unplug and
 back, the keyboard joining player 1, families and prompts per player.
 
+**One player** (built 2026-12-25, off by default), for a title that reads user 0 only (Crackdown): every pad, however
+many, and the keyboard feed user 0; users 1 to 3 have no controller.
+
+- The title asks for it before `StartSystemFromSettings` (any360/host/settings.h):
+  `any360::host::rexglue::SetDefaultOnePlayer(true);`. A title that calls `StartSystem` itself sets
+  `SystemOptions::one_player`. The player's `--any360_input_one_player=on` or `=off` goes over the title's choice; empty
+  (the default) keeps it. It is taken once, before the first controller read.
+- It needs the input group on `any360::sys`, `--any360_input_players` left on and a runtime with the device hook
+  (ReXGlue 0.10); otherwise the runtime's own assignment stays (a warning in the log, but where the input group is not
+  switched). The keyboard joins user 0 whatever `--any360_keyboard_player=1` to `4` says; `0` still turns it off.
+- The runtime merges the pads' states: buttons OR, the stronger trigger, on each axis the stronger stick. Vibration
+  goes to every pad.
+- The pad in use is the last one pressed (letting go or a drifting stick does not count), before any press the first
+  connected. Its family gives the bindings profile at once and the prompts after the usual debounce. Unplugged, it hands
+  over at once to the pad held, else to the last one used, else to one only connected; user 0 stays connected while any
+  device is left, and its packet number goes on.
+- **Limit:** the pads are merged before the mapper, so one profile maps them all, the pad in use's. It shows only when
+  the file gives two families different profiles and both pads are held at the same moment.
+- Tests: `sys_input_tests` (the slots, what a merged state holds beyond a pad, the preferred device);
+  `host_one_player_tests` (what `XamInputGetState`, the keystrokes, the capabilities and the vibration answer for users 0
+  to 3, over the runtime's own `InputSystem`).
+
 Unit tests (`sys_input_tests`, new): a press and release with 0.2 ms between them reach the title as two steps; a burst
 of 10 changes inside one pump arrives in order, one console frame each, double taps kept; events from two devices
 interleave by timestamp; the polled fallback gives exactly today's results on today's `sys_object_tests` scenarios;
@@ -370,7 +392,27 @@ bindings and device.
 - `any360/gfx/texture_patches.h`: a guest 2D texture shown with regions replaced in the **host** image, never in
   guest memory: the cache decodes the base level, enlarges it `scale` times (bilinear), writes the regions over it and
   builds its mips; the guest's own content still counts (a rewritten page is patched again over it). 4x by default, so
-  a 32-texel cell is drawn from the 128-texel atlas: sharp, which the original art never was.
+  a 32-texel cell is drawn from the 128-texel atlas: sharp, which the original art never was. A page can name its own
+  scale (`GlyphPage::scale`, 1 to 8; 0, the default, takes `GraphicsOptions::glyph_scale`; over 8 is taken as 8 and
+  logged): `page.scale = 2;`. A large atlas needs it, its host image growing with the square of the scale:
+
+  | 2048x1024 page | host image | base level | with its mips | while composing, main memory at most |
+  |---|---|---:|---:|---:|
+  | 1x | 2048x1024 | 8 MiB | 10.7 MiB | about 29 MiB |
+  | 2x | 4096x2048 | 32 MiB | 42.7 MiB | about 93 MiB |
+  | 4x | 8192x4096 | 128 MiB | 170.7 MiB | about 349 MiB |
+
+  The first three columns are the image the GPU keeps; the last one is the composition's (the page decoded, the image
+  and its mips, and their copy for the upload), given back after the upload. A page whose scale changes gets a new image
+  and the old one goes once no draw uses it. A page that would pass the device's largest image keeps the title's art.
+- **One half of a stick** (a picture of the stick pushed up): `cell.control = XboxControl::kLeftY; cell.direction = 1;`
+  (+1 right or up, -1 left or down). The cell shows what the player's bindings give for that half (`Glyph::plus`, `minus`,
+  the answer the declared prompts of mechanism C take too): the same half of the axis bound, the button that drives it, or
+  its own key on the keyboard (W, not the four keys). A half with nothing bound, or no art, keeps the title's picture.
+- **A held button's picture** (a title that draws a pressed and a released one): `cell.held = true;` on the pressed one's
+  cell. The sets have no pressed art, so the released art is drawn with `kHeldLook` (glyph_pages.h): smaller, optionally
+  lower and over a halo made of its own blurred alpha, all inside the cell. It is drawn when the page is built. The values
+  are provisional until the owner has chosen one. `gfx_glyph_sheet --tiles` draws single cells with any `HeldLook`.
 - `any360/gfx/glyph_pages.h`: the adapter's pages and cells (a cell: its rectangle, its user, a control of the title's
   controller, the bound control's glyph or its whole stick); answers through the glyph query, the art fitted in the
   cell (centred, aspect kept, alpha-weighted resampling), patches set again only when an answer changes. A cell whose
@@ -440,6 +482,7 @@ has on an Xbox pad.
   device and shown on a family without the title's art would have its page draw the binding of the id it was
   remapped to. So automatic device switching holds only for prompts the adapter can make the title rebuild.
 - **Inverted axes:** an axis bound with `invert` keeps the half asked. The answer names the bound axis, not its sign.
+- **Buttons on an axis** (left_y: dpad_up, and dpad_down with `value` -1): a half shows its own button's prompt.
 - Tests: `sys_input_prompts_tests` (the table and its file, every place, identity, swaps, families with and without the
   title's art, the keyboard, halves, a button on an axis, a player's profile, the generation, no allocation; `--bench`
   times `ChoosePrompt`); `host_prompts_tests` (the binding through the ABI, every register case; `--bench` against

@@ -1346,10 +1346,55 @@ uint32_t XeKeysGetConsoleType(Guest g, uint32_t type_out) {
   return 0;
 }
 
+// Xenia's console id: refurb bits 3, manufactured in month 9 of year 1, MAC index 40 66 7E, checksum 0.
+static constexpr uint8_t kConsoleId[5] = {0x93, 0x01, 0x64, 0xE6, 0x07};
+
+static std::array<uint8_t, kConsoleSignatureSize - kConsoleCertificateSize> ConsoleSignature(const uint8_t* hash,
+                                                                                             const uint8_t* certificate,
+                                                                                             uint64_t console) {
+  static constexpr char kLabel[] = "any360 console signature";
+  uint8_t id[8];
+  for (int i = 0; i < 8; ++i) id[i] = uint8_t(console >> (56 - 8 * i));
+  Sha1 key_hash;
+  key_hash.Update(reinterpret_cast<const uint8_t*>(kLabel), sizeof kLabel);
+  key_hash.Update(id, sizeof id);
+  const std::array<uint8_t, 20> key = key_hash.Final();
+  const Sha1Pads& pads = Sha1Pads::For(kSha1Initial, key.data(), uint32_t(key.size()));
+  Sha1 inner(pads.inner, kNoBuffer, 64);
+  inner.Update(hash, 20);
+  inner.Update(certificate, kConsoleCertificateSize);
+  const std::array<uint8_t, 20> message = inner.Final();
+  std::array<uint8_t, kConsoleSignatureSize - kConsoleCertificateSize> signature;
+  for (uint32_t at = 0; at < signature.size(); at += 20) {
+    const uint8_t block = uint8_t(at / 20);
+    Sha1 outer(pads.outer, kNoBuffer, 64);
+    outer.Update(message.data(), uint32_t(message.size()));
+    outer.Update(&block, 1);
+    const std::array<uint8_t, 20> digest = outer.Final();
+    std::memcpy(signature.data() + at, digest.data(), std::min<size_t>(20, signature.size() - at));
+  }
+  return signature;
+}
+
+void XeKeysConsolePrivateKeySign(Guest g, uint32_t hash, uint32_t signature, uint64_t console) {
+  uint8_t* const out = g.host(signature);
+  std::memset(out, 0, kConsoleCertificateSize);
+  out[0] = uint8_t(kConsoleCertificateSize >> 8), out[1] = uint8_t(kConsoleCertificateSize & 0xFF);
+  std::memcpy(out + 2, kConsoleId, sizeof kConsoleId);
+  const auto bytes = ConsoleSignature(g.host(hash), out, console);
+  std::memcpy(out + kConsoleCertificateSize, bytes.data(), bytes.size());
+}
+
+uint32_t XeKeysConsoleSignatureVerification(Guest g, uint32_t hash, uint32_t signature, uint32_t own, uint64_t console) {
+  const uint8_t* const in = g.host(signature);
+  const auto bytes = ConsoleSignature(g.host(hash), in, console);
+  const uint32_t valid = std::memcmp(in + kConsoleCertificateSize, bytes.data(), bytes.size()) == 0;
+  if (own) g.Store32(own, valid);
+  return valid;
+}
+
 uint32_t XeKeysGetConsoleID(Guest g, uint32_t raw, uint32_t hex) {
-  // Xenia's console id: refurb bits 3, manufactured in month 9 of year 1, MAC index 40 66 7E, checksum 0.
-  static constexpr uint8_t kRaw[5] = {0x93, 0x01, 0x64, 0xE6, 0x07};
-  if (raw) std::memcpy(g.host(raw), kRaw, sizeof kRaw);
+  if (raw) std::memcpy(g.host(raw), kConsoleId, sizeof kConsoleId);
   if (hex) std::memcpy(g.host(hex), "245149100000", 12);
   return 0;
 }

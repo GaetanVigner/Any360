@@ -80,7 +80,6 @@ REFERENCE(_vsnwprintf)
 REFERENCE(_vscwprintf)
 REFERENCE(DbgPrint)
 REFERENCE(RtlCompareMemory)
-REFERENCE(RtlCaptureContext)
 REFERENCE(RtlUnwind)
 REFERENCE(__C_specific_handler)
 REFERENCE(VdShutdownEngines)
@@ -101,7 +100,6 @@ REFERENCE(OutputDebugStringA)
 REFERENCE(OutputDebugStringW)
 REFERENCE(RtlOutputDebugString)
 REFERENCE(RtlDebugTrace)
-REFERENCE(NetDll_XNetSetSystemLinkPort)
 REFERENCE(XamUserGetMembershipTier)
 REFERENCE(XamUserContentRestrictionGetFlags)
 REFERENCE(XamUserContentRestrictionGetRating)
@@ -580,7 +578,6 @@ const Case kCases[] = {
       ctx.r5.u64 = rng() % 200;
       if (rng() % 2) std::memcpy(s.base + ctx.r4.u32, s.base + ctx.r3.u32, rng() % 200);
     }),
-    CASE(RtlCaptureContext, nullptr),
     CASE(RtlUnwind, nullptr),
     CASE(__C_specific_handler, nullptr),
     CASE(VdShutdownEngines, nullptr),
@@ -756,7 +753,6 @@ const Case kCases[] = {
       s.Text(kString1, rng, rng() % 40);
       ctx.r3.u64 = kString1;
     }),
-    CASE(NetDll_XNetSetSystemLinkPort, [](Scene&, PPCContext& ctx, std::mt19937& rng) { ctx.r4.u64 = rng() % 0x10000; }),
     // XAM's user answers that follow the reference (users 0 to 5, outputs in block B).
     CASE(XamUserGetMembershipTier, [](Scene&, PPCContext& ctx, std::mt19937& rng) { ctx.r3.u64 = rng() % 6; }),
     CASE(XamUserContentRestrictionGetFlags, [](Scene&, PPCContext& ctx, std::mt19937& rng) {

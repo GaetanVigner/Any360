@@ -4,6 +4,7 @@
 #include "any360/host/usage.h"
 #include "any360/host/xdk_natives.h"
 
+#include <rex/chrono/clock.h>
 #include <rex/cvar.h>
 #include <rex/logging.h>
 #include <spdlog/spdlog.h>
@@ -26,6 +27,7 @@
 #include "any360/sys/scheduler.h"
 #include "any360/sys/threading.h"
 #include "any360/sys/stop_signals.h"
+#include "any360/sys/time_base.h"
 #include "any360/sys/timer_resolution.h"
 #include "any360/sys/exit_trace.h"
 #include "any360/sys/host_names.h"
@@ -41,6 +43,7 @@
 #include <rex/ui/window.h>
 #include <mutex>
 #include "any360/sys/guest.h"
+#include "any360/sys/net.h"
 #include "any360/sys/title_name.h"
 #include "any360/sys/window_titles.h"
 #ifndef _WIN32
@@ -114,6 +117,9 @@ REXCVAR_DEFINE_UINT32(any360_language, 0, "Kernel",
                       "Any360: the console's language the title sees (XC_LANGUAGE: 1 English, 2 Japanese, 3 German, "
                       "4 French, 5 Spanish, 6 Italian, 7 Korean, 8 Traditional Chinese, 9 Portuguese, 10 Simplified "
                       "Chinese, 11 Polish, 12 Russian, up to 17); 0: English. The runtime's user_language follows it");
+REXCVAR_DEFINE_BOOL(any360_time_base_49875, false, "Kernel",
+                    "Any360: the title's time base (mftb), KeQueryPerformanceFrequency and the clocks they agree with run "
+                    "at 49.875 MHz instead of 50 MHz; read once at the start");
 REXCVAR_DEFINE_BOOL(any360_sys_trace, false, "Kernel",
                     "Any360: log the first call of each system call that goes to any360::sys, and to the runtime");
 REXCVAR_DEFINE_BOOL(any360_sys_trace_all, false, "Kernel",
@@ -195,6 +201,9 @@ REXCVAR_DEFINE_DOUBLE(any360_input_record_seconds, 0.0, "Kernel",
 REXCVAR_DEFINE_BOOL(any360_input_players, true, "Kernel",
                    "Any360 input group: Any360 decides which device is which player (stable split-screen slots, each "
                    "pad's family for its bindings profile and glyphs); false: the runtime's own assignment");
+REXCVAR_DEFINE_STRING(any360_input_one_player, "", "Kernel",
+                      "Any360 input group: \"on\": every controller and the keyboard play the first player, the others have "
+                      "none; \"off\": one controller a player; empty: the title's choice (off unless it asks)");
 REXCVAR_DEFINE_STRING(any360_input_bindings, "", "Kernel",
                       "Any360 input group: the bindings file Any360Launcher writes (docs/GLYPHS.md, section 2); its "
                       "\"gamepad\" profile maps every controller before the title reads it. Empty: no remapping");
@@ -224,6 +233,7 @@ namespace {
 
 bool g_started_from_settings = false;
 std::string g_default_groups;
+bool g_default_one_player = false;  // SetDefaultOnePlayer
 
 constexpr const char* kAllGroups = "stateless,files,objects,threads,memory,xam,input,audio";
 
@@ -242,6 +252,10 @@ std::vector<std::string> SplitList(const std::string& text) {
 }  // namespace
 
 void SetDefaultSystemGroups(const std::string& groups) { g_default_groups = groups; }
+
+void SetDefaultOnePlayer(bool on) { g_default_one_player = on; }
+
+bool OnePlayerSetting(bool& known) { return OnOffSetting(REXCVAR_GET(any360_input_one_player), g_default_one_player, known); }
 
 std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std::string& title_default) {
   std::vector<std::string> groups;
@@ -607,6 +621,20 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
   if (const std::string path = REXCVAR_GET(any360_list_devices); !path.empty()) ListDevicesAndExit(path);
   REXLOG_INFO("Any360 {}", any360::sys::VersionText());
   InstallExitTraceForTitle();
+  if (REXCVAR_GET(any360_time_base_49875)) {
+    if (any360::sys::SetTimeBaseHz(any360::sys::kTimeBaseHzInTitles)) {
+      rex::chrono::Clock::set_guest_tick_frequency(any360::sys::kTimeBaseHzInTitles);
+    } else {
+      REXLOG_ERROR("Any360: any360_time_base_49875 came after the first read of the time base: it stays at {} Hz",
+                   any360::sys::TimeBaseHz());
+    }
+  }
+  any360::sys::OnFrequencyAsked([](uint32_t rate) {
+    REXLOG_INFO("Any360: KeQueryPerformanceFrequency answers {} Hz, the rate mftb runs at; the console's own value is "
+                "unconfirmed (any360_time_base_49875)", rate);
+  });
+  REXLOG_INFO("Any360: the guest's time base from the {}, at {} Hz",
+              any360::sys::TimeBaseFromProcessor() ? "processor's counter" : "host's clock", any360::sys::TimeBaseHz());
   REXLOG_INFO("Any360: {}", any360::sys::KeepTimerResolution());
   ChooseCamera();
   ShowVersionInWindowTitle();
@@ -637,6 +665,16 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
   SystemOptions options;
   options.trace_calls = REXCVAR_GET(any360_sys_trace);
   options.player_slots = REXCVAR_GET(any360_input_players);
+  bool one_player_known = false;
+  options.one_player = OnePlayerSetting(one_player_known);
+  if (!one_player_known) {
+    REXLOG_WARN("Any360 system: any360_input_one_player={} is not on or off: the title's choice ({})",
+                REXCVAR_GET(any360_input_one_player), options.one_player ? "on" : "off");
+  }
+  if (options.one_player && !options.player_slots) {
+    REXLOG_WARN("Any360 system: one player needs Any360's own players: any360_input_players=false keeps the runtime's");
+    options.one_player = false;
+  }
   options.trace_every_call = REXCVAR_GET(any360_sys_trace_all);
   options.log = [](const std::string& line) { REXLOG_INFO("Any360 system: {}", line); };
   for (const std::string& name : SplitList(REXCVAR_GET(any360_sys_trace_groups))) {
@@ -804,7 +842,8 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
           REXLOG_WARN("Any360 system: the runtime has no keyboard driver setting (mnk_mode)");
         }
         if (on) SetKeyboardPlayer(uint32_t(player - 1));
-        REXLOG_INFO("Any360 system: keyboard and mouse {}", on ? "on player " + std::to_string(player) : std::string("off"));
+        REXLOG_INFO("Any360 system: keyboard and mouse {}",
+                    on ? "on player " + std::to_string(options.one_player ? 1 : player) : std::string("off"));
       }
       if (REXCVAR_GET(any360_input_sample_us) > 0) {
         any360::sys::XamState().StartInputSampling(std::chrono::microseconds(REXCVAR_GET(any360_input_sample_us)));
@@ -821,10 +860,12 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
 void StopSystemFromSettings() {
   xdk::ReportVerifyByAddress();
   if (!g_started_from_settings) return;
+  any360::sys::XamState().RunTitleTerminateNotifications();
 #ifdef ANY360_REXGLUE_AUDIO
   StopAudio();
 #endif
   any360::sys::XamState().StopInputSampling();
+  any360::sys::Net().StopWatch();
   any360::sys::Usbcam().Shutdown();
   // The title's threads park in their next system call or wait: the runtime frees the guest memory next.
   any360::sys::BeginShutdown();

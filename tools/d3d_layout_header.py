@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_dirty  # noqa: E402
+import d3d_allocator  # noqa: E402
 import d3d_draw_up  # noqa: E402
 import d3d_layout_code  # noqa: E402
 import d3d_layout_map  # noqa: E402
@@ -66,7 +67,8 @@ def assignments(data, unknown_value, indent):
 
 
 def draw_up(generated):
-    """(the header's declaration, its line) of how DrawVerticesUP ends in the generated folder (tools/d3d_draw_up.py)."""
+    """(the header's declaration, its lines) of how DrawVerticesUP ends in the generated folder (tools/d3d_draw_up.py)
+    and of the pair its BeginVertices takes room through (tools/d3d_allocator.py)."""
     try:
         form = d3d_draw_up.title_form(generated) if generated else None
         why = 'not one function of a form read' if generated else 'made without --generated'
@@ -76,7 +78,9 @@ def draw_up(generated):
         return '', f'  // DrawVerticesUP: how it ends is unread ({why}).'
     called = '' if form.tail is None or form.empty else (
         f'\nextern "C" void sub_{form.tail}(PPCContext& __restrict ctx, uint8_t* base);\n')
-    return called, f'  l.draw_up = {d3d_draw_up.expression(form)};'
+    pair = d3d_allocator.allocator(generated, form.begin)
+    return called, (f'  l.draw_up = {d3d_draw_up.expression(form)};'
+                    + (f'\n  l.allocator = {d3d_allocator.expression(pair)};' if pair else ''))
 
 
 def title_header(title, titles=ROOT / 'titles', generated=None):

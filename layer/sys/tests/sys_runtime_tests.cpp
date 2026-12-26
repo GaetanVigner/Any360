@@ -24,6 +24,9 @@
 #include <vector>
 
 #include "any360/sys/exports.h"
+#include "any360/sys/objects.h"
+#include "any360/sys/threading.h"
+#include "any360/sys/time_base.h"
 
 #define REFERENCE(name) extern "C" void __imp__##name(PPCContext& ctx, uint8_t* base);
 REFERENCE(KeGetCurrentProcessType)
@@ -58,6 +61,7 @@ REFERENCE(KeTlsFree)
 REFERENCE(KeTlsGetValue)
 REFERENCE(KeTlsSetValue)
 REFERENCE(KeQueryPerformanceFrequency)
+REFERENCE(KeQuerySystemTime)
 
 namespace {
 
@@ -325,6 +329,46 @@ bool Compare(const char* name, int trial, const char* region, const std::vector<
 int g_trials = 64;
 std::atomic<int> g_failures{-1};
 
+// The threads' group left to the runtime (its clocks), the objects' waits Any360's: a relative timeout uses neither
+// origin; an absolute one is the title's KeQuerySystemTime, the runtime's here, and Any360 ends it on the host's system
+// time: it is late or early by the two's distance, no more.
+int ClockOrigins(Scene& s, PPCContext& ctx) {
+  using Steady = std::chrono::steady_clock;
+  const any360::sys::Guest g{s.base};
+  const auto milliseconds = [](Steady::time_point from) {
+    return std::chrono::duration<double, std::milli>(Steady::now() - from).count();
+  };
+  const auto runtime_time = [&] {
+    ctx.r3.u64 = s.a;
+    __imp__KeQuerySystemTime(ctx, s.base);
+    return int64_t(uint64_t(s.Read(s.a)) << 32 | s.Read(s.a + 4));
+  };
+  const uint32_t event = s.a + 0x100;
+  std::memset(s.base + event, 0, 16);
+  s.Word(event + 8, event + 8), s.Word(event + 12, event + 8);
+  int failures = 0;
+
+  const int64_t relative = -300'000;
+  const uint64_t ticks = any360::sys::TimeBase();
+  auto start = Steady::now();
+  const uint32_t timed_out = any360::sys::Objects().WaitForObject(g, event, s.thread, &relative);
+  const double waited = milliseconds(start);
+  const double by_time_base = double(any360::sys::TimeBase() - ticks) * 1e3 / double(any360::sys::KeQueryPerformanceFrequency());
+  std::printf("a relative wait of 30 ms: %.3f ms by the host, %.3f by the time base\n", waited, by_time_base);
+  if (timed_out != 0x102 || waited < 30 || by_time_base < 29.99 || by_time_base > waited + 1) ++failures;
+
+  const double apart = double(int64_t(any360::sys::SystemTime()) - runtime_time()) * 1e-4;
+  const int64_t due = runtime_time() + 1'000'000;
+  start = Steady::now();
+  any360::sys::Objects().WaitForObject(g, event, s.thread, &due);
+  const double absolute = milliseconds(start);
+  std::printf("an absolute wait of 100 ms on the runtime's KeQuerySystemTime: %.3f ms; the two system times are %.3f ms apart\n",
+              absolute, apart);
+  if (absolute < 99 - apart || absolute > 1000) ++failures;
+  if (failures) std::printf("ClockOrigins: FAILED\n");
+  return failures;
+}
+
 // Runs on the guest thread the reference runtime created for us.
 void Entry(PPCContext& ctx, uint8_t* base) {
   auto* runtime = rex::Runtime::instance();
@@ -391,6 +435,7 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     if (ok) std::printf("%s: %d trials equal\n", c.name, g_trials);
     else ++failures;
   }
+  failures += ClockOrigins(scene, ctx);
   std::printf("sys_runtime_tests: %zu system calls, %d failing\n", sizeof(kCases) / sizeof(kCases[0]), failures);
   std::fflush(stdout);
   ctx.r3.u64 = saved[0];

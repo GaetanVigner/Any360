@@ -1,7 +1,9 @@
 # Eight natives Test Drive Unlimited could bind, against its own code (2026-12-25)
 
-State: Crackdown, The Simpsons Game, Test Drive Unlimited and GTA IV run, all checks green and every control seen (`checks.txt`).
-The other titles, the strlen and strcmp rows and every timing are not run yet.
+State: the D3D checks are green in 12 titles (Crackdown, The Simpsons Game, Test Drive Unlimited, GTA IV, Forza 2, Sonic 06,
+Burnout Paradise, CoD Black Ops, Far Cry 3, Split/Second, SvR 2009, NFS Most Wanted), every control of the first seven seen.
+`checks.txt` holds the first four. The strlen and strcmp rows are green in the five titles that have them: 0 different, 0
+declined, every way of their branches taken, controls seen. No timing was run.
 
 ## strcmp 82545700, strlen 82545950
 

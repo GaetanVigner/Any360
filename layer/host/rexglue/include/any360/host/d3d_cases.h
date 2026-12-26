@@ -1725,6 +1725,19 @@ struct ConstantListCase {
   }
 };
 
+// A runtime that takes room through a pair of the device: its function for the open segment, on the case's device. The
+// copy of the title's holds the title's pair, whose context is the title's own device: the call would take room in the
+// title's ring, a little more each time, then wait for a GPU that is never given it.
+inline void RoomInSegment(CallSetup& s, const CaseLayout& l) {
+  const any360::xdk::D3dAllocator& pair = xdk::d3d_state::g_allocator;
+  if (!pair.at) return;
+  if (!pair.segment) {
+    l.Missing().allocator = true;
+    return;
+  }
+  Put32(s, s.device + pair.at, pair.segment);
+  Put32(s, s.device + pair.at + 4, s.device);
+}
 template <bool kRecords, bool kIndexed, bool kHelpers>
 inline void BeginInputs(CallSetup& s, PPCContext& ctx) {
   const CaseLayout l = LayoutOf(s);
@@ -1735,6 +1748,7 @@ inline void BeginInputs(CallSetup& s, PPCContext& ctx) {
   Put32(s, segment + 152, 1);
   Put32(s, s.device + l.segment_top, s.scratch + 0x2E000);
   Put32(s, s.device + l.begin_end, 0);
+  RoomInSegment(s, l);
   uint8_t& flags = s.Host(s.device + l.query_flags)[0];
   flags = uint8_t(rng() % 8 == 0 ? flags | l.no_segment_mask : flags & ~l.no_segment_mask);
   if (kIndexed) {

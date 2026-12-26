@@ -22,7 +22,7 @@ endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/xhttp.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp
-            src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
+            src/graphics.cpp src/audio.cpp src/variables.cpp src/time_base.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
 target_include_directories(any360_sys PUBLIC include)
 # Any360's version (VERSION + commits, tools/any360_version.py) in any360/sys/version_generated.h, refreshed at
@@ -56,6 +56,7 @@ target_link_libraries(any360_sys PUBLIC any360_alloc_meter)
 
 # The object manager's scenario tests need no reference runtime.
 enable_testing()
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/any360_test_class.cmake)
 add_executable(sys_object_tests tests/sys_object_tests.cpp tests/watched_memory.cpp)
 target_link_libraries(sys_object_tests PRIVATE any360_sys)
 target_compile_options(sys_object_tests PRIVATE -Wall -Wextra)
@@ -110,6 +111,17 @@ add_executable(sys_timer_resolution_tests tests/sys_timer_resolution_tests.cpp)
 target_link_libraries(sys_timer_resolution_tests PRIVATE any360_sys)
 target_compile_options(sys_timer_resolution_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_timer_resolution_tests COMMAND sys_timer_resolution_tests)
+# The guest's time base: its segments on clocks of the test's own, then the host's clocks (order, rate, origin, drift
+# over 10 s). sys_time_base_bench: a read against the host's clock and the counter alone.
+add_executable(sys_time_base_tests tests/sys_time_base_tests.cpp)
+target_link_libraries(sys_time_base_tests PRIVATE any360_sys)
+target_compile_options(sys_time_base_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_time_base_tests COMMAND sys_time_base_tests)
+add_test(NAME sys_time_base_tests_49875 COMMAND sys_time_base_tests 10 49875000)
+set_tests_properties(sys_time_base_tests sys_time_base_tests_49875 PROPERTIES TIMEOUT 120)
+add_executable(sys_time_base_bench tests/sys_time_base_bench.cpp)
+target_link_libraries(sys_time_base_bench PRIVATE any360_sys)
+target_compile_options(sys_time_base_bench PRIVATE -Wall -Wextra)
 add_executable(sys_window_titles_tests tests/sys_window_titles_tests.cpp)
 target_link_libraries(sys_window_titles_tests PRIVATE any360_sys)
 target_compile_options(sys_window_titles_tests PRIVATE -Wall -Wextra)
@@ -139,6 +151,7 @@ if(WIN32 AND ANY360_REFERENCE_SDK AND EXISTS "${ANY360_REFERENCE_SDK}/include/SD
                         setupapi winmm imm32 version ole32 oleaut32 user32 gdi32 advapi32 shell32 cfgmgr32 uuid)
   target_compile_options(sys_stop_signals_sdl_tests PRIVATE -Wall -Wextra)
   add_test(NAME sys_stop_signals_sdl_tests COMMAND sys_stop_signals_sdl_tests)
+  any360_cpu_tests(sys_stop_signals_sdl_tests)
 endif()
 # The A/B tool's reading of the frame lines (tools/frame_lows.py): frame figures, usage and efficiency.
 find_package(Python3 QUIET COMPONENTS Interpreter)
@@ -162,6 +175,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_xdk_d3d_wait_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xdk_d3d_wait.py)
   # The form of D3D_LinkShaders read in each title's generated code (tools/d3d_link_shaders.py).
   add_test(NAME tools_d3d_link_shaders_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_link_shaders.py)
+  # No wait of any360::sys reads the time base.
+  add_test(NAME tools_time_origins_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_time_origins.py)
   # What a guest DLL module's natives call in the executable (module_host.inc), against the natives' headers.
   add_test(NAME tools_module_host_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_module_host.py)
   # What native_recognise.py reads of a function: the state a D3D setter marks dirty too.
@@ -177,6 +192,7 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_d3d_reference_models_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_reference_models.py)
   # DrawVerticesUP's form read from a title's code, and a port's binding checked against it (tools/d3d_draw_up.py).
   add_test(NAME tools_d3d_draw_up_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_draw_up.py)
+  add_test(NAME tools_d3d_allocator_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_allocator.py)
   # A port's D3D bindings on a field its layout leaves unread (tools/d3d_unread_binds.py), and RingAlloc's reading.
   add_test(NAME tools_d3d_unread_binds_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_unread_binds.py)
   # The rows of a title written from its port's bindings (tools/d3d_title_rows.py).
@@ -197,6 +213,30 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_native_catalogue_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_catalogue.py)
   # Every library function a title links, one entry a function shared by the titles (tools/library_inventory.py).
   add_test(NAME tools_library_inventory_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_inventory.py)
+  # The CPU translator's function selection: a call cycle with a failing member drops the cycle (tools/ppc_translate.py).
+  add_test(NAME tools_ppc_translate_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_translate.py)
+  # The CPU translator's function discovery on a made-up image (tools/ppc_translate.py).
+  add_test(NAME tools_ppc_discover_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_discover.py)
+  # The generated functions' index: bodies by address read on demand, hooks, temp-folder cache (tools/ppc_model.py).
+  add_test(NAME tools_ppc_model_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_model_index.py)
+  # The perf index's limit labels: stub originals, slower rows, stated differences, the limit factor (tools/perf_index.py).
+  add_test(NAME tools_perf_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_perf_index.py)
+  # The D3D layout mapper on each title: a fresh run keeps every committed field and value (tools/d3d_layout_map.py).
+  add_test(NAME tools_d3d_layout_map_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_layout_map.py)
+  # The functions blocking a port: the list's format, marking done with a version, the reports (tools/coverage.py).
+  add_test(NAME tools_coverage_blockers_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_coverage_blockers.py)
+  any360_parallel_tests(tools_frame_lows_tests tools_inventory_modules_tests tools_any360_version_tests
+                        tools_push_tests tools_xapi_fibers_tests tools_d3d_textures_tests tools_xdk_crt_tests
+                        tools_own_code_checks_tests tools_xdk_d3d_wait_tests tools_d3d_link_shaders_tests
+                        tools_module_host_tests tools_native_recognise_tests tools_d3d_layout_header_tests
+                        tools_d3d_layout_build_tests tools_d3d_setter_check_tests tools_d3d_reference_models_tests
+                        tools_d3d_draw_up_tests tools_d3d_unread_binds_tests tools_d3d_title_rows_tests
+                        tools_d3d_flag_bits_tests tools_library_progress_tests tools_native_proofs_tests
+                        tools_crt_names_tests tools_push_data_tests tools_native_catalogue_tests
+                        tools_library_inventory_tests tools_ppc_translate_tests tools_ppc_discover_tests
+                        tools_ppc_model_index_tests tools_perf_index_tests tools_d3d_layout_map_tests
+                        tools_coverage_blockers_tests)
+  set_tests_properties(tools_d3d_layout_build_tests PROPERTIES PROCESSORS 2 COST 160)
 endif()
 # The input bindings (docs/GLYPHS.md): the JSON reader, the launcher's file, layer 1's mapper; --bench times a sample.
 add_executable(sys_input_tests tests/sys_input_tests.cpp)
@@ -234,6 +274,7 @@ if(WIN32)
   target_link_libraries(sys_ldi_tests PRIVATE cabinet)
 endif()
 add_test(NAME sys_ldi_tests COMMAND sys_ldi_tests)
+any360_parallel_tests(sys_ldi_tests)
 add_executable(sys_xmem_stream_tests tests/sys_xmem_stream_tests.cpp)
 target_link_libraries(sys_xmem_stream_tests PRIVATE any360_sys)
 target_include_directories(sys_xmem_stream_tests PRIVATE tests)
@@ -316,6 +357,8 @@ if(ANY360_REFERENCE_SDK)
                      "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}" "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
                      "-DC_COMPILER=${CMAKE_C_COMPILER}" "-DREFERENCE_SDK=${ANY360_REFERENCE_SDK}"
                      "-DNASM=${ANY360_NASM}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/ffmpeg_glue_tests.cmake")
+    any360_parallel_tests(ffmpeg_glue_tests)
+    set_tests_properties(ffmpeg_glue_tests PROPERTIES COST 470)
     if(TARGET any360_sys_xma)
         add_executable(xma_tests tests/xma_tests.cpp)
         # Built with FFmpeg's x86 assembly: the test checks that FFmpeg detects the processor's SIMD (it is live).
@@ -364,6 +407,7 @@ if(ANY360_REFERENCE_SDK)
         target_link_libraries(sys_io_tests PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
     endif()
     add_test(NAME sys_io_tests COMMAND sys_io_tests)
+    any360_parallel_tests(sys_io_tests)
     # The original against Any360 through the PowerPC ABI for step 12's calls (a benchmark, not a test).
     add_executable(sys_abi_bench tests/sys_abi_bench.cpp)
     target_include_directories(sys_abi_bench PRIVATE tests)

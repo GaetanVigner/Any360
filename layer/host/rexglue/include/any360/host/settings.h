@@ -27,6 +27,15 @@ void SetDefaultSystemGroups(const std::string& groups);
 // empty; `all` stands for the eight, `none` for nothing (an unknown name is kept, to be reported).
 std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std::string& title_default);
 
+// One player, for a title that reads user 0 only: with the input group on any360::sys, every pad and the keyboard feed
+// user 0 and the other users have no controller (docs/GLYPHS.md section 1). Off by default; called before
+// StartSystemFromSettings. The player's any360_input_one_player ("on", "off", empty: the title's) goes over it.
+void SetDefaultOnePlayer(bool on);
+// What the setting gives over the title's choice; `known` is false for a value it does not take, which leaves the title's.
+bool OnePlayerSetting(bool& known);
+// SetDefaultOnePlayer exists.
+#define ANY360_REXGLUE_ONE_PLAYER 1
+
 // Starts the system binding when any360_sys_groups (or the title's default) names groups: the title's files mounted
 // as the runtime mounts them (\Device\Harddisk0\Partition1 as game: and d:, read-only unless
 // allow_game_relative_writes), saves and profile settings where the runtime keeps them (user_data_root), plus
@@ -55,7 +64,8 @@ bool HoldsEntryXex(const std::filesystem::path& folder);
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
                              const std::vector<SystemMount>& title_mounts = {});
 
-// Stops the system binding's own threads (the audio pump, the XMA decoder) before the runtime shuts down
+// Calls the routines the title registered for its end (bounded in time, any360::sys::Xam), then stops the system
+// binding's own threads (the audio pump, the XMA decoder) before the runtime shuts down
 // (OnShutdown): a title that exits through the runtime's shutdown needs it, one that ends the process does not.
 void StopSystemFromSettings();
 

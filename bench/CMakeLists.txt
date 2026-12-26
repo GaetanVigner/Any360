@@ -65,3 +65,6 @@ add_test(NAME any360_bench_xdk COMMAND any360_bench --bench v2 --scene xdk --fra
 add_test(NAME any360_bench_load COMMAND any360_bench --bench v2 --scene load --frames 240 --timeout 120 --check ${CMAKE_CURRENT_SOURCE_DIR}/expected/load.txt)
 add_test(NAME any360_bench_xma_call_stats COMMAND any360_bench --scene xma --frames 120 --timeout 120 --call-stats)
 set_tests_properties(any360_bench_xma_call_stats PROPERTIES PASS_REGULAR_EXPRESSION "XMAGetOutputBufferWriteOffset +[0-9].*hashes: command stream")
+# Every scene starts the Vulkan device (BenchGpu::Start).
+any360_gpu_tests(any360_bench_city any360_bench_jobs any360_bench_stream any360_bench_kernel
+                 any360_bench_xdk any360_bench_load any360_bench_xma_call_stats)

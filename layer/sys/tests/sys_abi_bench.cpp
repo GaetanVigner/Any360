@@ -20,6 +20,7 @@
 #include <cstring>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -30,6 +31,7 @@
 #include "any360/sys/exports.h"
 #include "any360/sys/ldi.h"
 #include "any360/sys/memory.h"
+#include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/spin_pacer.h"
@@ -60,6 +62,8 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(XamUserIsParentalControlled) X(XamUserLogon) X(XamUserNuiGetUserIndexForSignin) X(XamUserReadUserPreference)     \
   X(XamUserWriteUserPreference) X(XeCryptSha512Init) X(XeCryptSha512Update) X(XeCryptSha512Final) X(XeCryptBnQw_Copy)    \
   X(XeCryptBnQwNeModInv) X(XeCryptBnQwNeModMul) X(XeCryptBnQwBeSigFormat) X(XeCryptBnDwLePkcs1Format)                  \
+  X(XeKeysConsolePrivateKeySign) X(XeKeysConsoleSignatureVerification) X(RtlCaptureContext) X(IoCompleteRequest)       \
+  X(NetDll_XNetSetSystemLinkPort)                                                                                      \
   X(XeKeysGetConsoleType) X(XeKeysGetConsoleID) X(XeKeysGetKeyProperties) X(XTLGetLanguageV2) X(XapipGetLocale)     \
   X(XamAllocEx) X(XapiFormatTimeOut) X(XamIptvGetServiceName) X(LDICreateDecompression) X(LDIDecompress)               \
   X(LDIDestroyDecompression) X(XamContentCreateEnumeratorInternal) X(XamContentGetMetaDataInternal)                     \
@@ -246,6 +250,48 @@ void AllocExAndFree(PPCContext& ctx, uint8_t* base) {
   g_free(ctx, base);
 }
 
+// A datagram sent with WSASendTo and received with WSARecvFrom, overlapped, both done by the call, on Any360's side
+// (the reference has no overlapped socket in this bench).
+struct OverlappedSockets {
+  static constexpr uint32_t kAt = 0x400E0000, kName = kAt, kLength = kAt + 0x10, kBuffers = kAt + 0x18, kFlags = kAt + 0x20,
+                            kBytes = kAt + 0x24, kOverlapped = kAt + 0x30, kPayload = kAt + 0x50;
+  uint32_t receiver = 0, sender = 0;
+  Function send = Native("NetDll_WSASendTo"), receive = Native("NetDll_WSARecvFrom");
+  OverlappedSockets() {
+    auto& net = any360::sys::Net();
+    const any360::sys::Guest g{g_base};
+    receiver = net.Socket(2, 2, 17), sender = net.Socket(2, 2, 17);
+    std::memset(g_base + kAt, 0, 0xA0);
+    Store16(kName, 2), Store32(kName + 4, 0x7F000001), Store32(kLength, 16);
+    net.Bind(g, receiver, kName, 16);
+    net.Name(g, receiver, false, kName, kLength);
+    Store32(kBuffers, 64), Store32(kBuffers + 4, kPayload);
+  }
+  ~OverlappedSockets() { any360::sys::Net().Reset(); }
+  void Run(PPCContext& ctx, uint8_t* base) {
+    const uint32_t stack = ctx.r1.u32 + 0x54;
+    Store32(stack, kOverlapped), Store32(stack + 8, 0);
+    ctx.r4.u64 = sender, ctx.r5.u64 = kBuffers, ctx.r6.u64 = 1, ctx.r7.u64 = kBytes, ctx.r8.u64 = 0, ctx.r9.u64 = kName;
+    ctx.r10.u64 = 16;
+    send(ctx, base);
+    ctx.r4.u64 = receiver, ctx.r5.u64 = kBuffers, ctx.r6.u64 = 1, ctx.r7.u64 = kBytes, ctx.r8.u64 = kFlags, ctx.r9.u64 = 0;
+    ctx.r10.u64 = 0;
+    receive(ctx, base);
+  }
+};
+std::optional<OverlappedSockets> g_sockets;
+void OverlappedPair(PPCContext& ctx, uint8_t* base) { g_sockets->Run(ctx, base); }
+
+// ExRegisterTitleTerminateNotification adding a registration then taking it off, on Any360's side (the reference's
+// needs its kernel's state).
+Function g_terminate = nullptr;
+void TerminateOnAndOff(PPCContext& ctx, uint8_t* base) {
+  const uint64_t registration = ctx.r3.u64;
+  g_terminate(ctx, base);
+  ctx.r3.u64 = registration, ctx.r4.u64 = 0;
+  g_terminate(ctx, base);
+}
+
 // LDI on scratch memory: Create, then each chunk of a stream (none for the Create + Destroy row), then Destroy, each
 // side through its own three entry points.
 struct LdiSide {
@@ -368,6 +414,8 @@ int main(int argc, char** argv) {
   // the host's FCI with a 2^17 window: 32 chunks; Windows only).
   any360::sys::Memory().Reset({{0x48000000, 0x1000000, 0x1000, false}, {0x49000000, 0x1000000, 0x1000, true}});
   g_alloc_ex = Native("XamAllocEx"), g_free = Native("XamFree");
+  g_terminate = Native("ExRegisterTitleTerminateNotification");
+  g_sockets.emplace();
   g_ldi_reference = {__imp__LDICreateDecompression, __imp__LDIDecompress, __imp__LDIDestroyDecompression};
   g_ldi_native = {Native("LDICreateDecompression"), Native("LDIDecompress"), Native("LDIDestroyDecompression")};
   Store32(kLdiIo, 0x8000);
@@ -565,6 +613,9 @@ int main(int argc, char** argv) {
       {"XeKeysGetConsoleType", __imp__XeKeysGetConsoleType, Args({kOut})},
       {"XeKeysGetConsoleID", __imp__XeKeysGetConsoleID, Args({kOut, kOut + 16})},
       {"XeKeysGetKeyProperties", __imp__XeKeysGetKeyProperties, Args({0x1B})},
+      {"XeKeysConsolePrivateKeySign", __imp__XeKeysConsolePrivateKeySign, Args({kIn, 0x400D0000}), 20000, nullptr, 0},
+      {"XeKeysConsoleSignatureVerification", __imp__XeKeysConsoleSignatureVerification,
+       Args({kIn, 0x400D0000, 0x400D0240}), 20000, nullptr, 1},
       // The eighth batch.
       {"XTLGetLanguageV2", __imp__XTLGetLanguageV2, Args({})},
       {"XapipGetLocale", __imp__XapipGetLocale, Args({16, kOut + 0xD80})},
@@ -799,6 +850,11 @@ int main(int argc, char** argv) {
       // here; the host's yield alone is printed after the table (the floor of any Sleep(0)).
       {"KeDelayExecutionThread (0)", nullptr, Args({1, 0, kDelayZero}), 20000, nullptr, 0},
       {"NtYieldExecution", __imp__NtYieldExecution, Args({}), 20000, nullptr, -1},
+      {"ExRegisterTitleTerminateNotification (added, taken off)", nullptr, Args({kOut + 0x1A00, 1}), 20000, TerminateOnAndOff},
+      {"RtlCaptureContext", __imp__RtlCaptureContext, Args({0x400F0000})},
+      {"IoCompleteRequest", __imp__IoCompleteRequest, Args({kOut + 0x1A00, 0})},
+      {"NetDll_XNetSetSystemLinkPort", __imp__NetDll_XNetSetSystemLinkPort, Args({1, 1000}), 20000, nullptr, 0},
+      {"NetDll_WSASendTo (64 bytes, + WSARecvFrom, both done at once)", nullptr, Args({}), 2000, OverlappedPair, 0},
       {"KeDelayExecutionThread (0, alertable)", nullptr, Args({1, 1, kDelayZero}), 20000, nullptr, 0},
   };
   std::printf("sys_abi_bench: ns a call through the PowerPC ABI (fastest of %u runs), hashes and ciphers on %u bytes; "

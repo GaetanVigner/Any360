@@ -37,7 +37,14 @@
 #include <string>
 #include <vector>
 
+#include <rex/chrono/clock.h>
+#include <rex/ppc/context.h>
+#if __has_include(<rex/ppc/func.h>)
+#include <rex/ppc/func.h>  // ResolveIndirectFunction; ReXGlue 0.8 has it in context.h
+#endif
+
 #include "any360/xdk/crt.h"
+#include "any360/xdk/crt_sort.h"
 #include "any360/xdk/crt_math.h"
 #include "any360/xdk/d3d.h"
 #include "any360/xdk/d3d_buffer.h"
@@ -50,6 +57,7 @@
 #include "any360/xdk/libpng.h"
 #include "any360/xdk/zlib.h"
 #include "d3d_selftest.h"
+#include "d3d_wait_watch.h"
 #include "any360/xdk/xapi.h"
 #include "image_local.h"
 #include "rexglue.h"
@@ -71,7 +79,7 @@ enum class Function : uint32_t {
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
   kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kD3dCreateTexture,
-  kXAudioXmaSubmit, kXAudioI3dl2Process, kXMemDecompressStream, kCount
+  kXAudioXmaSubmit, kXAudioI3dl2Process, kXMemDecompressStream, kQueryPerformanceCounter, kQsort, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -442,6 +450,71 @@ inline void XapiSetLastError(PPCContext& ctx, uint8_t* base, GuestFunction origi
     return;
   }
   SlowCall<Function::kSetLastError>(ctx, base, original);
+}
+
+// XAPI's QueryPerformanceCounter: r3 where the 64-bit count goes, returns 1. The count is the image's own mftb
+// (REX_QUERY_TIMEBASE), so that it and the title's mftb instructions are one clock. XapiQueryPerformanceCounter is the
+// build that reads again after a low half of 0, XapiQueryPerformanceCounterOnce the one that does not. The verify mode
+// runs the function's own code, then the native: r3 the same, the second count at least the first. Bound while its
+// in-game check is pending: the native runs with any360_xdk_unchecked.
+void RunClockSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, bool rereads_zero);
+template <bool RereadsZero>
+void XapiPerformanceCounter(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && any360::xdk::XapiQueryPerformanceCounter(
+                           g_memory, ctx.r3.u32, RereadsZero, ctx.r3.u64,
+                           [] { return rex::chrono::Clock::QueryGuestTickCount(); })) [[likely]] {
+      return;
+    }
+    original(ctx, base);
+    return;
+  }
+  RunClockSlow(ctx, base, original, RereadsZero);
+}
+inline void XapiQueryPerformanceCounter(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  XapiPerformanceCounter<true>(ctx, base, original);
+}
+inline void XapiQueryPerformanceCounterOnce(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  XapiPerformanceCounter<false>(ctx, base, original);
+}
+
+// The C runtime's qsort: r3 the array, r4 the elements, r5 an element's bytes, r6 the comparator, which is looked up
+// once a sort. Each call of it has the title's r3, r4, ctr and r1 (the function's frame, its back chain stored) and sees
+// the array as the title's code would have left it; lr stays the caller's. Declines what the function refuses with
+// EINVAL and an array that is not plain memory. The verify mode sorts twice, the title's code first, and compares the
+// arrays: the comparator runs twice as often. Bound while its in-game check is pending: the native runs with
+// any360_xdk_unchecked.
+void RunQsortSlow(PPCContext& ctx, uint8_t* base, GuestFunction original);
+inline bool QsortAccepts(const PPCContext& ctx) {
+  constexpr uint32_t kFrame = any360::xdk::kCrtQsortFrame;
+  return any360::xdk::CrtQsortAccepts(ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32) && ctx.r1.u32 >= kFrame &&
+         any360::xdk::IsPlainMemory(ctx.r1.u32 - kFrame, kFrame);
+}
+inline bool Qsort(PPCContext& ctx, uint8_t* base) {
+  if (!QsortAccepts(ctx)) return false;
+  const uint32_t array = ctx.r3.u32, count = ctx.r4.u32, width = ctx.r5.u32, compare = ctx.r6.u32;
+  if (count < 2) return true;
+  const uint64_t caller_r1 = ctx.r1.u64;
+  const uint32_t frame = ctx.r1.u32 - any360::xdk::kCrtQsortFrame;
+  const uint32_t back_chain = __builtin_bswap32(ctx.r1.u32);
+  std::memcpy(g_memory.Host(frame), &back_chain, 4);
+  ctx.r1.u64 = frame;
+  const auto function = rex::runtime::ResolveIndirectFunction(compare);
+  any360::xdk::CrtQsort(g_memory, array, count, width, [&](uint32_t a, uint32_t b) {
+    ctx.r3.u64 = a, ctx.r4.u64 = b, ctx.ctr.u64 = compare;
+    ctx.last_indirect_target = compare;
+    function(ctx, base);
+    return ctx.r3.s32;
+  });
+  ctx.r1.u64 = caller_r1;
+  return true;
+}
+inline void CrtQsortNative(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (!g_unchecked || !Qsort(ctx, base)) original(ctx, base);
+    return;
+  }
+  RunQsortSlow(ctx, base, original);
 }
 
 // The C runtime's helpers on a double's bits: f1 the double (r4 an exponent for the last two). The first four
@@ -1175,7 +1248,8 @@ inline void CrtPowNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
 // The D3D runtime's GPU wait step (any360/xdk/d3d.h): r3 the wait's state; returns nonzero while the wait goes on.
 // Its own code runs; then, while the graphics are bound to Any360 and any360_d3d_wait_sleep is on, the thread sleeps
 // until the GPU's progress count moves (or any360_d3d_wait_longest_us passes) instead of going straight back to its
-// caller's look. Not bound: the step is the function's own code alone (the runtime's GPU has its own progress).
+// caller's look. Not bound: the step is the function's own code alone (the runtime's GPU has its own progress). In a
+// D3D self-test's call the wait ends at its first step (d3d_wait_watch.h).
 struct D3dWaitSettings {
   bool sleeps = false;
   uint32_t longest_us = 0;
@@ -1183,9 +1257,15 @@ struct D3dWaitSettings {
 const D3dWaitSettings& D3dWait();
 // Steps run, slept, and slept to their time-out: counted, logged every few seconds.
 void CountD3dWait(bool slept, bool moved);
+// A step of a wait that goes on: whether it is to say the wait is over (d3d_wait_watch.h).
+bool D3dEndsWait();
 inline void D3dGpuWaitStep(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   original(ctx, base);
   if (!ctx.r3.u32) return;
+  if (D3dEndsWait()) {
+    ctx.r3.u64 = 0;
+    return;
+  }
   const D3dWaitSettings& settings = D3dWait();
   if (!settings.sleeps || !GraphicsBound()) {
     CountD3dWait(false, false);
@@ -1253,6 +1333,8 @@ void OldD3dLayout();
 // How the title's DrawVerticesUP ends: its d3d_layout.h's, the reference's without one.
 namespace d3d_state {
 inline constinit any360::xdk::D3dDrawUp g_draw_up_form = any360::xdk::kD3dReferenceDrawUp;
+// The pair its runtime takes room through, for the self-test's inputs; none without its header.
+inline constinit any360::xdk::D3dAllocator g_allocator{};
 }
 // DrawVerticesUP bound and its form unread: logged once for the process.
 void DrawUpFormUnread();
@@ -1285,6 +1367,7 @@ inline void TakeD3dLayout(const any360::xdk::D3dLayout& layout) {
 inline void SetD3dLayout(const any360::xdk::D3dTitleLayout<any360::xdk::kD3dLayoutVersion>& layout) {
   TakeD3dLayout(layout);
   d3d_state::g_draw_up_form = layout.draw_up;
+  d3d_state::g_allocator = layout.allocator;
 }
 [[deprecated(
     "this title's d3d_layout.h is old: D3D natives are off and the title's own code runs in their place (correct, slower). "
@@ -1294,6 +1377,7 @@ inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
   TakeD3dLayout(layout);
   const bool reference = std::memcmp(&layout, &any360::xdk::kD3dReferenceLayout, sizeof(any360::xdk::D3dLayout)) == 0;
   d3d_state::g_draw_up_form = reference ? any360::xdk::kD3dReferenceDrawUp : any360::xdk::D3dDrawUp{};
+  d3d_state::g_allocator = {};
 }
 // A kind whose function returns nothing (its r3 left as its code last used it) says so with kVoid.
 template <class Kind>

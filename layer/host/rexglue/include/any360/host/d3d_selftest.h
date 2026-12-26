@@ -41,6 +41,9 @@ struct CallSetup {
   // The words of the title's device layout the setup or the comparison used and the layout lacks (d3d_case_layout.h):
   // with any, the case is not run.
   MissingFields missing;
+  // The side of a call that reached the runtime's GPU wait (d3d_wait_watch.h): the case is then stopped, nothing of it
+  // counted.
+  enum class Waited : uint8_t { kNo, kOriginal, kReplacement } waited = Waited::kNo;
   uint8_t* Host(uint32_t address) const;
 };
 constexpr uint32_t kScratchBytes = 256u << 10;

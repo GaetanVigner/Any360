@@ -26,6 +26,8 @@ enum class XboxControl : uint8_t {
   kA, kB, kX, kY, kLb, kRb, kLt, kRt, kLs, kRs, kStart, kBack, kUp, kDown, kLeft, kRight,
   kLeftX, kLeftY, kRightX, kRightY, kCount
 };
+// Whether a control is a stick's axis (its halves: + right or up, - left or down).
+constexpr bool IsStickAxis(XboxControl c) { return c >= XboxControl::kLeftX && c <= XboxControl::kRightY; }
 // A pad's physical controls by position (SDL 3's naming), and each stick axis's two directions as buttons.
 enum class PadControl : uint8_t {
   kSouth, kEast, kWest, kNorth, kLeftShoulder, kRightShoulder, kLeftTrigger, kRightTrigger, kLeftStick, kRightStick,

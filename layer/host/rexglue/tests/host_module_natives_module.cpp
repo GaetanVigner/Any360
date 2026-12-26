@@ -3,6 +3,8 @@
 // module_host.cpp by any360_bind_module_targets, as a title's modules are.
 #include "host_module_natives.h"
 
+#include <rex/chrono/clock.h>
+
 #include <bit>
 #include <cstring>
 
@@ -10,6 +12,8 @@
 #include "any360/host/d3d_draw.h"
 #include "any360/host/guest_fibers.h"
 #include "any360/host/module_imports.h"
+
+extern "C" void __imp__KeQueryPerformanceFrequency(PPCContext& __restrict ctx, uint8_t* base);
 
 namespace {
 uint64_t g_original_calls = 0;
@@ -132,6 +136,11 @@ extern "C" ANY360_MODULE_IMPORTS_EXPORT const ModuleNativesTest* test_module_nat
       &sub_88000100, &sub_88000200, &sub_88000300, &sub_88000400, &sub_88000500, &sub_88000600, &sub_88000700,
       &sub_88000800, &sub_88000F00, &g_original_calls, &any360::host::rexglue::xdk::g_d3d_layout,
       &any360::host::rexglue::xdk::g_mode, [] { return uint32_t(any360::host::rexglue::xdk::g_mode); },
-      &sub_88001200, &g_reverb_runs, &g_process_wrong, &OldLayout};
+      &sub_88001200, &g_reverb_runs, &g_process_wrong, &OldLayout,
+      [] { return rex::chrono::Clock::QueryGuestTickCount(); }, [] {
+        PPCContext ctx{};
+        __imp__KeQueryPerformanceFrequency(ctx, nullptr);
+        return ctx.r3.u32;
+      }};
   return &test;
 }

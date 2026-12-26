@@ -67,6 +67,11 @@ ControllerFamily FamilyOf(const PadDescription& pad);
 // its threshold, a stick crossed half its range (InputMapper's thresholds). A drifting or resting stick never counts.
 bool IsRealInput(const GamepadState& before, const GamepadState& after);
 
+// What a merged state (buttons OR, the stronger trigger and stick axis) holds beyond `pad`'s part in it: without the
+// buttons `pad` holds, a trigger `pad` pulls at least half as far, a stick axis `pad` pushes at least half as far to
+// the same side.
+GamepadState WithoutPad(const GamepadState& merged, const GamepadState& pad);
+
 // One user's devices and which one's glyphs show. The active device is the last one that gave real input; a change of
 // family shows once the new family has stayed active for kDebounce, so prompts do not flicker when both hands touch
 // two devices. A device unplugged hands the glyphs over at once to the last other device used (or, if none was used,
@@ -80,6 +85,8 @@ class ActiveDevice {
   void Connected(uint32_t device, ControllerFamily family);
   void Disconnected(uint32_t device);
   void Input(uint32_t device, Clock::time_point at);
+  // Shows the family of a connected device at once; the device does not count as used.
+  void Prefer(uint32_t device);
   // The family whose glyphs show at `at`; the title's own (Xbox 360) before any device.
   ControllerFamily Shown(Clock::time_point at);
   // Shows `family` whatever the devices do, at once; they are still followed, and kCount shows the active one again.
@@ -114,6 +121,11 @@ struct Glyph {
   std::string_view set;      // the glyph set to draw from
   std::string_view control;  // the glyph's name in the set ("east", "left_y+", "key:space"); empty when nothing of the
                              // family's kind is bound to the control (a keyboard with no key for it)
+  // A stick axis's halves (+ right or up, - left or down): the control for each, through the bindings: the same half of
+  // the axis it is bound to, inverted or not, or the button or key of that direction ("left_y+", "dpad_up", "key:w").
+  // Empty for the other controls, and for a half nothing of the family's kind drives.
+  std::string_view plus{}, minus{};
+  std::string_view Half(int direction) const { return direction > 0 ? plus : minus; }
 };
 
 // The glyph query for up to kUsers users. Answers are valid until the next SetBindings (Generation moves).
@@ -138,6 +150,8 @@ class GlyphQuery {
  private:
   // Per user (a player's own profile), per family, per control.
   std::array<std::array<std::array<std::string, size_t(XboxControl::kCount)>, size_t(ControllerFamily::kCount)>, kUsers> names_;
+  // Per user, per family, per stick axis (kLeftX first): the - half, the + half.
+  std::array<std::array<std::array<std::array<std::string, 2>, 4>, size_t(ControllerFamily::kCount)>, kUsers> halves_;
   std::array<ActiveDevice, kUsers> users_{};
   uint32_t bindings_generation_ = 0;
 };

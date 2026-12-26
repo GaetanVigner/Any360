@@ -84,6 +84,14 @@ int Result(int value, uint32_t& error) {
   return value < 0 ? -1 : value;
 }
 
+int HostFlags(int flags) {
+#ifdef _WIN32
+  return flags & ~kDontWait;
+#else
+  return (flags & ~kDontWait) | (flags & kDontWait ? MSG_DONTWAIT : 0);
+#endif
+}
+
 sockaddr_in Address(uint32_t address_be, uint16_t port_be) {
   sockaddr_in a{};
   a.sin_family = AF_INET;
@@ -166,26 +174,26 @@ int64_t Accept(int64_t s, uint32_t& address_be, uint16_t& port_be, uint32_t& err
 int Shutdown(int64_t s, int how, uint32_t& error) { return Result(shutdown(ToNative(s), how), error); }
 
 int Send(int64_t s, const uint8_t* data, uint32_t length, int flags, uint32_t& error) {
-  return Result(int(send(ToNative(s), reinterpret_cast<const char*>(data), int(length), flags)), error);
+  return Result(int(send(ToNative(s), reinterpret_cast<const char*>(data), int(length), HostFlags(flags))), error);
 }
 
 int SendTo(int64_t s, const uint8_t* data, uint32_t length, int flags, uint32_t address_be, uint16_t port_be,
            uint32_t& error) {
   const sockaddr_in a = Address(address_be, port_be);
-  return Result(int(sendto(ToNative(s), reinterpret_cast<const char*>(data), int(length), flags,
+  return Result(int(sendto(ToNative(s), reinterpret_cast<const char*>(data), int(length), HostFlags(flags),
                            reinterpret_cast<const sockaddr*>(&a), sizeof a)),
                 error);
 }
 
 int Recv(int64_t s, uint8_t* data, uint32_t length, int flags, uint32_t& error) {
-  return Result(int(recv(ToNative(s), reinterpret_cast<char*>(data), int(length), flags)), error);
+  return Result(int(recv(ToNative(s), reinterpret_cast<char*>(data), int(length), HostFlags(flags))), error);
 }
 
 int RecvFrom(int64_t s, uint8_t* data, uint32_t length, int flags, uint32_t& address_be, uint16_t& port_be,
              uint32_t& error) {
   sockaddr_in a{};
   socklen_t from_length = sizeof a;
-  const int n = Result(int(recvfrom(ToNative(s), reinterpret_cast<char*>(data), int(length), flags,
+  const int n = Result(int(recvfrom(ToNative(s), reinterpret_cast<char*>(data), int(length), HostFlags(flags),
                                     reinterpret_cast<sockaddr*>(&a), &from_length)),
                        error);
   address_be = a.sin_addr.s_addr;
@@ -285,6 +293,16 @@ int GetOption(int64_t s, Option option, int& value, uint32_t& error) {
 #endif
   }
   return r;
+}
+
+int Ready(int64_t s, Readiness what, uint32_t& error) {
+  fd_set set;
+  FD_ZERO(&set);
+  FD_SET(ToNative(s), &set);
+  timeval none{};
+  const int r = select(int(ToNative(s)) + 1, what == Readiness::kReceive ? &set : nullptr,
+                       what == Readiness::kSend ? &set : nullptr, what == Readiness::kFailed ? &set : nullptr, &none);
+  return Result(r, error);
 }
 
 int Select(std::vector<int64_t>& read, std::vector<int64_t>& write, std::vector<int64_t>& except, int64_t timeout_us,

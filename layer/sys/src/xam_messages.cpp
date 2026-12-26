@@ -88,11 +88,20 @@ static_assert(Sorted(kXmp) && Sorted(kXgi) && Sorted(kLiveBase) && Sorted(kXam),
 struct Logged {
   std::mutex mutex;
   std::vector<uint64_t> keys;  // app << 32 | id, logged once each
+  std::vector<std::string> lines;  // LogLineOnce's
   std::function<void(const std::string&)> log;
 };
 Logged& Log() {
   static Logged logged;
   return logged;
+}
+
+void Write(const Logged& l, const char* line) {
+  if (l.log) {
+    l.log(line);
+  } else {
+    std::fprintf(stderr, "any360::sys: %s\n", line);
+  }
 }
 
 void LogOnce(uint32_t app, uint32_t id, const char* what) {
@@ -103,14 +112,24 @@ void LogOnce(uint32_t app, uint32_t id, const char* what) {
   l.keys.push_back(key);
   char line[160];
   std::snprintf(line, sizeof line, "xam: message 0x%08X to app 0x%02X: %s", id, app, what);
-  if (l.log) {
-    l.log(line);
-  } else {
-    std::fprintf(stderr, "any360::sys: %s\n", line);
-  }
+  Write(l, line);
 }
 
 }  // namespace
+
+void LogLine(const std::string& line) {
+  Logged& l = Log();
+  std::lock_guard lock(l.mutex);
+  Write(l, line.c_str());
+}
+
+void LogLineOnce(const std::string& line) {
+  Logged& l = Log();
+  std::lock_guard lock(l.mutex);
+  if (std::find(l.lines.begin(), l.lines.end(), line) != l.lines.end()) return;
+  l.lines.push_back(line);
+  Write(l, line.c_str());
+}
 
 const Message* Rows(uint32_t app, uint32_t* count) {
   switch (app) {
@@ -147,6 +166,7 @@ void SetLog(std::function<void(const std::string&)> log) {
   std::lock_guard lock(l.mutex);
   l.log = std::move(log);
   l.keys.clear();
+  l.lines.clear();
 }
 
 }  // namespace any360::sys::xmsg

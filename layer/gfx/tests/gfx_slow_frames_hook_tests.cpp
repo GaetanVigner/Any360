@@ -29,6 +29,7 @@
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/timer_resolution.h"
 #include "any360/sys/wait_lanes.h"
 
 #ifdef _WIN32
@@ -53,7 +54,8 @@ constexpr uint64_t kPhysicalBytes = 512ull << 20;
 // The guest's last megabyte, which no capture here uses: our ring, the kicks' packets, a fence, an event, a thread.
 constexpr uint32_t kOurs = 0x1FF00000, kRing = kOurs, kRingLog2 = 10, kPackets = kOurs + 0x10000, kPacketBytes = 0xE0000,
                    kFence = kOurs + 0x4000, kEvent = kOurs + 0x4100, kPcr = kOurs + 0x5000;
-constexpr auto kHeld = std::chrono::milliseconds(40);
+// Well past what a loaded machine holds up a thread for: the frame held on purpose stays the slowest.
+constexpr auto kHeld = std::chrono::milliseconds(300);
 constexpr uint32_t kFrames = 60, kHeldFrame = 30;
 
 uint8_t* AllocatePhysical() {
@@ -354,6 +356,7 @@ int main(int argc, char** argv) {
     else if (!std::strcmp(argv[i], "--gpu") && i + 1 < argc) options.prefer = argv[++i];
     else captures.push_back(argv[i]);
   }
+  sys::KeepTimerResolution();
   uint8_t* physical = AllocatePhysical();
   if (!physical) return std::printf("gfx_slow_frames_hook_tests: no guest memory\n"), 1;
   sys::Objects().SetGuest({physical});

@@ -1034,7 +1034,10 @@ def functions(generated):
         cache.parent.mkdir(parents=True, exist_ok=True)
         tmp = cache.with_suffix('.%d.tmp' % os.getpid())
         tmp.write_text(json.dumps(data), encoding='utf-8')
-        os.replace(tmp, cache)
+        try:
+            os.replace(tmp, cache)
+        except PermissionError:  # another process reads or writes the same index: its copy stays
+            tmp.unlink()
     _HOOKS.update(data['hooks'])
     return Functions({a: tuple(v) for a, v in data['ranges'].items()})
 

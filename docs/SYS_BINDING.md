@@ -378,6 +378,9 @@ console's own calls, with nothing for a title to call or hook (`any360/sys/input
 - `sys_object_tests` plays a burst of changes in one frame (RB, X, Y, RB released and pressed again, a double tap on
   X) through the steps, and the sticks staying live while buttons wait.
 
+One player (2026-12-25): `--any360_input_one_player=on` gives every controller and the keyboard to the first player, `off`
+one controller a player, empty the title's choice (`SetDefaultOnePlayer`): docs/GLYPHS.md, "Several players".
+
 Recorded runs (2026-11-24), for A/B measures on a player's route without the player: `--any360_input_record=<file>`
 records the first controller as the title receives it (buttons, triggers, sticks: every change the 1 kHz sampler
 sees, the bindings applied) from `--any360_input_record_from` seconds after the start, for

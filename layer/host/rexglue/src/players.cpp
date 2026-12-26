@@ -42,6 +42,9 @@ struct Known {
   ControllerFamily family;
   std::string name;
   std::string guid;
+  // One player: the pad's state when last read, and when it last gave real input (an order, not a time; 0: never).
+  sys::GamepadState seen{};
+  uint64_t used = 0;
 };
 
 // Everything below is guarded by g_players. The runtime calls the assignment from inside its GetState, which the host
@@ -60,13 +63,23 @@ struct UserSeen {
 std::array<UserSeen, sys::PlayerSlots::kUsers> g_seen{};
 // While set, the user's devices are its pad alone (ObservePlayer reading the pad apart from the keyboard).
 uint32_t g_solo_user = sys::PlayerSlots::kNone;
+// One player (PlayerSlots::set_one_player): while set, user 0's devices are this pad alone.
+uint32_t g_solo_pad = sys::PlayerSlots::kNone;
+// One player: the pad in use (the last one pressed, else the first connected), the keyboard once it was used, what the
+// merged state last held that no pad did, and the count of pad uses.
+uint32_t g_pad_in_use = sys::PlayerSlots::kNone;
+uint32_t g_keyboard_used = sys::PlayerSlots::kNone;
+sys::GamepadState g_keyboard_seen{};
+uint64_t g_uses = 0;
+// One player: the pads read apart by ObservePlayer; guarded by LockHostInput.
+std::vector<std::pair<uint32_t, sys::GamepadState>> g_pads_read;
 
 void Log(const std::string& line) {
   if (g_log) g_log(line);
 }
 
-const Known* FindLocal(uint32_t local) {
-  for (const Known& k : g_known)
+Known* FindLocal(uint32_t local) {
+  for (Known& k : g_known)
     if (k.local == local) return &k;
   return nullptr;
 }
@@ -79,6 +92,25 @@ const Known* FindLocal(uint32_t local) {
 }
 
 std::string PlayerName(uint32_t user) { return "player " + std::to_string(user + 1); }
+
+bool Held(const sys::GamepadState& pad) { return sys::IsRealInput(sys::GamepadState{}, pad); }
+
+// One player, after devices came or left (g_players held): the pad in use, when it left, is replaced by the one held,
+// else the last one used, else the first connected. The prompts show it unless the keyboard was used and the new pad is
+// not held (the glyph query's own choice then stays).
+[[maybe_unused]] void FollowPads() {
+  const Known* pad = FindLocal(g_pad_in_use);
+  bool held = false;
+  if (!pad) {
+    for (const Known& k : g_known) {
+      if (k.keyboard) continue;
+      if (!pad || std::pair(Held(k.seen), k.used) > std::pair(Held(pad->seen), pad->used)) pad = &k;
+    }
+    held = pad && Held(pad->seen);
+  }
+  g_pad_in_use = pad ? pad->local : sys::PlayerSlots::kNone;
+  if (pad && (held || g_keyboard_used == sys::PlayerSlots::kNone)) g_glyphs.user(0).Prefer(pad->local);
+}
 
 #if ANY360_DEVICE_ASSIGNMENT
 class PlayerAssignment final : public rex::input::DeviceAssignment {
@@ -96,6 +128,7 @@ class PlayerAssignment final : public rex::input::DeviceAssignment {
       const uint32_t user = g_slots.UserOf(k.local);
       if (user != sys::PlayerSlots::kNone) g_glyphs.user(user).Disconnected(k.local);
       const uint32_t placed = g_slots.Disconnected(k.local);
+      if (g_keyboard_used == k.local) g_keyboard_used = sys::PlayerSlots::kNone;
       g_known.erase(g_known.begin() + i);
       Log(k.name + " left" + (user != sys::PlayerSlots::kNone ? " (" + PlayerName(user) + ")" : std::string()));
       if (placed != sys::PlayerSlots::kNone) {
@@ -130,12 +163,23 @@ class PlayerAssignment final : public rex::input::DeviceAssignment {
       if (user != sys::PlayerSlots::kNone) g_glyphs.user(user).Connected(k.local, k.family);
       Log(k.name + " (" + how + ") " + (user != sys::PlayerSlots::kNone ? "is " + PlayerName(user) : "waits for a free player"));
     }
+    if (g_slots.one_player()) FollowPads();
   }
 
   void DevicesForUser(uint32_t user, std::vector<rex::input::DeviceId>& out) const override {
     std::lock_guard lock(g_players);
     out.clear();
     if (user >= sys::PlayerSlots::kUsers) return;
+    if (g_slots.one_player()) {
+      if (user != 0) return;
+      const bool solo = g_solo_pad != sys::PlayerSlots::kNone;
+      for (const Known& k : g_known)
+        if (!k.keyboard && (!solo || k.local == g_solo_pad)) out.push_back(k.id);
+      if (solo) return;
+      for (const Known& k : g_known)
+        if (k.keyboard) out.push_back(k.id);
+      return;
+    }
     if (const Known* pad = FindLocal(g_slots.PadIn(user))) out.push_back(pad->id);
     if (g_solo_user == user) return;
     if (user == g_slots.keyboard_user())
@@ -157,7 +201,89 @@ sys::GamepadState FromX(const rex::input::X_INPUT_STATE& s) {
   return pad;
 }
 
+// `user`'s state through the assignment while `solo` (g_solo_user or g_solo_pad) is `value`; neutral when it cannot be
+// read.
+sys::GamepadState ReadSolo(rex::input::InputSystem* input, uint32_t user, uint32_t& solo, uint32_t value) {
+  {
+    std::lock_guard lock(g_players);
+    solo = value;
+  }
+  rex::input::X_INPUT_STATE alone{};
+  const bool read = input->GetState(user, &alone) == 0;
+  std::lock_guard lock(g_players);
+  solo = sys::PlayerSlots::kNone;
+  return read ? FromX(alone) : sys::GamepadState{};
+}
+
+// The family `user`'s prompts show now, a change logged (g_players held).
+void NoteShown(uint32_t user, Clock::time_point now) {
+  UserSeen& seen = g_seen[user];
+  const ControllerFamily shown = g_glyphs.user(user).Shown(now);
+  if (shown == seen.shown) return;
+  if (seen.shown != ControllerFamily::kCount) Log(PlayerName(user) + "'s prompts now " + std::string(sys::Name(shown)));
+  seen.shown = shown;
+}
+
+// ObservePlayer with one player: each pad read apart (a lone pad with no keyboard is the merged state itself). A pad is
+// used when it is pressed, not when it is let go; the keyboard, never read apart, when the merged state holds something
+// new that no pad held at this read or the one before.
+void ObserveOnePlayer(rex::input::InputSystem* input, const sys::GamepadState& merged) {
+  uint32_t keyboard = sys::PlayerSlots::kNone;
+  {
+    std::lock_guard lock(g_players);
+    g_pads_read.clear();
+    for (const Known& k : g_known) {
+      if (!k.keyboard) {
+        g_pads_read.emplace_back(k.local, sys::GamepadState{});
+      } else if (keyboard == sys::PlayerSlots::kNone) {
+        keyboard = k.local;
+      }
+    }
+  }
+  const bool lone = g_pads_read.size() == 1 && keyboard == sys::PlayerSlots::kNone;
+  for (auto& [local, pad] : g_pads_read) {
+    if (lone) {
+      pad = merged;
+    } else if (input) {
+      pad = ReadSolo(input, 0, g_solo_pad, local);
+    }
+    PadPolled(rex::Runtime::instance(), pad);
+  }
+  const auto now = Clock::now();
+  std::lock_guard lock(g_players);
+  sys::GamepadState rest = merged;
+  uint32_t pressed = sys::PlayerSlots::kNone;
+  bool all_there = true;
+  for (const auto& [local, pad] : g_pads_read) {
+    Known* k = FindLocal(local);
+    if (!k) {
+      all_there = false;
+      continue;
+    }
+    rest = sys::WithoutPad(sys::WithoutPad(rest, k->seen), pad);
+    if (Held(pad) && sys::IsRealInput(k->seen, pad)) {
+      k->used = ++g_uses;
+      if (pressed == sys::PlayerSlots::kNone || pressed != g_pad_in_use) pressed = local;
+    }
+    k->seen = pad;
+  }
+  if (pressed != sys::PlayerSlots::kNone) {
+    g_pad_in_use = pressed;
+    g_glyphs.user(0).Input(pressed, now);
+  } else if (all_there && keyboard != sys::PlayerSlots::kNone && Held(rest) && sys::IsRealInput(g_keyboard_seen, rest)) {
+    g_keyboard_used = keyboard;
+    g_glyphs.user(0).Input(keyboard, now);
+  }
+  if (all_there) g_keyboard_seen = rest;
+  NoteShown(0, now);
+}
+
 }  // namespace
+
+void SetOnePlayer(bool on) {
+  std::lock_guard lock(g_players);
+  if (!g_installed) g_slots.set_one_player(on);
+}
 
 void InstallPlayers(rex::input::InputSystem* input, std::function<void(const std::string&)> log) {
   {
@@ -167,9 +293,14 @@ void InstallPlayers(rex::input::InputSystem* input, std::function<void(const std
     g_log = std::move(log);
   }
 #if ANY360_DEVICE_ASSIGNMENT
+  {
+    std::lock_guard lock(g_players);
+    if (g_slots.one_player()) Log("one player: every pad and the keyboard are player 1");
+  }
   input->SetDeviceAssignment(std::make_unique<PlayerAssignment>());
 #else
   std::lock_guard lock(g_players);
+  g_slots.set_one_player(false);
   Log("Any360: the runtime has no device assignment hook: its own order of players stays");
 #endif
 }
@@ -182,30 +313,24 @@ bool PlayersInstalled() {
 void ObservePlayer(rex::input::InputSystem* input, uint32_t user, const sys::GamepadState& merged) {
   if (user >= sys::PlayerSlots::kUsers) return;
   uint32_t pad_local, keyboard_local = sys::PlayerSlots::kNone;
+  bool one_player;
   {
     std::lock_guard lock(g_players);
     if (!g_installed) return;
+    one_player = g_slots.one_player();
     pad_local = g_slots.PadIn(user);
     if (user == g_slots.keyboard_user())
       for (const Known& k : g_known)
         if (k.keyboard) keyboard_local = k.local;
   }
+  if (one_player) {
+    if (user == 0) ObserveOnePlayer(input, merged);
+    return;
+  }
   const bool both = pad_local != sys::PlayerSlots::kNone && keyboard_local != sys::PlayerSlots::kNone;
   // The pad alone, when the keyboard shares the user: its own changes tell which device the player used.
   sys::GamepadState pad = merged;
-  if (both && input) {
-    {
-      std::lock_guard lock(g_players);
-      g_solo_user = user;
-    }
-    rex::input::X_INPUT_STATE alone{};
-    const bool read = input->GetState(user, &alone) == 0;
-    {
-      std::lock_guard lock(g_players);
-      g_solo_user = sys::PlayerSlots::kNone;
-    }
-    pad = read ? FromX(alone) : sys::GamepadState{};
-  }
+  if (both && input) pad = ReadSolo(input, user, g_solo_user, user);
   // Without the device hook the pads are not known apart: the user's merged state stands for its pad.
   if (pad_local != sys::PlayerSlots::kNone || !ANY360_DEVICE_ASSIGNMENT) PadPolled(rex::Runtime::instance(), pad);
   const auto now = Clock::now();
@@ -221,17 +346,13 @@ void ObservePlayer(rex::input::InputSystem* input, uint32_t user, const sys::Gam
   }
   seen.pad = pad;
   seen.merged = merged;
-  const ControllerFamily shown = g_glyphs.user(user).Shown(now);
-  if (shown != seen.shown) {
-    if (seen.shown != ControllerFamily::kCount) Log(PlayerName(user) + "'s prompts now " + std::string(sys::Name(shown)));
-    seen.shown = shown;
-  }
+  NoteShown(user, now);
 }
 
 ControllerFamily PlayerFamily(uint32_t user) {
   std::lock_guard lock(g_players);
   if (!g_installed) return ControllerFamily::kCount;
-  const Known* pad = FindLocal(g_slots.PadIn(user));
+  const Known* pad = FindLocal(!g_slots.one_player() ? g_slots.PadIn(user) : user == 0 ? g_pad_in_use : sys::PlayerSlots::kNone);
   return pad ? pad->family : ControllerFamily::kCount;
 }
 

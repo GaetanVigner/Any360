@@ -1245,7 +1245,8 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
 
   // A patched texture (texture_patches.h): its own host image, the guest's content enlarged with the regions over it.
   if (!patches_->empty() && t.dimension == 1 && t.depth == 1) {
-    if (const auto patch = patches_->Find(t.base & 0x1FFFFFFF); patch && patch->width == t.width && patch->height == t.height) {
+    if (const auto patch = patches_->Find(t.base & 0x1FFFFFFF); patch && patch->width == t.width && patch->height == t.height &&
+        uint64_t(std::max(t.width, t.height)) * patch->scale <= device_.properties().limits.maxImageDimension2D) {
       return PatchedView(fetch, t, *info, *patch, fast_key, is_signed, error);
     }
   }
@@ -1879,8 +1880,9 @@ VkImageView TextureCache::PatchedView(const uint32_t fetch[6], const TextureFetc
                                       const TexturePatch& patch, const std::array<uint32_t, 8>& fast_key, bool is_signed,
                                       std::string& error) {
   if (is_signed) return error = "a patched texture read signed (not handled)", VK_NULL_HANDLE;
-  // A slot of its own (layout bit 1), apart from the same texture unpatched.
-  const std::array<uint32_t, 5> key = {fetch[0] & 0xFFC00003, fetch[1], fetch[2], fetch[5] & 0xFFFFFE00,
+  // A slot of its own (layout bit 1), apart from the same texture unpatched, for each scale (word 3's low bits): a
+  // page patched at another scale gets an image of that size, the one before it evicted once no draw uses it.
+  const std::array<uint32_t, 5> key = {fetch[0] & 0xFFC00003, fetch[1], fetch[2], (fetch[5] & 0xFFFFFE00) | patch.scale,
                                        (fetch[4] & 0x3FC) | 2u};
   const auto slot_entry = textures_.try_emplace(key).first;
   auto& slot = slot_entry->second;

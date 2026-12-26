@@ -7,6 +7,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ppc_model  # noqa: E402
@@ -59,6 +60,14 @@ class FunctionIndex(unittest.TestCase):
         os.utime(path, (later, later))
         rebuilt = ppc_model.functions(self.generated)
         self.assertEqual(rebuilt['82000030'], 'PPC_FUNC_IMPL(__imp__sub_82000030) {\n}\n')
+
+    def test_cache_held_by_another_process(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(tempfile, 'gettempdir', return_value=temp), \
+                mock.patch.object(ppc_model.os, 'replace', side_effect=PermissionError):
+            found = ppc_model.functions(self.generated)
+            self.assertEqual(sorted(found), ['82000000', '82000010', '82000020'])
+            self.assertEqual(ppc_model._HOOKS, {'port_hook', 'other_hook'})
+            self.assertEqual(list((Path(temp) / 'any360-ppc-model').iterdir()), [])
 
 
 

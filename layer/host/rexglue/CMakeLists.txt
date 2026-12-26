@@ -221,17 +221,38 @@ if(WIN32)
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_rexglue_tests>")
     endforeach()
     add_test(NAME host_rexglue_tests COMMAND host_rexglue_tests)
+    any360_gpu_tests(host_rexglue_tests)
     # The system binding: every override, a group off reaching the runtime, on reaching any360::sys, the dispatcher.
     add_executable(host_players_tests tests/host_players_tests.cpp)
     target_link_libraries(host_players_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_players_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_players_tests COMMAND host_players_tests)
+    # One player: every pad and the keyboard on user 0, as the title reads it (players.h, SetOnePlayer); and the time and
+    # host memory of a controller poll, several players against one (host_players_bench, not a test).
+    foreach(_name host_one_player_tests host_players_bench)
+        add_executable(${_name} tests/${_name}.cpp)
+        target_link_libraries(${_name} PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+        target_compile_options(${_name} PRIVATE -Wall -Wextra)
+    endforeach()
+    add_test(NAME host_one_player_tests COMMAND host_one_player_tests)
+    any360_cpu_tests(host_one_player_tests)
     add_executable(host_clock_tests tests/host_clock_tests.cpp)
     target_link_libraries(host_clock_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_clock_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_clock_tests COMMAND host_clock_tests)
+    foreach(_name host_time_base_tests host_clock_bench)
+      add_executable(${_name} tests/${_name}.cpp)
+      target_link_libraries(${_name} PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                            "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+      target_compile_options(${_name} PRIVATE -Wall -Wextra)
+    endforeach()
+    add_test(NAME host_time_base_tests COMMAND host_time_base_tests)
+    any360_cpu_tests(host_time_base_tests)
+    add_test(NAME host_time_base_tests_49875 COMMAND host_time_base_tests 49875000)
+    any360_cpu_tests(host_time_base_tests_49875)
     add_executable(host_prompts_tests tests/host_prompts_tests.cpp)
     target_link_libraries(host_prompts_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
@@ -242,13 +263,16 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_system_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_system_tests COMMAND host_system_tests)
+    any360_cpu_tests(host_system_tests)
     # The overrides' direct path: each call reaches the side the routing would pick, with and without calls kept.
     add_executable(host_direct_calls_tests tests/host_direct_calls_tests.cpp)
     target_link_libraries(host_direct_calls_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_direct_calls_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_direct_calls_tests COMMAND host_direct_calls_tests)
+    any360_cpu_tests(host_direct_calls_tests)
     add_test(NAME host_direct_calls_tests_kept COMMAND host_direct_calls_tests kept)
+    any360_cpu_tests(host_direct_calls_tests_kept)
     # The compact indirect-call table (any360/sys/dispatch_table.h) as the runtime writes it, with overrides, near and
     # far: built when the reference runtime has it.
     file(STRINGS "${ANY360_REFERENCE_SDK}/include/rex/system/xmemory.h" _compact_table REGEX "define REX_COMPACT_FUNCTION_TABLE")
@@ -269,6 +293,7 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_abi_bench PRIVATE -Wall -Wextra)
     add_test(NAME host_abi_bench_pin COMMAND host_abi_bench --check-pin)
+    any360_cpu_tests(host_abi_bench_pin)
     foreach(_dll rexruntimerd.dll TracyClientrd.dll)
         add_custom_command(TARGET host_abi_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_abi_bench>")
@@ -279,6 +304,7 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_crypt_bench PRIVATE -Wall -Wextra)
     add_test(NAME host_crypt_bench_check COMMAND host_crypt_bench --check)
+    any360_cpu_tests(host_crypt_bench_check)
     foreach(_dll rexruntimerd.dll TracyClientrd.dll)
         add_custom_command(TARGET host_crypt_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_crypt_bench>")
@@ -288,6 +314,7 @@ if(WIN32)
     target_link_libraries(host_diagnostics_tests PRIVATE any360_host_diagnostics d3d11)
     target_compile_options(host_diagnostics_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_diagnostics_tests COMMAND host_diagnostics_tests)
+    any360_gpu_tests(host_diagnostics_tests)
     # Stacks of threads stopped where the unwinder cannot read on, and names beside another dbghelp session.
     add_executable(host_thread_stacks_tests tests/host_thread_stacks_tests.cpp)
     target_link_libraries(host_thread_stacks_tests PRIVATE any360_host_diagnostics dbghelp)
@@ -365,6 +392,7 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_xdk_bind_bench PRIVATE -Wall -Wextra -march=x86-64-v3 -ffp-contract=off)
     add_test(NAME host_xdk_bind_bench_check COMMAND host_xdk_bind_bench 20000)
+    any360_cpu_tests(host_xdk_bind_bench_check)
     # Crackdown's bindings written by any360_bind_xdk_crt and compiled against the handlers, when its generated
     # code is on this machine (titles/crackdown/pipeline.json).
     file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/crackdown/pipeline.json" _crt_pipeline)
@@ -386,6 +414,7 @@ if(WIN32)
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_guest_fibers_tests>")
     endforeach()
     add_test(NAME host_guest_fibers_tests COMMAND host_guest_fibers_tests)
+    any360_cpu_tests(host_guest_fibers_tests)
     # XAPI's CreateFiber and ConvertThreadToFiber natives against the titles' own functions through the ABI (their
     # recompiled code made into models by tools/xapi_fiber_models.py into the build folder, for the titles whose
     # generated code is on this machine), the handlers' modes; --bench times them. The titles' fiber bindings
@@ -444,6 +473,7 @@ if(WIN32)
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_xapi_fiber_switch_tests>")
     endforeach()
     add_test(NAME host_xapi_fiber_switch_tests COMMAND host_xapi_fiber_switch_tests)
+    any360_cpu_tests(host_xapi_fiber_switch_tests)
     # The XMem decompression context's bindings against the titles' own functions, the allocator a recording stand-in: the
     # title, XMemCreateDecompressionContext, XMemDestroyDecompressionContext, then its allocator and its free (0x...).
 set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
@@ -569,20 +599,26 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
     foreach(_t burnoutparadise codbo crackdown fable2 farcry3 forza2 gta4 mirrorsedge nfsmw simpsons sonic06 splitsecond
             svr2009 tdu)
       add_test(NAME host_d3d_link_shaders_${_t}_tests COMMAND host_d3d_link_shaders_tests ${_t})
+      any360_cpu_tests(host_d3d_link_shaders_${_t}_tests)
+      any360_parallel_tests(host_d3d_link_shaders_${_t}_tests)
       set_tests_properties(host_d3d_link_shaders_${_t}_tests PROPERTIES SKIP_RETURN_CODE 77)
     endforeach()
     add_test(NAME host_d3d_link_shaders_bench COMMAND host_d3d_link_shaders_tests --bench 5120)
+    any360_cpu_tests(host_d3d_link_shaders_bench)
     set_tests_properties(host_d3d_link_shaders_bench PROPERTIES SKIP_RETURN_CODE 77)
     add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
     target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_d3d_ring_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_d3d_ring_tests COMMAND host_d3d_ring_tests)
+    any360_cpu_tests(host_d3d_ring_tests)
+    any360_parallel_tests(host_d3d_ring_tests)
     add_executable(host_d3d_ring_bench tests/host_d3d_ring_bench.cpp)
     target_link_libraries(host_d3d_ring_bench PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_d3d_ring_bench PRIVATE -Wall -Wextra)
     add_test(NAME host_d3d_ring_bench COMMAND host_d3d_ring_bench 65536)
+    any360_cpu_tests(host_d3d_ring_bench)
     # host_d3d_limit_bench <image.bin> [check | <row>] [runs]: the D3D state natives through their binding against
     # Crackdown's recompiled functions (models made by tools/d3d_reference_models.py into the build folder) and the
     # bare call floor; its check (every byte and r3 on 256 calls a row) runs in the suite when the title's image and
@@ -649,12 +685,18 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
                              -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-value -falign-functions=64)
       if(NOT _d3d_ref_no_image AND EXISTS "${_d3d_ref_image}")
         add_test(NAME ${_d3d_ref_target}_check COMMAND ${_d3d_ref_target} ${_d3d_ref_image} check)
+        any360_cpu_tests(${_d3d_ref_target}_check)
+        any360_parallel_tests(${_d3d_ref_target}_check)
         # The rows with roles, given a wrong field of the layout: each must be seen (titles that run at least one).
         if(_d3d_ref_title MATCHES "^(crackdown|tdu|simpsons|sonic06|forza2|gta4|burnoutparadise)$")
           add_test(NAME ${_d3d_ref_target}_control COMMAND ${_d3d_ref_target} ${_d3d_ref_image} control)
+          any360_cpu_tests(${_d3d_ref_target}_control)
+          any360_parallel_tests(${_d3d_ref_target}_control)
         endif()
         if(_d3d_ref_title STREQUAL "crackdown")
           add_test(NAME ${_d3d_ref_target}_check_high COMMAND ${_d3d_ref_target} ${_d3d_ref_image} check 1 A0010000)
+          any360_cpu_tests(${_d3d_ref_target}_check_high)
+          any360_parallel_tests(${_d3d_ref_target}_check_high)
         endif()
       endif()
     endforeach()
@@ -666,6 +708,9 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
                                ANY360_D3D_CASES_H="${CMAKE_CURRENT_SOURCE_DIR}/include/any360/host/d3d_cases.h")
     target_compile_options(host_d3d_layout_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_d3d_layout_tests COMMAND host_d3d_layout_tests)
+    set_tests_properties(host_d3d_layout_tests PROPERTIES COST 290)
+    any360_cpu_tests(host_d3d_layout_tests)
+    any360_parallel_tests(host_d3d_layout_tests)
     # The self-test's own rules: cases refused on a layout that lacks a field they use, differences run again, the
     # physical memory, the draws' inputs against the title's helpers, the character cases.
     add_executable(host_d3d_selftest_tests tests/host_d3d_selftest_tests.cpp)
@@ -673,6 +718,42 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_d3d_selftest_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_d3d_selftest_tests COMMAND host_d3d_selftest_tests)
+    any360_cpu_tests(host_d3d_selftest_tests)
+    any360_parallel_tests(host_d3d_selftest_tests)
+    # The self-test's DrawVerticesUP on Test Drive Unlimited's own code, whose runtime takes room through a pair of the
+    # device: no call reaches the runtime's GPU wait, and one that does is stopped.
+    set(_waits_tools ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools)
+    set(_waits_title ${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/tdu)
+    file(READ ${_waits_title}/pipeline.json _waits_pipeline)
+    string(JSON _waits_generated ERROR_VARIABLE _waits_none GET "${_waits_pipeline}" generated)
+    if(Python3_Interpreter_FOUND AND NOT _waits_none AND EXISTS "${_waits_generated}")
+      set(_waits_out ${CMAKE_CURRENT_BINARY_DIR}/d3d_selftest_waits)
+      file(MAKE_DIRECTORY ${_waits_out})
+      add_custom_command(
+        OUTPUT ${_waits_out}/tdu_draw_up_model.h
+        COMMAND Python3::Interpreter -I ${_waits_tools}/ppc_model.py --external 826737B8 --external 82673520
+                --external 82673550 --external 82680758 --external 82645BF0 --external 8268EA38 ${_waits_generated}
+                tdu_draw_up ${_waits_out}/tdu_draw_up_model.h 82676C48 8267F7E0 82681958
+        DEPENDS ${_waits_tools}/ppc_model.py VERBATIM)
+      add_custom_command(
+        OUTPUT ${_waits_out}/tdu_d3d_layout.h
+        COMMAND Python3::Interpreter -I ${_waits_tools}/d3d_layout_header.py tdu --generated ${_waits_generated}
+                --out ${_waits_out}/tdu_d3d_layout.h
+        DEPENDS ${_waits_tools}/d3d_layout_header.py ${_waits_tools}/d3d_allocator.py ${_waits_tools}/d3d_draw_up.py
+                ${_waits_tools}/d3d_layout_map.py ${_waits_title}/d3d_layout.json VERBATIM)
+      add_executable(host_d3d_selftest_waits_tests tests/host_d3d_selftest_waits_tests.cpp
+                     ${_waits_out}/tdu_draw_up_model.h ${_waits_out}/tdu_d3d_layout.h)
+      target_include_directories(host_d3d_selftest_waits_tests PRIVATE ${_waits_out})
+      target_link_libraries(host_d3d_selftest_waits_tests PRIVATE any360_host_rexglue
+                            "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib" "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib"
+                            "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+      target_compile_options(host_d3d_selftest_waits_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                             -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-value)
+      add_test(NAME host_d3d_selftest_waits_tests COMMAND host_d3d_selftest_waits_tests)
+      any360_cpu_tests(host_d3d_selftest_waits_tests)
+    else()
+      message(STATUS "host_d3d_selftest_waits_tests: skipped, no Python or no generated code of Test Drive Unlimited")
+    endif()
     # Guest DLL modules' imports (module_imports.h): a stand-in module library with the forwarders, and a stand-in
     # title exporting the table; every name lands on the executable's, and what a forwarded call costs.
     add_library(host_module_imports_module SHARED tests/host_module_imports_module.cpp src/module_forward.cpp)
@@ -709,12 +790,17 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
     any360_bind_module_targets(host_module_natives_tests MODULES host_module_natives_module)
     add_dependencies(host_module_natives_tests host_module_natives_module)
     target_compile_definitions(host_module_natives_tests PRIVATE ANY360_TEST_MODULE="host_module_natives_module")
-    foreach(_mode native resolved original verify old_layout old_layout_module)
+    foreach(_mode native resolved original verify old_layout old_layout_module clock)
       add_test(NAME host_module_natives_${_mode} COMMAND host_module_natives_tests ${_mode}
                WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_natives_tests>)
+      any360_cpu_tests(host_module_natives_${_mode})
     endforeach()
+    add_test(NAME host_module_natives_clock_49875 COMMAND host_module_natives_tests clock 10 49875000
+             WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_natives_tests>)
+    any360_cpu_tests(host_module_natives_clock_49875)
     add_test(NAME host_module_natives_bench_check COMMAND host_module_natives_tests bench 20000
              WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_natives_tests>)
+    any360_cpu_tests(host_module_natives_bench_check)
     add_executable(host_module_natives_no_table tests/host_module_natives_tests.cpp tests/host_module_natives_bench.cpp)
     target_compile_definitions(host_module_natives_no_table PRIVATE ANY360_TEST_NO_TABLE
                                ANY360_TEST_MODULE="host_module_natives_module")
@@ -731,6 +817,7 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
                      "-D$<JOIN:$<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_COMPILE_DEFINITIONS>,;-D>"
                      "${CMAKE_CURRENT_SOURCE_DIR}/tests/host_module_natives_unknown.cpp"
              COMMAND_EXPAND_LISTS)
+    any360_parallel_tests(host_module_natives_unknown_name)
     set_tests_properties(host_module_natives_unknown_name PROPERTIES
                          PASS_REGULAR_EXPRESSION "no member named 'NoSuchNative' in namespace 'any360::host::rexglue::xdk'")
     # A title's d3d_layout.h given to SetD3dLayout: an old one builds, and the compiler names the command that makes it
@@ -743,20 +830,24 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
     set(_layout_source "${CMAKE_CURRENT_SOURCE_DIR}/tests/host_d3d_layout_header.cpp")
     add_test(NAME host_d3d_layout_header_old_builds COMMAND ${_layout_compile} ${_layout_old} "${_layout_source}"
              COMMAND_EXPAND_LISTS)
+    any360_parallel_tests(host_d3d_layout_header_old_builds)
     add_test(NAME host_d3d_layout_header_old_warns COMMAND ${_layout_compile} ${_layout_old} "${_layout_source}"
              COMMAND_EXPAND_LISTS)
+    any360_parallel_tests(host_d3d_layout_header_old_warns)
     set_tests_properties(host_d3d_layout_header_old_warns PROPERTIES
                          PASS_REGULAR_EXPRESSION "warning: [^\n]*tools/d3d_layout_header.py <title> --out")
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_test(NAME host_d3d_layout_header_write
              COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py" gta4
                      --out "${_layout_header}")
+    any360_parallel_tests(host_d3d_layout_header_write)
     set_tests_properties(host_d3d_layout_header_write PROPERTIES FIXTURES_SETUP d3d_layout_header)
     add_test(NAME host_d3d_layout_header_new_silent
              COMMAND ${_layout_compile} -Werror=deprecated-declarations
                      "-DANY360_TEST_LAYOUT_HEADER=\"${_layout_header}\"" -DANY360_TEST_LAYOUT=gta4_d3d::kLayout
                      "${_layout_source}"
              COMMAND_EXPAND_LISTS)
+    any360_parallel_tests(host_d3d_layout_header_new_silent)
     set_tests_properties(host_d3d_layout_header_new_silent PROPERTIES FIXTURES_REQUIRED d3d_layout_header)
     # The command that makes each title's header by hand, and the header compiled alone.
     file(GLOB _layouts CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/*/d3d_layout.json")
@@ -767,9 +858,11 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
       add_test(NAME host_d3d_layout_header_${_t}_write
                COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py" ${_t}
                        --out "${_layout_header}")
+      any360_parallel_tests(host_d3d_layout_header_${_t}_write)
       add_test(NAME host_d3d_layout_header_${_t}_compiles
                COMMAND ${CMAKE_CXX_COMPILER} -std=c++23 -fsyntax-only -x c++ -Wall -Wextra -Werror
                        -Wno-pragma-once-outside-header "-I${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/include" "${_layout_header}")
+      any360_parallel_tests(host_d3d_layout_header_${_t}_compiles)
       set_tests_properties(host_d3d_layout_header_${_t}_write PROPERTIES FIXTURES_SETUP d3d_layout_header_${_t})
       set_tests_properties(host_d3d_layout_header_${_t}_compiles PROPERTIES FIXTURES_REQUIRED d3d_layout_header_${_t})
     endforeach()
@@ -838,4 +931,5 @@ if(NOT WIN32 AND ANY360_REFERENCE_SDK AND EXISTS "${ANY360_REFERENCE_SDK}/lib/li
     set_target_properties(host_guest_fibers_tests PROPERTIES BUILD_RPATH "${ANY360_REFERENCE_SDK}/lib")
     target_compile_options(host_guest_fibers_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_guest_fibers_tests COMMAND host_guest_fibers_tests)
+    any360_cpu_tests(host_guest_fibers_tests)
 endif()

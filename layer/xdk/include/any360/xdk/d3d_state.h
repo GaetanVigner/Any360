@@ -198,9 +198,17 @@ struct D3dDrawUp {
   void (*tail)(::PPCContext&, uint8_t*) = nullptr;
 };
 inline constexpr D3dDrawUp kD3dReferenceDrawUp{D3dDrawUpEnd::kPlain, 0, nullptr};
+// The pair of words of the device through which the title's runtime takes room in the command buffer, read from its code by
+// the same build (tools/d3d_allocator.py): the address of the function it calls at `at`, that function's context (a
+// device) in the word after it. `segment`: the address of the runtime's own function that takes the room in the open
+// segment; 0: not read. at 0: no pair, the runtime takes the room itself (the reference's: Crackdown sub_826BA938).
+struct D3dAllocator {
+  uint32_t at = 0, segment = 0;
+};
 template <uint32_t kVersion>
 struct D3dTitleLayout : D3dLayout {
   D3dDrawUp draw_up;
+  D3dAllocator allocator;
 };
 // The layout's fields for the flag bytes' bits.
 inline constexpr uint32_t D3dLayout::* kD3dFlagBits[] = {

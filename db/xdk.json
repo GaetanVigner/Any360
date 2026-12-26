@@ -4664,7 +4664,14 @@
    "fable2": "0x8221EB58",
    "farcry3": "0x8362B920",
    "mirrorsedge": "0x829F9470",
-   "splitsecond": "0x888FC818"
+   "splitsecond": "0x888FC818",
+   "burnoutparadise": "0x825A99B0",
+   "crackdown": "0x827438A0",
+   "forza2": "0x82411900",
+   "gta4": "0x829A46E0",
+   "nfsmw": "0x8284DE88",
+   "simpsons": "0x82432FD0",
+   "sonic06": "0x826FCE58"
   },
   "note": "the time base (mftb) stored at r3, returns 1"
  },

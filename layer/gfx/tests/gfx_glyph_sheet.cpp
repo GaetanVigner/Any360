@@ -2,6 +2,9 @@
 // side by side, docs/GLYPHS.md section 4): the page as the title draws it, enlarged 4x, then the same page patched
 // by GlyphPages for each family, through the glyph query with the default bindings. Rows cropped to the cells.
 //   gfx_glyph_sheet <page.png> <cells.json> <out.png> [glyphs dir]
+//   gfx_glyph_sheet --tiles <list.json>: single cells drawn as a page would, each to its own PNG with its alpha:
+//     [{"family":"ps5","control":"left_y+","size":64,"out":"a.png","look":[size,drop,halo,halo radius]}, ...]
+//     (the player's default bindings, Any360's keys for keyboard_mouse; no "look": the released picture)
 // cells.json: [{"x":0,"y":0,"w":32,"h":32,"control":"a","whole":false}, ...] (controls by the bindings file's names).
 #include <algorithm>
 #include <cstdio>
@@ -23,9 +26,64 @@ std::vector<uint8_t> ReadAll(const std::string& path) {
   return {std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()};
 }
 
+int Tiles(const std::string& list, const std::string& dir) {
+  const std::vector<uint8_t> text = ReadAll(list);
+  sys::json::Value tiles;
+  std::string error;
+  if (!sys::json::Parse({reinterpret_cast<const char*>(text.data()), text.size()}, tiles, &error)) {
+    std::printf("%s: %s\n", list.c_str(), error.c_str());
+    return 1;
+  }
+  const auto now = sys::GlyphQuery::Clock::now();
+  for (const sys::json::Value& t : tiles.array) {
+    const sys::json::Value *family = t.Find("family"), *control = t.Find("control"), *size = t.Find("size"),
+                           *out = t.Find("out"), *look = t.Find("look");
+    if (!family || !control || !size || !out) return 2;
+    std::string name = control->string;
+    int direction = 0;
+    if (!name.empty() && (name.back() == '+' || name.back() == '-')) {
+      direction = name.back() == '+' ? 1 : -1;
+      name.pop_back();
+    }
+    const auto x = sys::ParseXboxControl(name);
+    if (!x) return 2;
+    sys::GlyphQuery query{sys::InputBindings().WithDefaultKeyboard()};
+    query.user(0).Connected(1, sys::FamilyNamed(family->string));
+    query.user(0).Input(1, now);
+    const sys::Glyph g = query.For(0, *x, now);
+    const std::string shown(direction ? g.Half(direction) : g.control);
+    const std::vector<uint8_t> index = ReadAll(dir + "/" + std::string(g.set) + ".json");
+    const uint32_t s = uint32_t(size->number), cell = s <= 64 ? 64 : 128;
+    sys::json::Value set;
+    sys::RgbaImage atlas;
+    const sys::json::Value* place = nullptr;
+    if (sys::json::Parse({reinterpret_cast<const char*>(index.data()), index.size()}, set)) place = set.Find("controls")->Find(shown);
+    if (!place || !sys::DecodePng(ReadAll(dir + "/" + set.Find("atlases")->Find(cell == 64 ? "64" : "128")->Find("file")->string),
+                                  atlas, &error)) {
+      std::printf("%s %s: no art (%s)\n", family->string.c_str(), control->string.c_str(), shown.c_str());
+      continue;
+    }
+    const uint32_t ax = uint32_t(place->Find("column")->number) * cell, ay = uint32_t(place->Find("row")->number) * cell;
+    std::vector<uint32_t> pixels(size_t(s) * s);
+    if (look && look->array.size() == 4) {
+      gfx::HeldLook held;
+      held.size = look->array[0].number, held.drop = look->array[1].number;
+      held.halo = look->array[2].number, held.halo_radius = look->array[3].number;
+      gfx::FitHeldGlyph(atlas, ax, ay, cell, pixels.data(), s, s, s, held);
+    } else {
+      gfx::FitGlyph(atlas, ax, ay, cell, pixels.data(), s, s, s);
+    }
+    if (!gfx::WritePng(out->string, s, s, pixels.data())) return 1;
+  }
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef ANY360_GLYPHS_DIR
+  if (argc == 3 && std::string(argv[1]) == "--tiles") return Tiles(argv[2], ANY360_GLYPHS_DIR);
+#endif
   if (argc < 4) {
     std::printf("usage: gfx_glyph_sheet <page.png> <cells.json> <out.png> [glyphs dir]\n");
     return 2;

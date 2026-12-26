@@ -2,6 +2,7 @@
 
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/time_base.h"
 
 #include <algorithm>
 #include <atomic>
@@ -346,7 +347,19 @@ void ResetDpcs() {
   if (dpc_thread.joinable()) dpc_thread.join();
 }
 
-uint32_t KeQueryPerformanceFrequency() { return 50'000'000; }
+namespace {
+std::atomic<void (*)(uint32_t)> g_frequency_asked{nullptr};
+}
+
+void OnFrequencyAsked(void (*report)(uint32_t rate)) { g_frequency_asked.store(report); }
+
+uint32_t KeQueryPerformanceFrequency() {
+  const uint32_t rate = uint32_t(TimeBaseHz());
+  if (g_frequency_asked.load(std::memory_order_relaxed)) [[unlikely]] {
+    if (void (*const report)(uint32_t) = g_frequency_asked.exchange(nullptr)) report(rate);
+  }
+  return rate;
+}
 
 // --- read/write locks ---
 

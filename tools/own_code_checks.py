@@ -76,7 +76,14 @@ HANDLERS.update({'XMemCpy': 'step', 'XMemSet': 'step', 'XAudioFill': 'count', 'D
 ELSEWHERE = {
     'XMemCreateDecompressionContext': 'calls the title\'s allocator',
     'XMemDestroyDecompressionContext': 'calls the title\'s allocator',
+    'CrtQsortNative': 'calls the title\'s comparator: xdk_crt_qsort_tests',
+    'XapiQueryPerformanceCounter': 'reads the time base: xdk_xapi_clock_tests',
+    'XapiQueryPerformanceCounterOnce': 'reads the time base: xdk_xapi_clock_tests',
 }
+# The programs that compare natives with the function of each title tools/xdk_crt.py finds, by the kind it gives.
+KIND_PROGRAMS = {'qsort': 'xdk_crt_qsort_tests_%s',
+                 'QueryPerformanceCounter': 'xdk_xapi_clock_tests_%s',
+                 'QueryPerformanceCounter (once)': 'xdk_xapi_clock_tests_%s'}
 # The programs that compare natives with a title's own code at addresses CMakeLists.txt lists ("<title> <address> ..."),
 # by the list: the program's name.
 OTHER_PROGRAMS = {'XDK_MEMCPY_BUILDS': 'xdk_memcpy_builds_tests_%s', 'XDK_I3DL2_BUILDS': 'xdk_xaudio_i3dl2_builds_tests_%s',
@@ -776,7 +783,8 @@ def build(title, out):
                 kept_r3.append('r3 compared: %08X %s' % (address, '; '.join(stops)))
             else:
                 unread[address] = sentence
-    programs = other_programs(title)
+    programs = {a: KIND_PROGRAMS[n] % title for a, n, _ in refused if n in KIND_PROGRAMS}
+    programs.update(other_programs(title))
     elsewhere = sorted({a: (a, n, programs[a]) for a, n, _ in refused if a in programs}.values())
     refused = sorted({r for r in refused if r[0] not in programs})
     write_rows(out, title, found, proven, elsewhere, refused, others, headers, paths, unread, stubs)

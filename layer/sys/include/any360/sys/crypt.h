@@ -141,6 +141,15 @@ uint32_t XeKeysHmacShaUsingKey(Guest g, uint32_t obscured_key, uint32_t in1, uin
 
 // The checksum of a console-signed blob: not computed (no known title depends on its value); the digest is zeroed.
 void XeCryptRotSumSha(Guest g, uint32_t digest, uint32_t digest_size);
+// A console's signature of a 20-byte SHA-1 `hash`, at `signature`: XE_CONSOLE_SIGNATURE, a 0x1A8-byte certificate
+// (its size, the 5-byte console id) and 0x80 bytes. The console signs with its private key; here a digest keyed by
+// `console`, the id of this machine, takes the key's place: only this machine's own signatures are recognised, and any
+// change to the hash, the certificate or the signature is seen.
+constexpr uint32_t kConsoleCertificateSize = 0x1A8, kConsoleSignatureSize = 0x228;
+void XeKeysConsolePrivateKeySign(Guest g, uint32_t hash, uint32_t signature, uint64_t console);
+// 1 for a signature of `hash` made by this machine, 0 otherwise; the same as a 32-bit word at `own` (may be null),
+// which titles want set as well as the answer.
+uint32_t XeKeysConsoleSignatureVerification(Guest g, uint32_t hash, uint32_t signature, uint32_t own, uint64_t console);
 // Signatures made with the console's keys: accepted (1), as there is no key to check them against.
 uint32_t XeCryptBnQwBeSigVerify();
 // XeCryptBnQwNeRsaPubCrypt: out = in ^ e mod n with the public key at `key` (XECRYPT_RSA: the size in 64-bit words,

@@ -12,7 +12,7 @@ implementation a title keeps.
 | `ppc/exports.cpp` | `any360_sys_ppc`: one `any360_<Export>(PPCContext&, uint8_t*)` per system call, the kernel import thunk's calling convention (r3..r10, then the caller's stack slots at r1+0x54; result in r3); `kExports` lists them for a title's binder and for `tools/build_db.py`, which counts every `ANY360_SYS_EXPORT` as native |
 | `tests/sys_io_tests.cpp` | Oracle 1: stateless calls. Links `rexruntimerd` from the reference SDK install, runs `__imp__<Export>` and `any360_<Export>` on the same random registers and two 16 KB guest blocks (strings, structures, va_lists, random printf formats with matching arguments), compares r3 and both blocks byte for byte |
 | `tests/sys_runtime_tests.cpp` | Oracle 2: calls bound to the running thread. Sets the reference runtime up in tool mode (memory and kernel state, no GPU or audio), registers a host entry in its function table and creates a guest thread that runs the cases, so the reference implementations find their current thread, PCR and process. Native and reference run from the same state (blocks, PCR, KTHREAD, KPROCESS snapshotted and restored in between); r3 and every region are compared |
-| `test.ps1` | Builds with the titles' toolchain (Visual Studio's clang++) against the SDK install named by `reference_sdk` in a `titles/<title>/pipeline.json`, runs both oracles |
+| `test.ps1` | Builds with the titles' toolchain (Visual Studio's clang++) against the SDK install named by `reference_sdk` in a `titles/<title>/pipeline.json`, runs both oracles and every other test of the build. `-Part Cpu` and `-Part Gpu` run it in two parts (a test's class: `cmake/any360_test_class.cmake`) |
 
 | `tests/sys_object_tests.cpp` | Scenario tests of the object manager against the NT kernel's documented semantics: sequences of calls checked on statuses, returned states and guest fields, handles abstracted (no reference runtime: it is not an oracle here, see below) |
 
@@ -30,7 +30,9 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   `_vsnwprintf`, `_vscwprintf`, `DbgPrint`: the Xbox CRT's printf dialect for strings and arguments in guest memory.
 - **Ke / Kf on the thread's kernel structures**: IRQL, spinlocks (owner = PCR address), critical regions (APC disable
   count), TLS (slot bitmap in the KPROCESS, values in the KTHREAD's block), the process type,
-  `KeQueryPerformanceFrequency` (50 MHz).
+  `KeQueryPerformanceFrequency` (50 MHz, the rate of the time base `any360/sys/time_base.h` keeps; 49.875 MHz for both
+  with `any360_time_base_49875`). The value the console's own export returns is unconfirmed; the log says so at a title's
+  first call.
 - **Configuration and information**: `ExGetXConfigSetting`, `XGetAVPack`, `XGetGameRegion`, `XGetLanguage`,
   `XamGetSystemVersion`, `XGetVideoMode` and the `Vd*` display queries (`VdQueryVideoMode`, `VdQueryVideoFlags`,
   `VdGetCurrentDisplayInformation`, `VdGetCurrentDisplayGamma`, `VdGetSystemCommandBuffer`,
@@ -134,7 +136,7 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   - the offline network: Winsock events (`NetDll_WSACreateEvent`, `WSACloseEvent`, `WSAWaitForMultipleEvents` with
     NT wait semantics: millisecond timeouts, the index of the event taken, `WSA_WAIT_TIMEOUT`; the reference returns 0
     whatever happened and reads the timeout in 100 ns units, so it is not the oracle there), the socket calls
-    failing like the others (`getsockname`, `getpeername`, `WSAEventSelect`), XNet random bytes and system link keys
+    failing like the others (`getsockname`, `getpeername`), XNet random bytes and system link keys
     (local: they work), key registration, and connections, server lookups and QoS failing with `WSAENETDOWN`, a lost
     connection status, `XNetQosListen`'s `ERROR_FUNCTION_FAILED` as the reference; `XNetLogonGetTitleID` from the
     XEX execution info;
@@ -144,7 +146,7 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   - the kernel: `XexLoadImage` / `XexUnloadImage` for the title's module and the system modules (by name, a path's
     directories ignored; `XexGetModuleHandle` now answers the system modules too, as a console and the reference do),
     no other image; `NtDeviceIoControlFile` answering the cache partition's disk queries as the reference;
-    `IoDismountVolumeByFileHandle`; the console-key signature calls passing as the reference; the floating-point
+    `IoDismountVolumeByFileHandle`; the console-key signature pair keyed by this machine (a signature of its own, unaltered, passes); the floating-point
     state save and restore (the thread's own state, nothing to do); `XamContentLaunchImage` finding no image.
 - **The rest of Test Drive Unlimited** (MVP reached: all 278 of its system calls; scenario tests):
   - the network: `XNetCleanup`, title server addresses not resolved (`WSAENETDOWN`), nothing to unregister
@@ -162,7 +164,7 @@ to the reference, or, where the reference is not faithful, when the scenario tes
     (device registers are plain memory), `XexLoadImageHeaders` (the XEX2 headers of an image on a mounted device; the
     reference does not implement it), `VdSetDisplayModeOverride` and `XAudioGetSpeakerConfig` as the reference.
 - **The rest of The Simpsons Game outside graphics and audio** (MVP reached: all 300 of those; scenario tests):
-  - the network: the overlapped Winsock calls (`WSARecv`, `WSARecvFrom`, `WSASend`, `WSASendTo`,
+  - the network: the overlapped Winsock calls (with the network off; `WSARecv`, `WSARecvFrom`, `WSASend`, `WSASendTo`,
     `WSAGetOverlappedResult`, `WSACancelOverlappedIO`) failing on sockets that never exist (`WSAENOTSOCK`), as the
     other socket calls; `WSASetLastError`, `WSASetEvent` / `WSAResetEvent` on the Winsock events; DNS and QoS service
     lookups completing at once with no answer (records from the kernel pool, their event set); `XNetGetOpt` giving
@@ -231,7 +233,7 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   accessible), `MmCreateKernelStack` / `MmDeleteKernelStack` (pages of the 4 KB heap; the top returned, the bottom
   taken back), `KeSuspendThread`, `KeSetCurrentStackPointers` (the thread's and PCR's stack fields, then r1);
   `NtOpenSymbolicLinkObject` / `NtQuerySymbolicLinkObject` on the file system's links; `NetDll_XNetSetSystemLinkPort`
-  (1, as the reference). Not yet: `KeGetImagePageTableEntry` and the encrypted memory calls, which need the
+  (0: the two titles that call it go on from 0 alone). Not yet: `KeGetImagePageTableEntry` and the encrypted memory calls, which need the
   executable's image range and the 0x8C000000 heap as the layer's memory knows them.
 - **The rest of XAM's content calls** (scenario tests): `XamContentCreate` (`XamContentCreateEx` without the
   sizes), `XamContentCreateInternal` / `XamContentDeleteInternal` (the system's forms, user 0xFE, on an
@@ -319,8 +321,9 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   `FIONREAD`, Winsock error codes on every host). Two modes, `any360_sys_network`: `loopback` (the default: the
   console alone at 127.0.0.1, its XNADDR static at that address, binds to any address and broadcasts kept there,
   `XNetConnect` connected, `XNetQosLookup` complete with no contact) and `off` (the console without a connection
-  described above, which `sys_io_tests` keeps as the reference's answers). Not implemented: overlapped Winsock
-  (`WSASend`, `WSARecv`, `WSAEventSelect`), which fails as before, and any network beyond the machine.
+  described above, which `sys_io_tests` keeps as the reference's answers). Overlapped Winsock (`WSASend(To)`,
+  `WSARecv(From)`, `WSAGetOverlappedResult`, `WSACancelOverlappedIO`) and `WSAEventSelect` work on those sockets
+  (net.h). Not implemented: any network beyond the machine.
   Ports (2026-11-17): the console's services sit below 1024 (VDP's 1000, which Black Ops binds), which Linux refuses
   to an unprivileged process (EACCES, the title's "Failed to bind socket, error 10013"). Every guest port below 1024
   is `kHostPortShift` (30000) + port on the host, and the host's 30001-31023 are those guest ports back

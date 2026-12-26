@@ -18,7 +18,7 @@ OTHERWISE = {
     'xdk::VerifyByAddressLines',  # that report's lines, read by host_xdk_crt_tests
 }
 # rexglue.h is the title's side of the binding (start, stop, settings): its functions the natives call.
-REXGLUE = {'GraphicsBound', 'GpuProgress', 'WaitGpuProgress', 'SubmitIndirect', 'SubmitBins'}
+REXGLUE = {'GraphicsBound', 'GpuProgress', 'GuestTimeBase', 'WaitGpuProgress', 'SubmitIndirect', 'SubmitBins'}
 
 
 def strip(text):
@@ -103,6 +103,14 @@ class ModuleHost(unittest.TestCase):
     def test_run_entries_take_the_guest_base(self):
         for f, (kind, s) in listed().items():
             self.assertEqual(kind == 'RUN', 'uint8_t*' in s, f)
+
+    def test_the_import_list_redefines_every_binding_macro(self):
+        """module_imports.inc reads system_exports.inc as a list: a macro it leaves alone would define its function."""
+        used = set(re.findall(r'^(ANY360_REXGLUE_BIND_\w+)\(', (HOST / 'system_exports.inc').read_text(encoding='utf-8'), re.M))
+        text = (HOST / 'module_imports.inc').read_text(encoding='utf-8')
+        self.assertGreater(len(used), 4)
+        for step in (r'^#pragma push_macro\("(\w+)"\)', r'^#undef (\w+)', r'^#define (\w+)\(', r'^#pragma pop_macro\("(\w+)"\)'):
+            self.assertLessEqual(used, set(re.findall(step, text, re.M)), step)
 
     def test_a_missing_function_is_seen(self):
         text = 'namespace a::xdk {\nvoid New(PPCContext& ctx, int n = 1);\ninline void Not() { New(); }\n}\n'

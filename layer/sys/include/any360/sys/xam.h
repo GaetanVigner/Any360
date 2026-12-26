@@ -568,7 +568,16 @@ class Xam {
   uint32_t GetProcedureAddress(Guest g, uint32_t module, uint32_t ordinal, uint32_t out);
   uint32_t CheckExecutablePrivilege(Guest g, uint32_t privilege) const;
   uint32_t GetExecutionId(Guest g, uint32_t info_ptr) const;
-  void RegisterTitleTerminateNotification(uint32_t registration, uint32_t create);
+  // ExRegisterTitleTerminateNotification: a registration {routine, priority, LIST_ENTRY} added or taken off.
+  void RegisterTitleTerminateNotification(Guest g, uint32_t registration, uint32_t create);
+  // The title ends (it terminates itself, launches another, its window closes): every routine still registered is
+  // called once with its registration, the highest priority first, on a guest thread of its own while the title's
+  // threads go on. Returns when they are done, or after kTerminateLimit in all with a log line: a routine that never
+  // returns does not keep the program from closing. Once a run.
+  static constexpr std::chrono::milliseconds kTerminateLimit{2000};
+  void RunTitleTerminateNotifications();
+  // XamLoaderTerminateTitle, XamLoaderLaunchTitle: those routines, then the stop.
+  void TerminateTitle(const char* reason);
 
   // Launch data handed from one title to the next (none until a title sets it).
   uint32_t LoaderSetLaunchData(Guest g, uint32_t data, uint32_t size);
@@ -714,7 +723,14 @@ class Xam {
   uint32_t GuestModule(const std::string& file) const;
   bool IsGuestModule(uint32_t handle) const;
   std::vector<Setting> settings_;
-  std::vector<uint32_t> terminate_notifications_;
+  struct TerminateNotification {
+    uint32_t registration, routine;
+    int32_t priority;
+  };
+  std::mutex terminate_mutex_;
+  std::vector<TerminateNotification> terminate_notifications_;
+  bool terminated_ = false;
+  bool NextTerminateNotification(TerminateNotification& next);
   std::vector<std::string> open_content_;
   struct Pad {
     bool seen = false;

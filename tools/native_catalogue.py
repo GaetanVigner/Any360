@@ -241,7 +241,7 @@ def body_lines(text, start):
 # Not followed: the layout's fields are read one by one (Code.layout), and the verify's own code (which side runs, what is
 # compared and counted, its reports) is not what a native computes.
 LEFT_OUT = re.compile(r'(?:Crt)?SlowCall|Run\w*Slow|RunSides|RunDynamics|Resolve|ModeOf|'
-                      r'SlowMode|Counters|Note(?:Shape|Verified)|Timed|Bound\w*|\w*RegisterDifference|CountD3dWait|'
+                      r'SlowMode|Counters|Note(?:Shape|Verified)|Timed|Bound\w*|\w*RegisterDifference|CountD3dWait|D3dEndsWait|'
                       r'ReportTimes|kNames')
 
 NATIVE_STEMS = {p.stem for p in (NATIVES_H, FIBERS_H, DRAW_H, ENGINES_H)}

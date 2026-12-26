@@ -170,6 +170,24 @@ bool IsRealInput(const GamepadState& before, const GamepadState& after) {
   return false;
 }
 
+GamepadState WithoutPad(const GamepadState& merged, const GamepadState& pad) {
+  GamepadState rest = merged;
+  rest.buttons = uint16_t(merged.buttons & ~pad.buttons);
+  auto trigger = [](uint8_t& value, uint8_t own) {
+    if (2 * int(own) >= int(value)) value = 0;
+  };
+  auto axis = [](int16_t& value, int16_t own) {
+    if (value > 0 ? 2 * int(own) >= int(value) : 2 * int(own) <= int(value)) value = 0;
+  };
+  trigger(rest.left_trigger, pad.left_trigger);
+  trigger(rest.right_trigger, pad.right_trigger);
+  axis(rest.thumb_lx, pad.thumb_lx);
+  axis(rest.thumb_ly, pad.thumb_ly);
+  axis(rest.thumb_rx, pad.thumb_rx);
+  axis(rest.thumb_ry, pad.thumb_ry);
+  return rest;
+}
+
 ActiveDevice::Device* ActiveDevice::Find(uint32_t id) {
   for (size_t i = 0; i < count_; ++i)
     if (devices_[i].id == id) return &devices_[i];
@@ -224,6 +242,10 @@ void ActiveDevice::Input(uint32_t device, Clock::time_point at) {
   }
 }
 
+void ActiveDevice::Prefer(uint32_t device) {
+  if (const Device* d = Find(device)) Show(d->family);
+}
+
 ControllerFamily ActiveDevice::Shown(Clock::time_point at) {
   if (pending_ && at - candidate_since_ >= kDebounce) Show(candidate_);
   return forced_ == ControllerFamily::kCount ? shown_ : forced_;
@@ -235,11 +257,43 @@ void ActiveDevice::Force(ControllerFamily family) {
   if ((forced_ == ControllerFamily::kCount ? shown_ : forced_) != before) ++generation_;
 }
 
+namespace {
+
+// Whether a source is of the family's kind: a key or the mouse for the keyboard, a control the pad has for a pad.
+bool Shows(ControllerFamily f, const BindingSource& s) {
+  if (f == ControllerFamily::kKeyboardMouse) return s.kind != BindingSource::Kind::kPad;
+  return s.kind == BindingSource::Kind::kPad && Has(f, s.pad);
+}
+
+// The control that drives one half of a stick axis bound to `binding` (null: the axis's own place, a pad's only): the
+// first source of the family's kind for that direction.
+std::string HalfName(ControllerFamily f, XboxControl axis, const Binding* binding, bool plus) {
+  const auto half = [](PadControl pad, bool up) { return std::string(Name(pad)) + (up ? '+' : '-'); };
+  const auto whole = [](PadControl pad) { return pad >= PadControl::kLeftX && pad <= PadControl::kRightY; };
+  if (!binding) return f == ControllerFamily::kKeyboardMouse ? std::string() : half(OwnPlace(axis), plus);
+  for (const BindingSource& s : binding->sources) {
+    if (!Shows(f, s)) continue;
+    if (s.kind == BindingSource::Kind::kMouse && (s.name == "x" || s.name == "y")) return "mouse:" + s.name;
+    if (s.kind == BindingSource::Kind::kPad && whole(s.pad)) return half(s.pad, plus);
+    const bool drives_plus = s.kind == BindingSource::Kind::kPad ? s.value >= 0 : (s.value < 0) == s.invert;
+    if (drives_plus != plus) continue;
+    if (s.kind == BindingSource::Kind::kPad) return std::string(Name(s.pad));
+    return (s.kind == BindingSource::Kind::kKey ? "key:" : "mouse:") + s.name;
+  }
+  return {};
+}
+
+}  // namespace
+
 void GlyphQuery::SetBindings(const InputBindings& bindings) {
   for (uint32_t u = 0; u < kUsers; ++u)
   for (size_t f = 0; f < size_t(ControllerFamily::kCount); ++f) {
     const bool keyboard = ControllerFamily(f) == ControllerFamily::kKeyboardMouse;
     const auto chosen = ResolveProfile(bindings, ProfileFor(bindings, u, ControllerFamily(f)), keyboard ? "" : "gamepad");
+    for (size_t a = 0; a < 4; ++a) {
+      const XboxControl axis = XboxControl(size_t(XboxControl::kLeftX) + a);
+      for (const bool plus : {false, true}) halves_[u][f][a][plus] = HalfName(ControllerFamily(f), axis, chosen[size_t(axis)], plus);
+    }
     for (size_t t = 0; t < size_t(XboxControl::kCount); ++t) {
       std::string& name = names_[u][f][t];
       name.clear();
@@ -282,6 +336,10 @@ Glyph GlyphQuery::For(uint32_t user_index, XboxControl control, Clock::time_poin
   g.family = f;
   g.set = GlyphSet(f);
   if (control < XboxControl::kCount) g.control = names_[user_index < kUsers ? user_index : 0][size_t(f)][size_t(control)];
+  if (IsStickAxis(control)) {
+    const auto& half = halves_[user_index < kUsers ? user_index : 0][size_t(f)][size_t(control) - size_t(XboxControl::kLeftX)];
+    g.minus = half[0], g.plus = half[1];
+  }
   return g;
 }
 

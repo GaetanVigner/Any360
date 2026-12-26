@@ -64,7 +64,14 @@
   {"kind": "ceil", "sha256": "5cd7d45614981b7ecdee98c78d47d9673b1d9f6e733d35a8f059acc727fd59f8", "length": 15, "from": "svr2009 0x8257E258"},
   {"kind": "ceil", "sha256": "ee0fc7e4b7e76f7bacd029e4a26a7c8746123cdd6eaf1837c159bac6346e8f50", "length": 15, "from": "codbo 0x825FAC10"},
   {"kind": "floor", "sha256": "5920731ac1fede756db3edaf981c5b7b76c7deb922f03745ecaf8b8ae1ce8f97", "length": 15, "from": "simpsons 0x82A3D790"},
-  {"kind": "uint64_to_double", "sha256": "130837c1273159d75a4ba89b9bbf66d885adc91ef0fe030f8497f703b8d4d40a", "length": 10, "from": "simpsons 0x82A426F0"}
+  {"kind": "uint64_to_double", "sha256": "130837c1273159d75a4ba89b9bbf66d885adc91ef0fe030f8497f703b8d4d40a", "length": 10, "from": "simpsons 0x82A426F0"},
+  {"kind": "QueryPerformanceCounter", "sha256": "4743d5a3b554d7f8a1db09d6342340c0b5daf3947ff1ff5c4a135f35754362c5", "length": 8, "from": "burnoutparadise 0x825A99B0"},
+  {"kind": "QueryPerformanceCounter", "sha256": "9261bb8e8af008c82adcc62d1f8dbcd40fd20405b0f580a1eff50b61201fdb24", "length": 7, "from": "codbo 0x824CF3F8"},
+  {"kind": "QueryPerformanceCounter (once)", "sha256": "36849fd80b52e8f55e9a3fd51e907bb082b2be8549b6b0cffbeff09840ab9923", "length": 5, "from": "tdu 0x82692D38"},
+  {"kind": "qsort", "sha256": "f5a418a473a91a15fb324da2d4fe09d1fa5acf6c08ef4c87d0b1380488807382", "length": 242, "from": "burnoutparadise 0x8278DB78"},
+  {"kind": "qsort", "sha256": "3e4ae2e325e93c24cc1514cc139c5c35872ee9081cfed4b6d00654355791ff7e", "length": 242, "from": "tdu 0x82642A48"},
+  {"kind": "qsort", "sha256": "1bcf06c0d7cad35080ff1ce84df37cd2d496c39094611f26dccbbef5ba41b883", "length": 235, "from": "mirrorsedge 0x829E89A0"},
+  {"kind": "qsort", "sha256": "da94698044d58501e7d8dd79b72d56124b777b1dbcd082d49b217c7111ae2fe5", "length": 230, "from": "splitsecond 0x888BE490"}
  ],
  "character_class": [
   {"sha256": "f58f22a13bdc07dff14b0967f1fea2efe6178257cc92d862c4f955e6c903ef2a", "length": 7, "from": "crackdown 0x82ABF4B8"}

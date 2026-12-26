@@ -9,6 +9,8 @@
 //   plugged back takes its slot again (when another pad took it meanwhile, it is a new pad).
 // - Pads beyond the four wait, in order, and take a slot as soon as one frees.
 // - The keyboard and mouse join one player (kKeyboardUser by default, the first) without taking a slot.
+// - One player (set_one_player, off by default): every pad, however many, and the keyboard feed user 0; the other
+//   users have no controller. The slots are still kept underneath.
 #pragma once
 
 #include <array>
@@ -22,6 +24,10 @@ class PlayerSlots {
   static constexpr uint32_t kUsers = 4;
   static constexpr uint32_t kNone = 0xFFFFFFFFu;
 
+  // One player: every device is user 0's. Set before the first device connects.
+  void set_one_player(bool on) { one_player_ = on; }
+  bool one_player() const { return one_player_; }
+
   // A pad connected: its user, or kNone while it waits for a slot.
   uint32_t ConnectPad(uint32_t device, uint64_t identity);
   // The keyboard (or mouse) connected: the user it joins.
@@ -33,10 +39,11 @@ class PlayerSlots {
   uint32_t UserOf(uint32_t device) const;
   // Whether a pad sits in the slot (XInput's "connected" for that user). The keyboard's user counts as connected.
   bool Connected(uint32_t user) const;
-  // The pad in a slot (kNone when empty).
-  uint32_t PadIn(uint32_t user) const { return user < kUsers ? slots_[user].device : kNone; }
+  // The pad in a slot (kNone when empty). One player: the first slot's pad for user 0, kNone for the others; user 0's
+  // pads are those UserOf gives 0.
+  uint32_t PadIn(uint32_t user) const;
   void set_keyboard_user(uint32_t user) { keyboard_user_ = user < kUsers ? user : 0; }
-  uint32_t keyboard_user() const { return keyboard_user_; }
+  uint32_t keyboard_user() const { return one_player_ ? 0 : keyboard_user_; }
 
  private:
   struct Slot {
@@ -55,6 +62,7 @@ class PlayerSlots {
   std::vector<Waiting> waiting_;
   std::vector<uint32_t> keyboards_;
   uint32_t keyboard_user_ = 0;
+  bool one_player_ = false;
   uint64_t order_ = 0;
 };
 

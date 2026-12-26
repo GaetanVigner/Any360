@@ -1,41 +1,20 @@
 #include "any360/sys/variables.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <thread>
 
 #include "any360/sys/objects.h"
 #include "any360/sys/threading.h"
+#include "any360/sys/time_base.h"
 #include "any360/sys/xam.h"
-
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#endif
 
 namespace any360::sys {
 
 namespace {
 
-const auto kBoot = std::chrono::steady_clock::now();
-#if defined(_WIN32)
-// The performance counter at the same start, and its rate: Windows' runs at 10 MHz, already 100-ns units.
-int64_t Counter() {
-  LARGE_INTEGER now;
-  QueryPerformanceCounter(&now);
-  return now.QuadPart;
-}
-const int64_t kBootCounter = Counter();
-const int64_t kCounterRate = [] {
-  LARGE_INTEGER rate;
-  QueryPerformanceFrequency(&rate);
-  return rate.QuadPart;
-}();
-#endif
+static_assert(kTimeBaseHz == 5 * 10'000'000 && kTimeBaseHzInTitles * 80 == 399 * 10'000'000ull);
 
 uint32_t FourCC(const char* tag) { return uint32_t(tag[0]) << 24 | uint32_t(tag[1]) << 16 | uint32_t(tag[2]) << 8 | uint32_t(tag[3]); }
 
@@ -85,14 +64,8 @@ void KernelVariables::Tick(Guest g) {
 }
 
 uint64_t InterruptTime() {
-#if defined(_WIN32)
-  // The counter read directly (steady_clock converts it to nanoseconds, then this to 100 ns units again).
-  const int64_t ticks = Counter() - kBootCounter;
-  if (kCounterRate == 10000000) return uint64_t(ticks);
-  return uint64_t(ticks / kCounterRate * 10000000 + ticks % kCounterRate * 10000000 / kCounterRate);
-#else
-  return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - kBoot).count() / 100);
-#endif
+  const uint64_t ticks = TimeBase();
+  return TimeBaseHz() == kTimeBaseHz ? ticks / 5 : ticks * 80 / 399;
 }
 
 uint32_t UptimeMilliseconds() {

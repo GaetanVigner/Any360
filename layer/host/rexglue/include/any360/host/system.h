@@ -16,6 +16,7 @@
 // the graphics binding's (rexglue.h).
 #pragma once
 
+#include <rex/chrono/clock.h>
 #include <rex/ppc.h>
 
 #include <atomic>
@@ -76,6 +77,8 @@ struct SystemOptions {
   // Any360 decides which input device is which player (players.h: stable split-screen slots, each pad's family for
   // its bindings and glyphs); false: the runtime's own assignment.
   bool player_slots = true;
+  // One player (players.h, SetOnePlayer): every pad and the keyboard feed user 0. Nothing without player_slots.
+  bool one_player = false;
 };
 
 // Prepares any360::sys inside the running runtime: the guest memory, the kernel heap, the dispatcher its scheduler
@@ -161,6 +164,12 @@ std::unique_lock<std::mutex> LockHostInput();
     ::any360::host::rexglue::CallSystemExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
                                               ctx, base);                                                                \
   }
+
+// The title's own mftb: its recompiled code calls the runtime's guest clock (REX_QUERY_TIMEBASE), which this definition
+// in the title takes from the runtime's import library, as the overrides above. Every mftb of the title, the natives'
+// QueryPerformanceCounter and the kernel's clocks then read one time base.
+#define ANY360_REXGLUE_BIND_TIME_BASE() \
+  uint64_t rex::chrono::Clock::QueryGuestTickCount() { return ::any360::host::rexglue::GuestTimeBase(); }
 
 #define ANY360_REXGLUE_SYSTEM_REFERENCE(name)                                \
   static const ::any360::host::rexglue::GuestFunction reference =          \

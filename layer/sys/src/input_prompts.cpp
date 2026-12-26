@@ -144,7 +144,8 @@ PromptChoice ChoosePrompt(const PromptTable& table, uint32_t asked, const Glyph&
     c.art = PromptChoice::Art::kUnbound;
     return c;
   }
-  std::optional<PromptPlace> place = c.art_set >= 0 ? XboxPlaceOf(answer.control) : std::nullopt;
+  const std::string_view half = control->direction ? answer.Half(control->direction) : std::string_view();
+  std::optional<PromptPlace> place = c.art_set >= 0 ? XboxPlaceOf(half.empty() ? answer.control : half) : std::nullopt;
   if (place && place->direction == 0 && IsAxis(place->control)) place->direction = control->direction;
   const std::optional<uint32_t> id = place ? table.Id(*place) : std::nullopt;
   if (!id) {

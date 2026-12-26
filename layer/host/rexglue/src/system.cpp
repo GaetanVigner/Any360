@@ -491,6 +491,7 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
   g_base = kernel->memory()->virtual_membase();
   g_log = options.log;
   g_player_slots = options.player_slots;
+  SetOnePlayer(options.one_player);
   g_player_log = [log = options.log](const std::string& line) {
     if (log) log("input: " + line);
   };

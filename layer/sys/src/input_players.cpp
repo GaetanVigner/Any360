@@ -35,12 +35,12 @@ uint32_t PlayerSlots::ConnectPad(uint32_t device, uint64_t identity) {
     if (w.device == device) return kNone;
   const uint32_t u = Place(device, identity);
   if (u == kNone) waiting_.push_back({device, identity});
-  return u;
+  return one_player_ ? 0 : u;
 }
 
 uint32_t PlayerSlots::ConnectKeyboard(uint32_t device) {
   if (std::find(keyboards_.begin(), keyboards_.end(), device) == keyboards_.end()) keyboards_.push_back(device);
-  return keyboard_user_;
+  return keyboard_user();
 }
 
 uint32_t PlayerSlots::Disconnected(uint32_t device) {
@@ -63,7 +63,7 @@ uint32_t PlayerSlots::Disconnected(uint32_t device) {
       const Waiting w = waiting_.front();
       waiting_.erase(waiting_.begin());
       Place(w.device, w.identity);
-      return w.device;
+      return one_player_ ? kNone : w.device;
     }
     return kNone;
   }
@@ -72,14 +72,24 @@ uint32_t PlayerSlots::Disconnected(uint32_t device) {
 
 uint32_t PlayerSlots::UserOf(uint32_t device) const {
   for (uint32_t u = 0; u < kUsers; ++u)
-    if (slots_[u].device == device) return u;
-  if (std::find(keyboards_.begin(), keyboards_.end(), device) != keyboards_.end()) return keyboard_user_;
+    if (slots_[u].device == device) return one_player_ ? 0 : u;
+  if (std::find(keyboards_.begin(), keyboards_.end(), device) != keyboards_.end()) return keyboard_user();
+  if (one_player_ && std::any_of(waiting_.begin(), waiting_.end(), [&](const Waiting& w) { return w.device == device; })) return 0;
+  return kNone;
+}
+
+uint32_t PlayerSlots::PadIn(uint32_t user) const {
+  if (user >= kUsers) return kNone;
+  if (!one_player_) return slots_[user].device;
+  if (user != 0) return kNone;
+  for (const Slot& s : slots_)
+    if (s.device != kNone) return s.device;
   return kNone;
 }
 
 bool PlayerSlots::Connected(uint32_t user) const {
   if (user >= kUsers) return false;
-  return slots_[user].device != kNone || (user == keyboard_user_ && !keyboards_.empty());
+  return PadIn(user) != kNone || (user == keyboard_user() && !keyboards_.empty());
 }
 
 }  // namespace any360::sys

@@ -22,11 +22,17 @@ namespace any360::host::rexglue {
 // leaving and their families.
 void InstallPlayers(rex::input::InputSystem* input, std::function<void(const std::string&)> log);
 bool PlayersInstalled();
+// One player (docs/GLYPHS.md section 1; off by default): every pad, however many, and the keyboard feed user 0, whose
+// state the runtime merges (buttons OR, the stronger trigger and stick axis) and whose vibration reaches every pad;
+// users 1 to 3 have no controller. Taken before InstallPlayers only; a runtime without the device hook ignores it.
+void SetOnePlayer(bool on);
 // After the runtime read `merged` (every device of `user` folded): which of the user's devices gave real input, for
 // the glyphs. Reads the user's pad alone through `input` when the keyboard shares the user (the caller holds
-// LockHostInput).
+// LockHostInput). One player: every pad read alone, unless user 0 has one pad and nothing else.
 void ObservePlayer(rex::input::InputSystem* input, uint32_t user, const sys::GamepadState& merged);
-// The family of the pad `user` plays on (kCount when none or unknown): the bindings profile follows it.
+// The family of the pad `user` plays on (kCount when none or unknown): the bindings profile follows it. One player: the
+// pad in use, the last one pressed; before any press the first connected; once it is unplugged the one held, else the
+// last one used.
 sys::ControllerFamily PlayerFamily(uint32_t user);
 // The glyph of a control of the title's controller for `user`, now (docs/GLYPHS.md section 3).
 sys::Glyph PlayerGlyph(uint32_t user, sys::XboxControl control);

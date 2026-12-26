@@ -21,6 +21,7 @@ target_include_directories(cpu_isa_tests PRIVATE ${CPU_GENERATED} tests)
 target_link_libraries(cpu_isa_tests PRIVATE any360_xdk)
 target_compile_options(cpu_isa_tests PRIVATE ${CPU_TEST_OPTIONS})
 add_test(NAME cpu_isa_tests COMMAND cpu_isa_tests)
+any360_parallel_tests(cpu_isa_tests)
 # The same tests with the translated code on the runtime's context (PPCContext, from the reference SDK's headers), as
 # a title binds it (tests/cpu_bridge.h): the instruction cases also with volatile memory accesses (the e2e functions
 # without, NOTES of docs/perf/archive/2026-12-01-cpu-binding-1).
@@ -32,6 +33,7 @@ if(ANY360_REFERENCE_SDK)
   target_link_libraries(cpu_isa_tests_rex PRIVATE any360_xdk)
   target_compile_options(cpu_isa_tests_rex PRIVATE ${CPU_TEST_OPTIONS})
   add_test(NAME cpu_isa_tests_rex COMMAND cpu_isa_tests_rex)
+  any360_parallel_tests(cpu_isa_tests_rex)
   # cpu_scalar_bench: each floating-point instruction in blocks, ReXGlue's statements against the translation (built
   # like the titles' code, and for the host's FMA unit) and the host's floor; cpu_scalar_fma_tests: the fused
   # operations' two builds bit for bit; cpu_scalar_exact_tests: the translation against ReXGlue's statements bit
@@ -63,10 +65,12 @@ if(ANY360_REFERENCE_SDK)
   target_link_libraries(cpu_scalar_fma_tests PRIVATE cpu_scalar_tables)
   target_compile_options(cpu_scalar_fma_tests PRIVATE ${CPU_TEST_OPTIONS} -mxsave)
   add_test(NAME cpu_scalar_fma_tests COMMAND cpu_scalar_fma_tests)
+  any360_parallel_tests(cpu_scalar_fma_tests)
   add_executable(cpu_scalar_exact_tests tests/cpu_scalar_exact_tests.cpp)
   target_link_libraries(cpu_scalar_exact_tests PRIVATE cpu_scalar_tables)
   target_compile_options(cpu_scalar_exact_tests PRIVATE ${CPU_TEST_OPTIONS})
   add_test(NAME cpu_scalar_exact_tests COMMAND cpu_scalar_exact_tests)
+  any360_parallel_tests(cpu_scalar_exact_tests)
   # The FMA blocks are built target("fma") with internal linkage: no function with VEX code may be one the linker
   # could keep for the baseline units.
   get_filename_component(SCALAR_LLVM "${CMAKE_CXX_COMPILER}" DIRECTORY)
@@ -75,8 +79,11 @@ if(ANY360_REFERENCE_SDK)
                    $<TARGET_OBJECTS:cpu_scalar_tables>)
 endif()
 add_test(NAME tools_cpu_e2e_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_cpu_e2e.py)
+any360_parallel_tests(tools_cpu_e2e_tests)
 add_test(NAME tools_vector_alias_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_vector_alias_check.py)
+any360_parallel_tests(tools_vector_alias_tests)
 add_test(NAME sdk_series_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_sdk_series.py)
+any360_parallel_tests(sdk_series_tests)
 set_tests_properties(sdk_series_tests PROPERTIES ENVIRONMENT "ANY360_CXX=${CMAKE_CXX_COMPILER}")
 
 add_custom_command(

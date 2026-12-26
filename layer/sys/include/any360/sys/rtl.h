@@ -73,7 +73,6 @@ uint32_t RtlImageDirectoryEntryToData(Guest g, uint32_t base, uint32_t mapped_as
 // The number of leading bytes that are equal.
 uint32_t RtlCompareMemory(Guest g, uint32_t source1, uint32_t source2, uint32_t length);
 // Structured exception handling is not provided yet: these do nothing, as the reference runtime does.
-void RtlCaptureContext();
 void RtlUnwind();
 void __C_specific_handler();
 

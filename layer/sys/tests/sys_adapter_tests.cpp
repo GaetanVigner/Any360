@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -14,8 +15,12 @@
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
+#include <vector>
 
 #include "any360/sys/config.h"
 #include "any360/sys/exports.h"
@@ -23,10 +28,12 @@
 #include "any360/sys/format.h"
 #include "any360/sys/ldi.h"
 #include "any360/sys/memory.h"
+#include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/win32.h"
 #include "any360/sys/xam.h"
+#include "any360/sys/xam_messages.h"
 #include "guest_memory.h"
 
 namespace {
@@ -922,6 +929,8 @@ void EarlierBatchAdapters() {
   CHECK(Call("XamReadString", {0x4D5307E6, 0xFFFF, 0, kOut + 16, kOut + 8, 0}) == 0x80070057);
   CHECK(Call("NetDll_WSAStartupEx", {0, 0x0202, kOut + 0x100, 0x0202}) == 0 && G().Load16(kOut + 0x100) == 0x0202);
   CHECK(Call("NetDll_XNetStartupEx", {0, 0, 0x20501400}) == 0);
+  // The system link port: 0, which titles go on from.
+  for (const uint32_t port : {0u, 1000u, 3074u, 0xFFFFu}) CHECK(Call("NetDll_XNetSetSystemLinkPort", {1, port}) == 0);
   CHECK(Call("XamNetworkStorageUserHasPrivilege", {0}) == 0);
   CHECK(Call("ObLookupAnyThreadByThreadId", {0x7777, kOut}) == 0xC0000225);
   // Tenth batch: the allocate procedure through the scheduler's dispatcher, on the calling thread.
@@ -935,6 +944,412 @@ void EarlierBatchAdapters() {
   CHECK(Call("XexLoadImageFromMemory", {kBuf, 0x100, kOut + 0x40, 0, 0, kOut + 0x80}) == 0xC0000035);
   std::memcpy(g_base + kOut + 0x40, "dlc.xex", 8);
   CHECK(Call("XexLoadImageFromMemory", {kBuf, 0x100, kOut + 0x40, 0, 0, kOut + 0x80}) == 0xC000000F);
+}
+
+// XeKeysConsolePrivateKeySign and XeKeysConsoleSignatureVerification as a title's cache header uses them: the SHA-1 of
+// its data signed into 0x228 bytes, checked later with the word it wants set beside the answer.
+void ConsoleSignatures() {
+  constexpr uint32_t kHash = kData + 0x800, kSignature = kData + 0x820, kOwn = kData + 0xA60, kSize = 0x228;
+  for (uint32_t i = 0; i < 20; ++i) g_base[kHash + i] = uint8_t(i * 13 + 5);
+  std::memset(g_base + kSignature - 4, 0xEE, kSize + 8);
+  CHECK(Call("XeKeysConsolePrivateKeySign", {kHash, kSignature}) == 0);
+  CHECK(G().Load32(kSignature - 4) == 0xEEEEEEEE && G().Load32(kSignature + kSize) == 0xEEEEEEEE);
+  CHECK(G().Load16(kSignature) == 0x1A8);
+  CHECK(Call("XeKeysGetConsoleID", {kOut, 0}) == 0 && std::memcmp(g_base + kSignature + 2, g_base + kOut, 5) == 0);
+  bool zero = true;
+  for (uint32_t i = 7; i < 0x1A8; ++i) zero = zero && g_base[kSignature + i] == 0;
+  CHECK(zero);
+  const auto verify = [&](uint32_t answer) {
+    G().Store32(kOwn, 0xEEEEEEEE), G().Store32(kOwn + 4, 0xEEEEEEEE);
+    return Call("XeKeysConsoleSignatureVerification", {kHash, kSignature, kOwn}) == answer && G().Load32(kOwn) == answer &&
+           G().Load32(kOwn + 4) == 0xEEEEEEEE;
+  };
+  CHECK(verify(1));
+  CHECK(Call("XeKeysConsoleSignatureVerification", {kHash, kSignature, 0}) == 1);
+  // Every byte of the hash and of the signature counts.
+  bool seen = true;
+  for (uint32_t i = 0; i < 20 + kSize; ++i) {
+    const uint32_t at = i < 20 ? kHash + i : kSignature + i - 20;
+    g_base[at] ^= 0x10;
+    seen = seen && verify(0);
+    g_base[at] ^= 0x10;
+  }
+  CHECK(seen && verify(1));
+  // The same hash signs the same way; another console's signature is not this one's.
+  std::memcpy(g_base + kOut, g_base + kSignature, kSize);
+  CHECK(Call("XeKeysConsolePrivateKeySign", {kHash, kSignature}) == 0 &&
+        std::memcmp(g_base + kOut, g_base + kSignature, kSize) == 0);
+  const uint64_t machine = XamState().title().machine_id;
+  XamState().title().machine_id = machine + 1;
+  CHECK(verify(0));
+  XamState().title().machine_id = machine;
+  CHECK(verify(1));
+  // From one run to the next, on this console: the bytes an earlier run left (worked out apart from this code) are
+  // the ones signed now, and pass.
+  static const uint8_t kEarlier[0x80] = {
+      0xB8, 0x61, 0x1D, 0x98, 0x71, 0xB4, 0xFB, 0xBA, 0x8C, 0xFB, 0xBA, 0x37, 0x09, 0x16, 0x75, 0xE7, 0x24, 0xBE, 0xEB, 0xAF, 0x20, 0x33,
+      0x40, 0x6E, 0xF9, 0x96, 0xF6, 0xFF, 0xC7, 0xF6, 0xE2, 0xD9, 0xC5, 0x42, 0x73, 0x07, 0x36, 0x5D, 0x38, 0xEF, 0xB0, 0xA1, 0x9D, 0xBC,
+      0x41, 0xA7, 0xF3, 0x74, 0x0E, 0x6A, 0x8B, 0xFE, 0xBC, 0x67, 0x5E, 0x63, 0x0D, 0x8A, 0x7E, 0x09, 0x0E, 0xD1, 0x61, 0x7A, 0xD2, 0x14,
+      0xF0, 0x9A, 0x8F, 0xB6, 0xAF, 0x2F, 0x54, 0xA2, 0xDE, 0x10, 0x72, 0x29, 0xA8, 0xA3, 0x3D, 0x46, 0xAB, 0x57, 0xA4, 0xE0, 0x23, 0x47,
+      0xD8, 0xE2, 0x62, 0x6F, 0x0D, 0x0A, 0x0F, 0xE9, 0x5B, 0x6D, 0x67, 0x38, 0x04, 0x47, 0x0D, 0xD7, 0xA1, 0x84, 0x1D, 0xD7, 0x63, 0xEE,
+      0xEF, 0xE6, 0x26, 0xB2, 0x01, 0x7D, 0x6D, 0xE5, 0x4D, 0xB9, 0xB2, 0xA0, 0x98, 0x3F, 0xE2, 0x93, 0x23, 0x83};
+  CHECK(machine == 0xFA00000000000001ull && std::memcmp(g_base + kSignature + 0x1A8, kEarlier, sizeof kEarlier) == 0);
+  std::memcpy(g_base + kOut, g_base + kSignature, kSize);
+  XamState().Reset();
+  std::memset(g_base + kSignature, 0, kSize);
+  G().Store16(kSignature, 0x1A8), std::memcpy(g_base + kSignature + 2, "\x93\x01\x64\xE6\x07", 5);
+  std::memcpy(g_base + kSignature + 0x1A8, kEarlier, sizeof kEarlier);
+  CHECK(verify(1));
+  // A signature cut short or half written, at any length: the rest zero, then the rest what was on the disk before.
+  bool refused = true;
+  for (const uint8_t rest : {uint8_t(0), uint8_t(0xEE)}) {
+    for (uint32_t written = 0; written < kSize; ++written) {
+      std::memset(g_base + kSignature, rest, kSize);
+      std::memcpy(g_base + kSignature, g_base + kOut, written);
+      refused = refused && (std::memcmp(g_base + kSignature, g_base + kOut, kSize) == 0 || verify(0));
+    }
+  }
+  CHECK(refused);
+  // The title's header as it keeps it on its cache partition: a 0x3FC-byte block whose signature is at +4 and whose
+  // data, from +0x22C on, is hashed over 88 bytes. One an earlier Any360 left was never signed (the signature zero, or
+  // whatever the title's stack held): refused, so the title formats once; formatted and signed, it passes.
+  constexpr uint32_t kHeader = kData + 0xC00, kDigest = kData + 0xAA0;
+  const auto accepted = [&] {
+    Call("XeCryptSha", {kHeader + 0x22C, 88, 0, 0, 0, 0, kDigest, 20});
+    G().Store32(kOwn, 0);
+    return Call("XeKeysConsoleSignatureVerification", {kDigest, kHeader + 4, kOwn}) != 0 && G().Load32(kOwn) != 0;
+  };
+  for (const int fill : {0, 0xEE}) {
+    std::memset(g_base + kHeader, fill, 0x400);
+    G().Store32(kHeader, 0x4A6F7368), G().Store32(kHeader + 0x274, 1);
+    CHECK(!accepted());
+    Call("XeKeysConsolePrivateKeySign", {kDigest, kHeader + 4});
+    CHECK(accepted());
+    g_base[kHeader + 0x22C + 87] ^= 1;
+    CHECK(!accepted());
+  }
+}
+
+// The routines registered for the title's end: played by the dispatcher, one of them unregistering itself as XAPI's
+// does, one unregistering another, one never returning.
+constexpr uint32_t kTerminate = kData + 0xB00, kEndPlain = 0x82002000, kEndSelf = 0x82002100, kEndOther = 0x82002200,
+                   kEndHangs = 0x82002300;
+std::mutex g_end_mutex;
+std::condition_variable g_end_wake;
+bool g_end_release = false;
+std::vector<std::pair<uint32_t, uint32_t>> g_ended;  // routine, r3
+std::vector<std::string> g_stops;
+uint64_t EndRoutine(uint32_t address, uint32_t stack_top, uint32_t pcr, const uint64_t* args, uint32_t count, void*) {
+  {
+    std::lock_guard lock(g_end_mutex);
+    g_ended.push_back({address, count == 1 && stack_top && pcr && pcr != kPcr ? uint32_t(args[0]) : 0});
+  }
+  if (address == kEndSelf) Call("ExRegisterTitleTerminateNotification", {args[0], 0});
+  if (address == kEndOther) Call("ExRegisterTitleTerminateNotification", {kTerminate + 0x40, 0});
+  if (address == kEndHangs) {
+    std::unique_lock lock(g_end_mutex);
+    g_end_wake.wait(lock, [] { return g_end_release; });
+    g_end_release = false;
+    g_end_wake.notify_all();
+  }
+  return 0;
+}
+void EndStop(const char* reason, uint32_t code) {
+  std::lock_guard lock(g_end_mutex);
+  g_stops.push_back(std::to_string(g_ended.size()) + " " + reason + " " + std::to_string(code));
+}
+
+void TitleEnd() {
+  using Ended = std::vector<std::pair<uint32_t, uint32_t>>;
+  const auto fresh = [] {
+    XamState().Reset();
+    XamState().host().stop = &EndStop;
+    g_ended.clear(), g_stops.clear();
+  };
+  const auto add = [](uint32_t slot, uint32_t routine, uint32_t priority) {
+    const uint32_t at = kTerminate + slot * 0x20;
+    G().Store32(at, routine), G().Store32(at + 4, priority), G().Store32(at + 8, 0), G().Store32(at + 12, 0);
+    Call("ExRegisterTitleTerminateNotification", {at, 1});
+    return at;
+  };
+  Threads().SetDispatcher(&EndRoutine, nullptr);
+  // Highest priority first, each with its registration, before the stop.
+  fresh();
+  const uint32_t low = add(0, kEndPlain, 0x10), cache = add(1, kEndSelf, 0x6F000000), high = add(3, kEndPlain, 0x7D800000);
+  Call("ExRegisterTitleTerminateNotification", {low, 1});
+  Call("XamLoaderTerminateTitle", {});
+  CHECK((g_ended == Ended{{kEndPlain, high}, {kEndSelf, cache}, {kEndPlain, low}}));
+  CHECK(g_stops == std::vector<std::string>{"3 title terminated 0"});
+  Call("XamLoaderTerminateTitle", {});
+  CHECK(g_ended.size() == 3 && g_stops.size() == 2);
+  // Taken off by itself before the end, or by another routine during it: not called.
+  fresh();
+  add(0, kEndPlain, 1), add(2, kEndPlain, 2);
+  const uint32_t other = add(4, kEndOther, 3);
+  Call("ExRegisterTitleTerminateNotification", {kTerminate, 0});
+  Call("XamLoaderLaunchTitle", {0, 0});
+  CHECK((g_ended == Ended{{kEndOther, other}}) && g_stops == std::vector<std::string>{"1 title launched another title 0"});
+  // None registered, and a bug check: the stop alone.
+  fresh();
+  Call("XamLoaderTerminateTitle", {});
+  CHECK(g_ended.empty() && g_stops.size() == 1);
+  fresh();
+  add(0, kEndPlain, 1);
+  Call("KeBugCheck", {0x1234});
+  CHECK(g_ended.empty() && g_stops == std::vector<std::string>{"0 bug check 4660"});
+  // A routine that never returns: the title still ends, with a log line; the routines after it are not reached.
+  fresh();
+  add(0, kEndPlain, 1), add(1, kEndHangs, 2);
+  std::vector<std::string> lines;
+  xmsg::SetLog([&](const std::string& line) { lines.push_back(line); });
+  const auto start = std::chrono::steady_clock::now();
+  Call("XamLoaderTerminateTitle", {});
+  const auto took = std::chrono::steady_clock::now() - start;
+  CHECK(g_stops.size() == 1 && took >= std::chrono::milliseconds(1900) && took < std::chrono::seconds(10));
+  CHECK(lines.size() == 1 && lines[0].find("82002300") != std::string::npos);
+  xmsg::SetLog(nullptr);
+  {
+    std::unique_lock lock(g_end_mutex);
+    CHECK((g_ended == Ended{{kEndHangs, kTerminate + 0x20}}));
+    g_end_release = true;
+    g_end_wake.notify_all();
+    g_end_wake.wait_for(lock, std::chrono::seconds(10), [] { return !g_end_release; });
+  }
+  for (int i = 0; i < 1000; ++i) {
+    {
+      std::lock_guard lock(g_end_mutex);
+      if (g_ended.size() == 2) break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  XamState().Reset();
+}
+
+// Overlapped Winsock and WSAEventSelect over real loopback sockets, called as titles do: the forms with an address
+// have their overlapped structure and completion routine on the stack.
+constexpr uint32_t kNet = kData + 0x1000, kNetOv = kNet + 0x100, kNetOv2 = kNet + 0x120, kNetBufs = kNet + 0x140,
+                   kNetBytes = kNet + 0x180, kNetFlags = kNet + 0x184, kNetName = kNet + 0x190, kNetFrom = kNet + 0x1A0,
+                   kNetLength = kNet + 0x1B0, kNetEvents = kNet + 0x1C0, kNetSend = kNet + 0x200, kNetReceive = kNet + 0x400;
+
+uint64_t CallOnStack(const char* name, std::initializer_list<uint64_t> registers, uint32_t ninth, uint32_t tenth) {
+  const uint32_t stack = kStack + kStackSize - 0x1000;
+  G().Store32(stack + 0x54, ninth), G().Store32(stack + 0x5C, tenth);
+  return Call(name, registers);
+}
+uint32_t NetError() { return uint32_t(Call("NetDll_WSAGetLastError", {})); }
+void NetAddress(uint32_t at, uint16_t port) {
+  std::memset(g_base + at, 0, 16);
+  G().Store16(at, 2), G().Store16(at + 2, port), G().Store32(at + 4, 0x7F000001);
+}
+uint16_t NetBind(uint64_t s) {
+  NetAddress(kNetName, 0);
+  G().Store32(kNetLength, 16);
+  CHECK(Call("NetDll_bind", {1, s, kNetName, 16}) == 0);
+  CHECK(Call("NetDll_getsockname", {1, s, kNetName, kNetLength}) == 0);
+  return G().Load16(kNetName + 2);
+}
+void NetOverlapped(uint32_t at, uint32_t event) {
+  std::memset(g_base + at, 0xEE, 0x14);
+  G().Store32(at + 0x10, event);
+}
+uint32_t EventState(uint32_t event, uint32_t ms) {
+  G().Store32(kNetEvents, event);
+  return uint32_t(Call("NetDll_WSAWaitForMultipleEvents", {1, kNetEvents, 0, ms, 0}));
+}
+uint64_t NetResult(uint64_t s, uint32_t overlapped, uint32_t wait) {
+  G().Store32(kNetBytes, 0xEEEEEEEE), G().Store32(kNetFlags, 0xEEEEEEEE);
+  return Call("NetDll_WSAGetOverlappedResult", {1, s, overlapped, kNetBytes, wait, kNetFlags});
+}
+
+void OverlappedSockets() {
+  constexpr uint64_t kSocketError = 0xFFFFFFFF;
+  const uint64_t a = Call("NetDll_socket", {1, 2, 2, 17}), b = Call("NetDll_socket", {1, 2, 2, 17});
+  const uint16_t port = NetBind(a), sender = NetBind(b);
+  const uint32_t event = uint32_t(Call("NetDll_WSACreateEvent", {})), sent = uint32_t(Call("NetDll_WSACreateEvent", {}));
+  std::memcpy(g_base + kNetSend, "overlapped", 10);
+  // Nothing there: pending, its event cleared; not over; then the datagram ends it, in two buffers, with its sender.
+  Call("NetDll_WSASetEvent", {event});
+  G().Store32(kNetBufs, 4), G().Store32(kNetBufs + 4, kNetReceive);
+  G().Store32(kNetBufs + 8, 32), G().Store32(kNetBufs + 12, kNetReceive + 0x40);
+  std::memset(g_base + kNetReceive, 0xEE, 0x80);
+  NetOverlapped(kNetOv, event);
+  G().Store32(kNetLength, 16), G().Store32(kNetFlags, 0);
+  CHECK(CallOnStack("NetDll_WSARecvFrom", {1, a, kNetBufs, 2, kNetBytes, kNetFlags, kNetFrom, kNetLength}, kNetOv, 0) ==
+        kSocketError);
+  CHECK(NetError() == 997 && G().Load32(kNetOv) == 0x103);
+  CHECK(EventState(event, 0) == 0x102 && NetResult(a, kNetOv, 0) == 0 && NetError() == 996);
+  // Sent at once: 0, the bytes, the structure and the event.
+  G().Store32(kNetBufs + 16, 10), G().Store32(kNetBufs + 20, kNetSend);
+  NetOverlapped(kNetOv2, sent);
+  NetAddress(kNetName, port);
+  G().Store32(kNetBytes, 0);
+  CHECK(CallOnStack("NetDll_WSASendTo", {1, b, kNetBufs + 16, 1, kNetBytes, 0, kNetName, 16}, kNetOv2, 0) == 0);
+  CHECK(G().Load32(kNetBytes) == 10 && G().Load32(kNetOv2) == 0 && G().Load32(kNetOv2 + 4) == 10);
+  CHECK(EventState(sent, 0) == 0 && NetResult(b, kNetOv2, 0) == 1 && G().Load32(kNetBytes) == 10);
+  CHECK(EventState(event, 5000) == 0);
+  CHECK(NetResult(a, kNetOv, 1) == 1 && G().Load32(kNetBytes) == 10 && G().Load32(kNetFlags) == 0);
+  CHECK(G().Load32(kNetOv) == 0 && G().Load32(kNetOv + 4) == 10);
+  CHECK(std::memcmp(g_base + kNetReceive, "over", 4) == 0 && g_base[kNetReceive + 4] == 0xEE);
+  CHECK(std::memcmp(g_base + kNetReceive + 0x40, "lapped", 6) == 0 && g_base[kNetReceive + 0x46] == 0xEE);
+  CHECK(G().Load16(kNetFrom + 2) == sender && G().Load32(kNetFrom + 4) == 0x7F000001 && G().Load32(kNetLength) == 16);
+  // Already there: received by the call.
+  CHECK(Call("NetDll_sendto", {1, b, kNetSend, 6, 0, kNetName, 16}) == 6);
+  G().Store32(kNetEvents + 0x10, 1), G().Store32(kNetEvents + 0x14, uint32_t(a));
+  G().Store32(kNetEvents + 0x20, 5), G().Store32(kNetEvents + 0x24, 0);
+  CHECK(Call("NetDll_select", {1, 0, kNetEvents + 0x10, 0, 0, kNetEvents + 0x20}) == 1);
+  NetOverlapped(kNetOv, event);
+  G().Store32(kNetFlags, 0);
+  CHECK(Call("NetDll_WSARecv", {1, a, kNetBufs + 8, 1, kNetBytes, kNetFlags, kNetOv, 0}) == 0);
+  CHECK(G().Load32(kNetBytes) == 6 && std::memcmp(g_base + kNetReceive + 0x40, "overla", 6) == 0 && EventState(event, 0) == 0);
+  // Two waiting on one socket end in the order asked.
+  NetOverlapped(kNetOv, 0), NetOverlapped(kNetOv2, 0);
+  G().Store32(kNetFlags, 0);
+  CHECK(Call("NetDll_WSARecv", {1, a, kNetBufs, 1, 0, kNetFlags, kNetOv, 0}) == kSocketError);
+  CHECK(Call("NetDll_WSARecv", {1, a, kNetBufs + 8, 1, 0, kNetFlags, kNetOv2, 0}) == kSocketError && NetError() == 997);
+  CHECK(Call("NetDll_sendto", {1, b, kNetSend, 3, 0, kNetName, 16}) == 3);
+  CHECK(NetResult(a, kNetOv, 1) == 1 && G().Load32(kNetBytes) == 3 && NetResult(a, kNetOv2, 0) == 0 && NetError() == 996);
+  // Cancelled, and closed: WSA_OPERATION_ABORTED.
+  CHECK(Call("NetDll_WSACancelOverlappedIO", {1, a}) == 0);
+  CHECK(NetResult(a, kNetOv2, 0) == 0 && NetError() == 995 && G().Load32(kNetBytes) == 0xEEEEEEEE);
+  NetOverlapped(kNetOv, event);
+  CHECK(Call("NetDll_WSARecv", {1, a, kNetBufs, 1, 0, kNetFlags, kNetOv, 0}) == kSocketError && NetError() == 997);
+  CHECK(Call("NetDll_closesocket", {1, a}) == 0 && EventState(event, 0) == 0 && G().Load32(kNetOv) == 0xC0000120);
+  CHECK(NetResult(a, kNetOv, 0) == 0 && NetError() == 10038);
+  for (const char* name : {"NetDll_WSARecv", "NetDll_WSASend"}) {
+    CHECK(Call(name, {1, a, kNetBufs, 1, kNetBytes, kNetFlags, kNetOv, 0}) == kSocketError && NetError() == 10038);
+  }
+  CHECK(Call("NetDll_WSACancelOverlappedIO", {1, a}) == kSocketError && NetError() == 10038);
+  CHECK(Call("NetDll_WSAEventSelect", {1, a, event, 1}) == kSocketError && NetError() == 10038);
+
+  // FD_READ: set once a datagram is there, again only after a receive that leaves one.
+  const uint64_t c = Call("NetDll_socket", {1, 2, 2, 17});
+  NetAddress(kNetName + 0x100, NetBind(c));
+  const uint32_t to = kNetName + 0x100;
+  Call("NetDll_WSAResetEvent", {event});
+  CHECK(Call("NetDll_WSAEventSelect", {1, c, event, 1}) == 0 && EventState(event, 20) == 0x102);
+  CHECK(Call("NetDll_recvfrom", {1, c, kNetReceive, 64, 0, 0, 0}) == kSocketError && NetError() == 10035);
+  CHECK(Call("NetDll_sendto", {1, b, kNetSend, 4, 0, to, 16}) == 4 && Call("NetDll_sendto", {1, b, kNetSend, 5, 0, to, 16}) == 5);
+  CHECK(EventState(event, 5000) == 0);
+  Call("NetDll_WSAResetEvent", {event});
+  CHECK(EventState(event, 20) == 0x102);
+  CHECK(Call("NetDll_recvfrom", {1, c, kNetReceive, 64, 0, 0, 0}) == 4 && EventState(event, 5000) == 0);
+  Call("NetDll_WSAResetEvent", {event});
+  CHECK(Call("NetDll_recvfrom", {1, c, kNetReceive, 64, 0, 0, 0}) == 5 && EventState(event, 20) == 0x102);
+  CHECK(Call("NetDll_WSAEventSelect", {1, c, 0, 0}) == 0);
+  CHECK(Call("NetDll_sendto", {1, b, kNetSend, 4, 0, to, 16}) == 4 && EventState(event, 20) == 0x102);
+
+  // Streams: FD_ACCEPT, then bytes through WSASend and WSARecv, FD_CLOSE and the end of the stream.
+  const uint64_t listening = Call("NetDll_socket", {1, 2, 1, 6}), client = Call("NetDll_socket", {1, 2, 1, 6});
+  NetAddress(to, NetBind(listening));
+  NetOverlapped(kNetOv, 0);
+  CHECK(Call("NetDll_WSARecv", {1, client, kNetBufs, 1, 0, kNetFlags, kNetOv, 0}) == kSocketError && NetError() == 10057);
+  CHECK(Call("NetDll_listen", {1, listening, 4}) == 0 && Call("NetDll_WSAEventSelect", {1, listening, event, 8}) == 0);
+  CHECK(EventState(event, 20) == 0x102);
+  CHECK(Call("NetDll_connect", {1, client, to, 16}) == 0 && EventState(event, 5000) == 0);
+  const uint64_t accepted = Call("NetDll_accept", {1, listening, 0, 0});
+  CHECK(accepted != kSocketError);
+  Call("NetDll_WSAResetEvent", {event});
+  CHECK(Call("NetDll_WSAEventSelect", {1, accepted, event, 0x20}) == 0);
+  G().Store32(kNetFlags, 0);
+  NetOverlapped(kNetOv, 0), NetOverlapped(kNetOv2, 0);
+  CHECK(Call("NetDll_WSARecv", {1, accepted, kNetBufs + 8, 1, 0, kNetFlags, kNetOv, 0}) == kSocketError && NetError() == 997);
+  CHECK(Call("NetDll_WSASend", {1, client, kNetBufs + 16, 1, kNetBytes, 0, kNetOv2, 0}) == 0 && G().Load32(kNetBytes) == 10);
+  CHECK(NetResult(accepted, kNetOv, 1) == 1 && G().Load32(kNetBytes) == 10);
+  CHECK(std::memcmp(g_base + kNetReceive + 0x40, "overlapped", 10) == 0 && EventState(event, 20) == 0x102);
+  NetOverlapped(kNetOv, 0);
+  CHECK(Call("NetDll_WSARecv", {1, accepted, kNetBufs + 8, 1, 0, kNetFlags, kNetOv, 0}) == kSocketError && NetError() == 997);
+  CHECK(Call("NetDll_closesocket", {1, client}) == 0);
+  CHECK(NetResult(accepted, kNetOv, 1) == 1 && G().Load32(kNetBytes) == 0 && EventState(event, 5000) == 0);
+
+  // A completion routine: queued to the calling thread, (error, bytes, overlapped).
+  const uint32_t before = Threads().PendingApcs(kKThread);
+  Call("NetDll_WSAResetEvent", {sent});
+  NetOverlapped(kNetOv, sent);
+  NetAddress(kNetName, 9);
+  CHECK(CallOnStack("NetDll_WSASendTo", {1, b, kNetBufs + 16, 1, kNetBytes, 0, kNetName, 16}, kNetOv, 0x82003000) == 0);
+  CHECK(Threads().PendingApcs(kKThread) == before + 1 && EventState(sent, 0) == 0x102);
+  // Without an overlapped structure: a plain send of every buffer.
+  G().Store32(kNetBufs, 4), G().Store32(kNetBufs + 4, kNetSend), G().Store32(kNetBufs + 8, 3), G().Store32(kNetBufs + 12, kNetSend + 4);
+  NetAddress(to, NetBind(Call("NetDll_socket", {1, 2, 2, 17})));
+  CHECK(CallOnStack("NetDll_WSASendTo", {1, b, kNetBufs, 2, kNetBytes, 0, to, 16}, 0, 0) == 0 && G().Load32(kNetBytes) == 7);
+  for (const uint64_t s : {b, c, listening, accepted}) CHECK(Call("NetDll_closesocket", {1, s}) == 0);
+  CHECK(Call("NetDll_WSACloseEvent", {event}) == 1 && Call("NetDll_WSACloseEvent", {sent}) == 1);
+  Net().Reset();
+}
+
+// RtlCaptureContext: the caller's registers in a 0xA40-byte CONTEXT, every byte of it.
+void CapturedContext() {
+  constexpr uint32_t kContext = kData + 0x2000, kSize = 0xA40;
+  auto context = std::make_unique<PPCContext>();
+  PPCContext& ctx = *context;
+  ctx.fpscr.InitHost();
+  PPCRegister* const gpr[] = {&ctx.r0,  &ctx.r1,  &ctx.r2,  &ctx.r3,  &ctx.r4,  &ctx.r5,  &ctx.r6,  &ctx.r7,
+                              &ctx.r8,  &ctx.r9,  &ctx.r10, &ctx.r11, &ctx.r12, &ctx.r13, &ctx.r14, &ctx.r15,
+                              &ctx.r16, &ctx.r17, &ctx.r18, &ctx.r19, &ctx.r20, &ctx.r21, &ctx.r22, &ctx.r23,
+                              &ctx.r24, &ctx.r25, &ctx.r26, &ctx.r27, &ctx.r28, &ctx.r29, &ctx.r30, &ctx.r31};
+  for (uint32_t i = 0; i < 32; ++i) gpr[i]->u64 = 0x1111000000000000ull + i * 0x0101010101ull;
+  ctx.r3.u64 = kContext;
+  PPCRegister* const fpr[] = {&ctx.f0, &ctx.f1, &ctx.f2, &ctx.f14, &ctx.f30, &ctx.f31};
+  const uint32_t fpr_index[] = {0, 1, 2, 14, 30, 31};
+  for (uint32_t i = 0; i < 6; ++i) fpr[i]->f64 = 1.5 + fpr_index[i];
+  PPCVRegister* const vr[] = {&ctx.v0, &ctx.v1, &ctx.v14, &ctx.v64, &ctx.v126, &ctx.v127};
+  const uint32_t vr_index[] = {0, 1, 14, 64, 126, 127};
+  for (uint32_t i = 0; i < 6; ++i) {
+    for (uint32_t k = 0; k < 16; ++k) vr[i]->u8[15 - k] = uint8_t(vr_index[i] + k * 3 + 1);
+  }
+  ctx.lr = 0x82345678;
+  ctx.ctr.u64 = 0x0000000182ABCDE0ull;
+  ctx.cr0.set_raw(8), ctx.cr1.set_raw(4), ctx.cr2.set_raw(2), ctx.cr3.set_raw(1);
+  ctx.cr4.set_raw(9), ctx.cr5.set_raw(0), ctx.cr6.set_raw(2), ctx.cr7.set_raw(4);
+  ctx.xer.so = 1, ctx.xer.ov = 0, ctx.xer.ca = 1;
+  std::memset(g_base + kContext - 16, 0xEE, kSize + 32);
+  Export("RtlCaptureContext")(ctx, g_base);
+  const auto kept = [](uint32_t at, uint32_t size) {
+    for (uint32_t i = 0; i < size; ++i) {
+      if (g_base[at + i] != 0xEE) return false;
+    }
+    return true;
+  };
+  CHECK(kept(kContext - 16, 16) && kept(kContext, 8) && kept(kContext + 0x228, 0x18) && kept(kContext + kSize, 16));
+  CHECK(G().Load32(kContext + 8) == 0x82345678 && G().Load32(kContext + 0xC) == 0x82345678);
+  CHECK(G().Load64(kContext + 0x10) == 0x0000000182ABCDE0ull);
+  bool same = true;
+  for (uint32_t i = 0; i < 32; ++i) {
+    same = same && G().Load64(kContext + 0x18 + 8 * i) == (i == 3 ? kContext : 0x1111000000000000ull + i * 0x0101010101ull);
+  }
+  CHECK(same);
+  CHECK(G().Load32(kContext + 0x118) == 0x84219024 && G().Load32(kContext + 0x11C) == 0xA0000000);
+  CHECK(G().Load64(kContext + 0x120) == 0);
+  for (uint32_t i = 0; i < 32; ++i) {
+    double value = 0;
+    for (uint32_t k = 0; k < 6; ++k) value = fpr_index[k] == i ? 1.5 + i : value;
+    uint64_t bits;
+    std::memcpy(&bits, &value, 8);
+    same = same && G().Load64(kContext + 0x128 + 8 * i) == bits;
+  }
+  CHECK(same);
+  for (uint32_t i = 0; i < 128; ++i) {
+    bool written = false;
+    for (uint32_t k = 0; k < 6; ++k) written = written || vr_index[k] == i;
+    for (uint32_t k = 0; k < 16; ++k) {
+      same = same && g_base[kContext + 0x240 + 16 * i + k] == (written ? uint8_t(i + k * 3 + 1) : 0);
+    }
+  }
+  CHECK(same);
+}
+
+// IoCompleteRequest: the packet is left as it was, one log line a run.
+void CompletedRequest() {
+  std::vector<std::string> lines;
+  xmsg::SetLog([&](const std::string& line) { lines.push_back(line); });
+  std::memset(g_base + kData, 0xA5, 0x100);
+  Call("IoCompleteRequest", {kData, 0});
+  Call("IoCompleteRequest", {kData + 0x40, 1});
+  bool kept = true;
+  for (uint32_t i = 0; i < 0x100; ++i) kept = kept && g_base[kData + i] == 0xA5;
+  CHECK(kept && lines.size() == 1 && lines[0].find("IoCompleteRequest") != std::string::npos);
+  xmsg::SetLog(nullptr);
 }
 
 }  // namespace
@@ -967,6 +1382,11 @@ int main() {
   InputNetNotifyAdapters();
   LastAdapters();
   EarlierBatchAdapters();
+  ConsoleSignatures();
+  OverlappedSockets();
+  CapturedContext();
+  CompletedRequest();
+  TitleEnd();
   Threads().SetDispatcher(nullptr, nullptr);
   std::filesystem::remove_all(root, error);
   if (g_failures) {

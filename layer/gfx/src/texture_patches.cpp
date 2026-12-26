@@ -11,7 +11,7 @@ TexturePatches& TexturePatches::Global() {
 
 void TexturePatches::Set(TexturePatch patch) {
   patch.base = PatchBase(patch.base);
-  patch.scale = std::clamp(patch.scale, 1u, 8u);
+  patch.scale = std::clamp(patch.scale, 1u, kMaxPatchScale);
   // Regions clipped to the texture (their pixels kept at their own stride: cropped here).
   for (TexturePatch::Region& r : patch.regions) {
     if (r.x >= patch.width || r.y >= patch.height) {

@@ -54,6 +54,19 @@ inline bool XMemSet(const Memory& memory, uint32_t dest, uint32_t byte, uint32_t
   return true;
 }
 
+// QueryPerformanceCounter: the time base (mftb) stored at r3, 64 bits in the guest's order, r3 1. `clock()` is one mftb.
+// Two builds: one mftb, or a second one when the first's low half is 0 (`rereads_zero`). Declines a counter that is not
+// plain memory, before it reads the clock.
+template <typename Clock>
+bool XapiQueryPerformanceCounter(const Memory& memory, uint32_t counter, bool rereads_zero, uint64_t& r3, Clock&& clock) {
+  if (!IsPlainMemory(counter, 8)) return false;
+  uint64_t ticks = clock();
+  if (rereads_zero && !uint32_t(ticks)) ticks = clock();
+  detail::StoreBig64(memory.Host(counter), ticks);
+  r3 = 1;
+  return true;
+}
+
 // GetLastError and SetLastError: the thread's last error, a 32-bit field of the kernel's thread (+352) that the
 // processor's control region (r13) names at +256. While that region's field at +336 is not zero (a DPC runs: there
 // is no thread to speak of) GetLastError gives 0 and SetLastError stores nothing. Both decline a control region or

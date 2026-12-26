@@ -15,6 +15,7 @@
 
 #include "any360/sys/alloc_meter.h"
 #include "d3d_selftest.h"
+#include "d3d_wait_watch.h"
 
 ANY360_IMAGE_LOCAL_BEGIN
 namespace any360::host::rexglue::d3d {
@@ -145,6 +146,19 @@ inline bool Rehearse(const Case& c, CallSetup& s, const PPCContext& seed, const 
   return !s.missing.Any();
 }
 
+// The self-test's own calls: a GPU wait one of them reaches ends at its first step, and is told.
+class WatchedWaits {
+ public:
+  WatchedWaits() : watch_(xdk::D3dWatchedWaits()) { watch_.on = true, watch_.steps = 0; }
+  ~WatchedWaits() { watch_.on = false; }
+  WatchedWaits(const WatchedWaits&) = delete;
+  WatchedWaits& operator=(const WatchedWaits&) = delete;
+  bool Reached() const { return watch_.steps != 0; }
+
+ private:
+  xdk::D3dWaitWatch& watch_;
+};
+
 // One side of a call from the memory `before` (which is there when it starts) and the registers `call`; the memory put
 // back after. False: the replacement declined.
 struct SideCost {
@@ -163,8 +177,12 @@ inline bool RunSide(const Case& c, CallSetup& s, uint8_t* base, const CallMemory
   bool taken = true;
   const any360::sys::AllocCounts start = any360::sys::ThreadAllocations();
   SyncCsr(out.after);
-  if (original) c.original(out.after, base);
-  else taken = c.native(out.after, base);
+  {
+    const WatchedWaits waits;
+    if (original) c.original(out.after, base);
+    else taken = c.native(out.after, base);
+    if (waits.Reached()) s.waited = original ? CallSetup::Waited::kOriginal : CallSetup::Waited::kReplacement;
+  }
   const any360::sys::AllocCounts spent = any360::sys::ThreadAllocations() - start;
   if (cost) {
     cost->allocated = spent;
@@ -193,7 +211,7 @@ inline std::string DescribeDifference(uint32_t number, const PPCContext& call, b
 // run again kReruns times from the same memory and registers.
 constexpr int kReruns = 3;
 constexpr uint32_t kNextListed = 16;
-enum class Compared { kSame, kDifferent, kOnce, kExpected, kDeclined, kNotRun };
+enum class Compared { kSame, kDifferent, kOnce, kExpected, kDeclined, kNotRun, kWaited };
 // A replacement that declines leaves the memory and the registers of the call as they were: the title's code runs on
 // them next. The first register of the call it left different, or null.
 inline const char* LeftDifferent(const PPCContext& a, const PPCContext& b) {
@@ -219,9 +237,12 @@ inline Compared CompareCall(const Case& c, CallSetup& s, uint8_t* base, const Ca
   SideResult own, mine;
   SideCost own_cost, mine_cost;
   RunSide(c, s, base, memory, call, before, true, own, &own_cost);
+  if (s.waited != CallSetup::Waited::kNo) return Compared::kWaited;
+  const bool taken = RunSide(c, s, base, memory, call, before, false, mine, &mine_cost);
+  if (s.waited != CallSetup::Waited::kNo) return Compared::kWaited;
   r.own_output.push_back(own_cost.changed);
   ++r.calls;
-  if (!RunSide(c, s, base, memory, call, before, false, mine, &mine_cost)) {
+  if (!taken) {
     ++r.declined;
     if (mine_cost.changed || LeftDifferent(mine.after, call)) {
       // Run again: what another thread wrote is not there the second time.
@@ -255,10 +276,12 @@ inline Compared CompareCall(const Case& c, CallSetup& s, uint8_t* base, const Ca
     uint32_t at = 0;
     Write(memory.restored, before);
     RunSide(c, s, base, memory, call, before, true, own_again);
+    if (s.waited != CallSetup::Waited::kNo) return Compared::kWaited;
     Write(memory.restored, before);
     again = !RunSide(c, s, base, memory, call, before, false, mine_again) ||
             FirstDifference(memory.compared, own_again.bytes, mine_again.bytes, at) ||
             differs(mine_again.after, own_again.after);
+    if (s.waited != CallSetup::Waited::kNo) return Compared::kWaited;
   }
   std::string& first = again ? r.first_difference : r.first_once;
   if ((again ? r.different : r.once)++ == 0) {
@@ -272,6 +295,8 @@ inline Compared CompareCall(const Case& c, CallSetup& s, uint8_t* base, const Ca
   }
   return again ? Compared::kDifferent : Compared::kOnce;
 }
+
+constexpr int kSelfTestCallLongest = 60;
 
 inline double Median(std::vector<uint32_t>& v) {
   std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
@@ -316,6 +341,35 @@ inline std::string NotRunLine(const std::string& name, const MissingFields& miss
   std::snprintf(line, sizeof line, "%-28s ", name.c_str());
   return (name.size() > 28 ? name + " " : std::string(line)) + "not run: the title's D3D layout lacks " + missing.Names() + "\n";
 }
+// And of one stopped at a call that reached the runtime's GPU wait.
+inline std::string WaitedLine(const std::string& name, uint32_t number, bool timed, CallSetup::Waited side) {
+  char line[64];
+  std::snprintf(line, sizeof line, "%-28s ", name.c_str());
+  return (name.size() > 28 ? name + " " : std::string(line)) + "stopped: " + (timed ? "timed" : "compared") + " call " +
+         std::to_string(number) + " of the " + (side == CallSetup::Waited::kOriginal ? "original" : "replacement") +
+         " reached the runtime's GPU wait, which no GPU ends on the self-test's device; nothing of the case is counted\n";
+}
+// And of one whose call does not return: the report's last line but one.
+inline std::string StuckLine(const std::string& name, bool in_wait, size_t left) {
+  return name + " does not return" +
+         (in_wait ? ": it goes back to the runtime's GPU wait each time the wait is ended"
+                  : " after " + std::to_string(kSelfTestCallLongest) + " s") +
+         "; the self-test ends here, " + std::to_string(left) + " cases after it not run\n";
+}
+// Looked at once a second from another thread: whether the call under way (its number, 0 between calls) has been the
+// same for kSelfTestCallLongest looks.
+class LongCall {
+ public:
+  bool Look(uint64_t call) {
+    seen_ = call != 0 && call == last_ ? seen_ + 1 : 0;
+    last_ = call;
+    return seen_ >= kSelfTestCallLongest;
+  }
+
+ private:
+  uint64_t last_ = 0;
+  int seen_ = 0;
+};
 
 // The turn of one thread to work on the self-test. Not taken: another thread has it, or this one has already (a
 // case's original called a bound function that names the device: the mutex is then not touched).
@@ -341,7 +395,8 @@ class SelfTestTurn {
 };
 
 // The executable's, once its settings are resolved: with any360_d3d_selftest set, logs WaitingLine when the self-test
-// has not started kSelfTestWait seconds later.
+// has not started kSelfTestWait seconds later; once it runs, writes the report as it stands and ends the process when one
+// call has not returned for kSelfTestCallLongest seconds (StuckLine).
 void WatchSelfTest();
 bool SelfTestAsked();
 constexpr int kSelfTestWait = 60;

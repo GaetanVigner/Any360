@@ -311,6 +311,10 @@
   {"handler": "D3dEndVertices", "why": "slower than the title's code (0.60 to 0.67x): D3DDevice_EndVertices stays to do"},
   {"handler": "XMemCreateDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"},
   {"handler": "XMemResetDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"},
-  {"handler": "XMemDestroyDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"}
+  {"handler": "XMemDestroyDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"},
+  {"handler": "CrtQsortNative", "why": "written 2026-12-25, not built nor run: qsort stays to do"},
+  {"handler": "XapiPerformanceCounter", "why": "the two QueryPerformanceCounter handlers' template"},
+  {"handler": "XapiQueryPerformanceCounter", "why": "written 2026-12-25, not built nor run: QueryPerformanceCounter stays to do"},
+  {"handler": "XapiQueryPerformanceCounterOnce", "why": "written 2026-12-25, not built nor run: QueryPerformanceCounter stays to do"}
  ]
 }

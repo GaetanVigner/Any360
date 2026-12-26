@@ -25,6 +25,7 @@ add_executable(gfx_flat_key_map_tests tests/gfx_flat_key_map_tests.cpp)
 target_link_libraries(gfx_flat_key_map_tests PRIVATE any360_gfx)
 target_compile_options(gfx_flat_key_map_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_flat_key_map_tests COMMAND gfx_flat_key_map_tests)
+any360_parallel_tests(gfx_flat_key_map_tests)
 
 # Texture patches (texture_patches.h): the registry, the composed host image and its mips against reference models;
 # --bench times a 4x glyph page.
@@ -33,6 +34,7 @@ target_link_libraries(gfx_patch_tests PRIVATE any360_gfx)
 target_compile_options(gfx_patch_tests PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_patch_tests PRIVATE ANY360_GLYPHS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../assets/glyphs")
 add_test(NAME gfx_patch_tests COMMAND gfx_patch_tests)
+any360_parallel_tests(gfx_patch_tests)
 # A sheet of a glyph page for every family (reviewing an adapter's cells and the sets' art; not a test).
 add_executable(gfx_glyph_sheet tests/gfx_glyph_sheet.cpp)
 target_link_libraries(gfx_glyph_sheet PRIVATE any360_gfx)
@@ -52,12 +54,14 @@ target_link_libraries(gfx_fsr_tests PRIVATE any360_gfx_vulkan)
 target_include_directories(gfx_fsr_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fsr1)
 target_compile_options(gfx_fsr_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_fsr_tests COMMAND gfx_fsr_tests)
+any360_gpu_tests(gfx_fsr_tests)
 
 add_executable(gfx_overlay_tests tests/gfx_overlay_tests.cpp)
 target_link_libraries(gfx_overlay_tests PRIVATE any360_gfx_vulkan $<$<BOOL:${WIN32}>:psapi>)
 target_compile_options(gfx_overlay_tests PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_overlay_tests PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 add_test(NAME gfx_overlay_tests COMMAND gfx_overlay_tests)
+any360_gpu_tests(gfx_overlay_tests)
 
 # Slow frames split by cause (sys/wait_lanes.h, gfx/slow_frames.h): made-up frames, one a cause; --bench times a wait
 # recorded and a frame split.
@@ -71,6 +75,7 @@ add_executable(gfx_gpu_failure_tests tests/gfx_gpu_failure_tests.cpp)
 target_link_libraries(gfx_gpu_failure_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_gpu_failure_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_gpu_failure_tests COMMAND gfx_gpu_failure_tests)
+any360_cpu_tests(gfx_gpu_failure_tests)
 
 # any360_xenos_shader: the Xenos microcode -> SPIR-V shader translator, vendored from the ReXGlue SDK (derived from
 # Xenia; BSD-3, third_party/xenos_shader/LICENSE and NOTICE.md) with the glslang SPIR-V builder and header-only fmt.
@@ -118,6 +123,7 @@ add_executable(gfx_shader_tests tests/gfx_shader_tests.cpp)
 target_link_libraries(gfx_shader_tests PRIVATE any360_xenos_shader)
 target_compile_options(gfx_shader_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_shader_tests COMMAND gfx_shader_tests)
+any360_parallel_tests(gfx_shader_tests)
 
 # any360_gfx_vulkan: the Vulkan side of the renderer. The loader is opened at run time (VK_NO_PROTOTYPES), so the
 # build needs only the vendored Khronos headers (third_party/vulkan-headers) and no Vulkan SDK.
@@ -152,27 +158,34 @@ add_executable(gfx_span_index_tests tests/gfx_span_index_tests.cpp)
 target_link_libraries(gfx_span_index_tests PRIVATE any360_gfx)
 target_compile_options(gfx_span_index_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_span_index_tests COMMAND gfx_span_index_tests)
+any360_parallel_tests(gfx_span_index_tests)
 
 add_executable(gfx_index_tests tests/gfx_index_tests.cpp)
 target_link_libraries(gfx_index_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_index_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_index_tests COMMAND gfx_index_tests)
+any360_parallel_tests(gfx_index_tests)
 add_executable(gfx_write_back_tests tests/gfx_write_back_tests.cpp)
 target_link_libraries(gfx_write_back_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_write_back_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_write_back_tests COMMAND gfx_write_back_tests)
+any360_cpu_tests(gfx_write_back_tests)
+any360_parallel_tests(gfx_write_back_tests)
 # A colour resolve on the CPU (resolve_cpu.h) against the renderer's code as of 0.1.1116, byte for byte, over the formats,
 # sizes, samples, biases, swaps and byte orders (no GPU needed); --bench times both on Fable II-like resolves.
 add_executable(gfx_resolve_cpu_tests tests/gfx_resolve_cpu_tests.cpp)
 target_link_libraries(gfx_resolve_cpu_tests PRIVATE any360_gfx_vulkan any360_sys)
 target_compile_options(gfx_resolve_cpu_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_resolve_cpu_tests COMMAND gfx_resolve_cpu_tests)
+any360_cpu_tests(gfx_resolve_cpu_tests)
+any360_parallel_tests(gfx_resolve_cpu_tests)
 
 # On a real driver: the translated shaders compiled into pipelines, an offscreen target drawn and read back.
 add_executable(gfx_vulkan_tests tests/gfx_vulkan_tests.cpp)
 target_link_libraries(gfx_vulkan_tests PRIVATE any360_gfx_vulkan any360_xenos_shader)
 target_compile_options(gfx_vulkan_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_vulkan_tests COMMAND gfx_vulkan_tests)
+any360_gpu_tests(gfx_vulkan_tests)
 
 # End to end: hand-written PM4 through the command processor into the Vulkan renderer, pixels read back.
 add_executable(gfx_render_tests tests/gfx_render_tests.cpp)
@@ -180,6 +193,7 @@ target_link_libraries(gfx_render_tests PRIVATE any360_gfx_vulkan $<$<BOOL:${WIN3
 target_compile_options(gfx_render_tests PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_render_tests PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 add_test(NAME gfx_render_tests COMMAND gfx_render_tests)
+any360_gpu_tests(gfx_render_tests)
 
 # What binding a draw's textures and constants costs by binding model (texture sets, push descriptors, a heap indexed
 # by push constants, buffer device addresses, descriptor buffers): ns a draw, every pixel checked
@@ -188,6 +202,7 @@ add_executable(gfx_bind_bench tests/gfx_bind_bench.cpp)
 target_link_libraries(gfx_bind_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_bind_bench PRIVATE -Wall -Wextra)
 add_test(NAME gfx_bind_bench COMMAND gfx_bind_bench)
+any360_gpu_tests(gfx_bind_bench)
 
 # Command recording and submission: the command stream each draw sees and the pixels, with 0, 2 and 4 recording
 # threads, against a CPU model and the stream pinned before the recording changes; --bench times the hand-off, the
@@ -196,9 +211,11 @@ add_executable(gfx_submit_tests tests/gfx_submit_tests.cpp)
 target_link_libraries(gfx_submit_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_submit_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_submit_tests COMMAND gfx_submit_tests)
+any360_gpu_tests(gfx_submit_tests)
 # The same scenes with every draw marked for the GPU and described (ANY360_GPU_CHECKPOINTS, the lost-device
 # diagnostic): the diagnostic must not change a pixel.
 add_test(NAME gfx_render_tests_checkpoints COMMAND gfx_render_tests)
+any360_gpu_tests(gfx_render_tests_checkpoints)
 set_tests_properties(gfx_render_tests_checkpoints PROPERTIES ENVIRONMENT "ANY360_GPU_CHECKPOINTS=1")
 
 # The draw path alone: frames of draws through the command processor into Draw, ns a draw by section, allocations,
@@ -207,6 +224,7 @@ add_executable(gfx_draw_bench tests/gfx_draw_bench.cpp)
 target_link_libraries(gfx_draw_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_draw_bench PRIVATE -Wall -Wextra)
 add_test(NAME gfx_draw_bench COMMAND gfx_draw_bench)
+any360_gpu_tests(gfx_draw_bench)
 
 # Half-float targets resolved to k_2_10_10_10 at the sizes titles resolve: the CPU path against the compute pass, every
 # texel compared; --bench N: ms of the calling thread, GPU ms and allocations a resolve on each path.
@@ -214,6 +232,7 @@ add_executable(gfx_resolve_bench tests/gfx_resolve_bench.cpp)
 target_link_libraries(gfx_resolve_bench PRIVATE any360_gfx_vulkan any360_sys)
 target_compile_options(gfx_resolve_bench PRIVATE -Wall -Wextra)
 add_test(NAME gfx_resolve_bench COMMAND gfx_resolve_bench)
+any360_gpu_tests(gfx_resolve_bench)
 
 # The renderer's per-draw bookkeeping (MarkWritten, ...) against reference models of its earlier code, random states;
 # --bench: ns and allocations a call of each against its reference model.
@@ -221,6 +240,7 @@ add_executable(gfx_draw_path_tests tests/gfx_draw_path_tests.cpp)
 target_link_libraries(gfx_draw_path_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_draw_path_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_draw_path_tests COMMAND gfx_draw_path_tests)
+any360_gpu_tests(gfx_draw_path_tests)
 
 # Thousands of frames (textures changing and coming and going, a resolve, a swap): nothing the renderer holds grows
 # without bound, the process's memory stops growing; CPU and GPU time a frame reported as a baseline.
@@ -229,6 +249,7 @@ target_link_libraries(gfx_resource_tests PRIVATE any360_gfx_vulkan $<$<BOOL:${WI
 target_compile_options(gfx_resource_tests PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_resource_tests PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 add_test(NAME gfx_resource_tests COMMAND gfx_resource_tests)
+any360_gpu_tests(gfx_resource_tests)
 
 # The texture cache under a CPU write watch: writes applied in kick order, one upload a kick for a texture rewritten
 # a page at a time; --bench times a streamed texture's frame kick-ordered against applied at once.
@@ -236,12 +257,14 @@ add_executable(gfx_texture_watch_tests tests/gfx_texture_watch_tests.cpp)
 target_link_libraries(gfx_texture_watch_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_texture_watch_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_texture_watch_tests COMMAND gfx_texture_watch_tests)
+any360_gpu_tests(gfx_texture_watch_tests)
 # The same GPU tests with every texture lookup by address made by the span index and by the walk it replaces
 # (ANY360_TEXTURE_INDEX=check): any difference, no summary or no lookup at all fails (texture_index_check.cmake).
 foreach(check_test IN ITEMS gfx_render_tests gfx_texture_watch_tests gfx_resource_tests)
   add_test(NAME ${check_test}_texture_index_check
            COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:${check_test}> -DNAME=${check_test}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/texture_index_check.cmake)
+  any360_gpu_tests(${check_test}_texture_index_check)
   set_tests_properties(${check_test}_texture_index_check PROPERTIES SKIP_REGULAR_EXPRESSION "${check_test}: skipped")
 endforeach()
 
@@ -249,12 +272,15 @@ add_executable(gfx_texture_load_tests tests/gfx_texture_load_tests.cpp)
 target_link_libraries(gfx_texture_load_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_texture_load_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_texture_load_tests COMMAND gfx_texture_load_tests)
+any360_cpu_tests(gfx_texture_load_tests)
+any360_parallel_tests(gfx_texture_load_tests)
 
 # The pipeline recipe store (recipe_store.h): its file, the launches and settings it keeps, its bound and pruning.
 add_executable(gfx_recipe_store_tests tests/gfx_recipe_store_tests.cpp)
 target_link_libraries(gfx_recipe_store_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_recipe_store_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_recipe_store_tests COMMAND gfx_recipe_store_tests)
+any360_parallel_tests(gfx_recipe_store_tests)
 
 # Replays a frame capture (capture.h) and reports what its frames need: gfx_replay CAPTURE [--gpu NAME] [--out DIR].
 add_executable(gfx_replay tests/gfx_replay.cpp)
@@ -268,6 +294,7 @@ add_test(NAME gfx_replay_determinism
          COMMAND ${CMAKE_COMMAND} -DREPLAY=$<TARGET_FILE:gfx_replay>
                  -DCAPTURES=${CMAKE_CURRENT_BINARY_DIR}/gfx_render_tests.a360cap
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_determinism.cmake)
+any360_gpu_tests(gfx_replay_determinism)
 set_tests_properties(gfx_replay_determinism PROPERTIES SKIP_REGULAR_EXPRESSION "gfx_replay_determinism: no capture found, skipped"
                      TIMEOUT 1800)
 
@@ -278,6 +305,7 @@ target_link_libraries(gfx_slow_frames_hook_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_slow_frames_hook_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_slow_frames_hook_tests
          COMMAND gfx_slow_frames_hook_tests ${CMAKE_CURRENT_BINARY_DIR}/gfx_render_tests.a360cap)
+any360_gpu_tests(gfx_slow_frames_hook_tests)
 
 # A window showing the whole chain every frame (PM4 -> command processor -> renderer -> resolve -> swap -> present).
 # The window comes from SDL3 (the platform layer's choice); until SDL3 is vendored, its headers and static library
@@ -296,6 +324,7 @@ if(WIN32 AND ANY360_SDL3_DIR AND EXISTS "${ANY360_SDL3_DIR}/include/SDL3/SDL.h" 
                           setupapi winmm imm32 version ole32 oleaut32 user32 gdi32 advapi32 shell32 cfgmgr32 uuid)
     target_compile_options(gfx_present_queue_tests PRIVATE -Wall -Wextra)
     add_test(NAME gfx_present_queue_tests COMMAND gfx_present_queue_tests)
+    any360_gpu_tests(gfx_present_queue_tests)
     set_tests_properties(gfx_present_queue_tests PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
@@ -324,7 +353,9 @@ if(_any360_top_dir STREQUAL _any360_sys_dir)  # Any360's own build, not a title'
   endif()
   if(Python3_Interpreter_FOUND)
     add_test(NAME tools_title_icon_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_title_icon.py)
+    any360_parallel_tests(tools_title_icon_tests)
     add_test(NAME tools_title_metadata_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_title_metadata.py)
+    any360_parallel_tests(tools_title_metadata_tests)
     if(TARGET title_icon_probe)
       set_tests_properties(tools_title_icon_tests PROPERTIES ENVIRONMENT
         "ANY360_TITLE_ICON_EXE=$<TARGET_FILE:title_icon_probe>;ANY360_TITLE_ICON_RC_EXE=$<TARGET_FILE:title_icon_rc_probe>;ANY360_TITLE_ICON_OWN_EXE=$<TARGET_FILE:title_icon_own_probe>")

@@ -6,6 +6,7 @@
 
 #include <vector>
 
+#include <cstddef>
 #include <cstring>
 
 #include "any360/sys/audio.h"
@@ -28,6 +29,7 @@
 #include "any360/sys/threading.h"
 #include "any360/sys/video.h"
 #include "any360/sys/win32.h"
+#include "any360/sys/xam_messages.h"
 #include "any360/sys/xam.h"
 
 #define ANY360_SYS_EXPORT(name) extern "C" void any360_##name(PPCContext& ctx, [[maybe_unused]] uint8_t* base)
@@ -203,7 +205,45 @@ ANY360_SYS_EXPORT(DbgPrint) {
   ctx.r3.u64 = DbgPrint({base}, ctx.r3.u32, args);
 }
 ANY360_SYS_EXPORT(RtlCompareMemory) { ctx.r3.u64 = RtlCompareMemory({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
-ANY360_SYS_EXPORT(RtlCaptureContext) { RtlCaptureContext(); }
+// (CONTEXT out): the general, floating-point and vector registers, LR, CTR, CR, XER and FPSCR as the caller holds them,
+// the program counter being the caller's return address. The flags (+0), MSR (+4) and the vector status (+0x228 to
+// +0x23F) are left as they were.
+ANY360_SYS_EXPORT(RtlCaptureContext) {
+  constexpr uint32_t kIar = 0x08, kLr = 0x0C, kCtr = 0x10, kGpr = 0x18, kCr = 0x118, kXer = 0x11C, kFpscr = 0x120,
+                     kFpr = 0x128, kVr = 0x240;
+  static_assert(offsetof(PPCContext, r31) - offsetof(PPCContext, r4) == 27 * sizeof(PPCRegister));
+  static_assert(offsetof(PPCContext, f31) - offsetof(PPCContext, f0) == 31 * sizeof(PPCRegister));
+  static_assert(offsetof(PPCContext, v127) - offsetof(PPCContext, v0) == 127 * sizeof(PPCVRegister));
+  const Guest g{base};
+  const uint32_t out = ctx.r3.u32;
+  const auto* const bytes = reinterpret_cast<const uint8_t*>(&ctx);
+  const auto register_at = [&](size_t offset) {
+    uint64_t value;
+    std::memcpy(&value, bytes + offset, sizeof value);
+    return value;
+  };
+  g.Store32(out + kIar, uint32_t(ctx.lr));
+  g.Store32(out + kLr, uint32_t(ctx.lr));
+  g.Store64(out + kCtr, ctx.ctr.u64);
+  const uint64_t low[4] = {ctx.r0.u64, ctx.r1.u64, ctx.r2.u64, ctx.r3.u64};
+  for (uint32_t i = 0; i < 32; ++i) {
+    g.Store64(out + kGpr + 8 * i,
+              i < 4 ? low[i] : register_at(offsetof(PPCContext, r4) + (i - 4) * sizeof(PPCRegister)));
+    g.Store64(out + kFpr + 8 * i, register_at(offsetof(PPCContext, f0) + i * sizeof(PPCRegister)));
+  }
+  uint32_t cr = 0;
+  for (const PPCCRRegister* field : {&ctx.cr0, &ctx.cr1, &ctx.cr2, &ctx.cr3, &ctx.cr4, &ctx.cr5, &ctx.cr6, &ctx.cr7}) {
+    cr = cr << 4 | field->raw();
+  }
+  g.Store32(out + kCr, cr);
+  g.Store32(out + kXer, uint32_t(ctx.xer.so & 1) << 31 | uint32_t(ctx.xer.ov & 1) << 30 | uint32_t(ctx.xer.ca & 1) << 29);
+  g.Store64(out + kFpscr, ctx.fpscr.loadFromHost());
+  for (uint32_t i = 0; i < 128; ++i) {
+    const uint8_t* const v = bytes + offsetof(PPCContext, v0) + i * sizeof(PPCVRegister);
+    uint8_t* const to = g.host(out + kVr + 16 * i);
+    for (int k = 0; k < 16; ++k) to[k] = v[15 - k];
+  }
+}
 ANY360_SYS_EXPORT(RtlUnwind) { RtlUnwind(); }
 ANY360_SYS_EXPORT(__C_specific_handler) { __C_specific_handler(); }
 ANY360_SYS_EXPORT(VdShutdownEngines) { VdShutdownEngines(); }
@@ -514,14 +554,16 @@ ANY360_SYS_EXPORT(XexGetModuleHandle) { ctx.r3.u64 = XamState().GetModuleHandle(
 ANY360_SYS_EXPORT(XexGetProcedureAddress) { ctx.r3.u64 = XamState().GetProcedureAddress({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
 ANY360_SYS_EXPORT(XexCheckExecutablePrivilege) { ctx.r3.u64 = XamState().CheckExecutablePrivilege({base}, ctx.r3.u32); }
 ANY360_SYS_EXPORT(XamGetExecutionId) { ctx.r3.u64 = XamState().GetExecutionId({base}, ctx.r3.u32); }
-ANY360_SYS_EXPORT(ExRegisterTitleTerminateNotification) { XamState().RegisterTitleTerminateNotification(ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(ExRegisterTitleTerminateNotification) {
+  XamState().RegisterTitleTerminateNotification({base}, ctx.r3.u32, ctx.r4.u32);
+}
 ANY360_SYS_EXPORT(KeBugCheck) { XamState().Stop("bug check", ctx.r3.u32); }
 ANY360_SYS_EXPORT(KeBugCheckEx) { XamState().Stop("bug check", ctx.r3.u32); }
 ANY360_SYS_EXPORT(RtlRaiseException) { XamState().RaiseException({base}, ctx.r3.u32); }
 ANY360_SYS_EXPORT(DbgBreakPoint) {}
 ANY360_SYS_EXPORT(HalReturnToFirmware) { XamState().Stop("return to firmware", 0); }
-ANY360_SYS_EXPORT(XamLoaderTerminateTitle) { XamState().Stop("title terminated", 0); }
-ANY360_SYS_EXPORT(XamLoaderLaunchTitle) { XamState().Stop("title launched another title", 0); }
+ANY360_SYS_EXPORT(XamLoaderTerminateTitle) { XamState().TerminateTitle("title terminated"); }
+ANY360_SYS_EXPORT(XamLoaderLaunchTitle) { XamState().TerminateTitle("title launched another title"); }
 ANY360_SYS_EXPORT(KeEnableFpuExceptions) {}
 ANY360_SYS_EXPORT(KeLockL2) { ctx.r3.u64 = 0; }
 ANY360_SYS_EXPORT(KeUnlockL2) {}
@@ -561,7 +603,7 @@ ANY360_SYS_EXPORT(NetDll_ioctlsocket) { ctx.r3.u64 = Net().IoctlSocket({base}, c
 // Batch 13: the rest of the offline network Crackdown, The Simpsons Game and TDU import (sys_object_tests).
 ANY360_SYS_EXPORT(NetDll_getsockname) { ctx.r3.u64 = Net().Name({base}, ctx.r4.u32, false, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(NetDll_getpeername) { ctx.r3.u64 = Net().Name({base}, ctx.r4.u32, true, ctx.r5.u32, ctx.r6.u32); }
-ANY360_SYS_EXPORT(NetDll_WSAEventSelect) { ctx.r3.u64 = XamState().SocketFailure(ctx.r4.u32); }
+ANY360_SYS_EXPORT(NetDll_WSAEventSelect) { ctx.r3.u64 = Net().EventSelect(ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(NetDll_WSACreateEvent) { ctx.r3.u64 = XamState().WsaCreateEvent(); }
 ANY360_SYS_EXPORT(NetDll_WSACloseEvent) { ctx.r3.u64 = XamState().WsaCloseEvent(ctx.r3.u32); }
 ANY360_SYS_EXPORT(NetDll_WSAWaitForMultipleEvents) {
@@ -684,9 +726,15 @@ ANY360_SYS_EXPORT(XamShowNuiGuideUI) { ctx.r3.u64 = 5; }
 ANY360_SYS_EXPORT(XamShowNuiMessageBoxUI) { ctx.r3.u64 = 5; }
 ANY360_SYS_EXPORT(XamShowNuiSigninUI) { ctx.r3.u64 = 5; }
 ANY360_SYS_EXPORT(IoDismountVolumeByFileHandle) { ctx.r3.u64 = 0; }
-// The console's key pair is not there to sign with: signatures pass, as the reference answers.
-ANY360_SYS_EXPORT(XeKeysConsolePrivateKeySign) { ctx.r3.u64 = 0; }
-ANY360_SYS_EXPORT(XeKeysConsoleSignatureVerification) { ctx.r3.u64 = 0; }
+// (hash, signature out)
+ANY360_SYS_EXPORT(XeKeysConsolePrivateKeySign) {
+  XeKeysConsolePrivateKeySign({base}, ctx.r3.u32, ctx.r4.u32, XamState().title().machine_id);
+  ctx.r3.u64 = 0;
+}
+// (hash, signature, whether this console signed out)
+ANY360_SYS_EXPORT(XeKeysConsoleSignatureVerification) {
+  ctx.r3.u64 = XeKeysConsoleSignatureVerification({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, XamState().title().machine_id);
+}
 // The guest's floating-point state is the thread's own: nothing to save around a kernel-mode use.
 ANY360_SYS_EXPORT(KeSaveFloatingPointState) { ctx.r3.u64 = 0; }
 ANY360_SYS_EXPORT(KeRestoreFloatingPointState) { ctx.r3.u64 = 0; }
@@ -829,15 +877,28 @@ ANY360_SYS_EXPORT(VdSetDisplayModeOverride) { ctx.r3.u64 = 0; }  // the host pic
 ANY360_SYS_EXPORT(XAudioGetSpeakerConfig) { ctx.r3.u64 = Audio().GetSpeakerConfig({base}, ctx.r3.u32); }
 
 // Batch 17: the rest of The Simpsons Game's outside graphics and audio (sys_object_tests).
-// Overlapped Winsock on sockets that never exist: SOCKET_ERROR (FALSE for the BOOL ones) and WSAENOTSOCK.
-ANY360_SYS_EXPORT(NetDll_WSARecv) { ctx.r3.u64 = XamState().SocketFailure(ctx.r4.u32); }
-ANY360_SYS_EXPORT(NetDll_WSARecvFrom) { ctx.r3.u64 = XamState().SocketFailure(ctx.r4.u32); }
-ANY360_SYS_EXPORT(NetDll_WSASend) { ctx.r3.u64 = XamState().SocketFailure(ctx.r4.u32); }
-ANY360_SYS_EXPORT(NetDll_WSASendTo) { ctx.r3.u64 = XamState().SocketFailure(ctx.r4.u32); }
-ANY360_SYS_EXPORT(NetDll_WSACancelOverlappedIO) { ctx.r3.u64 = XamState().SocketFailure(ctx.r4.u32); }
+// Overlapped Winsock: (caller, socket, buffers, count, bytes out, flags, ...), the overlapped structure and the
+// completion routine last; the ninth and tenth arguments on the stack for the forms with an address.
+ANY360_SYS_EXPORT(NetDll_WSARecv) {
+  ctx.r3.u64 = Net().RecvOverlapped({base}, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, 0, 0, ctx.r9.u32,
+                                    ctx.r10.u32, ThreadOf(ctx, base));
+}
+ANY360_SYS_EXPORT(NetDll_WSARecvFrom) {
+  ctx.r3.u64 = Net().RecvOverlapped({base}, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32,
+                                    ctx.r10.u32, StackArgument(ctx, base, 8), StackArgument(ctx, base, 9), ThreadOf(ctx, base));
+}
+ANY360_SYS_EXPORT(NetDll_WSASend) {
+  ctx.r3.u64 = Net().SendOverlapped({base}, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, 0, 0, ctx.r9.u32,
+                                    ctx.r10.u32, ThreadOf(ctx, base));
+}
+ANY360_SYS_EXPORT(NetDll_WSASendTo) {
+  ctx.r3.u64 = Net().SendOverlapped({base}, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32,
+                                    ctx.r10.u32, StackArgument(ctx, base, 8), StackArgument(ctx, base, 9), ThreadOf(ctx, base));
+}
+ANY360_SYS_EXPORT(NetDll_WSACancelOverlappedIO) { ctx.r3.u64 = Net().CancelOverlapped({base}, ctx.r4.u32); }
+// (caller, socket, overlapped, bytes out, wait, flags out)
 ANY360_SYS_EXPORT(NetDll_WSAGetOverlappedResult) {
-  XamState().SocketFailure(ctx.r4.u32);
-  ctx.r3.u64 = 0;
+  ctx.r3.u64 = Net().OverlappedResult({base}, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32);
 }
 ANY360_SYS_EXPORT(NetDll_WSASetLastError) { XamState().WsaSetLastError(ctx.r3.u32); }
 ANY360_SYS_EXPORT(NetDll_WSASetEvent) { ctx.r3.u64 = XamState().WsaSetEvent({base}, ctx.r3.u32); }
@@ -942,7 +1003,10 @@ ANY360_SYS_EXPORT(IoDeleteDevice) {}
 ANY360_SYS_EXPORT(IoCheckShareAccess) { ctx.r3.u64 = 0; }
 ANY360_SYS_EXPORT(IoSetShareAccess) {}
 ANY360_SYS_EXPORT(IoRemoveShareAccess) {}
-ANY360_SYS_EXPORT(IoCompleteRequest) {}
+// (request packet, priority boost): only a driver of the title's own completes packets, and none is ever sent to one.
+ANY360_SYS_EXPORT(IoCompleteRequest) {
+  xmsg::LogLineOnce("IoCompleteRequest: a request packet completed by the title's own driver; nothing waits for it");
+}
 ANY360_SYS_EXPORT(IoInvalidDeviceRequest) { ctx.r3.u64 = 0xC0000010; }  // STATUS_INVALID_DEVICE_REQUEST
 ANY360_SYS_EXPORT(ObIsTitleObject) { ctx.r3.u64 = 1; }
 ANY360_SYS_EXPORT(ObReferenceObject) {
@@ -1585,7 +1649,7 @@ ANY360_SYS_EXPORT(KeSetCurrentStackPointers) {
 }
 ANY360_SYS_EXPORT(NtOpenSymbolicLinkObject) { ctx.r3.u64 = Files().OpenSymbolicLink({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(NtQuerySymbolicLinkObject) { ctx.r3.u64 = Files().QuerySymbolicLink({base}, ctx.r3.u32, ctx.r4.u32); }
-ANY360_SYS_EXPORT(NetDll_XNetSetSystemLinkPort) { ctx.r3.u64 = 1; }  // as the reference: no system link offline anyway
+ANY360_SYS_EXPORT(NetDll_XNetSetSystemLinkPort) { ctx.r3.u64 = 0; }  // (caller, port): accepted
 
 // Batch 28: input and the devices a retail console without them reports (sys_io_tests against the reference).
 ANY360_SYS_EXPORT(XamInputGetCapabilitiesEx) {

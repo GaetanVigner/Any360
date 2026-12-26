@@ -137,6 +137,13 @@ executable's and a module's cases together when both have a D3D device. It start
 D3dSetShaderConstants, D3dEndVertices, D3dDirtyConstants and D3dDirtyWords and from the D3dState setters, in the title or
 in a module: bind at least one the title calls. Not started after 60 s, one error line says how many cases wait and why.
 
+A call of the self-test that reaches the runtime's GPU wait would never return: its device is a copy, and no GPU works
+for it. Bound (`D3dGpuWaitStep`), the wait step then ends the wait; the case is stopped ("stopped: compared call 217 of
+the original reached the runtime's GPU wait"), nothing of it is counted, the next one runs, and the last line counts it
+apart. It is not a pass: its inputs are to be fixed. A call that goes back to its wait each time, or does not return for
+60 s (the step not bound, any other endless loop), ends the self-test there, with the report as it stands and a line that
+names the case.
+
 A case reads the title's D3D layout through `LayoutOf(s)` (d3d_cases.h), never `g_d3d_layout`. When its inputs use a word
 the layout lacks, it is not run: the log says "not run: the title's D3D layout lacks <fields>" and the last line counts
 it apart. That is not a pass. A call that differs is run 3 more times; one that never differs again is reported as

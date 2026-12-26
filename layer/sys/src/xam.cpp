@@ -2,11 +2,13 @@
 #include "any360/sys/xam.h"
 
 #include <algorithm>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <random>
 
 #include "any360/sys/config.h"
@@ -85,7 +87,11 @@ void Xam::Reset() {
   close_hook_ = Objects().AddCloseHook([](uint32_t object) { return XamState().OnClose(object); });
   system_module_ = 0;
   settings_.clear();
-  terminate_notifications_.clear();
+  {
+    std::lock_guard lock(terminate_mutex_);
+    terminate_notifications_.clear();
+    terminated_ = false;
+  }
   open_content_.clear();
   StopInputSampling();
   input_step_ = InputQueue::kConsoleFrame;
@@ -1818,10 +1824,68 @@ uint32_t Xam::GetExecutionId(Guest g, uint32_t info_ptr) const {
   return kStatusSuccess;
 }
 
-void Xam::RegisterTitleTerminateNotification(uint32_t registration, uint32_t create) {
-  auto it = std::find(terminate_notifications_.begin(), terminate_notifications_.end(), registration);
-  if (create && it == terminate_notifications_.end()) terminate_notifications_.push_back(registration);
+void Xam::RegisterTitleTerminateNotification(Guest g, uint32_t registration, uint32_t create) {
+  std::lock_guard lock(terminate_mutex_);
+  auto it = std::find_if(terminate_notifications_.begin(), terminate_notifications_.end(),
+                         [&](const TerminateNotification& n) { return n.registration == registration; });
+  if (create && it == terminate_notifications_.end()) {
+    terminate_notifications_.push_back({registration, g.Load32(registration), int32_t(g.Load32(registration + 4))});
+  }
   if (!create && it != terminate_notifications_.end()) terminate_notifications_.erase(it);
+}
+
+bool Xam::NextTerminateNotification(TerminateNotification& next) {
+  std::lock_guard lock(terminate_mutex_);
+  const auto it = std::max_element(terminate_notifications_.begin(), terminate_notifications_.end(),
+                                   [](const auto& a, const auto& b) { return a.priority < b.priority; });
+  if (it == terminate_notifications_.end()) return false;
+  next = *it;
+  terminate_notifications_.erase(it);
+  return true;
+}
+
+void Xam::RunTitleTerminateNotifications() {
+  {
+    std::lock_guard lock(terminate_mutex_);
+    if (terminated_) return;
+    terminated_ = true;
+    if (terminate_notifications_.empty()) return;
+  }
+  struct Run {
+    std::mutex mutex;
+    std::condition_variable ended;
+    bool done = false;
+    std::atomic<uint32_t> routine{0};
+  };
+  const auto run = std::make_shared<Run>();
+  std::thread([run] {
+    Threads().RunAsGuestThread(
+        [](void* arg) {
+          Run& r = *static_cast<Run*>(arg);
+          GuestContext context;
+          if (Threads().CreateContext(Objects().guest(), 0, context) != kStatusSuccess) return;
+          TerminateNotification next;
+          while (XamState().NextTerminateNotification(next)) {
+            r.routine = next.routine;
+            if (next.routine) Threads().Dispatch(next.routine, context, {next.registration});
+          }
+        },
+        run.get());
+    std::lock_guard lock(run->mutex);
+    run->done = true;
+    run->ended.notify_all();
+  }).detach();
+  std::unique_lock lock(run->mutex);
+  if (run->ended.wait_for(lock, kTerminateLimit, [&] { return run->done; })) return;
+  char line[128];
+  std::snprintf(line, sizeof line, "title end: the terminate routine at %08X has not returned after %d ms, closing without it",
+                run->routine.load(), int(kTerminateLimit.count()));
+  xmsg::LogLine(line);
+}
+
+void Xam::TerminateTitle(const char* reason) {
+  RunTitleTerminateNotifications();
+  Stop(reason, 0);
 }
 
 // --- launch data, sections, devices, pool ---------------------------------------------------------------------------

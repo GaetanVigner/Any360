@@ -61,7 +61,8 @@ static_assert(kLayoutWords == 0 ANY360_D3D_LAYOUT_WORDS(ANY360_D3D_COUNT_WORDS),
 struct MissingFields {
   std::bitset<kLayoutWords> words;
   bool moved_dirty = false;  // the inputs give dirty bits at the reference's places, and the title keeps some elsewhere
-  bool Any() const { return words.any() || moved_dirty; }
+  bool allocator = false;  // the runtime takes room through a pair of the device whose function was not read
+  bool Any() const { return words.any() || moved_dirty || allocator; }
   // Their names ("command_limit, tile_lists[1]").
   std::string Names() const {
     std::string out;
@@ -78,6 +79,7 @@ struct MissingFields {
     ANY360_D3D_LAYOUT_WORDS(ANY360_D3D_ADD_NAME)
 #undef ANY360_D3D_ADD_NAME
     if (moved_dirty) out += std::string(out.empty() ? "" : ", ") + "the dirty groups at the reference's places";
+    if (allocator) out += std::string(out.empty() ? "" : ", ") + "the allocator's function for a segment";
     return out;
   }
 };

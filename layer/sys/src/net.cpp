@@ -1,11 +1,13 @@
 #include "any360/sys/net.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <vector>
 
 #include "any360/sys/objects.h"
+#include "any360/sys/scheduler.h"
 #include "any360/sys/xam.h"
 #include "host_sockets.h"
 
@@ -93,7 +95,8 @@ namespace {
 
 constexpr uint32_t kSocketError = 0xFFFFFFFF;  // SOCKET_ERROR, INVALID_SOCKET
 constexpr uint32_t kWsaEInval = 10022, kWsaENotSock = 10038, kWsaEFault = 10014, kWsaENoProtoOpt = 10042,
-                   kWsaESockTNoSupport = 10044, kWsaEAfNoSupport = 10047, kWsaENetDown = 10050;
+                   kWsaESockTNoSupport = 10044, kWsaEAfNoSupport = 10047, kWsaENetDown = 10050, kWsaENotConn = 10057,
+                   kWsaEInProgress = 10036;
 constexpr uint32_t kAfInet = 2, kSockStream = 1, kSockDgram = 2, kIpprotoTcp = 6, kIpprotoUdp = 17, kIpprotoVdp = 254;
 constexpr uint32_t kSolSocket = 0xFFFF, kSoReuseAddr = 0x4, kSoKeepAlive = 0x8, kSoBroadcast = 0x20, kSoLinger = 0x80,
                    kSoDontLinger = 0xFFFFFF7F, kSoExclusiveAddrUse = 0xFFFFFFFB, kSoSndBuf = 0x1001, kSoRcvBuf = 0x1002,
@@ -175,7 +178,9 @@ Network::Entry* Network::Find(uint32_t s) {
 }
 
 void Network::Reset() {
+  StopWatch();
   std::lock_guard lock(mutex_);
+  operations_.clear();
   for (auto& [s, entry] : sockets_) host_net::Close(entry.host);
   sockets_.clear();
 }
@@ -193,7 +198,8 @@ uint32_t Network::Socket(uint32_t af, uint32_t type, uint32_t protocol) {
   std::lock_guard lock(mutex_);
   const uint32_t s = next_;
   next_ += 4;
-  sockets_[s] = {host, type};
+  Entry& entry = sockets_[s];
+  entry.host = host, entry.type = type;
   return s;
 }
 
@@ -204,7 +210,9 @@ uint32_t Network::CloseSocket(uint32_t s) {
     auto it = sockets_.find(s);
     if (it == sockets_.end()) return Fail(kWsaENotSock);
     host = it->second.host;
+    Abort(Objects().guest(), s);
     sockets_.erase(it);
+    Wake();
   }
   host_net::Close(host);
   return 0;
@@ -234,14 +242,24 @@ uint32_t Network::Connect(Guest g, uint32_t s, uint32_t name, uint32_t length) {
   uint16_t port = 0;
   if (!ReadAddress(g, name, length, address, port)) return Fail(name ? kWsaEAfNoSupport : kWsaEFault);
   if (address == 0 || address == kBroadcast) address = kLoopback;
-  return host_net::Connect(e->host, address, port, error) < 0 ? Fail(error) : 0;
+  const bool refused = host_net::Connect(e->host, address, port, error) < 0;
+  if (!refused || error == host_net::kWouldBlock || error == kWsaEInProgress) {
+    std::lock_guard lock(mutex_);
+    e->connected = true, e->connect_seen = e->send_seen = false;
+    if (e->events) Wake();
+  }
+  return refused ? Fail(error) : 0;
 }
 
 uint32_t Network::Listen(uint32_t s, uint32_t backlog) {
   Entry* e = Find(s);
   if (!e) return kSocketError;
   uint32_t error = 0;
-  return host_net::Listen(e->host, int(backlog), error) < 0 ? Fail(error) : 0;
+  if (host_net::Listen(e->host, int(backlog), error) < 0) return Fail(error);
+  std::lock_guard lock(mutex_);
+  e->listening = true;
+  if (e->events) Wake();
+  return 0;
 }
 
 uint32_t Network::Accept(Guest g, uint32_t s, uint32_t name, uint32_t length_ptr) {
@@ -251,13 +269,19 @@ uint32_t Network::Accept(Guest g, uint32_t s, uint32_t name, uint32_t length_ptr
   const uint32_t type = e->type;
   uint32_t address = 0, error = 0;
   uint16_t port = 0;
+  const uint32_t event = e->event, events = e->events;
   const int64_t host = host_net::Accept(listening, address, port, error);
+  if (events) Rearm(s, false);
   if (host < 0) return Fail(error);
+  if (events) host_net::SetNonBlocking(host, true, error);
   WriteAddress(g, name, length_ptr, address, port);
   std::lock_guard lock(mutex_);
   const uint32_t accepted = next_;
   next_ += 4;
-  sockets_[accepted] = {host, type};
+  Entry& entry = sockets_[accepted];
+  entry.host = host, entry.type = type, entry.connected = true;
+  entry.event = event, entry.events = events, entry.connect_seen = true;
+  if (events) Wake();
   return accepted;
 }
 
@@ -265,7 +289,9 @@ uint32_t Network::Send(Guest g, uint32_t s, uint32_t buffer, uint32_t length, ui
   Entry* e = Find(s);
   if (!e) return kSocketError;
   uint32_t error = 0;
+  const bool selected = e->events != 0;
   const int n = host_net::Send(e->host, g.host(buffer), length, int(flags & 3), error);
+  if (n < 0 && selected && error == host_net::kWouldBlock) Rearm(s, true);
   return n < 0 ? Fail(error) : uint32_t(n);
 }
 
@@ -274,16 +300,15 @@ uint32_t Network::SendTo(Guest g, uint32_t s, uint32_t buffer, uint32_t length, 
   Entry* e = Find(s);
   if (!e) return kSocketError;
   uint32_t error = 0;
-  if (!to) {
-    const int n = host_net::Send(e->host, g.host(buffer), length, int(flags & 3), error);
-    return n < 0 ? Fail(error) : uint32_t(n);
-  }
+  if (!to) return Send(g, s, buffer, length, flags);
+  const bool selected = e->events != 0;
   uint32_t address = 0;
   uint16_t port = 0;
   if (!ReadAddress(g, to, to_length, address, port)) return Fail(kWsaEAfNoSupport);
   // A broadcast reaches every console on the network: this one alone.
   if (address == kBroadcast || address == 0) address = kLoopback;
   const int n = host_net::SendTo(e->host, g.host(buffer), length, int(flags & 3), address, port, error);
+  if (n < 0 && selected && error == host_net::kWouldBlock) Rearm(s, true);
   return n < 0 ? Fail(error) : uint32_t(n);
 }
 
@@ -291,7 +316,9 @@ uint32_t Network::Recv(Guest g, uint32_t s, uint32_t buffer, uint32_t length, ui
   Entry* e = Find(s);
   if (!e) return kSocketError;
   uint32_t error = 0;
+  const bool selected = e->events != 0;
   const int n = host_net::Recv(e->host, g.host(buffer), length, int(flags & 3), error);
+  if (selected) Rearm(s, false);
   return n < 0 ? Fail(error) : uint32_t(n);
 }
 
@@ -301,10 +328,405 @@ uint32_t Network::RecvFrom(Guest g, uint32_t s, uint32_t buffer, uint32_t length
   if (!e) return kSocketError;
   uint32_t address = 0, error = 0;
   uint16_t port = 0;
+  const bool selected = e->events != 0;
   const int n = host_net::RecvFrom(e->host, g.host(buffer), length, int(flags & 3), address, port, error);
+  if (selected) Rearm(s, false);
   if (n < 0) return Fail(error);
   WriteAddress(g, from, from_length_ptr, address, port);
   return uint32_t(n);
+}
+
+// --- overlapped operations and events -----------------------------------------------------------------------------
+
+namespace {
+
+constexpr uint32_t kInternal = 0, kInternalHigh = 4, kOverlappedEvent = 0x10;
+constexpr uint32_t kPending = 0x103;                                 // STATUS_PENDING
+constexpr uint32_t kWsaIoPending = 997, kWsaIoIncomplete = 996, kWsaOperationAborted = 995;
+constexpr uint32_t kFdRead = 1, kFdWrite = 2, kFdAccept = 8, kFdConnect = 0x10, kFdClose = 0x20;
+
+// A Winsock error as the NT status of a finished operation, and back: Windows' statuses for the errors that have one,
+// NTSTATUS_FROM_WIN32 (0xC007xxxx) for the others.
+constexpr std::pair<uint32_t, uint32_t> kStatuses[] = {
+    {0, 0},
+    {kWsaOperationAborted, 0xC0000120},  // STATUS_CANCELLED
+    {10040, 0x80000005},                 // WSAEMSGSIZE, STATUS_BUFFER_OVERFLOW
+    {10053, 0xC0000241},                 // WSAECONNABORTED, STATUS_CONNECTION_ABORTED
+    {10054, 0xC000020D},                 // WSAECONNRESET, STATUS_CONNECTION_RESET
+};
+uint32_t StatusOf(uint32_t error) {
+  for (const auto& [code, status] : kStatuses) {
+    if (code == error) return status;
+  }
+  return 0xC0070000 | (error & 0xFFFF);
+}
+uint32_t ErrorOf(uint32_t status) {
+  for (const auto& [code, known] : kStatuses) {
+    if (known == status) return code;
+  }
+  return status & 0xFFFF;
+}
+
+}  // namespace
+
+bool Network::Attempt(Guest g, const Entry& entry, Operation& operation, uint32_t& bytes, uint32_t& error) {
+  bytes = 0, error = 0;
+  if (entry.type == kSockStream && !entry.connected) {
+    error = kWsaENotConn;
+    return true;
+  }
+  const int ready =
+      host_net::Ready(entry.host, operation.send ? host_net::Readiness::kSend : host_net::Readiness::kReceive, error);
+  if (ready <= 0) return ready < 0;
+  uint32_t length = 0;
+  for (const auto& buffer : operation.buffers) length += buffer.second;
+  const bool one = operation.buffers.size() == 1;
+  if (!one) gathered_.resize(std::max<uint32_t>(length, 1));
+  uint8_t* const data = one ? g.host(operation.buffers[0].first) : gathered_.data();
+  const int flags = operation.flags | host_net::kDontWait;
+  if (operation.send) {
+    if (!one) {
+      uint32_t at = 0;
+      for (const auto& [address, size] : operation.buffers) {
+        std::memcpy(data + at, g.host(address), size);
+        at += size;
+      }
+    }
+    const int n = operation.addressed
+                      ? host_net::SendTo(entry.host, data, length, flags, operation.address, operation.port, error)
+                      : host_net::Send(entry.host, data + operation.sent, length - operation.sent, flags, error);
+    if (n < 0) return error != host_net::kWouldBlock;
+    operation.sent += uint32_t(n);
+    bytes = operation.sent;
+    return entry.type != kSockStream || operation.sent >= length;
+  }
+  uint32_t address = 0;
+  uint16_t port = 0;
+  const int n = operation.from ? host_net::RecvFrom(entry.host, data, length, flags, address, port, error)
+                               : host_net::Recv(entry.host, data, length, flags, error);
+  if (n < 0) return error != host_net::kWouldBlock;
+  bytes = uint32_t(n);
+  if (!one) {
+    uint32_t at = 0;
+    for (const auto& [to, size] : operation.buffers) {
+      const uint32_t part = std::min(size, bytes - at);
+      std::memcpy(g.host(to), data + at, part);
+      at += part;
+    }
+  }
+  if (operation.from) WriteAddress(g, operation.from, operation.from_length, address, port);
+  return true;
+}
+
+void Network::Finish(Guest g, const Operation& operation, uint32_t bytes, uint32_t error) {
+  g.Store32(operation.overlapped + kInternalHigh, bytes);
+  std::atomic_thread_fence(std::memory_order_release);
+  g.Store32(operation.overlapped + kInternal, StatusOf(error));
+  if (operation.event) Objects().NtSetEvent(g, operation.event, 0);
+  if (operation.routine) Threads().QueueApcTo(operation.thread, operation.routine, error, bytes, operation.overlapped);
+  finished_.notify_all();
+}
+
+void Network::Abort(Guest g, uint32_t s) {
+  for (auto it = operations_.begin(); it != operations_.end();) {
+    if (it->socket != s) {
+      ++it;
+      continue;
+    }
+    const Operation operation = std::move(*it);
+    it = operations_.erase(it);
+    Finish(g, operation, operation.sent, kWsaOperationAborted);
+  }
+}
+
+uint32_t Network::Start(Guest g, Operation& operation, uint32_t done) {
+  std::unique_lock lock(mutex_);
+  const auto it = sockets_.find(operation.socket);
+  if (it == sockets_.end()) return Fail(kWsaENotSock);
+  operation.event = operation.routine ? 0 : g.Load32(operation.overlapped + kOverlappedEvent);
+  if (operation.event) Objects().NtClearEvent(g, operation.event);
+  g.Store32(operation.overlapped + kInternalHigh, 0);
+  g.Store32(operation.overlapped + kInternal, kPending);
+  const bool queued = std::any_of(operations_.begin(), operations_.end(), [&](const Operation& o) {
+    return o.socket == operation.socket && o.send == operation.send;
+  });
+  uint32_t bytes = 0, error = 0;
+  if (!queued && Attempt(g, it->second, operation, bytes, error)) {
+    if (!operation.send) it->second.receive_seen = false;
+    if (it->second.events) Wake();
+    if (error) {
+      g.Store32(operation.overlapped + kInternal, StatusOf(error));
+      return Fail(error);
+    }
+    if (done) g.Store32(done, bytes);
+    Finish(g, operation, bytes, 0);
+    return 0;
+  }
+  operations_.push_back(std::move(operation));
+  lock.unlock();
+  StartWatch();
+  lock.lock();
+  Wake();
+  return Fail(kWsaIoPending);
+}
+
+uint32_t Network::SendOverlapped(Guest g, uint32_t s, uint32_t buffers, uint32_t count, uint32_t done, uint32_t flags,
+                                 uint32_t to, uint32_t to_length, uint32_t overlapped, uint32_t routine, uint32_t thread) {
+  if (!Find(s)) return kSocketError;
+  if (!buffers || !count) return Fail(buffers ? kWsaEInval : kWsaEFault);
+  Operation operation;
+  operation.socket = s, operation.send = true, operation.flags = int(flags & 3);
+  if (to) {
+    if (!ReadAddress(g, to, to_length, operation.address, operation.port)) return Fail(kWsaEAfNoSupport);
+    if (operation.address == kBroadcast || operation.address == 0) operation.address = kLoopback;
+    operation.addressed = true;
+  }
+  if (!overlapped) {
+    std::vector<uint8_t> data;
+    for (uint32_t i = 0; i < count; ++i) {
+      const uint8_t* const from = g.host(g.Load32(buffers + 8 * i + 4));
+      data.insert(data.end(), from, from + g.Load32(buffers + 8 * i));
+    }
+    Entry* e = Find(s);
+    if (!e) return kSocketError;
+    uint32_t error = 0;
+    const int n = operation.addressed ? host_net::SendTo(e->host, data.data(), uint32_t(data.size()), operation.flags,
+                                                         operation.address, operation.port, error)
+                                      : host_net::Send(e->host, data.data(), uint32_t(data.size()), operation.flags, error);
+    if (n < 0) {
+      if (error == host_net::kWouldBlock) Rearm(s, true);
+      return Fail(error);
+    }
+    if (done) g.Store32(done, uint32_t(n));
+    return 0;
+  }
+  for (uint32_t i = 0; i < count; ++i) {
+    operation.buffers.push_back({g.Load32(buffers + 8 * i + 4), g.Load32(buffers + 8 * i)});
+  }
+  operation.overlapped = overlapped, operation.routine = routine, operation.thread = thread;
+  return Start(g, operation, done);
+}
+
+uint32_t Network::RecvOverlapped(Guest g, uint32_t s, uint32_t buffers, uint32_t count, uint32_t done, uint32_t flags_ptr,
+                                 uint32_t from, uint32_t from_length_ptr, uint32_t overlapped, uint32_t routine,
+                                 uint32_t thread) {
+  if (!Find(s)) return kSocketError;
+  if (!buffers || !count) return Fail(buffers ? kWsaEInval : kWsaEFault);
+  Operation operation;
+  operation.socket = s, operation.flags = flags_ptr ? int(g.Load32(flags_ptr) & 3) : 0;
+  operation.from = from, operation.from_length = from_length_ptr;
+  for (uint32_t i = 0; i < count; ++i) {
+    operation.buffers.push_back({g.Load32(buffers + 8 * i + 4), g.Load32(buffers + 8 * i)});
+  }
+  if (!overlapped) {
+    uint32_t length = 0;
+    for (const auto& buffer : operation.buffers) length += buffer.second;
+    std::vector<uint8_t> data(std::max<uint32_t>(length, 1));
+    Entry* e = Find(s);
+    if (!e) return kSocketError;
+    uint32_t address = 0, error = 0;
+    uint16_t port = 0;
+    const int n = host_net::RecvFrom(e->host, data.data(), length, operation.flags, address, port, error);
+    Rearm(s, false);
+    if (n < 0) return Fail(error);
+    uint32_t at = 0;
+    for (const auto& [to, size] : operation.buffers) {
+      const uint32_t part = std::min(size, uint32_t(n) - at);
+      std::memcpy(g.host(to), data.data() + at, part);
+      at += part;
+    }
+    WriteAddress(g, from, from_length_ptr, address, port);
+    if (done) g.Store32(done, uint32_t(n));
+    if (flags_ptr) g.Store32(flags_ptr, 0);
+    return 0;
+  }
+  operation.overlapped = overlapped, operation.routine = routine, operation.thread = thread;
+  const uint32_t result = Start(g, operation, done);
+  if (result == 0 && flags_ptr) g.Store32(flags_ptr, 0);
+  return result;
+}
+
+uint32_t Network::OverlappedResult(Guest g, uint32_t s, uint32_t overlapped, uint32_t transferred, uint32_t wait,
+                                   uint32_t flags) {
+  const auto failed = [](uint32_t error) {
+    SetError(error);
+    return 0u;
+  };
+  std::unique_lock lock(mutex_);
+  if (sockets_.find(s) == sockets_.end()) return failed(kWsaENotSock);
+  if (!overlapped || !transferred) return failed(kWsaEFault);
+  while (g.Load32(overlapped + kInternal) == kPending) {
+    if (!wait) return failed(kWsaIoIncomplete);
+    finished_.wait_for(lock, std::chrono::milliseconds(100));
+    if (ShuttingDown()) {
+      lock.unlock();
+      ParkIfShuttingDown();
+    }
+  }
+  if (const uint32_t error = ErrorOf(g.Load32(overlapped + kInternal))) return failed(error);
+  g.Store32(transferred, g.Load32(overlapped + kInternalHigh));
+  if (flags) g.Store32(flags, 0);
+  return 1;
+}
+
+uint32_t Network::CancelOverlapped(Guest g, uint32_t s) {
+  std::lock_guard lock(mutex_);
+  if (sockets_.find(s) == sockets_.end()) return Fail(kWsaENotSock);
+  Abort(g, s);
+  return 0;
+}
+
+uint32_t Network::EventSelect(uint32_t s, uint32_t event, uint32_t events) {
+  {
+    std::lock_guard lock(mutex_);
+    const auto it = sockets_.find(s);
+    if (it == sockets_.end()) return Fail(kWsaENotSock);
+    Entry& entry = it->second;
+    if (events && !event) return Fail(kWsaEInval);
+    uint32_t error = 0;
+    if (host_net::SetNonBlocking(entry.host, true, error) < 0) return Fail(error);
+    entry.event = events ? event : 0, entry.events = events;
+    entry.receive_seen = entry.send_seen = false;
+    if (!events) return 0;
+  }
+  StartWatch();
+  std::lock_guard lock(mutex_);
+  Wake();
+  return 0;
+}
+
+void Network::Rearm(uint32_t s, bool send) {
+  std::lock_guard lock(mutex_);
+  const auto it = sockets_.find(s);
+  if (it == sockets_.end() || !it->second.events) return;
+  (send ? it->second.send_seen : it->second.receive_seen) = false;
+  Wake();
+}
+
+void Network::Report(Guest g, Entry& entry) {
+  uint32_t happened = 0, error = 0, bytes = 0;
+  const bool stream = entry.type == kSockStream;
+  if (!entry.receive_seen && (!stream || entry.listening || entry.connected) &&
+      host_net::Ready(entry.host, host_net::Readiness::kReceive, error) != 0) {
+    entry.receive_seen = true;
+    if (entry.listening) {
+      happened |= kFdAccept;
+    } else if (stream && (host_net::Available(entry.host, bytes, error) < 0 || !bytes)) {
+      if (!entry.close_seen) happened |= kFdClose;
+      entry.close_seen = true;
+    } else {
+      happened |= kFdRead;
+    }
+  }
+  if (!entry.send_seen && !entry.listening && (!stream || entry.connected)) {
+    const bool failed = stream && host_net::Ready(entry.host, host_net::Readiness::kFailed, error) != 0;
+    if (failed || host_net::Ready(entry.host, host_net::Readiness::kSend, error) != 0) {
+      entry.send_seen = true;
+      if (!failed) happened |= kFdWrite;
+      if (stream && !entry.connect_seen) happened |= kFdConnect;
+      entry.connect_seen = true;
+    }
+  }
+  if (happened & entry.events) Objects().NtSetEvent(g, entry.event, 0);
+}
+
+void Network::StartWatch() {
+  std::lock_guard lock(watch_mutex_);
+  if (watch_.joinable()) return;
+  {
+    std::lock_guard sockets(mutex_);
+    watch_stop_ = false;
+    uint32_t error = 0, address = 0;
+    wake_ = host_net::Open(host_net::kDatagram, host_net::kUdp, error);
+    if (wake_ >= 0 && (host_net::Bind(wake_, kLoopback, 0, error) < 0 ||
+                       host_net::Name(wake_, false, address, wake_port_, error) < 0 ||
+                       host_net::SetNonBlocking(wake_, true, error) < 0)) {
+      host_net::Close(wake_);
+      wake_ = -1;
+    }
+    woken_ = false;
+  }
+  watch_ = std::thread([this] { Watch(); });
+}
+
+void Network::StopWatch() {
+  std::lock_guard lock(watch_mutex_);
+  if (!watch_.joinable()) return;
+  {
+    std::lock_guard sockets(mutex_);
+    watch_stop_ = true;
+    woken_ = false;
+    Wake();
+  }
+  watch_.join();
+  std::lock_guard sockets(mutex_);
+  if (wake_ >= 0) host_net::Close(wake_);
+  wake_ = -1;
+}
+
+void Network::Wake() {
+  if (wake_ < 0 || woken_.exchange(true)) return;
+  const uint8_t byte = 0;
+  uint32_t error = 0;
+  host_net::SendTo(wake_, &byte, 1, 0, kLoopback, wake_port_, error);
+}
+
+void Network::Watch() {
+  constexpr int64_t kNoWakeUs = 5000;
+  std::vector<int64_t> receive, send, failed;
+  for (;;) {
+    int64_t wake = -1;
+    {
+      std::lock_guard lock(mutex_);
+      if (watch_stop_) return;
+      const Guest g = Objects().guest();
+      std::vector<std::pair<uint32_t, bool>> waiting;
+      for (auto it = operations_.begin(); it != operations_.end();) {
+        const std::pair<uint32_t, bool> key{it->socket, it->send};
+        uint32_t bytes = 0, error = 0;
+        Entry& entry = sockets_.at(it->socket);
+        if (std::find(waiting.begin(), waiting.end(), key) != waiting.end() || !Attempt(g, entry, *it, bytes, error)) {
+          waiting.push_back(key);
+          ++it;
+          continue;
+        }
+        const Operation operation = std::move(*it);
+        it = operations_.erase(it);
+        if (!operation.send) entry.receive_seen = false;
+        Finish(g, operation, bytes, error);
+      }
+      receive.clear(), send.clear(), failed.clear();
+      for (const auto& [s, sends] : waiting) {
+        std::vector<int64_t>& list = sends ? send : receive;
+        const int64_t host = sockets_.at(s).host;
+        if (std::find(list.begin(), list.end(), host) == list.end()) list.push_back(host);
+      }
+      for (auto& [s, entry] : sockets_) {
+        if (!entry.events) continue;
+        Report(g, entry);
+        const bool stream = entry.type == kSockStream;
+        if (!entry.receive_seen && (!stream || entry.listening || entry.connected) &&
+            std::find(receive.begin(), receive.end(), entry.host) == receive.end()) {
+          receive.push_back(entry.host);
+        }
+        if (!entry.send_seen && !entry.listening && (!stream || entry.connected)) {
+          if (std::find(send.begin(), send.end(), entry.host) == send.end()) send.push_back(entry.host);
+          failed.push_back(entry.host);
+        }
+      }
+      wake = wake_;
+      if (wake >= 0) receive.push_back(wake);
+    }
+    uint32_t error = 0;
+    if (host_net::Select(receive, send, failed, wake >= 0 ? -1 : kNoWakeUs, error) < 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    if (wake >= 0) {
+      uint8_t bytes[16];
+      while (host_net::Recv(wake, bytes, sizeof bytes, 0, error) >= 0) {}
+      woken_ = false;
+    }
+  }
 }
 
 uint32_t Network::Name(Guest g, uint32_t s, bool peer, uint32_t name, uint32_t length_ptr) {
