@@ -1,0 +1,320 @@
+== radeon-4t-original-1
+version: 0.1.1498 (140e8813)
+frames presented: 2368
+frames drawn: 3864
+periods: 19
+FPS median: 16.7
+10% low median: 11.6
+1% low median: 6.8
+CPU % of a core median: 22
+tick period: TDU tick period (original): 17000 ticks, min 11098 us, median 11111 us, 99% 64865 us, max 80721 us
+tick wait: None
+ram guard lines: 0
+-- report lines (diagnostics off)
+[2026-12-26 12:11:47.152] [info] [core] [t27200] Any360: 17.2 FPS with the diagnostics off (17.4 with them, the period before: -1%); frame times: median 50.95 ms (19.6 FPS), 10% low 12.3 FPS, 1% low 7.1 FPS; ... slowest frame 154.0 ms (command processor busy 5.8 ms; 3 texture uploads, 0.07 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:11:57.224] [info] [core] [t27200] Any360: 16.8 FPS with the diagnostics off (17.6 with them, the period before: -5%); frame times: median 52.20 ms (19.2 FPS), 10% low 10.2 FPS, 1% low 6.6 FPS; ... slowest frame 156.3 ms (command processor busy 0.2 ms; 1 texture uploads, 0.01 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:12:07.273] [info] [core] [t27200] Any360: 17.7 FPS with the diagnostics off (16.9 with them, the period before: +5%); frame times: median 51.31 ms (19.5 FPS), 10% low 14.3 FPS, 1% low 7.7 FPS; ... slowest frame 136.3 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:12:08.413] [info] [core] [t21316] TDU tick period (original): 1000 ticks, min 11056 us, median 11111 us, 99% 57140 us, max 105883 us
+[2026-12-26 12:12:17.387] [info] [core] [t27200] Any360: 17.2 FPS with the diagnostics off (17.4 with them, the period before: -1%); frame times: median 51.40 ms (19.5 FPS), 10% low 12.4 FPS, 1% low 7.7 FPS; ... slowest frame 141.8 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:12:21.791] [info] [core] [t21316] TDU tick period (original): 2000 ticks, min 11102 us, median 11111 us, 99% 57184 us, max 111179 us
+[2026-12-26 12:12:27.530] [info] [core] [t27200] Any360: 17.5 FPS with the diagnostics off (17.8 with them, the period before: -1%); frame times: median 50.62 ms (19.8 FPS), 10% low 14.2 FPS, 1% low 7.4 FPS; ... slowest frame 146.3 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:12:34.898] [info] [core] [t21316] TDU tick period (original): 3000 ticks, min 309 us, median 11111 us, 99% 59431 us, max 96931 us
+[2026-12-26 12:12:37.623] [info] [core] [t27200] Any360: 17.3 FPS with the diagnostics off (17.5 with them, the period before: -1%); frame times: median 50.93 ms (19.6 FPS), 10% low 11.1 FPS, 1% low 7.7 FPS; ... slowest frame 142.9 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:12:47.682] [info] [core] [t27200] Any360: 17.3 FPS with the diagnostics off (17.9 with them, the period before: -3%); frame times: median 50.63 ms (19.8 FPS), 10% low 11.3 FPS, 1% low 6.7 FPS; ... slowest frame 157.0 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:12:48.137] [info] [core] [t21316] TDU tick period (original): 4000 ticks, min 11103 us, median 11111 us, 99% 60488 us, max 97645 us
+[2026-12-26 12:12:57.765] [info] [core] [t27200] Any360: 17.8 FPS with the diagnostics off (17.5 with them, the period before: +2%); frame times: median 50.29 ms (19.9 FPS), 10% low 14.2 FPS, 1% low 8.4 FPS; ... slowest frame 135.4 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:13:01.321] [info] [core] [t21316] TDU tick period (original): 5000 ticks, min 11100 us, median 11111 us, 99% 61637 us, max 93706 us
+[2026-12-26 12:13:07.891] [info] [core] [t27200] Any360: 16.8 FPS with the diagnostics off (18.5 with them, the period before: -9%); frame times: median 52.01 ms (19.2 FPS), 10% low 10.6 FPS, 1% low 6.4 FPS; ... slowest frame 169.6 ms (command processor busy 0.1 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:13:14.205] [info] [core] [t21316] TDU tick period (original): 6000 ticks, min 11110 us, median 11111 us, 99% 55719 us, max 92948 us
+[2026-12-26 12:13:17.942] [info] [core] [t27200] Any360: 14.1 FPS with the diagnostics off (17.2 with them, the period before: -18%); frame times: median 53.74 ms (18.6 FPS), 10% low 9.4 FPS, 1% low 3.2 FPS; ... slowest frame 581.3 ms (command processor busy 0.2 ms; 3 texture uploads, 0.06 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:13:27.219] [info] [core] [t21316] TDU tick period (original): 7000 ticks, min 11110 us, median 11111 us, 99% 62869 us, max 87018 us
+[2026-12-26 12:13:27.994] [info] [core] [t27200] Any360: 16.6 FPS with the diagnostics off (16.8 with them, the period before: -1%); frame times: median 52.86 ms (18.9 FPS), 10% low 12.3 FPS, 1% low 7.4 FPS; ... slowest frame 147.0 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:13:38.037] [info] [core] [t27200] Any360: 15.6 FPS with the diagnostics off (15.7 with them, the period before: -1%); frame times: median 53.61 ms (18.7 FPS), 10% low 9.1 FPS, 1% low 6.8 FPS; ... slowest frame 176.7 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 0
+[2026-12-26 12:13:40.394] [info] [core] [t21316] TDU tick period (original): 8000 ticks, min 11104 us, median 11111 us, 99% 61465 us, max 86947 us
+[2026-12-26 12:13:48.086] [info] [core] [t27200] Any360: 16.7 FPS with the diagnostics off (16.1 with them, the period before: +4%); frame times: median 52.70 ms (19.0 FPS), 10% low 12.6 FPS, 1% low 6.9 FPS; ... slowest frame 153.8 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:13:53.454] [info] [core] [t21316] TDU tick period (original): 9000 ticks, min 11107 us, median 11111 us, 99% 53647 us, max 77711 us
+[2026-12-26 12:13:58.147] [info] [core] [t27200] Any360: 16.7 FPS with the diagnostics off (16.1 with them, the period before: +4%); frame times: median 53.42 ms (18.7 FPS), 10% low 11.6 FPS, 1% low 6.8 FPS; ... slowest frame 165.8 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:14:06.444] [info] [core] [t21316] TDU tick period (original): 10000 ticks, min 11102 us, median 11111 us, 99% 59216 us, max 78991 us
+[2026-12-26 12:14:08.204] [info] [core] [t27200] Any360: 16.8 FPS with the diagnostics off (16.2 with them, the period before: +3%); frame times: median 52.74 ms (19.0 FPS), 10% low 11.0 FPS, 1% low 8.3 FPS; ... slowest frame 135.9 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:14:18.253] [info] [core] [t27200] Any360: 16.3 FPS with the diagnostics off (16.7 with them, the period before: -3%); frame times: median 52.74 ms (19.0 FPS), 10% low 13.1 FPS, 1% low 6.5 FPS; ... slowest frame 169.9 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:14:19.486] [info] [core] [t21316] TDU tick period (original): 11000 ticks, min 11072 us, median 11111 us, 99% 58515 us, max 101158 us
+[2026-12-26 12:14:28.328] [info] [core] [t27200] Any360: 16.8 FPS with the diagnostics off (15.8 with them, the period before: +6%); frame times: median 52.72 ms (19.0 FPS), 10% low 12.2 FPS, 1% low 7.4 FPS; ... slowest frame 154.8 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:14:32.572] [info] [core] [t21316] TDU tick period (original): 12000 ticks, min 11101 us, median 11111 us, 99% 55810 us, max 78568 us
+[2026-12-26 12:14:38.500] [info] [core] [t27200] Any360: 16.8 FPS with the diagnostics off (16.4 with them, the period before: +3%); frame times: median 52.87 ms (18.9 FPS), 10% low 12.1 FPS, 1% low 7.6 FPS; ... slowest frame 141.9 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:14:45.700] [info] [core] [t21316] TDU tick period (original): 13000 ticks, min 11101 us, median 11111 us, 99% 52481 us, max 83962 us
+[2026-12-26 12:14:48.537] [info] [core] [t27200] Any360: 16.5 FPS with the diagnostics off (16.2 with them, the period before: +2%); frame times: median 53.39 ms (18.7 FPS), 10% low 13.1 FPS, 1% low 6.4 FPS; ... slowest frame 163.9 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:14:58.616] [info] [core] [t27200] Any360: 16.3 FPS with the diagnostics off (16.9 with them, the period before: -3%); frame times: median 52.68 ms (19.0 FPS), 10% low 16.0 FPS, 1% low 6.2 FPS; ... slowest frame 171.4 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:14:58.630] [info] [core] [t21316] TDU tick period (original): 14000 ticks, min 11104 us, median 11111 us, 99% 62129 us, max 78569 us
+[2026-12-26 12:15:08.696] [info] [core] [t27200] Any360: 16.1 FPS with the diagnostics off (16.0 with them, the period before: +0%); frame times: median 52.78 ms (18.9 FPS), 10% low 9.6 FPS, 1% low 6.8 FPS; ... slowest frame 176.7 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 0
+[2026-12-26 12:15:12.039] [info] [core] [t21316] TDU tick period (original): 15000 ticks, min 11102 us, median 11111 us, 99% 68151 us, max 118554 us
+[2026-12-26 12:15:18.784] [info] [core] [t27200] Any360: 16.8 FPS with the diagnostics off (15.7 with them, the period before: +7%); frame times: median 52.71 ms (19.0 FPS), 10% low 12.2 FPS, 1% low 7.4 FPS; ... slowest frame 160.7 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:15:25.054] [info] [core] [t21316] TDU tick period (original): 16000 ticks, min 11047 us, median 11111 us, 99% 58328 us, max 80199 us
+[2026-12-26 12:15:28.875] [info] [core] [t27200] Any360: 16.9 FPS with the diagnostics off (16.4 with them, the period before: +3%); frame times: median 53.12 ms (18.8 FPS), 10% low 10.9 FPS, 1% low 7.7 FPS; ... slowest frame 130.1 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:15:37.920] [info] [core] [t21316] TDU tick period (original): 17000 ticks, min 11098 us, median 11111 us, 99% 64865 us, max 80721 us
+[2026-12-26 12:15:38.977] [info] [core] [t27200] Any360: 16.0 FPS with the diagnostics off (15.5 with them, the period before: +3%); frame times: median 54.99 ms (18.2 FPS), 10% low 11.5 FPS, 1% low 6.5 FPS; ... slowest frame 172.2 ms (command processor busy 0.1 ms; 3 texture uploads, 0.06 ms loading; 0 images created, 0.00 ms; 
+-- outside load every 10 s
+10 s: outside top5  cores: 
+20 s: outside top5 0,25 cores: Taskmgr 0,10, powershell 0,04, opera 0,04, opera 0,04, taskhostw 0,03
+30 s: outside top5 0,44 cores: opera 0,13, opera 0,11, Taskmgr 0,08, opera 0,07, powershell 0,04
+40 s: outside top5 0,22 cores: Taskmgr 0,10, powershell 0,05, powershell 0,03, audiodg 0,02, opera 0,02
+50 s: outside top5 0,22 cores: Taskmgr 0,12, powershell 0,05, claude 0,02, powershell 0,02, claude 0,02
+60 s: outside top5 0,27 cores: Taskmgr 0,10, powershell 0,05, claude 0,04, powershell 0,04, opera 0,04
+70 s: outside top5 0,27 cores: Taskmgr 0,10, powershell 0,07, powershell 0,05, powershell 0,02, claude 0,02
+80 s: outside top5 0,24 cores: Taskmgr 0,10, powershell 0,08, powershell 0,04, claude 0,02, opera 0,02
+91 s: outside top5 0,21 cores: Taskmgr 0,09, powershell 0,05, powershell 0,03, powershell 0,02, claude 0,02
+101 s: outside top5 0,23 cores: Taskmgr 0,08, powershell 0,06, powershell 0,03, powershell 0,03, audiodg 0,02
+111 s: outside top5 0,25 cores: Taskmgr 0,10, powershell 0,05, powershell 0,05, opera 0,03, audiodg 0,03
+121 s: outside top5 0,26 cores: Taskmgr 0,10, powershell 0,06, powershell 0,04, audiodg 0,03, claude 0,03
+131 s: outside top5 0,26 cores: Taskmgr 0,10, powershell 0,07, powershell 0,06, powershell 0,02, powershell 0,02
+141 s: outside top5 0,23 cores: Taskmgr 0,10, powershell 0,05, powershell 0,04, claude 0,02, powershell 0,02
+151 s: outside top5 0,32 cores: Taskmgr 0,13, powershell 0,07, powershell 0,06, opera 0,04, powershell 0,03
+161 s: outside top5 0,23 cores: Taskmgr 0,09, powershell 0,05, powershell 0,05, audiodg 0,02, powershell 0,02
+171 s: outside top5 0,27 cores: Taskmgr 0,10, powershell 0,07, powershell 0,06, audiodg 0,02, claude 0,02
+181 s: outside top5 0,29 cores: Taskmgr 0,10, powershell 0,07, powershell 0,04, claude 0,04, claude 0,03
+191 s: outside top5 0,24 cores: Taskmgr 0,09, powershell 0,05, powershell 0,05, powershell 0,02, opera 0,02
+202 s: outside top5 0,36 cores: claude 0,10, Taskmgr 0,08, claude 0,08, powershell 0,04, powershell 0,04
+212 s: outside top5 0,24 cores: Taskmgr 0,10, powershell 0,05, powershell 0,04, powershell 0,03, claude 0,02
+222 s: outside top5 0,24 cores: Taskmgr 0,09, powershell 0,06, powershell 0,05, powershell 0,02, claude 0,02
+232 s: outside top5 0,23 cores: Taskmgr 0,09, powershell 0,05, powershell 0,04, opera 0,03, claude 0,03
+242 s: outside top5 0,25 cores: Taskmgr 0,10, powershell 0,05, powershell 0,04, claude 0,03, powershell 0,03
+252 s: outside top5 0,25 cores: Taskmgr 0,10, powershell 0,05, powershell 0,04, audiodg 0,03, opera 0,03
+
+== radeon-4t-precise-1
+version: 0.1.1498 (140e8813)
+frames presented: 0
+frames drawn: 2698
+periods: 19
+FPS median: 7.8
+10% low median: 6.1
+1% low median: 5.3
+CPU % of a core median: 21
+tick period: TDU tick period (precise): 17000 ticks, min 11110 us, median 11195 us, 99% 69978 us, max 109742 us
+tick wait: TDU tick wait: 17000 ticks, wake late by median 284 us, 90% 504 us, 99% 59063 us, max 98827 us (margin 200 us)
+ram guard lines: 0
+-- report lines (diagnostics off)
+[2026-12-26 12:15:56.203] [info] [core] [t35304] Any360: 17.2 FPS with the diagnostics off (16.8 with them, the period before: +2%); frame times: median 52.04 ms (19.2 FPS), 10% low 14.0 FPS, 1% low 8.2 FPS; ... slowest frame 136.4 ms (command processor busy 0.2 ms; 3 texture uploads, 0.06 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:16:06.263] [info] [core] [t35304] Any360: 16.9 FPS with the diagnostics off (17.1 with them, the period before: -1%); frame times: median 53.55 ms (18.7 FPS), 10% low 14.7 FPS, 1% low 6.5 FPS; ... slowest frame 204.1 ms (command processor busy 0.2 ms; 7 texture uploads, 0.11 ms loading; 6 images created, 1.19 ms; 
+[2026-12-26 12:16:16.390] [info] [core] [t35304] Any360: 17.5 FPS with the diagnostics off (16.3 with them, the period before: +7%); frame times: median 51.09 ms (19.6 FPS), 10% low 16.3 FPS, 1% low 7.5 FPS; ... slowest frame 141.7 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:16:16.572] [info] [core] [t51564] TDU tick wait: 1000 ticks, wake late by median 267 us, 90% 482 us, 99% 65127 us, max 96373 us (margin 200 us)
+[2026-12-26 12:16:16.572] [info] [core] [t51564] TDU tick period (precise): 1000 ticks, min 11110 us, median 11179 us, 99% 76041 us, max 107288 us
+[2026-12-26 12:16:26.473] [info] [core] [t35304] Any360: 18.0 FPS with the diagnostics off (17.5 with them, the period before: +2%); frame times: median 50.76 ms (19.7 FPS), 10% low 16.9 FPS, 1% low 7.9 FPS; ... slowest frame 127.5 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:16:30.408] [info] [core] [t51564] TDU tick period (precise): 2000 ticks, min 11109 us, median 11189 us, 99% 80344 us, max 122980 us
+[2026-12-26 12:16:30.419] [info] [core] [t51564] TDU tick wait: 2000 ticks, wake late by median 277 us, 90% 494 us, 99% 69430 us, max 112067 us (margin 200 us)
+[2026-12-26 12:16:36.540] [info] [core] [t35304] Any360: 17.9 FPS with the diagnostics off (17.5 with them, the period before: +2%); frame times: median 50.83 ms (19.7 FPS), 10% low 14.5 FPS, 1% low 8.6 FPS; ... slowest frame 119.2 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:16:43.770] [info] [core] [t51564] TDU tick period (precise): 3000 ticks, min 11110 us, median 11184 us, 99% 69840 us, max 99635 us
+[2026-12-26 12:16:43.781] [info] [core] [t51564] TDU tick wait: 3000 ticks, wake late by median 272 us, 90% 522 us, 99% 58927 us, max 88720 us (margin 200 us)
+[2026-12-26 12:16:46.685] [info] [core] [t35304] Any360: 16.9 FPS with the diagnostics off (17.4 with them, the period before: -3%); frame times: median 51.00 ms (19.6 FPS), 10% low 10.8 FPS, 1% low 6.4 FPS; ... slowest frame 171.8 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:16:56.780] [info] [core] [t35304] Any360: 18.1 FPS with the diagnostics off (17.2 with them, the period before: +5%); frame times: median 50.42 ms (19.8 FPS), 10% low 14.1 FPS, 1% low 8.2 FPS; ... slowest frame 131.9 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:16:57.338] [info] [core] [t51564] TDU tick period (precise): 4000 ticks, min 11110 us, median 11163 us, 99% 81613 us, max 122474 us
+[2026-12-26 12:16:57.349] [info] [core] [t51564] TDU tick wait: 4000 ticks, wake late by median 251 us, 90% 452 us, 99% 70699 us, max 111559 us (margin 200 us)
+[2026-12-26 12:17:06.841] [info] [core] [t35304] Any360: 17.7 FPS with the diagnostics off (17.5 with them, the period before: +1%); frame times: median 50.55 ms (19.8 FPS), 10% low 18.8 FPS, 1% low 6.8 FPS; ... slowest frame 164.1 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:17:11.088] [info] [core] [t51564] TDU tick period (precise): 5000 ticks, min 11107 us, median 11197 us, 99% 79297 us, max 139743 us
+[2026-12-26 12:17:11.099] [info] [core] [t51564] TDU tick wait: 5000 ticks, wake late by median 285 us, 90% 531 us, 99% 68382 us, max 128827 us (margin 200 us)
+[2026-12-26 12:17:16.976] [info] [core] [t35304] Any360: 18.1 FPS with the diagnostics off (17.4 with them, the period before: +4%); frame times: median 50.50 ms (19.8 FPS), 10% low 15.1 FPS, 1% low 7.6 FPS; ... slowest frame 137.2 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:17:24.713] [info] [core] [t51564] TDU tick period (precise): 6000 ticks, min 11110 us, median 11220 us, 99% 77346 us, max 115243 us
+[2026-12-26 12:17:24.724] [info] [core] [t51564] TDU tick wait: 6000 ticks, wake late by median 307 us, 90% 535 us, 99% 66433 us, max 104331 us (margin 200 us)
+[2026-12-26 12:17:27.588] [info] [core] [t35304] Any360: 14.4 FPS with the diagnostics off (17.4 with them, the period before: -17%); frame times: median 51.23 ms (19.5 FPS), 10% low 15.6 FPS, 1% low 7.6 FPS; ... slowest frame 1196.2 ms (command processor busy 0.3 ms; 7 texture uploads, 0.10 ms loading; 22 images created, 12.90 
+[2026-12-26 12:17:37.803] [info] [core] [t35304] Any360: 9.2 FPS with the diagnostics off (9.8 with them, the period before: -5%); frame times: median 97.23 ms (10.3 FPS), 10% low 7.0 FPS, 1% low 5.0 FPS; ... slowest frame 200.0 ms (command processor busy 1.3 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:17:38.259] [info] [core] [t51564] TDU tick period (precise): 7000 ticks, min 11110 us, median 11166 us, 99% 78989 us, max 109110 us
+[2026-12-26 12:17:38.270] [info] [core] [t51564] TDU tick wait: 7000 ticks, wake late by median 255 us, 90% 504 us, 99% 68075 us, max 98196 us (margin 200 us)
+[2026-12-26 12:17:48.025] [info] [core] [t35304] Any360: 8.0 FPS with the diagnostics off (8.2 with them, the period before: -2%); frame times: median 117.28 ms (8.5 FPS), 10% low 7.0 FPS, 1% low 5.3 FPS; ... slowest frame 187.6 ms (command processor busy 0.9 ms; 2 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:17:51.732] [info] [core] [t51564] TDU tick period (precise): 8000 ticks, min 11110 us, median 11169 us, 99% 73918 us, max 104188 us
+[2026-12-26 12:17:51.743] [info] [core] [t51564] TDU tick wait: 8000 ticks, wake late by median 258 us, 90% 513 us, 99% 63005 us, max 93275 us (margin 200 us)
+[2026-12-26 12:17:58.241] [info] [core] [t35304] Any360: 8.4 FPS with the diagnostics off (7.3 with them, the period before: +15%); frame times: median 110.46 ms (9.1 FPS), 10% low 6.6 FPS, 1% low 5.7 FPS; ... slowest frame 175.2 ms (command processor busy 0.9 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 
+[2026-12-26 12:18:05.219] [info] [core] [t51564] TDU tick period (precise): 9000 ticks, min 11110 us, median 11201 us, 99% 66048 us, max 134336 us
+[2026-12-26 12:18:05.241] [info] [core] [t51564] TDU tick wait: 9000 ticks, wake late by median 289 us, 90% 520 us, 99% 55135 us, max 123422 us (margin 200 us)
+[2026-12-26 12:18:08.424] [info] [core] [t35304] Any360: 7.7 FPS with the diagnostics off (8.0 with them, the period before: -5%); frame times: median 120.43 ms (8.3 FPS), 10% low 5.8 FPS, 1% low 5.4 FPS; ... slowest frame 185.3 ms (command processor busy 1.0 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:18:18.564] [info] [core] [t35304] Any360: 7.4 FPS with the diagnostics off (7.8 with them, the period before: -4%); frame times: median 120.47 ms (8.3 FPS), 10% low 5.3 FPS, 1% low 4.6 FPS; ... slowest frame 217.0 ms (command processor busy 1.0 ms; 2 texture uploads, 0.01 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:18:18.765] [info] [core] [t51564] TDU tick period (precise): 10000 ticks, min 11110 us, median 11197 us, 99% 67223 us, max 104918 us
+[2026-12-26 12:18:18.788] [info] [core] [t51564] TDU tick wait: 10000 ticks, wake late by median 285 us, 90% 530 us, 99% 56307 us, max 94002 us (margin 200 us)
+[2026-12-26 12:18:28.830] [info] [core] [t35304] Any360: 7.7 FPS with the diagnostics off (7.7 with them, the period before: +1%); frame times: median 119.73 ms (8.4 FPS), 10% low 5.9 FPS, 1% low 5.4 FPS; ... slowest frame 185.7 ms (command processor busy 0.9 ms; 3 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:18:32.306] [info] [core] [t51564] TDU tick period (precise): 11000 ticks, min 11110 us, median 11170 us, 99% 74876 us, max 108436 us
+[2026-12-26 12:18:32.328] [info] [core] [t51564] TDU tick wait: 11000 ticks, wake late by median 258 us, 90% 525 us, 99% 63963 us, max 97519 us (margin 200 us)
+[2026-12-26 12:18:38.938] [info] [core] [t35304] Any360: 7.8 FPS with the diagnostics off (7.7 with them, the period before: +1%); frame times: median 120.21 ms (8.3 FPS), 10% low 6.1 FPS, 1% low 5.9 FPS; ... slowest frame 168.9 ms (command processor busy 1.1 ms; 2 texture uploads, 0.01 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:18:45.870] [info] [core] [t51564] TDU tick period (precise): 12000 ticks, min 11100 us, median 11195 us, 99% 70776 us, max 102244 us
+[2026-12-26 12:18:45.892] [info] [core] [t51564] TDU tick wait: 12000 ticks, wake late by median 283 us, 90% 519 us, 99% 59861 us, max 91327 us (margin 200 us)
+[2026-12-26 12:18:49.080] [info] [core] [t35304] Any360: 7.8 FPS with the diagnostics off (7.8 with them, the period before: +1%); frame times: median 119.74 ms (8.4 FPS), 10% low 5.8 FPS, 1% low 4.7 FPS; ... slowest frame 213.0 ms (command processor busy 1.2 ms; 4 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:18:59.207] [info] [core] [t35304] Any360: 7.8 FPS with the diagnostics off (7.7 with them, the period before: +1%); frame times: median 119.79 ms (8.3 FPS), 10% low 5.7 FPS, 1% low 5.3 FPS; ... slowest frame 189.8 ms (command processor busy 0.8 ms; 4 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:18:59.252] [info] [core] [t51564] TDU tick period (precise): 13000 ticks, min 11110 us, median 11175 us, 99% 68540 us, max 100267 us
+[2026-12-26 12:18:59.364] [info] [core] [t51564] TDU tick wait: 13000 ticks, wake late by median 263 us, 90% 501 us, 99% 58098 us, max 89339 us (margin 200 us)
+[2026-12-26 12:19:09.464] [info] [core] [t35304] Any360: 7.7 FPS with the diagnostics off (7.5 with them, the period before: +3%); frame times: median 119.90 ms (8.3 FPS), 10% low 6.0 FPS, 1% low 4.5 FPS; ... slowest frame 222.4 ms (command processor busy 1.0 ms; 2 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:19:12.915] [info] [core] [t51564] TDU tick period (precise): 14000 ticks, min 11110 us, median 11194 us, 99% 77269 us, max 143988 us
+[2026-12-26 12:19:13.089] [info] [core] [t51564] TDU tick wait: 14000 ticks, wake late by median 282 us, 90% 510 us, 99% 66350 us, max 133072 us (margin 200 us)
+[2026-12-26 12:19:19.573] [info] [core] [t35304] Any360: 7.7 FPS with the diagnostics off (7.9 with them, the period before: -2%); frame times: median 119.93 ms (8.3 FPS), 10% low 6.0 FPS, 1% low 4.9 FPS; ... slowest frame 204.0 ms (command processor busy 0.9 ms; 2 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:19:26.747] [info] [core] [t51564] TDU tick period (precise): 15000 ticks, min 11110 us, median 11189 us, 99% 74535 us, max 127922 us
+[2026-12-26 12:19:26.792] [info] [core] [t51564] TDU tick wait: 15000 ticks, wake late by median 276 us, 90% 551 us, 99% 59792 us, max 106475 us (margin 200 us)
+[2026-12-26 12:19:29.698] [info] [core] [t35304] Any360: 7.7 FPS with the diagnostics off (7.9 with them, the period before: -2%); frame times: median 119.37 ms (8.4 FPS), 10% low 6.2 FPS, 1% low 5.0 FPS; ... slowest frame 200.0 ms (command processor busy 0.9 ms; 1 texture uploads, 0.01 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:19:39.798] [info] [core] [t35304] Any360: 7.7 FPS with the diagnostics off (7.7 with them, the period before: +0%); frame times: median 119.27 ms (8.4 FPS), 10% low 5.9 FPS, 1% low 5.1 FPS; ... slowest frame 195.5 ms (command processor busy 0.9 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:19:40.063] [info] [core] [t51564] TDU tick period (precise): 16000 ticks, min 11110 us, median 11197 us, 99% 63699 us, max 88385 us
+[2026-12-26 12:19:40.107] [info] [core] [t51564] TDU tick wait: 16000 ticks, wake late by median 285 us, 90% 549 us, 99% 52783 us, max 77472 us (margin 200 us)
+[2026-12-26 12:19:49.951] [info] [core] [t35304] Any360: 7.6 FPS with the diagnostics off (7.7 with them, the period before: -1%); frame times: median 118.91 ms (8.4 FPS), 10% low 5.8 FPS, 1% low 5.3 FPS; ... slowest frame 189.2 ms (command processor busy 1.1 ms; 4 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:19:53.578] [info] [core] [t51564] TDU tick period (precise): 17000 ticks, min 11110 us, median 11195 us, 99% 69978 us, max 109742 us
+[2026-12-26 12:19:53.623] [info] [core] [t51564] TDU tick wait: 17000 ticks, wake late by median 284 us, 90% 504 us, 99% 59063 us, max 98827 us (margin 200 us)
+-- outside load every 10 s
+10 s: outside top5  cores: 
+20 s: outside top5 0,21 cores: Taskmgr 0,08, powershell 0,05, powershell 0,04, audiodg 0,03, claude 0,02
+30 s: outside top5 0,25 cores: Taskmgr 0,11, powershell 0,06, powershell 0,04, powershell 0,03, opera 0,02
+40 s: outside top5 0,27 cores: Taskmgr 0,11, powershell 0,06, powershell 0,05, claude 0,03, opera 0,02
+50 s: outside top5 0,22 cores: Taskmgr 0,08, powershell 0,06, powershell 0,04, nvcontainer 0,02, claude 0,01
+60 s: outside top5 0,24 cores: Taskmgr 0,10, powershell 0,05, powershell 0,04, audiodg 0,03, powershell 0,02
+70 s: outside top5 0,25 cores: Taskmgr 0,10, powershell 0,05, powershell 0,05, powershell 0,03, opera 0,02
+80 s: outside top5 0,27 cores: Taskmgr 0,09, powershell 0,06, powershell 0,05, claude 0,04, audiodg 0,03
+91 s: outside top5 0,29 cores: Taskmgr 0,08, powershell 0,07, claude 0,07, powershell 0,04, powershell 0,03
+101 s: outside top5 0,66 cores: claude 0,26, claude 0,20, Taskmgr 0,10, powershell 0,05, powershell 0,05
+111 s: outside top5 0,37 cores: claude 0,13, Taskmgr 0,09, powershell 0,07, powershell 0,04, claude 0,03
+121 s: outside top5 0,23 cores: Taskmgr 0,09, powershell 0,07, powershell 0,04, claude 0,02, audiodg 0,01
+131 s: outside top5 0,20 cores: Taskmgr 0,07, powershell 0,04, powershell 0,04, opera 0,02, powershell 0,02
+141 s: outside top5 0,24 cores: Taskmgr 0,11, powershell 0,06, powershell 0,04, powershell 0,01, powershell 0,01
+151 s: outside top5 0,24 cores: Taskmgr 0,10, powershell 0,07, powershell 0,04, powershell 0,02, claude 0,01
+161 s: outside top5 0,22 cores: Taskmgr 0,09, powershell 0,04, powershell 0,04, claude 0,03, audiodg 0,02
+171 s: outside top5 0,22 cores: Taskmgr 0,10, powershell 0,05, powershell 0,03, powershell 0,03, opera 0,02
+181 s: outside top5 0,25 cores: Taskmgr 0,09, powershell 0,07, powershell 0,06, powershell 0,02, audiodg 0,01
+191 s: outside top5 0,26 cores: Taskmgr 0,09, powershell 0,06, powershell 0,05, opera 0,04, powershell 0,02
+202 s: outside top5 0,22 cores: Taskmgr 0,09, powershell 0,05, powershell 0,05, opera 0,01, audiodg 0,01
+212 s: outside top5 0,23 cores: Taskmgr 0,09, powershell 0,07, powershell 0,04, opera 0,02, powershell 0,02
+222 s: outside top5 0,22 cores: Taskmgr 0,08, powershell 0,06, powershell 0,04, powershell 0,02, opera 0,02
+232 s: outside top5 0,20 cores: Taskmgr 0,10, powershell 0,04, powershell 0,04, opera 0,01, powershell 0,01
+242 s: outside top5 0,23 cores: Taskmgr 0,08, powershell 0,07, powershell 0,05, opera 0,02, powershell 0,01
+252 s: outside top5 0,22 cores: Taskmgr 0,09, powershell 0,05, powershell 0,04, audiodg 0,02, opera 0,02
+
+== radeon-4t-original-2
+version: 0.1.1498 (140e8813)
+frames presented: 0
+frames drawn: 2770
+periods: 19
+FPS median: 8.1
+10% low median: 7.0
+1% low median: 5.5
+CPU % of a core median: 25
+tick period: TDU tick period (original): 17000 ticks, min 11088 us, median 11111 us, 99% 74119 us, max 109373 us
+tick wait: None
+ram guard lines: 0
+-- report lines (diagnostics off)
+[2026-12-26 12:20:10.328] [info] [core] [t50428] Any360: 18.0 FPS with the diagnostics off (17.3 with them, the period before: +4%); frame times: median 50.53 ms (19.8 FPS), 10% low 17.5 FPS, 1% low 7.3 FPS; ... slowest frame 138.3 ms (command processor busy 12.5 ms; 3 texture uploads, 0.07 ms loading; 0 images created, 0.00 ms;
+[2026-12-26 12:20:20.375] [info] [core] [t50428] Any360: 17.2 FPS with the diagnostics off (17.8 with them, the period before: -4%); frame times: median 52.23 ms (19.1 FPS), 10% low 11.9 FPS, 1% low 7.6 FPS; ... slowest frame 157.6 ms (command processor busy 0.3 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:20:30.349] [info] [core] [t40032] TDU tick period (original): 1000 ticks, min 11103 us, median 11111 us, 99% 62200 us, max 86064 us
+[2026-12-26 12:20:30.508] [info] [core] [t50428] Any360: 17.8 FPS with the diagnostics off (17.3 with them, the period before: +3%); frame times: median 49.72 ms (20.1 FPS), 10% low 14.7 FPS, 1% low 7.1 FPS; ... slowest frame 150.5 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:20:40.549] [info] [core] [t50428] Any360: 18.3 FPS with the diagnostics off (18.2 with them, the period before: +1%); frame times: median 49.73 ms (20.1 FPS), 10% low 17.0 FPS, 1% low 7.7 FPS; ... slowest frame 166.1 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:20:43.603] [info] [core] [t40032] TDU tick period (original): 2000 ticks, min 11100 us, median 11111 us, 99% 61251 us, max 78082 us
+[2026-12-26 12:20:50.665] [info] [core] [t50428] Any360: 18.5 FPS with the diagnostics off (17.8 with them, the period before: +4%); frame times: median 49.69 ms (20.1 FPS), 10% low 14.1 FPS, 1% low 8.7 FPS; ... slowest frame 138.8 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:20:56.822] [info] [core] [t40032] TDU tick period (original): 3000 ticks, min 11096 us, median 11111 us, 99% 59302 us, max 88024 us
+[2026-12-26 12:21:00.800] [info] [core] [t50428] Any360: 18.1 FPS with the diagnostics off (18.0 with them, the period before: +0%); frame times: median 49.60 ms (20.2 FPS), 10% low 16.3 FPS, 1% low 8.3 FPS; ... slowest frame 128.1 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:21:10.197] [info] [core] [t40032] TDU tick period (original): 4000 ticks, min 11101 us, median 11111 us, 99% 56836 us, max 110626 us
+[2026-12-26 12:21:10.852] [info] [core] [t50428] Any360: 18.1 FPS with the diagnostics off (18.1 with them, the period before: +0%); frame times: median 49.70 ms (20.1 FPS), 10% low 16.6 FPS, 1% low 8.5 FPS; ... slowest frame 168.3 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:21:20.955] [info] [core] [t50428] Any360: 17.7 FPS with the diagnostics off (17.6 with them, the period before: +1%); frame times: median 50.46 ms (19.8 FPS), 10% low 15.4 FPS, 1% low 7.0 FPS; ... slowest frame 160.5 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:21:23.542] [info] [core] [t40032] TDU tick period (original): 5000 ticks, min 11103 us, median 11111 us, 99% 63068 us, max 111165 us
+[2026-12-26 12:21:31.011] [info] [core] [t50428] Any360: 18.2 FPS with the diagnostics off (18.2 with them, the period before: +0%); frame times: median 50.34 ms (19.9 FPS), 10% low 15.8 FPS, 1% low 8.5 FPS; ... slowest frame 122.2 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:21:36.800] [info] [core] [t40032] TDU tick period (original): 6000 ticks, min 11108 us, median 11111 us, 99% 60439 us, max 85771 us
+[2026-12-26 12:21:41.102] [info] [core] [t50428] Any360: 16.3 FPS with the diagnostics off (18.2 with them, the period before: -10%); frame times: median 49.68 ms (20.1 FPS), 10% low 11.3 FPS, 1% low 5.9 FPS; ... slowest frame 335.2 ms (command processor busy 0.4 ms; 7 texture uploads, 0.09 ms loading; 22 images created, 6.95 ms
+[2026-12-26 12:21:49.930] [info] [core] [t40032] TDU tick period (original): 7000 ticks, min 11095 us, median 11111 us, 99% 52873 us, max 87267 us
+[2026-12-26 12:21:51.307] [info] [core] [t50428] Any360: 9.2 FPS with the diagnostics off (9.8 with them, the period before: -6%); frame times: median 109.48 ms (9.1 FPS), 10% low 8.3 FPS, 1% low 5.4 FPS; ... slowest frame 186.4 ms (command processor busy 0.8 ms; 3 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:22:01.393] [info] [core] [t50428] Any360: 8.0 FPS with the diagnostics off (8.3 with them, the period before: -4%); frame times: median 120.74 ms (8.3 FPS), 10% low 6.5 FPS, 1% low 5.6 FPS; ... slowest frame 177.9 ms (command processor busy 0.8 ms; 2 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:22:03.127] [info] [core] [t40032] TDU tick period (original): 8000 ticks, min 11101 us, median 11111 us, 99% 63146 us, max 105294 us
+[2026-12-26 12:22:11.529] [info] [core] [t50428] Any360: 8.4 FPS with the diagnostics off (7.4 with them, the period before: +14%); frame times: median 113.04 ms (8.8 FPS), 10% low 7.2 FPS, 1% low 5.3 FPS; ... slowest frame 190.4 ms (command processor busy 1.0 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 
+[2026-12-26 12:22:16.168] [info] [core] [t40032] TDU tick period (original): 9000 ticks, min 11104 us, median 11111 us, 99% 63550 us, max 97593 us
+[2026-12-26 12:22:21.634] [info] [core] [t50428] Any360: 8.1 FPS with the diagnostics off (8.0 with them, the period before: +1%); frame times: median 117.30 ms (8.5 FPS), 10% low 6.6 FPS, 1% low 5.3 FPS; ... slowest frame 188.5 ms (command processor busy 1.0 ms; 3 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:22:29.213] [info] [core] [t40032] TDU tick period (original): 10000 ticks, min 11094 us, median 11111 us, 99% 55453 us, max 85107 us
+[2026-12-26 12:22:31.736] [info] [core] [t50428] Any360: 8.0 FPS with the diagnostics off (7.9 with them, the period before: +1%); frame times: median 116.83 ms (8.6 FPS), 10% low 6.4 FPS, 1% low 5.0 FPS; ... slowest frame 199.7 ms (command processor busy 1.0 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:22:41.806] [info] [core] [t50428] Any360: 8.2 FPS with the diagnostics off (8.1 with them, the period before: +0%); frame times: median 116.77 ms (8.6 FPS), 10% low 7.0 FPS, 1% low 5.5 FPS; ... slowest frame 180.9 ms (command processor busy 1.0 ms; 3 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:22:42.466] [info] [core] [t40032] TDU tick period (original): 11000 ticks, min 11104 us, median 11111 us, 99% 59119 us, max 112635 us
+[2026-12-26 12:22:51.989] [info] [core] [t50428] Any360: 8.1 FPS with the diagnostics off (8.0 with them, the period before: +1%); frame times: median 116.39 ms (8.6 FPS), 10% low 6.4 FPS, 1% low 5.7 FPS; ... slowest frame 175.1 ms (command processor busy 0.9 ms; 2 texture uploads, 0.01 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:22:55.459] [info] [core] [t40032] TDU tick period (original): 12000 ticks, min 11106 us, median 11111 us, 99% 58047 us, max 80818 us
+[2026-12-26 12:23:02.090] [info] [core] [t50428] Any360: 8.1 FPS with the diagnostics off (8.0 with them, the period before: +1%); frame times: median 118.92 ms (8.4 FPS), 10% low 7.5 FPS, 1% low 5.4 FPS; ... slowest frame 183.5 ms (command processor busy 1.0 ms; 4 texture uploads, 0.04 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:23:08.257] [info] [core] [t40032] TDU tick period (original): 13000 ticks, min 11101 us, median 11111 us, 99% 61256 us, max 80822 us
+[2026-12-26 12:23:12.104] [info] [core] [t50428] Any360: 8.0 FPS with the diagnostics off (8.2 with them, the period before: -3%); frame times: median 116.66 ms (8.6 FPS), 10% low 5.9 FPS, 1% low 5.0 FPS; ... slowest frame 201.3 ms (command processor busy 1.0 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:23:21.497] [info] [core] [t40032] TDU tick period (original): 14000 ticks, min 11106 us, median 11111 us, 99% 68746 us, max 98788 us
+[2026-12-26 12:23:22.270] [info] [core] [t50428] Any360: 8.1 FPS with the diagnostics off (7.9 with them, the period before: +3%); frame times: median 116.58 ms (8.6 FPS), 10% low 7.0 FPS, 1% low 4.9 FPS; ... slowest frame 203.2 ms (command processor busy 1.1 ms; 3 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:23:32.309] [info] [core] [t50428] Any360: 8.1 FPS with the diagnostics off (8.0 with them, the period before: +2%); frame times: median 116.93 ms (8.6 FPS), 10% low 6.9 FPS, 1% low 5.9 FPS; ... slowest frame 168.8 ms (command processor busy 1.0 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:23:34.517] [info] [core] [t40032] TDU tick period (original): 15000 ticks, min 11100 us, median 11111 us, 99% 63888 us, max 89519 us
+[2026-12-26 12:23:42.392] [info] [core] [t50428] Any360: 8.1 FPS with the diagnostics off (7.7 with them, the period before: +5%); frame times: median 117.00 ms (8.5 FPS), 10% low 6.7 FPS, 1% low 5.6 FPS; ... slowest frame 177.4 ms (command processor busy 1.1 ms; 3 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:23:47.712] [info] [core] [t40032] TDU tick period (original): 16000 ticks, min 11071 us, median 11111 us, 99% 75375 us, max 99478 us
+[2026-12-26 12:23:52.662] [info] [core] [t50428] Any360: 7.7 FPS with the diagnostics off (7.8 with them, the period before: -1%); frame times: median 118.77 ms (8.4 FPS), 10% low 5.7 FPS, 1% low 5.1 FPS; ... slowest frame 195.8 ms (command processor busy 1.0 ms; 3 texture uploads, 0.07 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:24:00.698] [info] [core] [t40032] TDU tick period (original): 17000 ticks, min 11088 us, median 11111 us, 99% 74119 us, max 109373 us
+[2026-12-26 12:24:02.810] [info] [core] [t50428] Any360: 8.0 FPS with the diagnostics off (7.9 with them, the period before: +1%); frame times: median 118.05 ms (8.5 FPS), 10% low 6.2 FPS, 1% low 5.4 FPS; ... slowest frame 185.3 ms (command processor busy 1.1 ms; 2 texture uploads, 0.01 ms loading; 0 images created, 0.00 ms; 0 s
+-- outside load every 10 s
+10 s: outside top5  cores: 
+20 s: outside top5 0,23 cores: Taskmgr 0,08, powershell 0,05, powershell 0,04, audiodg 0,03, powershell 0,03
+30 s: outside top5 0,22 cores: Taskmgr 0,08, powershell 0,06, powershell 0,04, opera 0,03, claude 0,01
+40 s: outside top5 0,23 cores: Taskmgr 0,08, powershell 0,06, powershell 0,04, powershell 0,03, claude 0,02
+50 s: outside top5 0,23 cores: Taskmgr 0,09, powershell 0,06, powershell 0,05, audiodg 0,02, powershell 0,01
+60 s: outside top5 0,27 cores: Taskmgr 0,10, powershell 0,06, powershell 0,06, audiodg 0,03, opera 0,03
+70 s: outside top5 0,27 cores: Taskmgr 0,10, powershell 0,08, powershell 0,05, powershell 0,02, opera 0,02
+81 s: outside top5 0,48 cores: claude 0,16, Taskmgr 0,10, claude 0,10, powershell 0,07, powershell 0,06
+91 s: outside top5 0,57 cores: claude 0,28, claude 0,12, Taskmgr 0,09, powershell 0,06, powershell 0,03
+101 s: outside top5 0,28 cores: Taskmgr 0,10, claude 0,06, powershell 0,05, powershell 0,04, powershell 0,03
+111 s: outside top5 0,24 cores: Taskmgr 0,10, powershell 0,06, powershell 0,04, powershell 0,02, audiodg 0,01
+121 s: outside top5 0,26 cores: Taskmgr 0,08, claude 0,05, powershell 0,05, powershell 0,04, opera 0,03
+131 s: outside top5 0,40 cores: Taskmgr 0,13, explorer 0,10, powershell 0,06, powershell 0,05, nvcontainer 0,05
+141 s: outside top5 0,38 cores: Code 0,11, Taskmgr 0,09, explorer 0,08, powershell 0,06, powershell 0,04
+151 s: outside top5 0,23 cores: Taskmgr 0,10, powershell 0,05, powershell 0,05, powershell 0,02, claude 0,02
+161 s: outside top5 0,23 cores: Taskmgr 0,10, powershell 0,04, powershell 0,04, opera 0,02, powershell 0,02
+171 s: outside top5 0,26 cores: Taskmgr 0,09, powershell 0,07, powershell 0,05, claude 0,03, powershell 0,02
+181 s: outside top5 0,25 cores: Taskmgr 0,11, powershell 0,05, powershell 0,04, powershell 0,03, opera 0,02
+192 s: outside top5 0,25 cores: Taskmgr 0,10, powershell 0,06, powershell 0,05, opera 0,03, powershell 0,02
+202 s: outside top5 0,33 cores: Taskmgr 0,12, claude 0,10, powershell 0,05, powershell 0,04, claude 0,02
+212 s: outside top5 0,26 cores: Taskmgr 0,10, powershell 0,07, powershell 0,03, audiodg 0,03, claude 0,03
+222 s: outside top5 0,28 cores: Taskmgr 0,11, powershell 0,06, powershell 0,05, claude 0,04, audiodg 0,03
+232 s: outside top5 0,35 cores: Taskmgr 0,12, explorer 0,10, powershell 0,05, powershell 0,05, audiodg 0,03
+242 s: outside top5 0,36 cores: Taskmgr 0,14, explorer 0,09, powershell 0,05, claude 0,05, powershell 0,04
+252 s: outside top5 1,59 cores: node 1,23, explorer 0,13, Taskmgr 0,10, powershell 0,07, powershell 0,06
+
+== radeon-4t-precise-2
+version: 0.1.1498 (140e8813)
+frames presented: 0
+frames drawn: 1762
+periods: 8
+FPS median: 15.450000000000001
+10% low median: 10.45
+1% low median: 7.2
+CPU % of a core median: 22.0
+tick period: TDU tick period (precise): 9000 ticks, min 11103 us, median 11259 us, 99% 103682 us, max 135333 us
+tick wait: TDU tick wait: 9000 ticks, wake late by median 347 us, 90% 530 us, 99% 92762 us, max 124410 us (margin 200 us)
+ram guard lines: 0
+-- report lines (diagnostics off)
+[2026-12-26 12:24:24.403] [info] [core] [t17972] Any360: 16.9 FPS with the diagnostics off (16.1 with them, the period before: +5%); frame times: median 53.52 ms (18.7 FPS), 10% low 13.4 FPS, 1% low 7.6 FPS; ... slowest frame 146.9 ms (command processor busy 0.2 ms; 3 texture uploads, 0.07 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:24:34.513] [info] [core] [t17972] Any360: 16.1 FPS with the diagnostics off (16.6 with them, the period before: -3%); frame times: median 52.84 ms (18.9 FPS), 10% low 16.6 FPS, 1% low 8.6 FPS; ... slowest frame 435.3 ms (command processor busy 0.3 ms; 7 texture uploads, 0.13 ms loading; 6 images created, 1.81 ms; 
+[2026-12-26 12:24:44.521] [info] [core] [t19108] TDU tick wait: 1000 ticks, wake late by median 302 us, 90% 481 us, 99% 73674 us, max 115013 us (margin 200 us)
+[2026-12-26 12:24:44.521] [info] [core] [t19108] TDU tick period (precise): 1000 ticks, min 11110 us, median 11215 us, 99% 84595 us, max 125929 us
+[2026-12-26 12:24:44.588] [info] [core] [t17972] Any360: 17.3 FPS with the diagnostics off (16.6 with them, the period before: +4%); frame times: median 53.60 ms (18.7 FPS), 10% low 17.7 FPS, 1% low 9.1 FPS; ... slowest frame 125.4 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:24:54.701] [info] [core] [t17972] Any360: 16.9 FPS with the diagnostics off (16.5 with them, the period before: +2%); frame times: median 52.82 ms (18.9 FPS), 10% low 17.7 FPS, 1% low 7.3 FPS; ... slowest frame 143.6 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:24:57.491] [info] [core] [t19108] TDU tick wait: 2000 ticks, wake late by median 279 us, 90% 440 us, 99% 78213 us, max 119254 us (margin 200 us)
+[2026-12-26 12:24:57.491] [info] [core] [t19108] TDU tick period (precise): 2000 ticks, min 11043 us, median 11192 us, 99% 89132 us, max 130171 us
+[2026-12-26 12:25:04.811] [info] [core] [t17972] Any360: 17.1 FPS with the diagnostics off (16.8 with them, the period before: +2%); frame times: median 52.52 ms (19.0 FPS), 10% low 13.1 FPS, 1% low 7.6 FPS; ... slowest frame 133.5 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:25:10.695] [info] [core] [t19108] TDU tick wait: 3000 ticks, wake late by median 257 us, 90% 420 us, 99% 89635 us, max 114574 us (margin 200 us)
+[2026-12-26 12:25:10.695] [info] [core] [t19108] TDU tick period (precise): 3000 ticks, min 11110 us, median 11170 us, 99% 100552 us, max 125494 us
+[2026-12-26 12:25:14.830] [info] [core] [t17972] Any360: 16.6 FPS with the diagnostics off (16.5 with them, the period before: +0%); frame times: median 56.13 ms (17.8 FPS), 10% low 15.8 FPS, 1% low 9.4 FPS; ... slowest frame 121.5 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:25:23.573] [info] [core] [t19108] TDU tick wait: 4000 ticks, wake late by median 290 us, 90% 436 us, 99% 71886 us, max 100652 us (margin 200 us)
+[2026-12-26 12:25:23.573] [info] [core] [t19108] TDU tick period (precise): 4000 ticks, min 11102 us, median 11204 us, 99% 82800 us, max 111568 us
+[2026-12-26 12:25:24.894] [info] [core] [t17972] Any360: 17.0 FPS with the diagnostics off (16.4 with them, the period before: +4%); frame times: median 52.76 ms (19.0 FPS), 10% low 10.7 FPS, 1% low 7.7 FPS; ... slowest frame 132.2 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:25:34.945] [info] [core] [t17972] Any360: 16.7 FPS with the diagnostics off (17.3 with them, the period before: -3%); frame times: median 53.13 ms (18.8 FPS), 10% low 11.6 FPS, 1% low 7.7 FPS; ... slowest frame 129.9 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:25:36.688] [info] [core] [t19108] TDU tick wait: 5000 ticks, wake late by median 275 us, 90% 428 us, 99% 83666 us, max 133639 us (margin 200 us)
+[2026-12-26 12:25:36.688] [info] [core] [t19108] TDU tick period (precise): 5000 ticks, min 11104 us, median 11188 us, 99% 94580 us, max 144552 us
+[2026-12-26 12:25:45.041] [info] [core] [t17972] Any360: 16.6 FPS with the diagnostics off (16.6 with them, the period before: +0%); frame times: median 53.57 ms (18.7 FPS), 10% low 10.3 FPS, 1% low 8.1 FPS; ... slowest frame 125.0 ms (command processor busy 0.2 ms; 0 texture uploads, 0.00 ms loading; 0 images created, 0.00 ms; 
+[2026-12-26 12:25:49.952] [info] [core] [t19108] TDU tick wait: 6000 ticks, wake late by median 272 us, 90% 478 us, 99% 87388 us, max 112668 us (margin 200 us)
+[2026-12-26 12:25:49.952] [info] [core] [t19108] TDU tick period (precise): 6000 ticks, min 11104 us, median 11184 us, 99% 98303 us, max 123586 us
+[2026-12-26 12:25:55.939] [info] [core] [t17972] Any360: 14.3 FPS with the diagnostics off (17.4 with them, the period before: -18%); frame times: median 51.55 ms (19.4 FPS), 10% low 10.6 FPS, 1% low 6.7 FPS; ... slowest frame 1170.8 ms (command processor busy 0.4 ms; 7 texture uploads, 0.14 ms loading; 22 images created, 11.44 
+[2026-12-26 12:26:03.616] [info] [core] [t19108] TDU tick period (precise): 7000 ticks, min 11107 us, median 11247 us, 99% 96101 us, max 153114 us
+[2026-12-26 12:26:03.627] [info] [core] [t19108] TDU tick wait: 7000 ticks, wake late by median 334 us, 90% 533 us, 99% 85184 us, max 142199 us (margin 200 us)
+[2026-12-26 12:26:06.054] [info] [core] [t17972] Any360: 9.2 FPS with the diagnostics off (8.6 with them, the period before: +7%); frame times: median 97.06 ms (10.3 FPS), 10% low 7.3 FPS, 1% low 5.2 FPS; ... slowest frame 192.0 ms (command processor busy 0.9 ms; 2 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:26:16.077] [info] [core] [t17972] Any360: 7.6 FPS with the diagnostics off (7.8 with them, the period before: -3%); frame times: median 120.35 ms (8.3 FPS), 10% low 6.2 FPS, 1% low 4.3 FPS; ... slowest frame 230.9 ms (command processor busy 1.0 ms; 4 texture uploads, 0.03 ms loading; 0 images created, 0.00 ms; 0 s
+[2026-12-26 12:26:17.137] [info] [core] [t19108] TDU tick period (precise): 8000 ticks, min 11105 us, median 11250 us, 99% 89356 us, max 136796 us
+[2026-12-26 12:26:17.148] [info] [core] [t19108] TDU tick wait: 8000 ticks, wake late by median 337 us, 90% 527 us, 99% 78442 us, max 125880 us (margin 200 us)
+[2026-12-26 12:26:26.165] [info] [core] [t17972] Any360: 8.3 FPS with the diagnostics off (6.8 with them, the period before: +23%); frame times: median 113.99 ms (8.8 FPS), 10% low 6.9 FPS, 1% low 5.5 FPS; ... slowest frame 182.7 ms (command processor busy 0.8 ms; 3 texture uploads, 0.02 ms loading; 0 images created, 0.00 ms; 0 
+[2026-12-26 12:26:30.742] [info] [core] [t19108] TDU tick period (precise): 9000 ticks, min 11103 us, median 11259 us, 99% 103682 us, max 135333 us
+[2026-12-26 12:26:30.753] [info] [core] [t19108] TDU tick wait: 9000 ticks, wake late by median 347 us, 90% 530 us, 99% 92762 us, max 124410 us (margin 200 us)
+-- outside load every 10 s
+10 s: outside top5  cores: 
+20 s: outside top5 0,29 cores: Taskmgr 0,12, powershell 0,08, powershell 0,04, nvcontainer 0,03, powershell 0,02
+30 s: outside top5 0,27 cores: Taskmgr 0,12, powershell 0,06, powershell 0,04, powershell 0,03, audiodg 0,03
+40 s: outside top5 0,28 cores: Taskmgr 0,12, powershell 0,06, powershell 0,04, powershell 0,03, opera 0,03
+51 s: outside top5 0,28 cores: Taskmgr 0,13, powershell 0,07, powershell 0,03, opera 0,03, audiodg 0,03
+61 s: outside top5 0,29 cores: Taskmgr 0,12, powershell 0,07, powershell 0,05, audiodg 0,03, powershell 0,03
+71 s: outside top5 0,31 cores: Taskmgr 0,13, powershell 0,08, powershell 0,04, powershell 0,04, audiodg 0,02
+81 s: outside top5 0,50 cores: node 0,23, Taskmgr 0,12, powershell 0,08, powershell 0,05, audiodg 0,03
+91 s: outside top5 0,36 cores: Taskmgr 0,14, node 0,08, powershell 0,07, audiodg 0,04, powershell 0,04
+101 s: outside top5 0,26 cores: Taskmgr 0,10, powershell 0,06, powershell 0,04, powershell 0,04, audiodg 0,02
+111 s: outside top5 1,36 cores: dotnet 0,45, dotnet 0,25, dotnet 0,25, dotnet 0,21, dotnet 0,20
+122 s: outside top5 0,70 cores: Taskmgr 0,17, dotnet 0,14, dotnet 0,14, dotnet 0,13, dotnet 0,12
+132 s: outside top5 0,39 cores: Taskmgr 0,16, powershell 0,07, dotnet 0,07, powershell 0,05, dotnet 0,05
+142 s: outside top5 0,35 cores: Taskmgr 0,16, powershell 0,08, claude 0,04, powershell 0,04, powershell 0,03
+
