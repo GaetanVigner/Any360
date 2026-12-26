@@ -4,7 +4,7 @@
 
 **A proof in one title proves nothing in another.** "Proven" always names its titles; in a new port nothing is proven yet, and each native it binds is still to prove on its own code.
 
-300 natives: 200 proven in at least one game, 1 proven but to review, 2 proven before their last change only, 47 still to prove in any game, 50 written but left to the title's own code, measured faster.
+300 natives: 201 proven in at least one game, 1 proven but to review, 2 proven before their last change only, 46 still to prove in any game, 50 written but left to the title's own code, measured faster.
 
 A native is **proven** by a run on a title's own code with calls compared and 0 different results ([db/native_proofs.json](../db/native_proofs.json)). **Proven before its last change** (with the version of the change): the native's code, or code it calls, changed after the proof, which is to make again. **To review**: only its file is known to have changed since, or a version is not known; it is not a sign that the native is wrong. The code of the verify is not followed: a native-mode call never runs it, so a change there leaves the proofs as they are. One exception: when a version corrects the verify because it compared too little, the proofs made by the old one are to review by hand, for what it did not compare. A change of a native read by hand as having no effect (code moved, the same body) leaves its proofs too: `no_effect` in [db/native_bindings.json](../db/native_bindings.json) lists each with its commit and the reason. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) today. "unknown" is a value no source gives; the versions are tagged from 0.1.568 on, which stands for "then or before".
 
@@ -14,7 +14,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 
 | Family | Natives | Proven | To review | Proven before its last change | To prove | Title's code kept | Wrong or slower for a title |
 |---|---|---|---|---|---|---|---|
-| D3D | 211 | 118 | 0 | 2 | 41 | 50 | 30 |
+| D3D | 211 | 119 | 0 | 2 | 40 | 50 | 30 |
 | C runtime | 59 | 59 | 0 | 0 | 0 | 0 | 5 |
 | XAPI and fibers | 10 | 7 | 0 | 0 | 3 | 0 | 0 |
 | XAudio | 11 | 10 | 0 | 0 | 1 | 0 | 1 |
@@ -66,7 +66,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_LoadShaderLiterals` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, ConstantListOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_OcclusionQueryBeginEnd` | to prove | - | - | 0.1.568, 0.1.1298 | 1.36x; 0 B; limit open | `ANY360_D3D_BIND(<address>, QueryOcclusionOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_PatchedShaderCache` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
-| `D3D_PatchVertexFetches` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
+| `D3D_PatchVertexFetches` | proven | simpsons | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
 | `D3D_RemapShaderExports` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
 | `D3D_ReplayCommandBuffer` | to prove | - | - | 0.1.568, 0.1.1298 | 1.09x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ReplayCommandBufferOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_RingAlloc` | proven | burnoutparadise, simpsons, sonic06, tdu | - | 0.1.568, 0.1.568 | 2.26x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Reserve>)`<br>needs `d3d_layout` |
