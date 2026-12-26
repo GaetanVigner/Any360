@@ -1,0 +1,98 @@
+[2026-12-26 14:01:28.407] [info] [core] [t50024] Windows crash reporting enabled for current log.
+[2026-12-26 14:01:28.407] [info] [core] [t50024] User data: F:\Crackdown\scratch\bind-ready-crackdown\port2\bench-l1498\user_data (--user_data_root)
+[2026-12-26 14:01:28.408] [info] [core] [t50024] Crackdown port 0.6.2 (x86-64, Direct3D 12, ReXGlue SDK 0.10.0)
+[2026-12-26 14:01:28.408] [info] [core] [t50024] Guest build: base game
+[2026-12-26 14:01:28.408] [info] [core] [t50024] Save generation: base
+[2026-12-26 14:01:28.408] [info] [core] [t50024] Save compatibility: base-compatible
+[2026-12-26 14:01:28.564] [info] [core] [t50024] Graphics card: NVIDIA GeForce RTX 5070 Ti (adapter 0)
+[2026-12-26 14:01:28.767] [info] [gpu] [t50024] DXGI adapter: NVIDIA GeForce RTX 5070 Ti (vendor 0x10DE, device 0x2C05)
+[2026-12-26 14:01:29.007] [info] [gpu] [t50024] Direct3D 12 device and OS features:
+* Max GPU virtual address bits per resource: 40
+* Non-zeroed heap creation: yes
+* Pixel-shader-specified stencil reference: no
+* Programmable sample positions: tier 2
+* Rasterizer-ordered views: yes
+* Resource binding: tier 3
+* Tiled resources: tier 4
+* Unaligned block-compressed textures: yes
+[2026-12-26 14:01:29.057] [info] [sys] [t50024] Guest memory arena mapped: virtual base 0x0000000100000000, physical base 0x0000000200000000
+[2026-12-26 14:01:29.105] [info] [core] [t50024] Function table initialized for module: code=82130000-82B785F4, image=82000000-83670000
+[2026-12-26 14:01:29.165] [info] [gpu] [t38856] Guest 2x MSAA render targets: host 2x MSAA
+[2026-12-26 14:01:29.389] [warning] [core] [t50024] SDL GameControllerDB: file 'gamecontrollerdb.txt' does not exist.
+[2026-12-26 14:01:29.389] [info] [core] [t50024] SDL input driver initialized successfully
+[2026-12-26 14:01:29.460] [info] [core] [t50024] Internal render resolution: 100% 2560x1440 -> 2560x1440
+[2026-12-26 14:01:29.610] [info] [core] [t50024] Scheduling: 1 ms sleep: 15.5 ms before, 3.2 ms after (1 ms timer: yes, power throttling off: yes)
+[2026-12-26 14:01:29.610] [info] [core] [t50024] Window: 1280x720 at 96 DPI, windowed
+[2026-12-26 14:01:29.610] [info] [core] [t50024] Any360 0.1.1498 (140e8813)
+[2026-12-26 14:01:29.611] [info] [core] [t50024] Any360: exit trace to logs\any360_exit.txt
+[2026-12-26 14:01:29.611] [info] [core] [t50024] Any360: the guest's time base: the host's clock, as the runtime's guest clock counts it, at 50000000 Hz
+[2026-12-26 14:01:29.611] [info] [core] [t50024] Any360: timer resolution 1 ms requested, kept while minimized
+[2026-12-26 14:01:29.611] [info] [core] [t50024] Any360: the title's display name: "Crackdown"
+[2026-12-26 14:01:29.611] [info] [core] [t50024] Any360: the title's image: 4885 bytes of PNG
+[2026-12-26 14:01:29.612] [info] [core] [t50024] Any360: the title runs on processors mask 0xF00 (0xF00 before; held from the process's entry: 0xF00)
+[2026-12-26 14:01:29.636] [info] [core] [t50024] Any360 system: XAM content at F:\Crackdown\scratch\bind-ready-crackdown\port2\bench-l1498\user_data\B13EBABEBABEBABE\4D5307DC, Marketplace content at F:\Crackdown\scratch\bind-ready-crackdown\port2\bench-l1498\user_data\0000000000000000\4D5307DC, profile settings at F:\Crackdown\scratch\bind-ready-crackdown\port2\bench-l1498\user_data\4D5307DC\profile\User, cache partitions at F:\Crackdown\scratch\bind-ready-crackdown\port2\bench-l1498\user_data\4D5307DC\cache, profile User
+[2026-12-26 14:01:29.636] [info] [core] [t50024] Any360 system: input script of 8 presses on the first controller
+[2026-12-26 14:01:29.636] [info] [core] [t50024] Any360 system: keyboard and mouse layout: 26 settings (Any360's)
+[2026-12-26 14:01:29.636] [info] [core] [t50024] Any360 system: input on any360::sys (0 variable imports)
+[2026-12-26 14:01:29.636] [info] [core] [t14244] Any360 system: input: one player: every pad and the keyboard are player 1
+[2026-12-26 14:01:29.636] [info] [core] [t14244] Any360 system: input: None (keyboard and mouse) is player 1
+[2026-12-26 14:01:29.637] [info] [core] [t50024] Cache device: mounted \Device\cache0 at F:\Crackdown\scratch\bind-ready-crackdown\port2\bench-l1498\user_data\4D5307DC\cache
+[2026-12-26 14:01:29.755] [info] [core] [t50024] Any360 system: \Device\Harddisk0\Partition1\Local\en-US mounted at F:\Crackdown\scratch\bind-ready-crackdown\port2\bench-l1498\user_data\4D5307DC\glyphs\en-US
+[2026-12-26 14:01:29.755] [info] [core] [t50024] Button glyphs: game:\Local\en-US\crackdown_font.dds resolves to \Device\CrackdownGlyphs\en-US\Crackdown_Font.dds
+[2026-12-26 14:01:29.755] [info] [core] [t50024] Button glyphs: modern glyphs for en-US
+[2026-12-26 14:01:29.756] [info] [core] [t50024] Skip intro: on
+[2026-12-26 14:01:29.756] [info] [core] [t50024] Initializing shader storage for title 4D5307DC...
+[2026-12-26 14:01:29.764] [info] [gpu] [t38856] Translated 124 shaders from the storage in 4 milliseconds
+[2026-12-26 14:01:29.839] [info] [gpu] [t38856] Created 114 graphics pipelines (not including reading the descriptions) from the storage in 74 milliseconds
+[2026-12-26 14:01:29.840] [info] [core] [t8116] Any360 xdk: bound library functions run as host routines
+[2026-12-26 14:01:29.852] [warning] [krnl] [t8116] [NtCreateFile] FAILED: path='' -> 0xc0000022
+[2026-12-26 14:01:29.852] [warning] [krnl] [t8116] [NtCreateFile] FAILED: path='LogFiles\' -> 0xc0000022
+[2026-12-26 14:01:29.853] [warning] [krnl] [t8116] [NtCreateFile] FAILED: path='LogFiles\Spew_0001.txt' -> 0xc000000f
+[2026-12-26 14:01:29.853] [info] [core] [t8116] Language: English (en-US)
+[2026-12-26 14:01:30.561] [info] [gpu] [t8116] SetInterruptCallback(826BB720, 40245A80)
+[2026-12-26 14:01:30.562] [info] [gpu] [t38856] gpu_cached_indirect_buffers on
+[2026-12-26 14:01:30.662] [info] [apu] [t8116] audio endpoint 'Haut-parleurs (Realtek(R) Audio)': 2 ch, 48000 Hz, format 0x8120; submitting 2 ch
+[2026-12-26 14:01:30.662] [info] [core] [t39492] native_audio_mixer_priority: raised the audio mixer thread priority
+[2026-12-26 14:01:30.708] [error] [fs] [t8116] ResolvePath(cache:\local\en-US\xuifrontend) failed - device not found
+[2026-12-26 14:01:30.708] [error] [fs] [t8116] ResolvePath(cache:\xuifrontend) failed - device not found
+[2026-12-26 14:01:30.819] [warning] [krnl] [t38856] __imp__KeSaveFloatingPointState STUB (logged once)
+[2026-12-26 14:01:30.819] [warning] [krnl] [t38856] __imp__KeRestoreFloatingPointState STUB (logged once)
+[2026-12-26 14:01:30.834] [warning] [krnl] [t8116] IoDismountVolumeByFileHandle(0xf800020c) - stub
+[2026-12-26 14:01:30.835] [warning] [krnl] [t32328] attmpted allocation to devkit memory area (debug_memory=1)
+[2026-12-26 14:01:30.835] [warning] [krnl] [t32328] StfsCreateDevice - stub
+[2026-12-26 14:01:33.625] [warning] [krnl] [t43032] [NtCreateFile] FAILED: path='cache:\' -> 0xc0000035
+[2026-12-26 14:01:33.625] [warning] [krnl] [t43032] [NtCreateFile] FAILED: path='cache:\XuiFrontend' -> 0xc0000035
+[2026-12-26 14:01:33.636] [warning] [krnl] [t43032] [NtCreateFile] FAILED: path='cache:\' -> 0xc0000035
+[2026-12-26 14:01:33.636] [warning] [krnl] [t43032] [NtCreateFile] FAILED: path='cache:\local\' -> 0xc0000035
+[2026-12-26 14:01:33.636] [warning] [krnl] [t43032] [NtCreateFile] FAILED: path='cache:\local\en-US\' -> 0xc0000035
+[2026-12-26 14:01:33.636] [warning] [krnl] [t43032] [NtCreateFile] FAILED: path='cache:\local\en-US\xuifrontend' -> 0xc0000035
+[2026-12-26 14:01:33.642] [warning] [krnl] [t43032] [NtCreateFile] FAILED: path='cache:\' -> 0xc0000035
+[2026-12-26 14:01:33.642] [warning] [krnl] [t43032] [NtCreateFile] FAILED: path='cache:\XuiFrontend' -> 0xc0000035
+[2026-12-26 14:01:33.646] [warning] [krnl] [t32328] StfsControlDevice(0x0) - stub
+[2026-12-26 14:01:33.646] [warning] [krnl] [t32328] StfsControlDevice(0x2) - stub
+[2026-12-26 14:01:33.646] [warning] [krnl] [t32328] StfsControlDevice(0x3) - stub
+[2026-12-26 14:01:33.646] [warning] [krnl] [t32328] StfsControlDevice(0x4) - stub
+[2026-12-26 14:01:33.646] [warning] [krnl] [t32328] StfsControlDevice(0x1) - stub
+[2026-12-26 14:01:33.646] [warning] [krnl] [t18840] [NtCreateFile] FAILED: path='cache:' -> 0xc0000035
+[2026-12-26 14:01:33.661] [info] [core] [t8116] Frame rate: unlimited, game time follows the measured frame time
+[2026-12-26 14:01:33.661] [info] [core] [t8116] Button glyphs: game font loaded, first button record x1=1342 (overlay 1342): the overlay
+[2026-12-26 14:01:33.661] [info] [core] [t8116] Button glyphs: showing keyboard and mouse prompts
+[2026-12-26 14:01:40.790] [info] [core] [t8116] Crackdown: guest frames: 230.6 FPS over 10.0 s; frame times: median 2.47 ms (405.3 FPS), 10% low 238.3 FPS, 1% low 24.1 FPS; slowest frame 143.7 ms; 1945 MB private
+[2026-12-26 14:01:50.791] [info] [core] [t8116] Crackdown: guest frames: 307.8 FPS over 10.0 s; frame times: median 2.50 ms (400.0 FPS), 10% low 247.1 FPS, 1% low 29.6 FPS; slowest frame 124.1 ms; 2084 MB private
+[2026-12-26 14:01:55.165] [warning] [krnl] [t32328] StfsControlDevice(0x0) - stub
+[2026-12-26 14:01:55.165] [warning] [krnl] [t32328] StfsControlDevice(0x2) - stub
+[2026-12-26 14:01:55.165] [warning] [krnl] [t32328] StfsControlDevice(0x3) - stub
+[2026-12-26 14:01:55.165] [warning] [krnl] [t32328] StfsControlDevice(0x4) - stub
+[2026-12-26 14:01:55.165] [warning] [krnl] [t32328] StfsControlDevice(0x1) - stub
+[2026-12-26 14:01:57.188] [warning] [gpu] [t38856] Incorrect resolve sample selected for 4-sample depth: 6, treating like 0 (logged once per combination)
+[2026-12-26 14:02:00.798] [info] [core] [t8116] Crackdown: guest frames: 305.8 FPS over 10.0 s; frame times: median 1.55 ms (644.7 FPS), 10% low 194.9 FPS, 1% low 36.4 FPS; slowest frame 226.2 ms; 2609 MB private
+[2026-12-26 14:02:10.814] [info] [core] [t8116] Crackdown: guest frames: 122.4 FPS over 10.0 s; frame times: median 6.66 ms (150.3 FPS), 10% low 108.7 FPS, 1% low 16.2 FPS; slowest frame 120.4 ms; 2734 MB private
+[2026-12-26 14:02:20.818] [info] [core] [t8116] Crackdown: guest frames: 121.1 FPS over 10.0 s; frame times: median 6.92 ms (144.5 FPS), 10% low 126.4 FPS, 1% low 20.5 FPS; slowest frame 96.1 ms; 2857 MB private
+[2026-12-26 14:02:30.818] [info] [core] [t8116] Crackdown: guest frames: 121.4 FPS over 10.0 s; frame times: median 6.89 ms (145.2 FPS), 10% low 126.9 FPS, 1% low 17.5 FPS; slowest frame 104.9 ms; 2934 MB private
+[2026-12-26 14:02:40.821] [info] [core] [t8116] Crackdown: guest frames: 119.3 FPS over 10.0 s; frame times: median 6.79 ms (147.2 FPS), 10% low 126.4 FPS, 1% low 15.7 FPS; slowest frame 114.6 ms; 2993 MB private
+[2026-12-26 14:02:50.827] [info] [core] [t8116] Crackdown: guest frames: 120.3 FPS over 10.0 s; frame times: median 6.95 ms (143.9 FPS), 10% low 125.9 FPS, 1% low 17.7 FPS; slowest frame 110.6 ms; 3043 MB private
+[2026-12-26 14:03:00.848] [info] [core] [t8116] Crackdown: guest frames: 118.6 FPS over 10.0 s; frame times: median 6.99 ms (143.1 FPS), 10% low 125.7 FPS, 1% low 17.2 FPS; slowest frame 95.0 ms; 3103 MB private
+[2026-12-26 14:03:10.848] [info] [core] [t8116] Crackdown: guest frames: 121.2 FPS over 10.0 s; frame times: median 6.88 ms (145.4 FPS), 10% low 126.2 FPS, 1% low 17.5 FPS; slowest frame 89.1 ms; 3156 MB private
+[2026-12-26 14:03:20.899] [info] [core] [t8116] Crackdown: guest frames: 122.1 FPS over 10.1 s; frame times: median 6.86 ms (145.8 FPS), 10% low 126.2 FPS, 1% low 18.6 FPS; slowest frame 95.7 ms; 3219 MB private
+[2026-12-26 14:03:30.931] [info] [core] [t8116] Crackdown: guest frames: 120.8 FPS over 10.0 s; frame times: median 6.96 ms (143.8 FPS), 10% low 125.6 FPS, 1% low 20.2 FPS; slowest frame 86.7 ms; 3272 MB private
+[2026-12-26 14:03:40.934] [info] [core] [t8116] Crackdown: guest frames: 118.2 FPS over 10.0 s; frame times: median 7.14 ms (140.0 FPS), 10% low 122.8 FPS, 1% low 16.2 FPS; slowest frame 136.8 ms; 3322 MB private

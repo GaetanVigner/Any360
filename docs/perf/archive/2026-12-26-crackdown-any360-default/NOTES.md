@@ -49,8 +49,8 @@ The figure is the port's guest frames line, the mean of the six 10 s periods in 
 
 ## Files
 - sysdef/ and sysgpu/:
-  - ab.log: the series log, with the guest FPS periods of each launch;
+  - ab.txt: the series log, with the guest FPS periods of each launch;
   - runs.txt;
   - procs.txt: outside load every 10 s;
-  - each launch's full log (off-N, on-N);
+  - each launch's full log (off-N-crackdown_NNN.txt, on-N-...);
   - sysgpu/disturbed.txt.
