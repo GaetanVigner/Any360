@@ -1,0 +1,10 @@
+bench start 2026-12-26T11:24:22.1337220+01:00
+launch rexglue 11:24:23 pid 48932: free RAM 10.1 GB
+=== rexglue (simpsons_005.log) exited_early=False ended 11:31:25
+launch any360 11:31:25 pid 48488: free RAM 8.9 GB
+=== any360 (simpsons_006.log) exited_early=False ended 11:38:27
+launch rexglue 11:38:27 pid 50184: free RAM 9.8 GB
+=== rexglue (simpsons_007.log) exited_early=False ended 11:45:29
+launch any360 11:45:30 pid 2884: free RAM 10.5 GB
+=== any360 (simpsons_008.log) exited_early=False ended 11:52:32
+bench end 2026-12-26T11:52:32.3252659+01:00

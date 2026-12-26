@@ -1,0 +1,14 @@
+rexglue: 2 launches
+  simpsons_005.log: dip 1% low 19 FPS, slowest 104.1 ms, 28 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 368-1433
+  simpsons_007.log: dip 1% low 30 FPS, slowest 187.8 ms, 45 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 422-1413
+  steady (142 periods): FPS mean 642.6 (median 448.4, min 368.3), 10% low mean 697.2 (median 486.5, min 237.9), 1% low mean 341.5 (median 70.1, min 28.2); process private memory mean 2247 MB, max 2370 MB
+  usage: CPU% of a core mean 251 (median 266) [4 processors allowed, mask 0xF00]; CPU% of the allowed mean 63 (median 66); GPU% mean 56 (median 49); FPS per CPU% mean 2.86 (median 1.67); FPS per GPU% mean 10.82 (median 9.27)
+  dips (2): 1% low mean 24.1, slowest frame mean 145.9 ms, over 16.7 ms mean 36.5, texture loading mean 0.00 ms a frame
+any360: 2 launches
+  simpsons_006.log: dip 1% low 33 FPS, slowest 126.8 ms, 44 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 460-994
+  simpsons_008.log: dip 1% low 30 FPS, slowest 85.0 ms, 44 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 452-992
+  steady (70 periods): FPS mean 585.3 (median 490.4, min 452.4), 10% low mean 601.1 (median 570.0, min 501.6), 1% low mean 120.0 (median 61.3, min 52.0); process private memory mean 2564 MB, max 2667 MB
+  usage: CPU% of a core mean 191 (median 212) [4 processors allowed, mask 0xF00]; CPU% of the allowed mean 48 (median 53); GPU% mean 69 (median 70); FPS per CPU% mean 3.66 (median 2.29); FPS per GPU% mean 8.38 (median 7.09)
+  dips (2): 1% low mean 31.3, slowest frame mean 105.9 ms, over 16.7 ms mean 44.0, texture loading mean 0.00 ms a frame
+rexglue against any360: steady fps z -6.18, p10 z -6.81, p1 z +2.23; dips 1% low z -1.55, slowest z +0.77
+rexglue against any360: usage cpu z +7.90, gpu z -6.83, fps_per_cpu z -7.58, fps_per_gpu z +7.86
