@@ -642,6 +642,35 @@
   "note": "The C runtime's pow (Cephes' algorithm): integer powers by squaring, otherwise log2 in sixteenths against a 2^(-i/16) table and exp2 by a polynomial, through its own frexp, integer test, log, _get_exp and _set_exp; the build's table (Crackdown: 0x82063B38) and constants from the runtime's pool (other builds keep 128, the integer path's largest y, and the log's constants in the pool). Any360: xdk::CrtPow (the same bits; x = 0, infinities and NaNs declined), bound by tools/xdk_crt.py (by its instructions and the log it calls) in all 13 titles listed, six builds: each checked against the title's recompiled pow (xdk_crt_limit_bench_<title> check, flush-to-zero entry included), 0 different (docs/perf/archive/2026-12-22-crt-pow); Burnout Paradise in generated/burnoutupdate, Split/Second in generated/splitsecond1. NFS Most Wanted 0x826B7DB0 is another build (386 instructions, 11 callees), not bound"
  },
  {
+  "name": "qsort",
+  "library": "CRT",
+  "any360": "todo",
+  "titles": {
+   "tdu": "0x82642A48",
+   "crackdown": "0x82AB6A20",
+   "sonic06": "0x826E2C68",
+   "burnoutparadise": "0x8278DB78",
+   "forza2": "0x82417BB0",
+   "gta4": "0x82990EC0",
+   "simpsons": "0x82A3D3C8",
+   "fable2": "0x82CA5868",
+   "mirrorsedge": "0x829E89A0",
+   "svr2009": "0x8257DE80",
+   "splitsecond": "0x888BE490"
+  },
+  "note": "(base, count, width, compare): EINVAL checks, median of three, a selection sort for 8 elements or fewer, a stack of ranges; Any360 runs CrtQsortNative"
+ },
+ {
+  "name": "qsort (second copy)",
+  "library": "CRT",
+  "any360": "todo",
+  "titles": {
+   "burnoutparadise": "0x8885CFB8",
+   "splitsecond": "0x980C6E60"
+  },
+  "note": "the same function in the title's other module"
+ },
+ {
   "name": "sin",
   "library": "CRT",
   "any360": "native",
