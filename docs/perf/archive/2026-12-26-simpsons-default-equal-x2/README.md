@@ -38,9 +38,11 @@ Each launch was checked:
 
 - **In game:** Any360 runs about 10 % faster, 485 against 440 FPS, every minute from 180 s to 420 s in both launches
   (`timeline.txt`). It also uses less CPU and more GPU.
-- **Menus:** Any360 runs about 30 % slower in the front end (60 to 120 s). Every period there says "the command processor's
-  thread bound", at CPU 100 to 120 % of a core and GPU 73 %. ReXGlue runs about 1380 FPS there at GPU 80 %. This is reported
-  to fn-handler for tracking.
+- **Menus:** Any360 runs about 30 % slower in the front end (60 to 120 s). fn-handler read the logs (tracked as F121):
+  the usual frame is slower (median 0.72 ms against 0.59), and about one frame in 100 waits (1 % low about 158 FPS against
+  about 1270), with the command processor about 0 ms busy in the slowest frames. GPU 73 % against 80 % points to waiting,
+  not to a slower GPU. The line's "the command processor's thread bound" is fixed text of the byte-swap estimate, not a
+  measure of what limits the frame. The owner dropped the menu speed item: gameplay FPS and lows stay the target.
 - **Whole window:** because of the menus, Any360 is about 8 % lower over 60 to 420 s. The rank test over periods mixes the two
   sections; `frame_lows.txt` gives steady fps z −6.18 and 1 % low z +2.23. The rexglue periods are 5 s and the any360 periods
   are 10 s, so read the per-minute timeline rather than the period ranks.
