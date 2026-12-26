@@ -12,6 +12,7 @@ Scale x2, MSAA 4x, `--vsync=false --any360_gpu_vblank_hz=1000`. The input replay
 Each launch was checked:
 
 - Outside load was 1.5 to 8.8 s of CPU per 10 s, under the 10 s limit, so no launch was DISTURBED (`procs.txt`).
+- fn-handler ran a scan outside the lock from 10:20 to 10:23. Only after 4's window (10:18:11 to 10:20:31) reaches past 10:20:00. Its outside load from 10:20:00 on was 1.9 to 2.9 s per 10 s, and no scan appears among the five busiest processes, so after 4 counts.
 - Every launch stayed on the route: GPU max 61 % / 51 % / 61 % / 51 % (system).
 - Each launch logged 0 ram-guard lines.
 - Free RAM at start was 10.2 / 9.6 / 9.6 / 9.7 GB.
@@ -30,7 +31,7 @@ Each launch was checked:
 - **Lows:** both arms have one dip a launch, with slowest frames of 100 to 140 ms. These dips were not attributed to PC
   freezes or to the title. Compare these lows only with series run the same day.
 - **Usage:** after uses less of the machine for the same frame rate: CPU z +2.94, GPU z +2.43, FPS per GPU % 9.3 → 13.3.
-- **Memory:** after uses 218 MB more private memory on average.
+- **Memory:** after uses 218 MB more private memory on average. About 110 MB of it is there from boot, before any texture: 2300 to 2322 MB against 2410 to 2427 MB at 6 textures. The rest grows during the match, with about the same textures (about 900 to 1000) and pipelines (224 to 242). Its cause is not found yet; a memory-region snapshot of both exes follows in an untimed run.
 - **Frame rate range:** a launch spans 180 to 540 FPS. The low end is the match; the high end is menu and loading periods.
 
 Files: `ab.log` (series log), `runs.txt`, `frame_lows.txt` (`tools/frame_lows.py --after 30`), `procs.txt`
