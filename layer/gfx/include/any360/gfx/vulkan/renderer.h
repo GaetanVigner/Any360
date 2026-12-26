@@ -1250,7 +1250,7 @@ class VulkanRenderer : public gfx::Renderer {
   std::map<VkFormat, VkPipeline> depth_words_pipelines_;
   VkPipeline DepthWordsPipeline(VkFormat format);
   VkPipeline DepthReplacePipeline(VkFormat format, VkPipelineLayout layout, const std::vector<uint32_t>& fragment,
-                                  uint32_t view_mask, bool stencil_reference = false);
+                                  uint32_t view_mask, bool stencil_reference = false, bool stencil_bit = false);
   // The depth word pass's depth and stencil (stencil bytes from word `stencil_word`) into the rows from `top`, a draw.
   void DepthWordsDraw(VkCommandBuffer cb, Surface& depth, VkPipeline pipeline, int32_t top, uint32_t width, uint32_t height,
                       uint32_t stencil_word, bool unorm);
