@@ -25,3 +25,14 @@ The race runs at 35-44 FPS uncapped on the RTX at x2 + MSAA 4x: far from the 500
 
 No build ran inside the AB hold (10:20:57-10:44): the runner's sonic06-1502 was waiting for the lock (its .ninja_log untouched since 02:57).
 Per-launch lines: runs.txt. Logs kept on the machine: scratch/bind-ready-splitsecond/bench-natives-normal-20261226-1010, -1041, bench-sleep-normal-20261226-1031.
+
+## Correction (2026-12-26, after fn-handler's reading of the logs)
+
+- The title's ~60 FPS pacing was still on: several race periods have a median frame of 15.4-16.8 ms. The flags used
+  (vblank 1000 Hz, vsync off, immediate present) do not lift it; it is the title's own frame wait, to be found and
+  switched by a `--splitsecond_frame_rate` option (as Crackdown and the Simpsons do). So these launches measured
+  capped frames plus hitches, not the uncapped frame rate; the race's last 30 s (18-23 ms) are hitches on top of it.
+- The 1% lows near 8 FPS are not the PC's freezes (8-27 ms): the slowest frames are 113-326 ms, about ten over 50 ms
+  each 10 s, nearly all "command processor busy" in Any360 (fn-handler's).
+- MB private: menu about 2,450; race start 7,655 rising to 9,057; race end 8,449 (x2 + MSAA 4x).
+- The A/B readings (natives: no gain measured; wait step sleeping: not faster) compare like with like and stand.
