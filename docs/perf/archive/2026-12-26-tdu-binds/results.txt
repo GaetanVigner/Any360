@@ -1,0 +1,12 @@
+== self-test, Any360 0.1.1498 (140e8813), port d1-wip 86888e4, lot G
+DrawVerticesUP                 3000 calls, 0 declined, 0 different; median original 165.0 ns, native 148.8 ns (1.11x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 2780 B, native's 2780 B (median)
+LinkShaders                    3000 calls, 0 declined, 0 different; median original 207.5 ns, native 67.5 ns (3.07x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 37 B, native's 37 B (median)
+102 cases run (0 with nothing compared), 0 not run, 0 stopped at a GPU wait
+
+== verify, 262 s, any360_direct_submit on, the last report
+[2026-12-26 04:59:09.284] [info] [core] [t24564] Any360 xdk: 251000000 calls verified against the functions' own code (memcpy 65296440, forward copy 40006, memset 2181337, memmove 11, XMemCpy 238, wcslen 253, strchr 1035212, strncmp 32812, strncpy 115444, strrchr 60, tolower 6737, toupper 2081, wcsncpy 2, wcscpy 2, strncat 517, strcmp 7021, GetLastError 539854, SetLastError 539997, _stricmp 291832
+
+== xdk_own_code_tests_tdu, the suite tree of 0.1.1498
+ok     82545700 CrtStrcmp (CrtStrcmp, bind): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 4, 4 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82545950 CrtStrlen (CrtStrlen, bind): 6000 calls, 6000 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+tdu: 74 addresses checked on the title's own code, 0 failed (0 with a difference), 7 compared by another program, 0 not proven, 71 other binds of the port not of these libraries

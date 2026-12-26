@@ -3516,7 +3516,8 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x82441470",
-   "crackdown": "0x826ACB80"
+   "crackdown": "0x826ACB80",
+   "tdu": "0x82678F30"
   },
   "note": "d3d_draw::ResourceUnlock (any360/host/d3d_draw.h) on any360::xdk::D3dResourceUnlock: the unlock of a resource, r3 the resource and r5 its mip tail (0: none); D3DVertexBuffer_Unlock is the same with no mip tail"
  },

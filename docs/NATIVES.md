@@ -96,7 +96,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3DDevice_CreateTexture` | proven | codbo, farcry3, forza2, sonic06 | codbo (slower) | 0.1.1090, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, D3dCreateTexture, &<build>)`<br>written by `any360_bind_d3d_textures(<target> <generated folder>)`<br>needs `any360_xdk_unchecked` |
 | `D3DDevice_DrawIndexedVertices` | to prove | - | - | 0.1.568, 0.1.1298 | 1.83-2.03x; 0 B; limit open | `ANY360_D3D_BIND(<address>, DrawIndexedOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_DrawVertices` | to prove | - | - | 0.1.568, 0.1.1298 | 1.54x; 0 B; limit open | `ANY360_D3D_BIND(<address>, DrawVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3DDevice_DrawVerticesUP` | proven | crackdown, mirrorsedge, simpsons, sonic06, splitsecond | simpsons (wrong) | 0.1.568, 0.1.1391 | 1.06x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::DrawVerticesUp>)`<br>needs `d3d_layout` |
+| `D3DDevice_DrawVerticesUP` | proven | crackdown, mirrorsedge, simpsons, sonic06, splitsecond, tdu | simpsons (wrong) | 0.1.568, 0.1.1391 | 1.06x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::DrawVerticesUp>)`<br>needs `d3d_layout` |
 | `D3DDevice_EndTiling` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, EndTilingOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_GetRenderState_AlphaBlendEnable` | title's code kept | codbo, crackdown, forza2 | - | 0.1.568, 0.1.1298 | 0.92x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::GetRenderState<any360::xdk::D3dRenderStateRead::kBlendEnable>>)`<br>needs `d3d_layout` |
 | `D3DDevice_GetRenderState_AlphaFunc` | title's code kept | codbo, crackdown, forza2, tdu | - | 0.1.568, 0.1.1298 | 0.96x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::GetRenderState<any360::xdk::D3dRenderStateRead::kAlphaFunc>>)`<br>needs `d3d_layout` |
@@ -239,7 +239,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3DResource_GetType` | proven | burnoutparadise, codbo, crackdown, fable2, farcry3, forza2, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.568 | 1.21x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::ResourceType>)`<br>needs `d3d_layout` |
 | `D3DResource_LockCpu` | proven | burnoutparadise, crackdown, forza2, gta4, simpsons, sonic06, tdu | - | 0.1.568, 0.1.1476 | 0.95x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResourceLockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DResource_Release` | proven | burnoutparadise, codbo, crackdown, farcry3, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.692 | 2.99x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResourceReleaseOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3DResource_Unlock` | proven | crackdown, simpsons | - | 0.1.846, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, ResourceUnlockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DResource_Unlock` | proven | crackdown, simpsons, tdu | - | 0.1.846, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, ResourceUnlockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DVertexBuffer_Lock` | proven | burnoutparadise, crackdown, forza2, gta4, simpsons | - | 0.1.846, 0.1.1476 | 1.6x; 0 B; limit open | `ANY360_D3D_BIND(<address>, VertexBufferLockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DVertexBuffer_Unlock` | proven | burnoutparadise, crackdown, farcry3, forza2, gta4, simpsons, splitsecond, svr2009, tdu | - | 0.1.692, 0.1.846 | 5x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::VertexBufferUnlock>)`<br>`ANY360_D3D_BIND(<address>, VertexBufferUnlockOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 
@@ -440,8 +440,8 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 
 | Native | State | Proven in | Not for | Since, changed | Against the title's code | Bind |
 |---|---|---|---|---|---|---|
-| `strcmp (loop of bytes)` (Havok) | proven | crackdown | - | 0.1.568, 0.1.1039 | 1.03-46.22x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtStrcmp)` |
-| `strlen (loop of bytes)` (Havok) | proven | crackdown | - | 0.1.568, 0.1.1039 | 0.8-26.18x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtStrlen)` |
+| `strcmp (loop of bytes)` (Havok) | proven | crackdown, tdu | - | 0.1.568, 0.1.1039 | 1.03-46.22x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtStrcmp)` |
+| `strlen (loop of bytes)` (Havok) | proven | crackdown, tdu | - | 0.1.568, 0.1.1039 | 0.8-26.18x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtStrlen)` |
 | `png_read_filter_row` (libpng) | proven | crackdown, forza2, nfsmw, simpsons, sonic06 | - | 0.1.568, 0.1.902 | unknown | `ANY360_XDK_BIND(<address>, PngReadFilterRow)` |
 | `zlib inflate_fast` (zlib) | proven | crackdown, forza2, simpsons, sonic06 | burnoutparadise (wrong), svr2009 (slower) | 0.1.568, 0.1.902 | unknown | `ANY360_XDK_BIND(<address>, ZlibInflateFast)` |
 
