@@ -7311,7 +7311,9 @@ int main(int argc, char** argv) {
       for (uint32_t round = 0; round < kRounds; ++round) {
         auto quad = [&](uint32_t q, uint32_t msaa, uint32_t depth_control) {
           w.Reg(0x2000, kSize | msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
-          w.Reg(kRbDepthControl, depth_control);
+          // A stencil of its own for each quad and round where it passes, every bit used: the layers' copies keep it.
+          w.Reg(kRbDepthControl, depth_control | 1u | 7u << 8 | 2u << 14);  // stencil_enable, ALWAYS, REPLACE on pass
+          w.Reg(0x210D, ((0xA5u >> q | 0xA5u << (8 - q)) ^ 0x1Bu * round) & 0xFF | 0xFFu << 8 | 0xFFu << 16);
           const float colour[4] = {0.1f + 0.3f * float(q), 0.5f + 0.01f * float(round), 1.0f - 0.25f * float(q), 1.0f};
           w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(colour[0]), Bits(colour[1]), Bits(colour[2]), Bits(colour[3])});
           w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 64 * q) | 3, 2u | 16u << 2});
@@ -7370,12 +7372,19 @@ int main(int argc, char** argv) {
     const size_t round_words = 2 * kSize * kSize;
     uint32_t differ = 0, rounds_differ = 0, untouched = 0;
     std::map<uint32_t, uint32_t> values;
+    std::set<uint32_t> stencils;
     for (size_t i = 0; i < words[0].size(); ++i) {
       differ += words[0][i] != words[1][i];
-      if (i >= 2 * round_words) rounds_differ += words[0][i] != words[0][round_words + i % round_words];
+      if (i >= 2 * round_words) rounds_differ += (words[0][i] ^ words[0][round_words + i % round_words]) & std::byteswap(0xFFFFFF00u);  // the depth
       untouched += words[0][i] == 0xCDCDCDCDu;
       ++values[std::byteswap(words[0][i]) >> 8];
+      stencils.insert(std::byteswap(words[0][i]) & 0xFF);
     }
+    uint32_t stencil_bits_seen = 0;
+    for (const uint32_t value : stencils) stencil_bits_seen |= value;
+    std::printf("gfx_render_tests: 2x stencil layers at scale %u%s: %zu values, bits %02X, %llu depth and stencil draws, %u words differ\n",
+                scale, above_one ? " (D24FS8)" : "", stencils.size(), stencil_bits_seen, (unsigned long long)load_draws[0], differ);
+    CHECK(stencils.size() >= 4 && stencil_bits_seen == 0xFF && load_draws[0] > 0);  // drawn on every device
     uint32_t colour_differ = 0, colour_untouched = 0;
     std::set<uint32_t> colours;
     for (size_t i = 0; i < colour_words[0].size(); ++i) {
@@ -7416,6 +7425,122 @@ int main(int argc, char** argv) {
           values.size() > (above_one ? 4u : kSize / 2) &&
           loads >= 2 * kRounds);
     CHECK(load_draws[1] == 0 && (!device.stencil_export() || load_draws[0] >= kRounds));
+  }
+  // The colour copies over the console's 10-bit floats (k_2_10_10_10_FLOAT and its AS_16_16_16_16, half floats on the
+  // host): a 2x surface, a 1x pass over the top half of its EDRAM (its rows are the 2x surface's samples in turn, so the
+  // two samples differ there), then a 2x pass over a corner, which loads the rows into the layers and brings them back.
+  // Every pixel has its own colour: below 0, above 1, fractions and half denormals. Each sample is resolved to
+  // k_16_16_16_16_FLOAT: the draw and the copies through the buffer (ANY360_VIEWS_LOAD_COPY=1) give the same bits.
+  for (const uint32_t format : {3u, 12u})
+  for (const uint32_t scale : {1u, 2u}) {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
+    const uint32_t quads = kVertices + 0x3200, rect = kVertices + 0x3100;
+    const float quad_box[3][4] = {{-1, -1, 1, 1}, {-1, 0, 1, 1}, {-1, 0.5f, 0.25f, 1}};  // left, bottom, right, top
+    for (uint32_t q = 0; q < 3; ++q) {
+      for (uint32_t i = 0; i < 4; ++i) {
+        const float v[4] = {quad_box[q][i & 1 ? 2 : 0], quad_box[q][i & 2 ? 3 : 1], 0.5f, 1};
+        for (uint32_t k = 0; k < 4; ++k) SetBig(quads + 64 * q + 16 * i + 4 * k, Bits(v[k]));
+      }
+    }
+    const float rv[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    t::Alu gradient;  // oC0 = r0.xyxy (the pixel's position) * c0 + c1
+    gradient.vector = uc::AluVectorOpcode::kMad;
+    gradient.vector_mask = 0xF;
+    gradient.dest = uint32_t(uc::ExportRegister::kPSColor0);
+    gradient.is_export = true;
+    gradient.src1 = {0, true};
+    gradient.src1_swizzle = 2u << 4 | 2u << 6;
+    gradient.src2 = {0, false};
+    gradient.src3 = {1, false};
+    constexpr uint32_t kRounds = 4, kTexelBytes = 8, kImage = kSize * kSize * kTexelBytes;
+    const uint32_t dest = 0x1A0000;  // each round's two samples, one after the other
+    std::vector<uint16_t> halves[2];  // [renderer]
+    uint64_t draws[2] = {};
+    uint32_t loads = 0, failed = 0;
+    for (const uint32_t run : {0u, 1u}) {
+      set_env("ANY360_VIEWS_LOAD_COPY", run ? "1" : "");
+      vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+      CHECK(r2.Initialize());
+      set_env("ANY360_VIEWS_LOAD_COPY", "");
+      CommandProcessor c(g_memory);
+      c.SetRenderer(&r2);
+      c.InitializeRingBuffer({}, kRing, 12);
+      Scene w{c};
+      std::memset(g_memory + dest, 0xCD, kRounds * 2 * kImage);
+      w.Defaults();
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildAluPixelShader({gradient}));
+      w.Reg(kRbColorMask, 0xF);
+      w.Reg(kRbDepthControl, 0);
+      w.Reg(0x2001, format << 16 | 1536);  // RB_COLOR_INFO
+      w.Reg(0x2180, 1u << 18);             // SQ_PROGRAM_CNTL: param_gen
+      w.Reg(0x2181, 0);                    // SQ_CONTEXT_MISC: param_gen_pos 0
+      w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(kSize) / 2.0f), Bits(kSize / 2.0f),
+             Bits(1), Bits(0)});
+      for (uint32_t round = 0; round < kRounds; ++round) {
+        auto quad = [&](uint32_t q, uint32_t msaa) {
+          w.Reg(0x2000, kSize | msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
+          const float step = 1.0f + 0.25f * float(q) + 0.0625f * float(round);
+          const float by[4] = {0.37f * step, 0.013f * step, std::ldexp(step, -23), 0.011f * step};
+          const float from[4] = {-8.0f + float(q), 0.1f * step, 0, 0.2f};
+          w.Put({Type3(pm4::SET_CONSTANT, 9), 0u << 16 | 1024});
+          for (const float v : by) w.Put(Bits(v));
+          for (const float v : from) w.Put(Bits(v));
+          w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 64 * q) | 3, 2u | 16u << 2});
+          w.DrawAuto(kTriangleStrip, 4);
+        };
+        quad(0, 1);
+        quad(1, 0);
+        quad(2, 1);
+        w.Reg(0x2000, kSize | 1u << 16);
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+        for (uint32_t sample = 0; sample < 2; ++sample) {
+          // Colour 0, the sample; k_16_16_16_16_FLOAT, 8-in-16.
+          w.Put({Type0(0x2318, 4), sample << 4, dest + (2 * round + sample) * kImage, kSize | kSize << 16, 1u | 32u << 7});
+          w.Reg(0x2208, 6);
+          w.DrawAuto(8, 3);
+          w.Reg(0x2208, 4);
+        }
+      }
+      w.Run();
+      for (uint32_t i = 0; i < 2 * kRounds; ++i) r2.WriteBackForTools(dest + i * kImage);
+      r2.WaitIdle();
+      halves[run].resize(kRounds * 2 * kImage / 2);
+      std::memcpy(halves[run].data(), g_memory + dest, kRounds * 2 * kImage);
+      for (uint16_t& h : halves[run]) h = std::byteswap(h);
+      draws[run] = r2.stats().colour_copy_draws;
+      loads += r2.stats().view_loads;
+      failed += r2.stats().failed;
+    }
+    uint32_t differ = 0, untouched = 0, negative = 0, above_one = 0, denormal = 0, samples_differ = 0;
+    const std::set<uint16_t> values(halves[0].begin(), halves[0].end());
+    for (size_t i = 0; i < halves[0].size(); ++i) {
+      const uint16_t h = halves[0][i], magnitude = h & 0x7FFF;
+      differ += h != halves[1][i];
+      untouched += h == 0xCDCD;
+      negative += (h & 0x8000) && magnitude;
+      above_one += !(h & 0x8000) && magnitude > 0x3C00;
+      denormal += magnitude && magnitude < 0x400;
+      if (i / (kImage / 2) % 2 == 0) samples_differ += h != halves[0][i + kImage / 2];
+    }
+    std::printf("gfx_render_tests: 2x 10-bit float colour (format %u) between rows and layers at scale %u: %u of %zu halves "
+                "differ between the draw (%llu) and the copies (%llu); %zu values, %u below 0, %u above 1, %u denormal, "
+                "%u differ between the samples, %u untouched (%u loads, %u failed)\n",
+                format, scale, differ, halves[0].size(), (unsigned long long)draws[0], (unsigned long long)draws[1],
+                values.size(), negative, above_one, denormal, samples_differ, untouched, loads, failed);
+    CHECK(differ == 0 && untouched == 0 && failed == 0 && draws[0] >= kRounds && draws[1] == 0 && loads >= 2 * kRounds);
+    CHECK(values.size() > 500 && negative > 0 && above_one > 0 && denormal > 0 && samples_differ > kSize * kSize / 4);
   }
   // Depth between two single-sample surfaces over the same EDRAM, at 640x352 (Far Cry 3's half-resolution target;
   // smaller surfaces do not show a stale AMD depth cache): A at tile 1024 drawn at 0.5, B 11 tile rows further (A's rows
