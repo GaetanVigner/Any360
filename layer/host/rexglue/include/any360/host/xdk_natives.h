@@ -1338,6 +1338,8 @@ inline constinit any360::xdk::D3dAllocator g_allocator{};
 }
 // DrawVerticesUP bound and its form unread: logged once for the process.
 void DrawUpFormUnread();
+// The same without the two functions of the title it calls (g_begin_vertices, g_vertex_copy).
+void DrawUpUnset();
 inline void TakeD3dLayout(const any360::xdk::D3dLayout& layout) {
   if (layout.variant != 0 && !(layout.variant & any360::xdk::kD3dVariantBits)) {
     any360::xdk::D3dLayout unread = layout;
@@ -1971,7 +1973,11 @@ struct DrawVerticesUp {
       DrawUpFormUnread();
       return false;
     }
-    if (!g_begin_vertices || !g_vertex_copy || form.flags == any360::xdk::kD3dUnread ||
+    if (!g_begin_vertices || !g_vertex_copy) [[unlikely]] {
+      DrawUpUnset();
+      return false;
+    }
+    if (form.flags == any360::xdk::kD3dUnread ||
         !any360::xdk::detail::LayoutHas(l, {}, l.command_cursor, l.begin_end) ||
         !any360::xdk::IsPlainMemory(device + form.flags, 1) ||
         !any360::xdk::IsPlainMemory(device + l.command_cursor, 4) ||

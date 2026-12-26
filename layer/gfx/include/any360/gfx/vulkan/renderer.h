@@ -119,6 +119,8 @@ struct RendererStats {
   uint64_t colour_words_layers = 0;    // and also written into the depth surface's 2x layers (not loaded again)
   uint64_t host_queries = 0;  // host occlusion queries begun: one for a guest query's consecutive draws in a command buffer
   uint32_t view_copies_by_rows = 0;    // of those, copies outside a batch (a region a pixel row's sample: slow)
+  uint32_t view_copies_buffer = 0;     // copies between rows and layers in a batch through the buffer (no draw)
+  uint32_t view_copies_pool_full = 0;  // of those, a draw's descriptor sets not left in the batch's pool (kDepthSets)
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
   uint32_t edram_alias_copies = 0;     // copies between surfaces over the same EDRAM (SyncAliases)
   uint32_t edram_depth_to_colour = 0;
@@ -430,6 +432,15 @@ class VulkanRenderer : public gfx::Renderer {
   // For tests: `bytes` (the host format's, row after row) into rows [top, top + height) of a colour surface's image,
   // as they are.
   bool WriteRowsForTests(const SurfaceKey& key, uint32_t top, uint32_t width, uint32_t height, const std::vector<uint8_t>& bytes);
+  // For tests: all of a 2x surface's rows image, or its two layers one after the other (`layers`; made when it has
+  // none), written from (`write`) or read into `texels` (the host format's bytes; depth: 4 a texel, D24 in the low bits)
+  // and a depth surface's `stencil` (a byte a texel). Nothing is copied between the two; a write leaves them as if they
+  // matched.
+  bool TransferViewsForTests(const SurfaceKey& key, bool layers, bool write, std::vector<uint8_t>& texels,
+                             std::vector<uint8_t>& stencil);
+  // For tests: CopyViews over the host pixels [rect[0], rect[2]) x [rect[1], rect[3]) of the rows image, in a batch, run
+  // and waited for.
+  bool CopyViewsForTests(const SurfaceKey& key, const int32_t rect[4], bool into_views);
   // For tests: a depth surface's 2x layers made and loaded from its rows (UseViews), then drawn as rows again.
   bool MakeViewsForTests(const SurfaceKey& key);
   // For tests: CopyColourWords from `colour`'s tile rows into `depth`'s, as SyncColourIntoDepth calls it, run and
@@ -502,6 +513,17 @@ class VulkanRenderer : public gfx::Renderer {
   void RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffset3D dst0, VkOffset3D dst1);
 
   const RendererStats& stats() const { return stats_; }
+  // Whether this device's colour draws copy half floats between 2x rows and layers to the bit (ProbeHalfCopy): if not,
+  // k_2_10_10_10_FLOAT surfaces are copied through the buffer.
+  struct HalfCopy {
+    bool exact = false;             // what the copies go by
+    bool measured = false;          // the draws ran and were compared
+    uint32_t changed[2] = {};       // halves of 262,144 (each of the 65,536 in each channel): into the layers, back
+    uint16_t first[2] = {};         // the first one changed: before, after
+    double ms = 0;
+    std::string Describe() const;
+  };
+  const HalfCopy& half_copy() const { return half_copy_; }
   // Clears of other surfaces over at least `rects` rectangles are drawn, fewer go to vkCmdClearAttachments (8 by default).
   void SetClearDrawMinRects(size_t rects) { clear_draw_min_rects_ = rects; }
   // Each occlusion query's time from its end (EVENT_WRITE_ZPD) to its counts written into guest memory, in
@@ -1231,6 +1253,10 @@ class VulkanRenderer : public gfx::Renderer {
   // A depth surface's rows and layers copied into each other by a draw (DepthStencilViewsCopy), loads of only the
   // stale rows; ANY360_VIEWS_LOAD_COPY=1: the copies through the buffer, loads of all the rows (A/B).
   bool views_load_draw_ = true;
+  // Every half-float pattern through the draws ViewsCopyDraw makes, both ways, read back and compared: run once by
+  // Initialize. ANY360_HALF_COPY_DRAW=1 or 0: the draw, or the buffer, whatever it finds (A/B).
+  void ProbeHalfCopy();
+  HalfCopy half_copy_;
   // A colour clear's rectangles over another surface's EDRAM drawn, one scissored draw each (ClearRects), instead of
   // vkCmdClearAttachments; ANY360_CLEAR_ATTACHMENTS=1: the clear command (A/B).
   bool clear_draw_ = true;

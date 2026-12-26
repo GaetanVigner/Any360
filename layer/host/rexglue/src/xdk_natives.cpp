@@ -1,5 +1,6 @@
 #include "any360/host/d3d_selftest_call.h"
 #include "any360/host/module_host.h"
+#include "any360/host/rexglue.h"
 #include "any360/host/xdk_natives.h"
 
 #include "any360/xdk/xaudio_i3dl2.h"
@@ -242,6 +243,16 @@ void LogDrawUpFormUnread() {
       "(correct, slower). Let the build make the header: any360_d3d_layout(<target> <title> <generated folder>)");
 }
 
+// The same for a DrawVerticesUP bound without the two functions of the title it calls.
+std::atomic<bool> g_draw_up_unset{false}, g_draw_up_unset_logged{false};
+void LogDrawUpUnset() {
+  if (!g_draw_up_unset.load(std::memory_order_relaxed) || !g_log_ready.load(std::memory_order_relaxed)) return;
+  if (g_draw_up_unset_logged.exchange(true)) return;
+  REXLOG_ERROR(
+      "Any360 D3D: DrawVerticesUP is bound and g_begin_vertices or g_vertex_copy is not set: the title's own code runs "
+      "(correct, slower). tools/d3d_draw_up.py --form <generated folder> <address> prints both");
+}
+
 Mode Resolve(uint8_t* base) {
   // The physical view's host offset: what the runtime adds for guest addresses from 0xE0000000.
   g_memory.base = base;
@@ -276,6 +287,7 @@ Mode Resolve(uint8_t* base) {
   g_log_ready.store(true);
   LogOldD3dLayout();
   LogDrawUpFormUnread();
+  LogDrawUpUnset();
   d3d::WatchSelfTest();
   REXLOG_INFO("Any360 xdk: bound library functions run {}",
               mode == Mode::kNative     ? "as host routines"
@@ -702,6 +714,8 @@ std::vector<std::string> BoundLines(bool all) {
 }
 void ReportBound(bool all) {
   for (const std::string& line : BoundLines(all)) REXLOG_INFO("Any360 xdk verify by address: {}", line);
+  if (all) return;  // the last line is the stop's
+  if (const std::string line = TimeBaseCheckLine(); !line.empty()) REXLOG_INFO("Any360 time base check, so far: {}", line);
 }
 // The handlers whose verify, when they have one, runs outside the slow paths that hold an Attribute.
 bool CountedByAddress(const std::string& handler) {
@@ -2698,6 +2712,12 @@ void DrawUpFormUnread() {
   if (g_draw_up_logged.load(std::memory_order_relaxed)) return;
   g_draw_up_unread.store(true);
   LogDrawUpFormUnread();
+}
+
+void DrawUpUnset() {
+  if (g_draw_up_unset_logged.load(std::memory_order_relaxed)) return;
+  g_draw_up_unset.store(true);
+  LogDrawUpUnset();
 }
 
 const D3dWaitSettings& D3dWait() {

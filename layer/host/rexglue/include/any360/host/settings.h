@@ -36,6 +36,34 @@ bool OnePlayerSetting(bool& known);
 // SetDefaultOnePlayer exists.
 #define ANY360_REXGLUE_ONE_PLAYER 1
 
+// The frame rate limit (any360_frame_rate), one setting for every title whose port drives its own frame wait from it.
+// Such a title declares it with SetDefaultFrameRate(its original rate, in frames a second), before
+// StartSystemFromSettings, and its frame wait reads FrameRate() each frame: 0 waits for nothing. A title declares it only
+// when it runs at the right speed at any rate. A title with a setting of its own passes that setting's value.
+// A title whose loop waits for the vertical blank, not for a wait of its port's, passes how many blanks a frame of it
+// waits for: the player's any360_frame_rate then sets the blanks' rate (FrameRateVblankHz), and nothing is left to wire.
+void SetDefaultFrameRate(int32_t frames_a_second, int32_t vblanks_a_frame = 0);
+// Frames a second the title's frame wait keeps to: the player's any360_frame_rate, else the title's own; 0 no limit.
+int32_t FrameRate();
+// Whether the title declared a rate: without it any360_frame_rate changes nothing, and the log says so.
+bool FrameRateDeclared();
+inline constexpr int32_t kMaxFrameRate = 1000;
+// What the setting gives over the title's choice (-1: the title's); `known` is false for a value it does not take,
+// which leaves the title's.
+inline int32_t FrameRateOver(int32_t setting, int32_t title, bool& known) {
+  known = setting >= -1 && setting <= kMaxFrameRate;
+  return known && setting >= 0 ? setting : title;
+}
+// Vertical blanks a second for `setting` in a title that waits for `vblanks_a_frame` of them a frame: 0 leaves the
+// usual rate (the title's own frame rate, a setting it does not take, or a title that does not wait for them).
+inline double FrameRateVblankHz(int32_t setting, int32_t vblanks_a_frame) {
+  if (vblanks_a_frame <= 0 || setting < 0 || setting > kMaxFrameRate) return 0.0;
+  return double(setting ? setting : kMaxFrameRate) * vblanks_a_frame;
+}
+double FrameRateVblankHz();  // the player's setting in this title; --any360_gpu_vblank_hz goes over it
+// SetDefaultFrameRate and FrameRate exist.
+#define ANY360_REXGLUE_FRAME_RATE 1
+
 // Starts the system binding when any360_sys_groups (or the title's default) names groups: the title's files mounted
 // as the runtime mounts them (\Device\Harddisk0\Partition1 as game: and d:, read-only unless
 // allow_game_relative_writes), saves and profile settings where the runtime keeps them (user_data_root), plus

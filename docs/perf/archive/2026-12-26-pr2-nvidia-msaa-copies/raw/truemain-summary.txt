@@ -1,0 +1,54 @@
+runs 72 disturbed [('1', 'main', 7)]
+scale 1 {'main': ({'none'}, 11), 'pr': ({'30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)\r'}, 12), 'control': ({'30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)\r'}, 12)}
+  frame main 47.745 [46.622-49.740] | pr 47.745 [46.905-49.967] | control 47.755 [46.498-49.010]
+        pr vs main: -0.00% [-3.0,+1.5] p 0.7861
+        control vs main: +0.02% [-3.4,+1.5] p 0.5683
+        control vs pr: +0.02% [-2.0,+1.7] p 0.6712
+  GPU   main 37.727 [37.463-37.879] | pr 37.579 [37.224-37.792] | control 37.647 [35.496-37.798]
+        pr vs main: -0.39% [-0.6,+0.2] p 0.1492
+        control vs main: -0.21% [-0.6,+0.1] p 0.1479
+        control vs pr: +0.18% [-0.4,+0.5] p 0.7948
+  layer main 1.964 [1.925-1.989] | pr 1.961 [1.930-2.017] | control 1.941 [1.884-1.988]
+        pr vs main: -0.11% [-1.4,+0.7] p 0.8354
+        control vs main: -1.14% [-1.6,+0.3] p 0.1918
+        control vs pr: -1.02% [-1.9,+1.0] p 0.3489
+scale 2 {'main': ({'none'}, 12), 'pr': ({'30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)\r'}, 12), 'control': ({'30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)\r'}, 12)}
+  frame main 151.126 [148.270-157.315] | pr 150.542 [148.401-156.557] | control 150.484 [147.755-156.067]
+        pr vs main: -0.39% [-1.5,+1.1] p 0.7949
+        control vs main: -0.43% [-1.3,+1.0] p 0.5921
+        control vs pr: -0.04% [-1.2,+1.4] p 0.9778
+  GPU   main 135.102 [134.367-140.284] | pr 134.992 [134.004-140.407] | control 134.953 [134.439-141.665]
+        pr vs main: -0.08% [-0.5,+0.3] p 0.4435
+        control vs main: -0.11% [-0.4,+0.4] p 0.9780
+        control vs pr: -0.03% [-0.3,+0.4] p 0.9359
+  layer main 12.726 [12.228-13.039] | pr 12.685 [12.162-12.959] | control 12.733 [11.978-12.939]
+        pr vs main: -0.32% [-1.2,+2.2] p 0.6331
+        control vs main: +0.06% [-1.4,+2.6] p 0.5862
+        control vs pr: +0.38% [-1.9,+1.7] p 0.8004
+runs 72 disturbed [('1', 'control', 1)]
+scale 1 {'main': ({'none'}, 12), 'pr': ({'30.28 batches, 4.09 layers loaded, 0.08 copied back; 3.16 depth and stencil draws, 1.00 colour draws, 0.00 through the buffer (0.00 with the pool full)\r'}, 12), 'control': ({'30.28 batches, 4.09 layers loaded, 0.08 copied back; 3.16 depth and stencil draws, 1.00 colour draws, 0.00 through the buffer (0.00 with the pool full)\r'}, 11)}
+  frame main 8.905 [8.356-9.468] | pr 8.115 [7.709-8.654] | control 8.134 [7.579-8.895]
+        pr vs main: -8.87% [-12.0,-3.8] p 0.0000
+        control vs main: -8.65% [-11.1,-3.9] p 0.0001
+        control vs pr: +0.24% [-2.3,+4.4] p 0.7876
+  GPU   main 3.473 [3.205-3.649] | pr 2.664 [2.616-2.854] | control 2.709 [2.629-3.136]
+        pr vs main: -23.30% [-26.9,-18.0] p 0.0000
+        control vs main: -22.00% [-26.4,-17.4] p 0.0000
+        control vs pr: +1.69% [-3.8,+3.7] p 0.4892
+  layer main 1.072 [0.936-1.193] | pr 0.180 [0.177-0.191] | control 0.183 [0.178-0.206]
+        pr vs main: -83.21% [-84.8,-81.2] p 0.0000
+        control vs main: -82.98% [-84.5,-80.9] p 0.0000
+        control vs pr: +1.40% [-2.7,+3.2] p 0.3710
+scale 2 {'main': ({'none'}, 12), 'pr': ({'30.28 batches, 4.09 layers loaded, 0.08 copied back; 3.16 depth and stencil draws, 1.00 colour draws, 0.00 through the buffer (0.00 with the pool full)\r'}, 12), 'control': ({'30.28 batches, 4.09 layers loaded, 0.08 copied back; 3.16 depth and stencil draws, 1.00 colour draws, 0.00 through the buffer (0.00 with the pool full)\r'}, 12)}
+  frame main 15.830 [15.240-16.927] | pr 11.550 [10.827-12.066] | control 11.539 [11.102-11.950]
+        pr vs main: -27.04% [-30.7,-25.5] p 0.0000
+        control vs main: -27.11% [-30.4,-25.9] p 0.0000
+        control vs pr: -0.09% [-2.4,+2.1] p 0.8886
+  GPU   main 9.237 [9.179-9.302] | pr 5.458 [5.420-5.478] | control 5.468 [5.442-5.500]
+        pr vs main: -40.91% [-41.3,-40.8] p 0.0000
+        control vs main: -40.80% [-41.2,-40.6] p 0.0000
+        control vs pr: +0.19% [-0.2,+0.6] p 0.2127
+  layer main 4.335 [4.303-4.371] | pr 0.581 [0.578-0.582] | control 0.581 [0.579-0.585]
+        pr vs main: -86.60% [-86.7,-86.6] p 0.0000
+        control vs main: -86.59% [-86.7,-86.5] p 0.0000
+        control vs pr: +0.08% [-0.1,+0.4] p 0.1801

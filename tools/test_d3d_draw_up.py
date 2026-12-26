@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How DrawVerticesUP ends, read from generated code (tools/d3d_draw_up.py): the plain end, the end that tests a flag
 and calls a function (empty or not), a changed instruction, branch or bit refused; a title's d3d_layout.h holding it; the
-port's binding refused with a header that does not hold it, with a form that is not read, or with a function called at
+port's binding refused with a header that does not hold it, with a form that is not read, without the two functions it calls set, or with a function called at
 the end that does something and is not bound; and, where a title's generated code is on this machine, its own form."""
 import json
 import pathlib
@@ -108,10 +108,12 @@ class Forms(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'sub_82000600 at its end, which is not in the generated code'):
             self.form('82007000')
 
-    def check(self, text, header=None):
+    SET = '  xs::g_begin_vertices = &sub_82000100;\n  xs::g_vertex_copy = &sub_82000200;\n'
+
+    def check(self, text, header=None, set_=SET):
         """`header`: the address whose form the build's d3d_layout.h holds, '' for one that holds none, None: no header."""
         source = self.root / 'natives.cpp'
-        source.write_text(text, encoding='utf-8')
+        source.write_text(text + set_, encoding='utf-8')
         sources = [source]
         if header is not None:
             path = self.root / 'build' / 'd3d_layout.h'
@@ -157,6 +159,21 @@ class Forms(unittest.TestCase):
         self.assertIn('sub_88000000 is not in', notes[0])
         self.assertEqual(self.check('ANY360_D3D_CASE(up, "DrawVerticesUP", __imp__sub_82002000, '
                                     'State<xs::DrawVerticesUp, cs::DrawUps>);\n', ''), ([], [], 0))
+
+    def test_called_functions(self):
+        bind = 'ANY360_XDK_BIND(82001000, D3dState<xs::DrawVerticesUp>)\n'
+        begin, copy = self.SET.splitlines(True)
+        for set_, missing in (('', ('g_begin_vertices', 'g_vertex_copy')), (begin, ('g_vertex_copy',)),
+                              (copy, ('g_begin_vertices',)), ('// ' + begin + copy, ('g_begin_vertices',)),
+                              (begin.replace('82000100', '82000200') + copy, ('g_begin_vertices',))):
+            errors, _, _ = self.check(bind, set_=set_)
+            self.assertEqual(len(errors), len(missing), (set_, errors))
+            for name, error in zip(missing, errors):
+                self.assertIn('no source sets d3d_state::%s to sub_82000%d00' % (name, 1 if 'begin' in name else 2), error)
+        for set_ in ('static const bool k = (d3d_state::g_begin_vertices = &sub_82000100,\n  d3d_state::g_vertex_copy = '
+                     '&sub_82000200, true);\n',
+                     'g_begin_vertices = &TITLE_FUNC(82000100);\ng_vertex_copy = &TITLE_FUNC(82000200);\n'):
+            self.assertEqual(self.check(bind, set_=set_), ([], [], 1))
 
 
 class Titles(unittest.TestCase):

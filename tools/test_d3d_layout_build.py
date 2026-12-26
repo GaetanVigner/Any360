@@ -143,10 +143,18 @@ class Build(unittest.TestCase):
             path.write_text(draws.function(0x82002000, asm) + draws.function(0x82000400, tail), encoding='utf-8')
         source = self.dir / 'src' / 'title.cpp'
         draw(draws.plain(0x82002000))
-        source.write_text('#define ANY360_XDK_BIND(address, handler)\n'
-                          'ANY360_XDK_BIND(82002000, D3dState<xs::DrawVerticesUp>)\n' + SOURCE, encoding='utf-8')
+        bound = ('#define ANY360_XDK_BIND(address, handler)\n'
+                 'ANY360_XDK_BIND(82002000, D3dState<xs::DrawVerticesUp>)\n' + SOURCE)
+        source.write_text(bound, encoding='utf-8')
         code, said = self.configure()
         self.assertEqual(code, 0, said)
+        said = self.build(ok=False)
+        self.assertIn('no source sets d3d_state::g_begin_vertices to sub_82000100', said)
+        self.assertIn('no source sets d3d_state::g_vertex_copy to sub_82000200', said)
+        source.write_text(bound + 'namespace xs { void (*g_begin_vertices)(); void (*g_vertex_copy)(); }\n'
+                          'static void sub_82000100() {}\nstatic void sub_82000200() {}\n'
+                          'void Set() {\n  xs::g_begin_vertices = &sub_82000100;\n  xs::g_vertex_copy = &sub_82000200;\n}\n',
+                          encoding='utf-8')
         said = self.build()
         self.assertEqual(said.count('warning:'), 1, said)
         self.assertRegex(said, r"title\.cpp:2: warning: title: sub_82002000 is bound to D3dState<xs::DrawVerticesUp>, but the "

@@ -1,0 +1,1416 @@
+== s1-control-1.log
+gfx_replay: pass 0: GPU 38.773 ms a frame running batches, 0.301 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.028 draws 26.629 resolves 4.490 MSAA resolves 0.000 depth resolves 1.751 texture copies 2.376 write-backs 0.415 2x layer copies 2.034 memexports 0.000
+gfx_replay: pass 0: 1211.55 ms running the kicks (100.963 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.313 ms a frame running batches, 0.164 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.626 draws 26.478 resolves 4.344 MSAA resolves 0.000 depth resolves 1.824 texture copies 1.761 write-backs 0.326 2x layer copies 1.906 memexports 0.000
+gfx_replay: pass 1: 556.12 ms running the kicks (46.343 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.128 ms a frame running batches, 0.174 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.621 draws 26.115 resolves 4.461 MSAA resolves 0.000 depth resolves 1.851 texture copies 1.746 write-backs 0.375 2x layer copies 1.912 memexports 0.000
+gfx_replay: pass 2: 558.61 ms running the kicks (46.551 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.318 ms a frame running batches, 0.175 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.729 draws 26.337 resolves 4.392 MSAA resolves 0.000 depth resolves 1.858 texture copies 1.666 write-backs 0.327 2x layer copies 1.961 memexports 0.000
+gfx_replay: pass 3: 563.79 ms running the kicks (46.983 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.616 ms a frame running batches, 0.173 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.691 draws 26.509 resolves 4.397 MSAA resolves 0.000 depth resolves 1.851 texture copies 1.808 write-backs 0.340 2x layer copies 1.973 memexports 0.000
+gfx_replay: pass 4: 586.72 ms running the kicks (48.894 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.081 ms a frame running batches, 0.173 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.663 draws 26.177 resolves 4.355 MSAA resolves 0.000 depth resolves 1.823 texture copies 1.719 write-backs 0.344 2x layer copies 1.955 memexports 0.000
+gfx_replay: pass 5: 571.93 ms running the kicks (47.661 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-10.log
+gfx_replay: pass 0: GPU 38.921 ms a frame running batches, 0.257 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.100 draws 26.702 resolves 4.373 MSAA resolves 0.000 depth resolves 1.715 texture copies 2.444 write-backs 0.482 2x layer copies 2.057 memexports 0.000
+gfx_replay: pass 0: 1214.23 ms running the kicks (101.185 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 38.070 ms a frame running batches, 0.177 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.703 draws 26.805 resolves 4.381 MSAA resolves 0.000 depth resolves 1.940 texture copies 1.816 write-backs 0.402 2x layer copies 1.977 memexports 0.000
+gfx_replay: pass 1: 566.12 ms running the kicks (47.176 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.669 ms a frame running batches, 0.168 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.656 draws 26.519 resolves 4.367 MSAA resolves 0.000 depth resolves 1.852 texture copies 1.908 write-backs 0.351 2x layer copies 1.970 memexports 0.000
+gfx_replay: pass 2: 603.19 ms running the kicks (50.266 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.660 ms a frame running batches, 0.177 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.686 draws 26.604 resolves 4.414 MSAA resolves 0.000 depth resolves 1.912 texture copies 1.685 write-backs 0.328 2x layer copies 1.983 memexports 0.000
+gfx_replay: pass 3: 598.42 ms running the kicks (49.868 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.488 ms a frame running batches, 0.167 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.642 draws 26.378 resolves 4.395 MSAA resolves 0.000 depth resolves 1.911 texture copies 1.835 write-backs 0.318 2x layer copies 1.965 memexports 0.000
+gfx_replay: pass 4: 538.68 ms running the kicks (44.890 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.799 ms a frame running batches, 0.188 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.608 draws 26.684 resolves 4.462 MSAA resolves 0.000 depth resolves 1.919 texture copies 1.719 write-backs 0.356 2x layer copies 2.005 memexports 0.000
+gfx_replay: pass 5: 585.81 ms running the kicks (48.818 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-11.log
+gfx_replay: pass 0: GPU 38.696 ms a frame running batches, 0.286 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 0.977 draws 26.594 resolves 4.425 MSAA resolves 0.000 depth resolves 1.754 texture copies 2.354 write-backs 0.519 2x layer copies 2.022 memexports 0.000
+gfx_replay: pass 0: 1262.36 ms running the kicks (105.196 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.482 ms a frame running batches, 0.177 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.717 draws 26.525 resolves 4.435 MSAA resolves 0.000 depth resolves 1.870 texture copies 1.708 write-backs 0.320 2x layer copies 1.859 memexports 0.000
+gfx_replay: pass 1: 597.37 ms running the kicks (49.781 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.672 ms a frame running batches, 0.191 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.616 draws 26.608 resolves 4.493 MSAA resolves 0.000 depth resolves 1.887 texture copies 1.782 write-backs 0.312 2x layer copies 1.927 memexports 0.000
+gfx_replay: pass 2: 567.71 ms running the kicks (47.309 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.753 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.696 draws 26.682 resolves 4.374 MSAA resolves 0.000 depth resolves 1.946 texture copies 1.748 write-backs 0.335 2x layer copies 1.924 memexports 0.000
+gfx_replay: pass 3: 623.43 ms running the kicks (51.952 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.541 ms a frame running batches, 0.186 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.647 draws 26.539 resolves 4.457 MSAA resolves 0.000 depth resolves 1.856 texture copies 1.796 write-backs 0.306 2x layer copies 1.892 memexports 0.000
+gfx_replay: pass 4: 575.01 ms running the kicks (47.917 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.458 ms a frame running batches, 0.163 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.584 draws 26.514 resolves 4.388 MSAA resolves 0.000 depth resolves 1.863 texture copies 1.773 write-backs 0.355 2x layer copies 1.935 memexports 0.000
+gfx_replay: pass 5: 577.10 ms running the kicks (48.092 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-12.log
+gfx_replay: pass 0: GPU 38.876 ms a frame running batches, 0.294 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.042 draws 26.639 resolves 4.503 MSAA resolves 0.000 depth resolves 1.760 texture copies 2.383 write-backs 0.439 2x layer copies 2.059 memexports 0.000
+gfx_replay: pass 0: 1244.19 ms running the kicks (103.683 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 38.279 ms a frame running batches, 0.178 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.675 draws 27.102 resolves 4.504 MSAA resolves 0.000 depth resolves 1.901 texture copies 1.702 write-backs 0.367 2x layer copies 1.979 memexports 0.000
+gfx_replay: pass 1: 577.25 ms running the kicks (48.104 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.540 ms a frame running batches, 0.182 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.684 draws 26.647 resolves 4.374 MSAA resolves 0.000 depth resolves 1.843 texture copies 1.684 write-backs 0.349 2x layer copies 1.912 memexports 0.000
+gfx_replay: pass 2: 598.30 ms running the kicks (49.858 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.581 ms a frame running batches, 0.181 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.668 draws 26.584 resolves 4.438 MSAA resolves 0.000 depth resolves 1.882 texture copies 1.718 write-backs 0.346 2x layer copies 1.895 memexports 0.000
+gfx_replay: pass 3: 586.17 ms running the kicks (48.848 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.563 ms a frame running batches, 0.183 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.634 draws 26.551 resolves 4.376 MSAA resolves 0.000 depth resolves 1.832 texture copies 1.769 write-backs 0.368 2x layer copies 1.984 memexports 0.000
+gfx_replay: pass 4: 553.43 ms running the kicks (46.120 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.693 ms a frame running batches, 0.175 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.607 draws 26.688 resolves 4.435 MSAA resolves 0.000 depth resolves 1.892 texture copies 1.704 write-backs 0.398 2x layer copies 1.923 memexports 0.000
+gfx_replay: pass 5: 548.94 ms running the kicks (45.745 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-2.log
+gfx_replay: pass 0: GPU 39.133 ms a frame running batches, 0.290 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.044 draws 26.763 resolves 4.433 MSAA resolves 0.000 depth resolves 1.848 texture copies 2.435 write-backs 0.511 2x layer copies 2.050 memexports 0.000
+gfx_replay: pass 0: 1243.40 ms running the kicks (103.617 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.845 ms a frame running batches, 0.188 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.614 draws 26.645 resolves 4.478 MSAA resolves 0.000 depth resolves 1.941 texture copies 1.799 write-backs 0.327 2x layer copies 1.993 memexports 0.000
+gfx_replay: pass 1: 546.95 ms running the kicks (45.579 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.608 ms a frame running batches, 0.187 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.640 draws 26.497 resolves 4.444 MSAA resolves 0.000 depth resolves 1.925 texture copies 1.763 write-backs 0.376 2x layer copies 1.914 memexports 0.000
+gfx_replay: pass 2: 539.31 ms running the kicks (44.943 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.750 ms a frame running batches, 0.167 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.643 draws 26.528 resolves 4.447 MSAA resolves 0.000 depth resolves 1.903 texture copies 1.770 write-backs 0.411 2x layer copies 2.002 memexports 0.000
+gfx_replay: pass 3: 548.33 ms running the kicks (45.694 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.856 ms a frame running batches, 0.165 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.668 draws 26.568 resolves 4.395 MSAA resolves 0.000 depth resolves 1.940 texture copies 1.823 write-backs 0.401 2x layer copies 2.016 memexports 0.000
+gfx_replay: pass 4: 548.66 ms running the kicks (45.721 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.929 ms a frame running batches, 0.176 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.795 draws 26.714 resolves 4.492 MSAA resolves 0.000 depth resolves 1.833 texture copies 1.735 write-backs 0.295 2x layer copies 2.015 memexports 0.000
+gfx_replay: pass 5: 625.66 ms running the kicks (52.138 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-3.log
+gfx_replay: pass 0: GPU 38.886 ms a frame running batches, 0.281 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.124 draws 26.604 resolves 4.417 MSAA resolves 0.000 depth resolves 1.797 texture copies 2.405 write-backs 0.490 2x layer copies 1.999 memexports 0.000
+gfx_replay: pass 0: 1237.75 ms running the kicks (103.146 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.621 ms a frame running batches, 0.175 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.636 draws 26.541 resolves 4.309 MSAA resolves 0.000 depth resolves 1.853 texture copies 1.837 write-backs 0.359 2x layer copies 2.038 memexports 0.000
+gfx_replay: pass 1: 599.63 ms running the kicks (49.969 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.669 ms a frame running batches, 0.190 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.665 draws 26.718 resolves 4.368 MSAA resolves 0.000 depth resolves 1.868 texture copies 1.769 write-backs 0.326 2x layer copies 1.906 memexports 0.000
+gfx_replay: pass 2: 570.71 ms running the kicks (47.559 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.568 ms a frame running batches, 0.167 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.598 draws 26.557 resolves 4.354 MSAA resolves 0.000 depth resolves 1.877 texture copies 1.752 write-backs 0.374 2x layer copies 2.006 memexports 0.000
+gfx_replay: pass 3: 594.86 ms running the kicks (49.572 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.586 ms a frame running batches, 0.174 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.608 draws 26.620 resolves 4.374 MSAA resolves 0.000 depth resolves 1.893 texture copies 1.725 write-backs 0.389 2x layer copies 1.930 memexports 0.000
+gfx_replay: pass 4: 543.14 ms running the kicks (45.261 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.613 ms a frame running batches, 0.177 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.596 draws 26.671 resolves 4.318 MSAA resolves 0.000 depth resolves 1.880 texture copies 1.844 write-backs 0.324 2x layer copies 1.934 memexports 0.000
+gfx_replay: pass 5: 581.77 ms running the kicks (48.481 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-4.log
+gfx_replay: pass 0: GPU 39.431 ms a frame running batches, 0.298 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.129 draws 27.103 resolves 4.415 MSAA resolves 0.000 depth resolves 1.753 texture copies 2.438 write-backs 0.470 2x layer copies 2.072 memexports 0.000
+gfx_replay: pass 0: 1314.91 ms running the kicks (109.576 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.709 ms a frame running batches, 0.181 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.666 draws 26.590 resolves 4.413 MSAA resolves 0.000 depth resolves 1.877 texture copies 1.802 write-backs 0.329 2x layer copies 1.984 memexports 0.000
+gfx_replay: pass 1: 581.45 ms running the kicks (48.454 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.830 ms a frame running batches, 0.166 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.621 draws 26.830 resolves 4.492 MSAA resolves 0.000 depth resolves 1.852 texture copies 1.682 write-backs 0.346 2x layer copies 1.960 memexports 0.000
+gfx_replay: pass 2: 569.46 ms running the kicks (47.455 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.548 ms a frame running batches, 0.197 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.694 draws 26.439 resolves 4.430 MSAA resolves 0.000 depth resolves 1.839 texture copies 1.744 write-backs 0.351 2x layer copies 2.004 memexports 0.000
+gfx_replay: pass 3: 540.83 ms running the kicks (45.069 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.575 ms a frame running batches, 0.168 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.545 draws 26.477 resolves 4.455 MSAA resolves 0.000 depth resolves 1.909 texture copies 1.843 write-backs 0.359 2x layer copies 1.940 memexports 0.000
+gfx_replay: pass 4: 577.01 ms running the kicks (48.084 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.668 ms a frame running batches, 0.181 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.634 draws 26.487 resolves 4.401 MSAA resolves 0.000 depth resolves 1.893 texture copies 1.853 write-backs 0.389 2x layer copies 1.965 memexports 0.000
+gfx_replay: pass 5: 540.64 ms running the kicks (45.053 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-5.log
+gfx_replay: pass 0: GPU 39.242 ms a frame running batches, 0.245 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.098 draws 26.804 resolves 4.428 MSAA resolves 0.000 depth resolves 1.832 texture copies 2.515 write-backs 0.472 2x layer copies 2.045 memexports 0.000
+gfx_replay: pass 0: 1258.48 ms running the kicks (104.873 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.587 ms a frame running batches, 0.172 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.679 draws 26.431 resolves 4.488 MSAA resolves 0.000 depth resolves 1.863 texture copies 1.759 write-backs 0.393 2x layer copies 1.929 memexports 0.000
+gfx_replay: pass 1: 601.82 ms running the kicks (50.151 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.706 ms a frame running batches, 0.179 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.593 draws 26.599 resolves 4.478 MSAA resolves 0.000 depth resolves 1.886 texture copies 1.811 write-backs 0.348 2x layer copies 1.943 memexports 0.000
+gfx_replay: pass 2: 584.10 ms running the kicks (48.675 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.856 ms a frame running batches, 0.170 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.615 draws 26.720 resolves 4.435 MSAA resolves 0.000 depth resolves 1.953 texture copies 1.827 write-backs 0.320 2x layer copies 1.940 memexports 0.000
+gfx_replay: pass 3: 560.32 ms running the kicks (46.693 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.556 ms a frame running batches, 0.179 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.671 draws 26.383 resolves 4.409 MSAA resolves 0.000 depth resolves 1.936 texture copies 1.878 write-backs 0.305 2x layer copies 1.926 memexports 0.000
+gfx_replay: pass 4: 546.66 ms running the kicks (45.555 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.772 ms a frame running batches, 0.176 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.676 draws 26.541 resolves 4.476 MSAA resolves 0.000 depth resolves 1.936 texture copies 1.838 write-backs 0.322 2x layer copies 1.936 memexports 0.000
+gfx_replay: pass 5: 573.65 ms running the kicks (47.804 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-6.log
+gfx_replay: pass 0: GPU 39.002 ms a frame running batches, 0.303 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.216 draws 26.573 resolves 4.406 MSAA resolves 0.000 depth resolves 1.763 texture copies 2.365 write-backs 0.490 2x layer copies 2.138 memexports 0.000
+gfx_replay: pass 0: 1262.12 ms running the kicks (105.176 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.445 ms a frame running batches, 0.183 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.664 draws 26.427 resolves 4.390 MSAA resolves 0.000 depth resolves 1.877 texture copies 1.735 write-backs 0.346 2x layer copies 1.957 memexports 0.000
+gfx_replay: pass 1: 552.69 ms running the kicks (46.057 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.217 ms a frame running batches, 0.186 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.648 draws 26.258 resolves 4.352 MSAA resolves 0.000 depth resolves 1.895 texture copies 1.725 write-backs 0.346 2x layer copies 1.941 memexports 0.000
+gfx_replay: pass 2: 602.45 ms running the kicks (50.204 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.281 ms a frame running batches, 0.187 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.685 draws 26.351 resolves 4.362 MSAA resolves 0.000 depth resolves 1.835 texture copies 1.752 write-backs 0.326 2x layer copies 1.924 memexports 0.000
+gfx_replay: pass 3: 524.08 ms running the kicks (43.673 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.582 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.604 draws 26.662 resolves 4.360 MSAA resolves 0.000 depth resolves 1.891 texture copies 1.803 write-backs 0.311 2x layer copies 1.903 memexports 0.000
+gfx_replay: pass 4: 589.12 ms running the kicks (49.093 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.601 ms a frame running batches, 0.168 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.683 draws 26.495 resolves 4.353 MSAA resolves 0.000 depth resolves 1.853 texture copies 1.746 write-backs 0.444 2x layer copies 1.981 memexports 0.000
+gfx_replay: pass 5: 545.34 ms running the kicks (45.445 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-7.log
+gfx_replay: pass 0: GPU 39.218 ms a frame running batches, 0.307 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.034 draws 26.959 resolves 4.471 MSAA resolves 0.000 depth resolves 1.764 texture copies 2.344 write-backs 0.491 2x layer copies 2.105 memexports 0.000
+gfx_replay: pass 0: 1324.25 ms running the kicks (110.354 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.500 ms a frame running batches, 0.168 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.614 draws 26.482 resolves 4.445 MSAA resolves 0.000 depth resolves 1.926 texture copies 1.657 write-backs 0.365 2x layer copies 1.965 memexports 0.000
+gfx_replay: pass 1: 571.17 ms running the kicks (47.597 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 34.999 ms a frame running batches, 0.136 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.568 draws 25.044 resolves 4.283 MSAA resolves 0.000 depth resolves 1.627 texture copies 1.352 write-backs 0.258 2x layer copies 1.819 memexports 0.000
+gfx_replay: pass 2: 538.06 ms running the kicks (44.838 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 35.171 ms a frame running batches, 0.159 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.654 draws 25.112 resolves 4.216 MSAA resolves 0.000 depth resolves 1.580 texture copies 1.341 write-backs 0.296 2x layer copies 1.921 memexports 0.000
+gfx_replay: pass 3: 575.29 ms running the kicks (47.941 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 35.796 ms a frame running batches, 0.160 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.559 draws 25.590 resolves 4.301 MSAA resolves 0.000 depth resolves 1.724 texture copies 1.455 write-backs 0.264 2x layer copies 1.855 memexports 0.000
+gfx_replay: pass 4: 578.09 ms running the kicks (48.174 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 34.012 ms a frame running batches, 0.135 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.519 draws 24.485 resolves 4.157 MSAA resolves 0.000 depth resolves 1.484 texture copies 1.221 write-backs 0.236 2x layer copies 1.861 memexports 0.000
+gfx_replay: pass 5: 527.26 ms running the kicks (43.938 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-8.log
+gfx_replay: pass 0: GPU 39.071 ms a frame running batches, 0.301 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.126 draws 26.682 resolves 4.445 MSAA resolves 0.000 depth resolves 1.809 texture copies 2.410 write-backs 0.450 2x layer copies 2.097 memexports 0.000
+gfx_replay: pass 0: 1237.77 ms running the kicks (103.147 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.585 ms a frame running batches, 0.184 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.648 draws 26.563 resolves 4.442 MSAA resolves 0.000 depth resolves 1.894 texture copies 1.693 write-backs 0.352 2x layer copies 1.946 memexports 0.000
+gfx_replay: pass 1: 658.92 ms running the kicks (54.910 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.757 ms a frame running batches, 0.170 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.684 draws 26.605 resolves 4.455 MSAA resolves 0.000 depth resolves 1.855 texture copies 1.782 write-backs 0.330 2x layer copies 2.000 memexports 0.000
+gfx_replay: pass 2: 542.46 ms running the kicks (45.205 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.810 ms a frame running batches, 0.176 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.618 draws 26.585 resolves 4.499 MSAA resolves 0.000 depth resolves 1.899 texture copies 1.824 write-backs 0.386 2x layer copies 1.951 memexports 0.000
+gfx_replay: pass 3: 567.31 ms running the kicks (47.276 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.457 ms a frame running batches, 0.175 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.554 draws 26.585 resolves 4.408 MSAA resolves 0.000 depth resolves 1.899 texture copies 1.828 write-backs 0.312 2x layer copies 1.825 memexports 0.000
+gfx_replay: pass 4: 592.66 ms running the kicks (49.389 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.531 ms a frame running batches, 0.172 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.664 draws 26.487 resolves 4.439 MSAA resolves 0.000 depth resolves 1.915 texture copies 1.679 write-backs 0.350 2x layer copies 1.950 memexports 0.000
+gfx_replay: pass 5: 578.72 ms running the kicks (48.226 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-control-9.log
+gfx_replay: pass 0: GPU 38.848 ms a frame running batches, 0.283 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.111 draws 26.509 resolves 4.404 MSAA resolves 0.000 depth resolves 1.833 texture copies 2.425 write-backs 0.448 2x layer copies 2.068 memexports 0.000
+gfx_replay: pass 0: 1257.09 ms running the kicks (104.757 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.720 ms a frame running batches, 0.172 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.719 draws 26.549 resolves 4.380 MSAA resolves 0.000 depth resolves 1.946 texture copies 1.813 write-backs 0.331 2x layer copies 1.934 memexports 0.000
+gfx_replay: pass 1: 576.62 ms running the kicks (48.052 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.657 ms a frame running batches, 0.172 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.641 draws 26.627 resolves 4.408 MSAA resolves 0.000 depth resolves 1.880 texture copies 1.745 write-backs 0.351 2x layer copies 1.960 memexports 0.000
+gfx_replay: pass 2: 565.33 ms running the kicks (47.111 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.652 ms a frame running batches, 0.167 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.683 draws 26.411 resolves 4.458 MSAA resolves 0.000 depth resolves 1.930 texture copies 1.772 write-backs 0.388 2x layer copies 1.964 memexports 0.000
+gfx_replay: pass 3: 583.91 ms running the kicks (48.659 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.950 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.667 draws 26.576 resolves 4.507 MSAA resolves 0.000 depth resolves 1.924 texture copies 1.795 write-backs 0.453 2x layer copies 1.980 memexports 0.000
+gfx_replay: pass 4: 572.66 ms running the kicks (47.722 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.410 ms a frame running batches, 0.189 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.708 draws 26.498 resolves 4.367 MSAA resolves 0.000 depth resolves 1.902 texture copies 1.568 write-backs 0.339 2x layer copies 1.981 memexports 0.000
+gfx_replay: pass 5: 582.54 ms running the kicks (48.545 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-main-1.log
+gfx_replay: pass 0: GPU 40.368 ms a frame running batches, 0.326 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.289 draws 27.660 resolves 4.691 MSAA resolves 0.000 depth resolves 1.736 texture copies 2.419 write-backs 0.419 2x layer copies 2.095 memexports 0.000
+gfx_replay: pass 0: 17764.35 ms running the kicks (1480.362 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.623 ms a frame running batches, 0.198 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.695 draws 26.714 resolves 4.462 MSAA resolves 0.000 depth resolves 1.779 texture copies 1.569 write-backs 0.380 2x layer copies 1.973 memexports 0.000
+gfx_replay: pass 1: 665.78 ms running the kicks (55.482 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.488 ms a frame running batches, 0.182 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.692 draws 26.584 resolves 4.429 MSAA resolves 0.000 depth resolves 1.790 texture copies 1.600 write-backs 0.404 2x layer copies 1.936 memexports 0.000
+gfx_replay: pass 2: 648.38 ms running the kicks (54.031 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.309 ms a frame running batches, 0.164 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.606 draws 26.543 resolves 4.490 MSAA resolves 0.000 depth resolves 1.809 texture copies 1.483 write-backs 0.310 2x layer copies 2.020 memexports 0.000
+gfx_replay: pass 3: 536.46 ms running the kicks (44.705 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.276 ms a frame running batches, 0.169 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.622 draws 26.465 resolves 4.516 MSAA resolves 0.000 depth resolves 1.782 texture copies 1.609 write-backs 0.345 2x layer copies 1.889 memexports 0.000
+gfx_replay: pass 4: 571.15 ms running the kicks (47.596 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.618 ms a frame running batches, 0.155 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.604 draws 26.593 resolves 4.535 MSAA resolves 0.000 depth resolves 1.823 texture copies 1.713 write-backs 0.316 2x layer copies 1.989 memexports 0.000
+gfx_replay: pass 5: 562.64 ms running the kicks (46.887 ms a frame over 12 frames)
+== s1-main-10.log
+gfx_replay: pass 0: GPU 38.770 ms a frame running batches, 0.278 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.125 draws 26.554 resolves 4.390 MSAA resolves 0.000 depth resolves 1.729 texture copies 2.435 write-backs 0.435 2x layer copies 2.053 memexports 0.000
+gfx_replay: pass 0: 1234.92 ms running the kicks (102.910 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.697 ms a frame running batches, 0.181 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.635 draws 26.576 resolves 4.478 MSAA resolves 0.000 depth resolves 1.891 texture copies 1.771 write-backs 0.297 2x layer copies 2.000 memexports 0.000
+gfx_replay: pass 1: 567.27 ms running the kicks (47.273 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.588 ms a frame running batches, 0.184 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.712 draws 26.461 resolves 4.374 MSAA resolves 0.000 depth resolves 1.923 texture copies 1.767 write-backs 0.344 2x layer copies 1.960 memexports 0.000
+gfx_replay: pass 2: 570.50 ms running the kicks (47.542 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.676 ms a frame running batches, 0.169 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.653 draws 26.646 resolves 4.408 MSAA resolves 0.000 depth resolves 1.876 texture copies 1.759 write-backs 0.395 2x layer copies 1.891 memexports 0.000
+gfx_replay: pass 3: 585.80 ms running the kicks (48.817 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.169 ms a frame running batches, 0.178 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.529 draws 26.325 resolves 4.370 MSAA resolves 0.000 depth resolves 1.881 texture copies 1.774 write-backs 0.328 2x layer copies 1.915 memexports 0.000
+gfx_replay: pass 4: 552.80 ms running the kicks (46.067 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.728 ms a frame running batches, 0.172 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.605 draws 26.766 resolves 4.379 MSAA resolves 0.000 depth resolves 1.866 texture copies 1.711 write-backs 0.328 2x layer copies 2.027 memexports 0.000
+gfx_replay: pass 5: 568.13 ms running the kicks (47.344 ms a frame over 12 frames)
+== s1-main-11.log
+gfx_replay: pass 0: GPU 39.232 ms a frame running batches, 0.290 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.110 draws 26.823 resolves 4.466 MSAA resolves 0.000 depth resolves 1.730 texture copies 2.502 write-backs 0.492 2x layer copies 2.057 memexports 0.000
+gfx_replay: pass 0: 1202.08 ms running the kicks (100.173 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.807 ms a frame running batches, 0.183 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.638 draws 26.874 resolves 4.412 MSAA resolves 0.000 depth resolves 1.816 texture copies 1.757 write-backs 0.355 2x layer copies 1.907 memexports 0.000
+gfx_replay: pass 1: 551.83 ms running the kicks (45.986 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.877 ms a frame running batches, 0.182 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.667 draws 26.742 resolves 4.488 MSAA resolves 0.000 depth resolves 1.851 texture copies 1.733 write-backs 0.393 2x layer copies 1.955 memexports 0.000
+gfx_replay: pass 2: 577.60 ms running the kicks (48.134 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.609 ms a frame running batches, 0.187 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.622 draws 26.483 resolves 4.401 MSAA resolves 0.000 depth resolves 1.861 texture copies 1.883 write-backs 0.311 2x layer copies 2.000 memexports 0.000
+gfx_replay: pass 3: 549.96 ms running the kicks (45.830 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.658 ms a frame running batches, 0.151 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.646 draws 26.587 resolves 4.400 MSAA resolves 0.000 depth resolves 1.896 texture copies 1.791 write-backs 0.326 2x layer copies 1.965 memexports 0.000
+gfx_replay: pass 4: 564.15 ms running the kicks (47.012 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.817 ms a frame running batches, 0.174 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.656 draws 26.825 resolves 4.442 MSAA resolves 0.000 depth resolves 1.880 texture copies 1.691 write-backs 0.297 2x layer copies 1.977 memexports 0.000
+gfx_replay: pass 5: 610.13 ms running the kicks (50.844 ms a frame over 12 frames)
+== s1-main-12.log
+gfx_replay: pass 0: GPU 39.476 ms a frame running batches, 0.306 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.121 draws 26.905 resolves 4.527 MSAA resolves 0.000 depth resolves 1.764 texture copies 2.432 write-backs 0.531 2x layer copies 2.145 memexports 0.000
+gfx_replay: pass 0: 1201.28 ms running the kicks (100.107 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.829 ms a frame running batches, 0.187 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.631 draws 26.780 resolves 4.428 MSAA resolves 0.000 depth resolves 1.852 texture copies 1.756 write-backs 0.340 2x layer copies 1.996 memexports 0.000
+gfx_replay: pass 1: 539.17 ms running the kicks (44.931 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.857 ms a frame running batches, 0.170 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.677 draws 26.709 resolves 4.437 MSAA resolves 0.000 depth resolves 1.878 texture copies 1.790 write-backs 0.347 2x layer copies 1.974 memexports 0.000
+gfx_replay: pass 2: 569.55 ms running the kicks (47.463 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.847 ms a frame running batches, 0.173 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.683 draws 26.633 resolves 4.465 MSAA resolves 0.000 depth resolves 1.865 texture copies 1.863 write-backs 0.334 2x layer copies 1.957 memexports 0.000
+gfx_replay: pass 3: 596.88 ms running the kicks (49.740 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.891 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.679 draws 26.565 resolves 4.515 MSAA resolves 0.000 depth resolves 1.906 texture copies 1.843 write-backs 0.391 2x layer copies 1.944 memexports 0.000
+gfx_replay: pass 4: 618.94 ms running the kicks (51.578 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.971 ms a frame running batches, 0.179 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.712 draws 26.596 resolves 4.575 MSAA resolves 0.000 depth resolves 1.881 texture copies 1.851 write-backs 0.361 2x layer copies 1.947 memexports 0.000
+gfx_replay: pass 5: 589.51 ms running the kicks (49.126 ms a frame over 12 frames)
+== s1-main-2.log
+gfx_replay: pass 0: GPU 39.325 ms a frame running batches, 0.293 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.087 draws 26.897 resolves 4.487 MSAA resolves 0.000 depth resolves 1.835 texture copies 2.447 write-backs 0.474 2x layer copies 2.048 memexports 0.000
+gfx_replay: pass 0: 1196.98 ms running the kicks (99.748 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.530 ms a frame running batches, 0.171 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.591 draws 26.665 resolves 4.384 MSAA resolves 0.000 depth resolves 1.888 texture copies 1.718 write-backs 0.325 2x layer copies 1.912 memexports 0.000
+gfx_replay: pass 1: 535.01 ms running the kicks (44.584 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.809 ms a frame running batches, 0.176 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.687 draws 26.748 resolves 4.336 MSAA resolves 0.000 depth resolves 1.905 texture copies 1.827 write-backs 0.340 2x layer copies 1.919 memexports 0.000
+gfx_replay: pass 2: 546.21 ms running the kicks (45.518 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.967 ms a frame running batches, 0.173 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.682 draws 26.798 resolves 4.407 MSAA resolves 0.000 depth resolves 1.895 texture copies 1.834 write-backs 0.343 2x layer copies 1.961 memexports 0.000
+gfx_replay: pass 3: 561.57 ms running the kicks (46.797 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.524 ms a frame running batches, 0.163 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.562 draws 26.636 resolves 4.369 MSAA resolves 0.000 depth resolves 1.872 texture copies 1.798 write-backs 0.340 2x layer copies 1.900 memexports 0.000
+gfx_replay: pass 4: 556.99 ms running the kicks (46.416 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.955 ms a frame running batches, 0.175 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.689 draws 26.625 resolves 4.446 MSAA resolves 0.000 depth resolves 1.944 texture copies 1.880 write-backs 0.389 2x layer copies 1.935 memexports 0.000
+gfx_replay: pass 5: 597.55 ms running the kicks (49.796 ms a frame over 12 frames)
+== s1-main-3.log
+gfx_replay: pass 0: GPU 39.057 ms a frame running batches, 0.273 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.127 draws 26.854 resolves 4.410 MSAA resolves 0.000 depth resolves 1.766 texture copies 2.323 write-backs 0.512 2x layer copies 2.014 memexports 0.000
+gfx_replay: pass 0: 1184.83 ms running the kicks (98.736 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.731 ms a frame running batches, 0.172 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.630 draws 26.624 resolves 4.388 MSAA resolves 0.000 depth resolves 1.867 texture copies 1.830 write-backs 0.370 2x layer copies 1.974 memexports 0.000
+gfx_replay: pass 1: 572.89 ms running the kicks (47.741 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.908 ms a frame running batches, 0.170 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.687 draws 26.671 resolves 4.399 MSAA resolves 0.000 depth resolves 1.929 texture copies 1.819 write-backs 0.360 2x layer copies 1.995 memexports 0.000
+gfx_replay: pass 2: 590.55 ms running the kicks (49.212 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.475 ms a frame running batches, 0.163 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.641 draws 26.452 resolves 4.391 MSAA resolves 0.000 depth resolves 1.938 texture copies 1.750 write-backs 0.344 2x layer copies 1.911 memexports 0.000
+gfx_replay: pass 3: 556.95 ms running the kicks (46.412 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.614 ms a frame running batches, 0.165 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.616 draws 26.556 resolves 4.392 MSAA resolves 0.000 depth resolves 1.885 texture copies 1.788 write-backs 0.309 2x layer copies 2.018 memexports 0.000
+gfx_replay: pass 4: 605.26 ms running the kicks (50.439 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.653 ms a frame running batches, 0.167 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.704 draws 26.662 resolves 4.402 MSAA resolves 0.000 depth resolves 1.890 texture copies 1.690 write-backs 0.297 2x layer copies 1.961 memexports 0.000
+gfx_replay: pass 5: 539.07 ms running the kicks (44.923 ms a frame over 12 frames)
+== s1-main-4.log
+gfx_replay: pass 0: GPU 38.782 ms a frame running batches, 0.296 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.113 draws 26.537 resolves 4.380 MSAA resolves 0.000 depth resolves 1.723 texture copies 2.361 write-backs 0.510 2x layer copies 2.104 memexports 0.000
+gfx_replay: pass 0: 1231.84 ms running the kicks (102.653 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.613 ms a frame running batches, 0.191 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.656 draws 26.495 resolves 4.433 MSAA resolves 0.000 depth resolves 1.883 texture copies 1.781 write-backs 0.344 2x layer copies 1.974 memexports 0.000
+gfx_replay: pass 1: 558.62 ms running the kicks (46.552 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.904 ms a frame running batches, 0.192 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.733 draws 26.584 resolves 4.426 MSAA resolves 0.000 depth resolves 1.883 texture copies 1.879 write-backs 0.333 2x layer copies 2.016 memexports 0.000
+gfx_replay: pass 2: 583.03 ms running the kicks (48.586 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.624 ms a frame running batches, 0.188 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.719 draws 26.487 resolves 4.353 MSAA resolves 0.000 depth resolves 1.919 texture copies 1.769 write-backs 0.347 2x layer copies 1.977 memexports 0.000
+gfx_replay: pass 3: 579.07 ms running the kicks (48.256 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.568 ms a frame running batches, 0.166 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.610 draws 26.485 resolves 4.354 MSAA resolves 0.000 depth resolves 1.913 texture copies 1.833 write-backs 0.344 2x layer copies 1.981 memexports 0.000
+gfx_replay: pass 4: 584.52 ms running the kicks (48.710 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.737 ms a frame running batches, 0.183 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.647 draws 26.524 resolves 4.445 MSAA resolves 0.000 depth resolves 1.920 texture copies 1.774 write-backs 0.382 2x layer copies 1.996 memexports 0.000
+gfx_replay: pass 5: 648.08 ms running the kicks (54.006 ms a frame over 12 frames)
+== s1-main-5.log
+gfx_replay: pass 0: GPU 39.257 ms a frame running batches, 0.295 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.044 draws 26.834 resolves 4.479 MSAA resolves 0.000 depth resolves 1.748 texture copies 2.465 write-backs 0.533 2x layer copies 2.103 memexports 0.000
+gfx_replay: pass 0: 1226.78 ms running the kicks (102.232 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.928 ms a frame running batches, 0.174 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.671 draws 26.673 resolves 4.425 MSAA resolves 0.000 depth resolves 1.905 texture copies 1.860 write-backs 0.369 2x layer copies 1.978 memexports 0.000
+gfx_replay: pass 1: 587.76 ms running the kicks (48.980 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.605 ms a frame running batches, 0.177 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.685 draws 26.467 resolves 4.484 MSAA resolves 0.000 depth resolves 1.935 texture copies 1.726 write-backs 0.378 2x layer copies 1.882 memexports 0.000
+gfx_replay: pass 2: 565.85 ms running the kicks (47.154 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.861 ms a frame running batches, 0.172 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.602 draws 26.666 resolves 4.461 MSAA resolves 0.000 depth resolves 1.928 texture copies 1.823 write-backs 0.349 2x layer copies 1.985 memexports 0.000
+gfx_replay: pass 3: 607.82 ms running the kicks (50.652 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.792 ms a frame running batches, 0.176 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.710 draws 26.654 resolves 4.424 MSAA resolves 0.000 depth resolves 1.847 texture copies 1.792 write-backs 0.341 2x layer copies 1.978 memexports 0.000
+gfx_replay: pass 4: 561.97 ms running the kicks (46.831 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.729 ms a frame running batches, 0.183 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.707 draws 26.501 resolves 4.468 MSAA resolves 0.000 depth resolves 1.846 texture copies 1.820 write-backs 0.339 2x layer copies 1.999 memexports 0.000
+gfx_replay: pass 5: 630.26 ms running the kicks (52.522 ms a frame over 12 frames)
+== s1-main-6.log
+gfx_replay: pass 0: GPU 39.208 ms a frame running batches, 0.294 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.088 draws 26.961 resolves 4.434 MSAA resolves 0.000 depth resolves 1.770 texture copies 2.373 write-backs 0.487 2x layer copies 2.044 memexports 0.000
+gfx_replay: pass 0: 1299.56 ms running the kicks (108.297 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.717 ms a frame running batches, 0.172 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.710 draws 26.482 resolves 4.494 MSAA resolves 0.000 depth resolves 1.911 texture copies 1.791 write-backs 0.310 2x layer copies 1.971 memexports 0.000
+gfx_replay: pass 1: 552.17 ms running the kicks (46.014 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.755 ms a frame running batches, 0.167 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.572 draws 26.685 resolves 4.479 MSAA resolves 0.000 depth resolves 1.888 texture copies 1.770 write-backs 0.345 2x layer copies 1.970 memexports 0.000
+gfx_replay: pass 2: 574.63 ms running the kicks (47.886 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.759 ms a frame running batches, 0.187 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.687 draws 26.458 resolves 4.465 MSAA resolves 0.000 depth resolves 1.911 texture copies 1.824 write-backs 0.418 2x layer copies 1.947 memexports 0.000
+gfx_replay: pass 3: 541.95 ms running the kicks (45.163 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.777 ms a frame running batches, 0.183 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.612 draws 26.697 resolves 4.487 MSAA resolves 0.000 depth resolves 1.886 texture copies 1.784 write-backs 0.346 2x layer copies 1.918 memexports 0.000
+gfx_replay: pass 4: 602.40 ms running the kicks (50.200 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.627 ms a frame running batches, 0.174 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.733 draws 26.513 resolves 4.464 MSAA resolves 0.000 depth resolves 1.874 texture copies 1.689 write-backs 0.337 2x layer copies 1.970 memexports 0.000
+gfx_replay: pass 5: 536.73 ms running the kicks (44.727 ms a frame over 12 frames)
+== s1-main-7.log
+gfx_replay: pass 0: GPU 35.980 ms a frame running batches, 0.211 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 0.928 draws 25.216 resolves 4.253 MSAA resolves 0.000 depth resolves 1.498 texture copies 1.758 write-backs 0.384 2x layer copies 1.893 memexports 0.000
+gfx_replay: pass 0: 1208.44 ms running the kicks (100.703 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 35.682 ms a frame running batches, 0.153 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.568 draws 25.434 resolves 4.363 MSAA resolves 0.000 depth resolves 1.595 texture copies 1.512 write-backs 0.315 2x layer copies 1.848 memexports 0.000
+gfx_replay: pass 1: 539.04 ms running the kicks (44.920 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.384 ms a frame running batches, 0.186 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.695 draws 26.529 resolves 4.430 MSAA resolves 0.000 depth resolves 1.835 texture copies 1.640 write-backs 0.324 2x layer copies 1.882 memexports 0.000
+gfx_replay: pass 2: 569.84 ms running the kicks (47.486 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.493 ms a frame running batches, 0.194 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.675 draws 26.468 resolves 4.390 MSAA resolves 0.000 depth resolves 1.832 texture copies 1.711 write-backs 0.433 2x layer copies 1.933 memexports 0.000
+gfx_replay: pass 3: 623.03 ms running the kicks (51.919 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.377 ms a frame running batches, 0.184 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.612 draws 26.442 resolves 4.404 MSAA resolves 0.000 depth resolves 1.857 texture copies 1.758 write-backs 0.333 2x layer copies 1.923 memexports 0.000
+gfx_replay: pass 4: 553.81 ms running the kicks (46.151 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.545 ms a frame running batches, 0.187 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.603 draws 26.542 resolves 4.475 MSAA resolves 0.000 depth resolves 1.808 texture copies 1.772 write-backs 0.343 2x layer copies 1.953 memexports 0.000
+gfx_replay: pass 5: 576.60 ms running the kicks (48.050 ms a frame over 12 frames)
+== s1-main-8.log
+gfx_replay: pass 0: GPU 38.965 ms a frame running batches, 0.270 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.100 draws 26.623 resolves 4.497 MSAA resolves 0.000 depth resolves 1.784 texture copies 2.389 write-backs 0.498 2x layer copies 2.024 memexports 0.000
+gfx_replay: pass 0: 1265.42 ms running the kicks (105.452 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.587 ms a frame running batches, 0.186 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.678 draws 26.460 resolves 4.489 MSAA resolves 0.000 depth resolves 1.859 texture copies 1.665 write-backs 0.415 2x layer copies 1.973 memexports 0.000
+gfx_replay: pass 1: 598.24 ms running the kicks (49.853 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.629 ms a frame running batches, 0.192 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.685 draws 26.518 resolves 4.520 MSAA resolves 0.000 depth resolves 1.905 texture copies 1.664 write-backs 0.335 2x layer copies 1.955 memexports 0.000
+gfx_replay: pass 2: 554.62 ms running the kicks (46.218 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.481 ms a frame running batches, 0.188 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.689 draws 26.299 resolves 4.479 MSAA resolves 0.000 depth resolves 1.866 texture copies 1.762 write-backs 0.393 2x layer copies 1.944 memexports 0.000
+gfx_replay: pass 3: 552.47 ms running the kicks (46.040 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.595 ms a frame running batches, 0.185 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.622 draws 26.488 resolves 4.470 MSAA resolves 0.000 depth resolves 1.897 texture copies 1.727 write-backs 0.352 2x layer copies 1.991 memexports 0.000
+gfx_replay: pass 4: 600.29 ms running the kicks (50.024 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.762 ms a frame running batches, 0.182 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.600 draws 26.506 resolves 4.534 MSAA resolves 0.000 depth resolves 1.954 texture copies 1.738 write-backs 0.348 2x layer copies 2.033 memexports 0.000
+gfx_replay: pass 5: 578.29 ms running the kicks (48.191 ms a frame over 12 frames)
+== s1-main-9.log
+gfx_replay: pass 0: GPU 38.779 ms a frame running batches, 0.276 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.072 draws 26.750 resolves 4.401 MSAA resolves 0.000 depth resolves 1.687 texture copies 2.334 write-backs 0.476 2x layer copies 2.010 memexports 0.000
+gfx_replay: pass 0: 1144.04 ms running the kicks (95.337 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.870 ms a frame running batches, 0.164 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.632 draws 26.655 resolves 4.457 MSAA resolves 0.000 depth resolves 1.865 texture copies 1.879 write-backs 0.308 2x layer copies 2.027 memexports 0.000
+gfx_replay: pass 1: 541.65 ms running the kicks (45.138 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.653 ms a frame running batches, 0.167 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.696 draws 26.489 resolves 4.379 MSAA resolves 0.000 depth resolves 1.864 texture copies 1.855 write-backs 0.411 2x layer copies 1.912 memexports 0.000
+gfx_replay: pass 2: 564.88 ms running the kicks (47.073 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.773 ms a frame running batches, 0.183 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.713 draws 26.522 resolves 4.443 MSAA resolves 0.000 depth resolves 1.880 texture copies 1.883 write-backs 0.346 2x layer copies 1.939 memexports 0.000
+gfx_replay: pass 3: 547.46 ms running the kicks (45.622 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.664 ms a frame running batches, 0.181 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.687 draws 26.503 resolves 4.448 MSAA resolves 0.000 depth resolves 1.824 texture copies 1.861 write-backs 0.344 2x layer copies 1.949 memexports 0.000
+gfx_replay: pass 4: 573.00 ms running the kicks (47.750 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.746 ms a frame running batches, 0.177 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.621 draws 26.588 resolves 4.388 MSAA resolves 0.000 depth resolves 1.861 texture copies 1.872 write-backs 0.350 2x layer copies 2.012 memexports 0.000
+gfx_replay: pass 5: 609.68 ms running the kicks (50.807 ms a frame over 12 frames)
+== s1-pr-1.log
+gfx_replay: pass 0: GPU 39.138 ms a frame running batches, 0.288 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.026 draws 26.759 resolves 4.443 MSAA resolves 0.000 depth resolves 1.811 texture copies 2.500 write-backs 0.467 2x layer copies 2.080 memexports 0.000
+gfx_replay: pass 0: 1324.18 ms running the kicks (110.349 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.428 ms a frame running batches, 0.181 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.586 draws 26.411 resolves 4.370 MSAA resolves 0.000 depth resolves 1.860 texture copies 1.818 write-backs 0.337 2x layer copies 1.994 memexports 0.000
+gfx_replay: pass 1: 579.53 ms running the kicks (48.294 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.472 ms a frame running batches, 0.168 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.738 draws 26.304 resolves 4.374 MSAA resolves 0.000 depth resolves 1.833 texture copies 1.751 write-backs 0.409 2x layer copies 2.015 memexports 0.000
+gfx_replay: pass 2: 592.11 ms running the kicks (49.343 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.382 ms a frame running batches, 0.173 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.688 draws 26.300 resolves 4.385 MSAA resolves 0.000 depth resolves 1.954 texture copies 1.714 write-backs 0.326 2x layer copies 1.968 memexports 0.000
+gfx_replay: pass 3: 549.44 ms running the kicks (45.786 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.412 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.613 draws 26.300 resolves 4.366 MSAA resolves 0.000 depth resolves 1.929 texture copies 1.847 write-backs 0.341 2x layer copies 1.970 memexports 0.000
+gfx_replay: pass 4: 515.89 ms running the kicks (42.991 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.557 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.673 draws 26.403 resolves 4.410 MSAA resolves 0.000 depth resolves 1.910 texture copies 1.855 write-backs 0.374 2x layer copies 1.884 memexports 0.000
+gfx_replay: pass 5: 595.57 ms running the kicks (49.631 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-10.log
+gfx_replay: pass 0: GPU 39.398 ms a frame running batches, 0.275 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.039 draws 27.015 resolves 4.472 MSAA resolves 0.000 depth resolves 1.811 texture copies 2.460 write-backs 0.468 2x layer copies 2.084 memexports 0.000
+gfx_replay: pass 0: 1228.00 ms running the kicks (102.334 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.845 ms a frame running batches, 0.179 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.680 draws 26.790 resolves 4.432 MSAA resolves 0.000 depth resolves 1.856 texture copies 1.755 write-backs 0.340 2x layer copies 1.944 memexports 0.000
+gfx_replay: pass 1: 668.54 ms running the kicks (55.711 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.752 ms a frame running batches, 0.165 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.699 draws 26.702 resolves 4.397 MSAA resolves 0.000 depth resolves 1.834 texture copies 1.689 write-backs 0.336 2x layer copies 2.048 memexports 0.000
+gfx_replay: pass 2: 587.36 ms running the kicks (48.946 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.828 ms a frame running batches, 0.191 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.644 draws 26.557 resolves 4.434 MSAA resolves 0.000 depth resolves 1.885 texture copies 1.828 write-backs 0.419 2x layer copies 2.011 memexports 0.000
+gfx_replay: pass 3: 549.53 ms running the kicks (45.794 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.811 ms a frame running batches, 0.175 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.704 draws 26.541 resolves 4.511 MSAA resolves 0.000 depth resolves 1.813 texture copies 1.809 write-backs 0.372 2x layer copies 2.013 memexports 0.000
+gfx_replay: pass 4: 563.63 ms running the kicks (46.969 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.574 ms a frame running batches, 0.168 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.698 draws 26.493 resolves 4.376 MSAA resolves 0.000 depth resolves 1.797 texture copies 1.793 write-backs 0.297 2x layer copies 2.071 memexports 0.000
+gfx_replay: pass 5: 628.95 ms running the kicks (52.413 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-11.log
+gfx_replay: pass 0: GPU 39.021 ms a frame running batches, 0.264 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.097 draws 26.715 resolves 4.471 MSAA resolves 0.000 depth resolves 1.759 texture copies 2.409 write-backs 0.464 2x layer copies 2.056 memexports 0.000
+gfx_replay: pass 0: 1248.79 ms running the kicks (104.066 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.525 ms a frame running batches, 0.185 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.608 draws 26.545 resolves 4.402 MSAA resolves 0.000 depth resolves 1.899 texture copies 1.826 write-backs 0.327 2x layer copies 1.870 memexports 0.000
+gfx_replay: pass 1: 611.13 ms running the kicks (50.928 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.393 ms a frame running batches, 0.179 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.651 draws 26.279 resolves 4.428 MSAA resolves 0.000 depth resolves 1.915 texture copies 1.809 write-backs 0.306 2x layer copies 1.959 memexports 0.000
+gfx_replay: pass 2: 577.84 ms running the kicks (48.153 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.456 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.591 draws 26.395 resolves 4.396 MSAA resolves 0.000 depth resolves 1.929 texture copies 1.764 write-backs 0.399 2x layer copies 1.935 memexports 0.000
+gfx_replay: pass 3: 535.72 ms running the kicks (44.643 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.825 ms a frame running batches, 0.164 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.615 draws 26.664 resolves 4.404 MSAA resolves 0.000 depth resolves 1.949 texture copies 1.796 write-backs 0.397 2x layer copies 1.954 memexports 0.000
+gfx_replay: pass 4: 547.06 ms running the kicks (45.588 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.630 ms a frame running batches, 0.169 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.653 draws 26.571 resolves 4.405 MSAA resolves 0.000 depth resolves 1.906 texture copies 1.762 write-backs 0.353 2x layer copies 1.933 memexports 0.000
+gfx_replay: pass 5: 567.37 ms running the kicks (47.281 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-12.log
+gfx_replay: pass 0: GPU 38.966 ms a frame running batches, 0.296 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.123 draws 26.697 resolves 4.470 MSAA resolves 0.000 depth resolves 1.794 texture copies 2.334 write-backs 0.440 2x layer copies 2.057 memexports 0.000
+gfx_replay: pass 0: 1238.10 ms running the kicks (103.175 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.706 ms a frame running batches, 0.167 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.734 draws 26.613 resolves 4.439 MSAA resolves 0.000 depth resolves 1.879 texture copies 1.701 write-backs 0.351 2x layer copies 1.940 memexports 0.000
+gfx_replay: pass 1: 615.75 ms running the kicks (51.313 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.654 ms a frame running batches, 0.180 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.638 draws 26.669 resolves 4.364 MSAA resolves 0.000 depth resolves 1.855 texture copies 1.789 write-backs 0.336 2x layer copies 1.955 memexports 0.000
+gfx_replay: pass 2: 535.56 ms running the kicks (44.630 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.596 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.676 draws 26.564 resolves 4.408 MSAA resolves 0.000 depth resolves 1.933 texture copies 1.750 write-backs 0.324 2x layer copies 1.894 memexports 0.000
+gfx_replay: pass 3: 560.48 ms running the kicks (46.707 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.519 ms a frame running batches, 0.159 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.590 draws 26.486 resolves 4.366 MSAA resolves 0.000 depth resolves 1.911 texture copies 1.780 write-backs 0.392 2x layer copies 1.947 memexports 0.000
+gfx_replay: pass 4: 575.38 ms running the kicks (47.948 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.490 ms a frame running batches, 0.177 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.645 draws 26.487 resolves 4.395 MSAA resolves 0.000 depth resolves 1.866 texture copies 1.713 write-backs 0.395 2x layer copies 1.941 memexports 0.000
+gfx_replay: pass 5: 578.65 ms running the kicks (48.220 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-2.log
+gfx_replay: pass 0: GPU 39.431 ms a frame running batches, 0.303 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.058 draws 27.015 resolves 4.446 MSAA resolves 0.000 depth resolves 1.876 texture copies 2.398 write-backs 0.482 2x layer copies 2.104 memexports 0.000
+gfx_replay: pass 0: 1342.14 ms running the kicks (111.845 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.722 ms a frame running batches, 0.173 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.619 draws 26.596 resolves 4.475 MSAA resolves 0.000 depth resolves 1.919 texture copies 1.770 write-backs 0.318 2x layer copies 1.978 memexports 0.000
+gfx_replay: pass 1: 568.87 ms running the kicks (47.406 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.452 ms a frame running batches, 0.171 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.639 draws 26.487 resolves 4.422 MSAA resolves 0.000 depth resolves 1.929 texture copies 1.685 write-backs 0.350 2x layer copies 1.893 memexports 0.000
+gfx_replay: pass 2: 537.92 ms running the kicks (44.827 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.989 ms a frame running batches, 0.191 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.691 draws 26.710 resolves 4.520 MSAA resolves 0.000 depth resolves 1.941 texture copies 1.747 write-backs 0.373 2x layer copies 1.958 memexports 0.000
+gfx_replay: pass 3: 603.34 ms running the kicks (50.279 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.650 ms a frame running batches, 0.183 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.651 draws 26.455 resolves 4.416 MSAA resolves 0.000 depth resolves 1.969 texture copies 1.753 write-backs 0.399 2x layer copies 1.961 memexports 0.000
+gfx_replay: pass 4: 556.41 ms running the kicks (46.368 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.899 ms a frame running batches, 0.176 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.684 draws 26.646 resolves 4.463 MSAA resolves 0.000 depth resolves 1.912 texture copies 1.811 write-backs 0.376 2x layer copies 1.958 memexports 0.000
+gfx_replay: pass 5: 564.37 ms running the kicks (47.031 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-3.log
+gfx_replay: pass 0: GPU 39.608 ms a frame running batches, 0.289 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.130 draws 27.038 resolves 4.547 MSAA resolves 0.000 depth resolves 1.795 texture copies 2.503 write-backs 0.475 2x layer copies 2.068 memexports 0.000
+gfx_replay: pass 0: 1304.23 ms running the kicks (108.686 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.990 ms a frame running batches, 0.202 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.754 draws 26.771 resolves 4.417 MSAA resolves 0.000 depth resolves 1.845 texture copies 1.851 write-backs 0.364 2x layer copies 1.937 memexports 0.000
+gfx_replay: pass 1: 607.34 ms running the kicks (50.612 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.650 ms a frame running batches, 0.191 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.666 draws 26.551 resolves 4.498 MSAA resolves 0.000 depth resolves 1.869 texture copies 1.744 write-backs 0.349 2x layer copies 1.921 memexports 0.000
+gfx_replay: pass 2: 615.91 ms running the kicks (51.326 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.708 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.624 draws 26.699 resolves 4.398 MSAA resolves 0.000 depth resolves 1.885 texture copies 1.720 write-backs 0.404 2x layer copies 1.930 memexports 0.000
+gfx_replay: pass 3: 543.98 ms running the kicks (45.332 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.951 ms a frame running batches, 0.166 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.636 draws 26.809 resolves 4.507 MSAA resolves 0.000 depth resolves 1.884 texture copies 1.782 write-backs 0.344 2x layer copies 1.941 memexports 0.000
+gfx_replay: pass 4: 609.89 ms running the kicks (50.824 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.662 ms a frame running batches, 0.177 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.680 draws 26.512 resolves 4.482 MSAA resolves 0.000 depth resolves 1.875 texture copies 1.840 write-backs 0.305 2x layer copies 1.920 memexports 0.000
+gfx_replay: pass 5: 566.97 ms running the kicks (47.247 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-4.log
+gfx_replay: pass 0: GPU 39.107 ms a frame running batches, 0.291 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.145 draws 26.676 resolves 4.412 MSAA resolves 0.000 depth resolves 1.754 texture copies 2.518 write-backs 0.500 2x layer copies 2.050 memexports 0.000
+gfx_replay: pass 0: 1250.21 ms running the kicks (104.184 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.307 ms a frame running batches, 0.164 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.657 draws 26.392 resolves 4.376 MSAA resolves 0.000 depth resolves 1.884 texture copies 1.760 write-backs 0.342 2x layer copies 1.844 memexports 0.000
+gfx_replay: pass 1: 623.64 ms running the kicks (51.970 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.764 ms a frame running batches, 0.162 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.669 draws 26.536 resolves 4.415 MSAA resolves 0.000 depth resolves 1.872 texture copies 1.855 write-backs 0.350 2x layer copies 2.021 memexports 0.000
+gfx_replay: pass 2: 578.27 ms running the kicks (48.189 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.492 ms a frame running batches, 0.161 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.626 draws 26.452 resolves 4.399 MSAA resolves 0.000 depth resolves 1.917 texture copies 1.738 write-backs 0.348 2x layer copies 1.965 memexports 0.000
+gfx_replay: pass 3: 543.70 ms running the kicks (45.309 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.732 ms a frame running batches, 0.170 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.695 draws 26.487 resolves 4.469 MSAA resolves 0.000 depth resolves 1.932 texture copies 1.782 write-backs 0.360 2x layer copies 1.958 memexports 0.000
+gfx_replay: pass 4: 557.89 ms running the kicks (46.491 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.438 ms a frame running batches, 0.161 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.634 draws 26.480 resolves 4.433 MSAA resolves 0.000 depth resolves 1.874 texture copies 1.664 write-backs 0.312 2x layer copies 1.995 memexports 0.000
+gfx_replay: pass 5: 560.06 ms running the kicks (46.672 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-5.log
+gfx_replay: pass 0: GPU 39.012 ms a frame running batches, 0.296 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.198 draws 26.593 resolves 4.429 MSAA resolves 0.000 depth resolves 1.773 texture copies 2.378 write-backs 0.466 2x layer copies 2.124 memexports 0.000
+gfx_replay: pass 0: 1286.35 ms running the kicks (107.196 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.195 ms a frame running batches, 0.159 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.624 draws 26.350 resolves 4.351 MSAA resolves 0.000 depth resolves 1.869 texture copies 1.679 write-backs 0.342 2x layer copies 1.933 memexports 0.000
+gfx_replay: pass 1: 534.43 ms running the kicks (44.536 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.241 ms a frame running batches, 0.177 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.657 draws 26.364 resolves 4.425 MSAA resolves 0.000 depth resolves 1.803 texture copies 1.707 write-backs 0.330 2x layer copies 1.902 memexports 0.000
+gfx_replay: pass 2: 645.73 ms running the kicks (53.811 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.414 ms a frame running batches, 0.161 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.686 draws 26.571 resolves 4.347 MSAA resolves 0.000 depth resolves 1.881 texture copies 1.589 write-backs 0.300 2x layer copies 1.995 memexports 0.000
+gfx_replay: pass 3: 567.99 ms running the kicks (47.332 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.044 ms a frame running batches, 0.169 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.624 draws 26.357 resolves 4.369 MSAA resolves 0.000 depth resolves 1.804 texture copies 1.648 write-backs 0.318 2x layer copies 1.877 memexports 0.000
+gfx_replay: pass 4: 556.40 ms running the kicks (46.366 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.224 ms a frame running batches, 0.162 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.614 draws 26.275 resolves 4.445 MSAA resolves 0.000 depth resolves 1.866 texture copies 1.681 write-backs 0.314 2x layer copies 1.982 memexports 0.000
+gfx_replay: pass 5: 565.13 ms running the kicks (47.094 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-6.log
+gfx_replay: pass 0: GPU 39.057 ms a frame running batches, 0.287 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.058 draws 26.791 resolves 4.394 MSAA resolves 0.000 depth resolves 1.782 texture copies 2.414 write-backs 0.428 2x layer copies 2.139 memexports 0.000
+gfx_replay: pass 0: 1270.60 ms running the kicks (105.884 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.065 ms a frame running batches, 0.167 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.623 draws 26.200 resolves 4.378 MSAA resolves 0.000 depth resolves 1.821 texture copies 1.723 write-backs 0.310 2x layer copies 1.966 memexports 0.000
+gfx_replay: pass 1: 568.67 ms running the kicks (47.389 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.415 ms a frame running batches, 0.171 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.660 draws 26.313 resolves 4.363 MSAA resolves 0.000 depth resolves 1.875 texture copies 1.733 write-backs 0.347 2x layer copies 2.077 memexports 0.000
+gfx_replay: pass 2: 528.70 ms running the kicks (44.058 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.150 ms a frame running batches, 0.181 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.699 draws 26.217 resolves 4.337 MSAA resolves 0.000 depth resolves 1.910 texture copies 1.648 write-backs 0.340 2x layer copies 1.946 memexports 0.000
+gfx_replay: pass 3: 608.55 ms running the kicks (50.713 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.355 ms a frame running batches, 0.197 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.676 draws 26.300 resolves 4.368 MSAA resolves 0.000 depth resolves 1.890 texture copies 1.739 write-backs 0.344 2x layer copies 1.989 memexports 0.000
+gfx_replay: pass 4: 539.45 ms running the kicks (44.954 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.502 ms a frame running batches, 0.161 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.590 draws 26.592 resolves 4.401 MSAA resolves 0.000 depth resolves 1.883 texture copies 1.688 write-backs 0.300 2x layer copies 2.003 memexports 0.000
+gfx_replay: pass 5: 568.94 ms running the kicks (47.411 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-7.log
+gfx_replay: pass 0: GPU 39.020 ms a frame running batches, 0.297 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.115 draws 26.729 resolves 4.424 MSAA resolves 0.000 depth resolves 1.802 texture copies 2.397 write-backs 0.427 2x layer copies 2.075 memexports 0.000
+gfx_replay: pass 0: 1194.93 ms running the kicks (99.577 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 38.012 ms a frame running batches, 0.176 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.627 draws 26.775 resolves 4.518 MSAA resolves 0.000 depth resolves 1.921 texture copies 1.700 write-backs 0.422 2x layer copies 2.001 memexports 0.000
+gfx_replay: pass 1: 589.10 ms running the kicks (49.091 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.283 ms a frame running batches, 0.182 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.588 draws 26.498 resolves 4.384 MSAA resolves 0.000 depth resolves 1.864 texture copies 1.643 write-backs 0.318 2x layer copies 1.941 memexports 0.000
+gfx_replay: pass 2: 592.87 ms running the kicks (49.406 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.661 ms a frame running batches, 0.169 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.620 draws 26.698 resolves 4.389 MSAA resolves 0.000 depth resolves 1.852 texture copies 1.721 write-backs 0.330 2x layer copies 2.006 memexports 0.000
+gfx_replay: pass 3: 556.47 ms running the kicks (46.373 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.678 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.646 draws 26.641 resolves 4.486 MSAA resolves 0.000 depth resolves 1.874 texture copies 1.648 write-backs 0.318 2x layer copies 2.017 memexports 0.000
+gfx_replay: pass 4: 577.06 ms running the kicks (48.088 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.358 ms a frame running batches, 0.158 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.599 draws 26.469 resolves 4.404 MSAA resolves 0.000 depth resolves 1.825 texture copies 1.680 write-backs 0.394 2x layer copies 1.941 memexports 0.000
+gfx_replay: pass 5: 563.22 ms running the kicks (46.935 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-8.log
+gfx_replay: pass 0: GPU 39.259 ms a frame running batches, 0.288 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.089 draws 26.824 resolves 4.449 MSAA resolves 0.000 depth resolves 1.773 texture copies 2.459 write-backs 0.485 2x layer copies 2.131 memexports 0.000
+gfx_replay: pass 0: 1218.67 ms running the kicks (101.556 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.758 ms a frame running batches, 0.167 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.681 draws 26.524 resolves 4.429 MSAA resolves 0.000 depth resolves 1.877 texture copies 1.839 write-backs 0.344 2x layer copies 2.018 memexports 0.000
+gfx_replay: pass 1: 558.72 ms running the kicks (46.560 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.636 ms a frame running batches, 0.169 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.656 draws 26.597 resolves 4.428 MSAA resolves 0.000 depth resolves 1.800 texture copies 1.763 write-backs 0.338 2x layer copies 2.006 memexports 0.000
+gfx_replay: pass 2: 534.21 ms running the kicks (44.518 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 38.029 ms a frame running batches, 0.168 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.695 draws 26.738 resolves 4.518 MSAA resolves 0.000 depth resolves 1.884 texture copies 1.839 write-backs 0.336 2x layer copies 1.970 memexports 0.000
+gfx_replay: pass 3: 654.15 ms running the kicks (54.513 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.592 ms a frame running batches, 0.188 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.598 draws 26.627 resolves 4.453 MSAA resolves 0.000 depth resolves 1.842 texture copies 1.784 write-backs 0.386 2x layer copies 1.855 memexports 0.000
+gfx_replay: pass 4: 583.62 ms running the kicks (48.635 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.827 ms a frame running batches, 0.185 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.670 draws 26.698 resolves 4.520 MSAA resolves 0.000 depth resolves 1.802 texture copies 1.754 write-backs 0.323 2x layer copies 2.011 memexports 0.000
+gfx_replay: pass 5: 590.31 ms running the kicks (49.193 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s1-pr-9.log
+gfx_replay: pass 0: GPU 39.346 ms a frame running batches, 0.311 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 1.069 draws 26.954 resolves 4.494 MSAA resolves 0.000 depth resolves 1.798 texture copies 2.383 write-backs 0.529 2x layer copies 2.068 memexports 0.000
+gfx_replay: pass 0: 1298.82 ms running the kicks (108.235 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 37.410 ms a frame running batches, 0.188 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.631 draws 26.567 resolves 4.350 MSAA resolves 0.000 depth resolves 1.876 texture copies 1.709 write-backs 0.322 2x layer copies 1.907 memexports 0.000
+gfx_replay: pass 1: 536.72 ms running the kicks (44.726 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 37.824 ms a frame running batches, 0.189 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.666 draws 26.564 resolves 4.518 MSAA resolves 0.000 depth resolves 1.912 texture copies 1.751 write-backs 0.360 2x layer copies 2.004 memexports 0.000
+gfx_replay: pass 2: 626.02 ms running the kicks (52.168 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 37.382 ms a frame running batches, 0.182 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.606 draws 26.408 resolves 4.404 MSAA resolves 0.000 depth resolves 1.871 texture copies 1.760 write-backs 0.336 2x layer copies 1.950 memexports 0.000
+gfx_replay: pass 3: 558.35 ms running the kicks (46.529 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 37.609 ms a frame running batches, 0.189 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 0.707 draws 26.427 resolves 4.424 MSAA resolves 0.000 depth resolves 1.906 texture copies 1.731 write-backs 0.358 2x layer copies 2.007 memexports 0.000
+gfx_replay: pass 4: 557.63 ms running the kicks (46.469 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 37.420 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 0.598 draws 26.487 resolves 4.396 MSAA resolves 0.000 depth resolves 1.868 texture copies 1.739 write-backs 0.317 2x layer copies 1.968 memexports 0.000
+gfx_replay: pass 5: 555.68 ms running the kicks (46.307 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-1.log
+gfx_replay: pass 0: GPU 144.846 ms a frame running batches, 0.266 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.890 draws 94.014 resolves 20.452 MSAA resolves 0.000 depth resolves 3.982 texture copies 7.230 write-backs 1.555 2x layer copies 13.670 memexports 0.000
+gfx_replay: pass 0: 2906.34 ms running the kicks (242.195 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 139.847 ms a frame running batches, 0.189 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.994 draws 93.337 resolves 20.185 MSAA resolves 0.000 depth resolves 4.096 texture copies 6.832 write-backs 1.388 2x layer copies 11.964 memexports 0.000
+gfx_replay: pass 1: 1879.38 ms running the kicks (156.615 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 140.286 ms a frame running batches, 0.199 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.062 draws 93.212 resolves 20.438 MSAA resolves 0.000 depth resolves 4.076 texture copies 6.851 write-backs 1.416 2x layer copies 12.182 memexports 0.000
+gfx_replay: pass 2: 1843.29 ms running the kicks (153.608 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 140.793 ms a frame running batches, 0.207 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.150 draws 93.583 resolves 20.442 MSAA resolves 0.000 depth resolves 4.110 texture copies 6.982 write-backs 1.364 2x layer copies 12.111 memexports 0.000
+gfx_replay: pass 3: 1796.59 ms running the kicks (149.716 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 140.853 ms a frame running batches, 0.182 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.015 draws 93.962 resolves 20.372 MSAA resolves 0.000 depth resolves 4.102 texture copies 6.940 write-backs 1.398 2x layer copies 12.016 memexports 0.000
+gfx_replay: pass 4: 1825.73 ms running the kicks (152.144 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 140.131 ms a frame running batches, 0.198 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.122 draws 93.585 resolves 20.344 MSAA resolves 0.000 depth resolves 4.111 texture copies 6.891 write-backs 1.408 2x layer copies 11.619 memexports 0.000
+gfx_replay: pass 5: 1864.04 ms running the kicks (155.336 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-10.log
+gfx_replay: pass 0: GPU 138.018 ms a frame running batches, 0.285 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.987 draws 86.416 resolves 19.864 MSAA resolves 0.000 depth resolves 5.130 texture copies 7.121 write-backs 1.278 2x layer copies 14.172 memexports 0.000
+gfx_replay: pass 0: 2870.02 ms running the kicks (239.168 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.039 ms a frame running batches, 0.201 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.917 draws 85.804 resolves 19.969 MSAA resolves 0.000 depth resolves 5.406 texture copies 7.022 write-backs 1.116 2x layer copies 12.757 memexports 0.000
+gfx_replay: pass 1: 1755.08 ms running the kicks (146.257 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.080 ms a frame running batches, 0.191 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.898 draws 86.485 resolves 19.860 MSAA resolves 0.000 depth resolves 5.556 texture copies 7.071 write-backs 1.315 2x layer copies 12.845 memexports 0.000
+gfx_replay: pass 2: 1755.78 ms running the kicks (146.315 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.214 ms a frame running batches, 0.191 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.929 draws 85.995 resolves 19.858 MSAA resolves 0.000 depth resolves 5.545 texture copies 6.943 write-backs 1.119 2x layer copies 12.776 memexports 0.000
+gfx_replay: pass 3: 1780.05 ms running the kicks (148.338 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.782 ms a frame running batches, 0.207 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.035 draws 86.123 resolves 20.043 MSAA resolves 0.000 depth resolves 5.532 texture copies 7.048 write-backs 1.133 2x layer copies 12.814 memexports 0.000
+gfx_replay: pass 4: 1799.55 ms running the kicks (149.962 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.079 ms a frame running batches, 0.184 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.920 draws 85.980 resolves 19.808 MSAA resolves 0.000 depth resolves 5.374 texture copies 7.004 write-backs 1.288 2x layer copies 12.656 memexports 0.000
+gfx_replay: pass 5: 1774.85 ms running the kicks (147.904 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-11.log
+gfx_replay: pass 0: GPU 138.496 ms a frame running batches, 0.306 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.758 draws 86.691 resolves 19.917 MSAA resolves 0.000 depth resolves 5.272 texture copies 7.273 write-backs 1.357 2x layer copies 14.175 memexports 0.000
+gfx_replay: pass 0: 2915.25 ms running the kicks (242.937 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.606 ms a frame running batches, 0.185 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.044 draws 86.202 resolves 19.962 MSAA resolves 0.000 depth resolves 5.440 texture copies 6.855 write-backs 1.175 2x layer copies 12.880 memexports 0.000
+gfx_replay: pass 1: 1796.00 ms running the kicks (149.666 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.452 ms a frame running batches, 0.186 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.014 draws 85.760 resolves 19.866 MSAA resolves 0.000 depth resolves 5.433 texture copies 6.967 write-backs 1.409 2x layer copies 12.953 memexports 0.000
+gfx_replay: pass 2: 1825.22 ms running the kicks (152.102 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.884 ms a frame running batches, 0.210 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.959 draws 86.451 resolves 19.890 MSAA resolves 0.000 depth resolves 5.491 texture copies 6.963 write-backs 1.172 2x layer copies 12.906 memexports 0.000
+gfx_replay: pass 3: 1747.44 ms running the kicks (145.620 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.595 ms a frame running batches, 0.201 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.042 draws 87.008 resolves 20.042 MSAA resolves 0.000 depth resolves 5.450 texture copies 7.028 write-backs 1.273 2x layer copies 12.699 memexports 0.000
+gfx_replay: pass 4: 1825.57 ms running the kicks (152.131 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.910 ms a frame running batches, 0.186 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.877 draws 86.473 resolves 20.012 MSAA resolves 0.000 depth resolves 5.414 texture copies 7.020 write-backs 1.206 2x layer copies 12.857 memexports 0.000
+gfx_replay: pass 5: 1841.05 ms running the kicks (153.421 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-12.log
+gfx_replay: pass 0: GPU 138.638 ms a frame running batches, 0.296 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 4.049 draws 86.159 resolves 20.028 MSAA resolves 0.000 depth resolves 5.305 texture copies 7.391 write-backs 1.290 2x layer copies 14.363 memexports 0.000
+gfx_replay: pass 0: 2825.63 ms running the kicks (235.469 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.504 ms a frame running batches, 0.204 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.949 draws 85.937 resolves 19.901 MSAA resolves 0.000 depth resolves 5.572 texture copies 7.083 write-backs 1.142 2x layer copies 12.871 memexports 0.000
+gfx_replay: pass 1: 1763.32 ms running the kicks (146.944 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.926 ms a frame running batches, 0.196 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.002 draws 86.223 resolves 19.835 MSAA resolves 0.000 depth resolves 5.568 texture copies 7.208 write-backs 1.171 2x layer copies 12.867 memexports 0.000
+gfx_replay: pass 2: 1882.17 ms running the kicks (156.847 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.021 ms a frame running batches, 0.218 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.870 draws 85.664 resolves 20.005 MSAA resolves 0.000 depth resolves 5.526 texture copies 7.088 write-backs 1.160 2x layer copies 12.657 memexports 0.000
+gfx_replay: pass 3: 1766.43 ms running the kicks (147.202 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.563 ms a frame running batches, 0.207 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.853 draws 86.041 resolves 20.092 MSAA resolves 0.000 depth resolves 5.601 texture copies 7.041 write-backs 1.080 2x layer copies 12.806 memexports 0.000
+gfx_replay: pass 4: 1787.32 ms running the kicks (148.943 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.855 ms a frame running batches, 0.222 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.969 draws 86.247 resolves 19.909 MSAA resolves 0.000 depth resolves 5.489 texture copies 7.044 write-backs 1.229 2x layer copies 12.918 memexports 0.000
+gfx_replay: pass 5: 1811.63 ms running the kicks (150.969 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-2.log
+gfx_replay: pass 0: GPU 146.258 ms a frame running batches, 0.295 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.955 draws 94.518 resolves 20.744 MSAA resolves 0.000 depth resolves 4.215 texture copies 7.668 write-backs 1.364 2x layer copies 13.740 memexports 0.000
+gfx_replay: pass 0: 2904.32 ms running the kicks (242.027 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 141.077 ms a frame running batches, 0.190 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.907 draws 93.803 resolves 20.491 MSAA resolves 0.000 depth resolves 4.358 texture copies 7.255 write-backs 1.302 2x layer copies 11.911 memexports 0.000
+gfx_replay: pass 1: 1867.24 ms running the kicks (155.603 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 141.748 ms a frame running batches, 0.189 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.041 draws 93.989 resolves 20.508 MSAA resolves 0.000 depth resolves 4.374 texture copies 7.227 write-backs 1.377 2x layer copies 12.182 memexports 0.000
+gfx_replay: pass 2: 1902.35 ms running the kicks (158.529 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 141.698 ms a frame running batches, 0.192 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.100 draws 93.987 resolves 20.458 MSAA resolves 0.000 depth resolves 4.334 texture copies 7.318 write-backs 1.281 2x layer copies 12.171 memexports 0.000
+gfx_replay: pass 3: 1853.54 ms running the kicks (154.462 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 142.124 ms a frame running batches, 0.199 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.032 draws 94.431 resolves 20.521 MSAA resolves 0.000 depth resolves 4.392 texture copies 7.361 write-backs 1.251 2x layer copies 12.084 memexports 0.000
+gfx_replay: pass 4: 1906.84 ms running the kicks (158.904 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 141.677 ms a frame running batches, 0.184 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.044 draws 94.010 resolves 20.556 MSAA resolves 0.000 depth resolves 4.391 texture copies 7.298 write-backs 1.289 2x layer copies 12.041 memexports 0.000
+gfx_replay: pass 5: 1834.03 ms running the kicks (152.836 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-3.log
+gfx_replay: pass 0: GPU 138.383 ms a frame running batches, 0.270 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.889 draws 86.135 resolves 20.110 MSAA resolves 0.000 depth resolves 5.202 texture copies 7.514 write-backs 1.348 2x layer copies 14.132 memexports 0.000
+gfx_replay: pass 0: 2813.89 ms running the kicks (234.491 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.011 ms a frame running batches, 0.176 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.019 draws 86.512 resolves 20.213 MSAA resolves 0.000 depth resolves 5.375 texture copies 7.088 write-backs 1.089 2x layer copies 12.665 memexports 0.000
+gfx_replay: pass 1: 1806.01 ms running the kicks (150.501 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.649 ms a frame running batches, 0.193 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.931 draws 86.074 resolves 20.158 MSAA resolves 0.000 depth resolves 5.625 texture copies 7.260 write-backs 1.064 2x layer copies 12.487 memexports 0.000
+gfx_replay: pass 2: 1752.81 ms running the kicks (146.067 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.717 ms a frame running batches, 0.179 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.933 draws 86.450 resolves 20.213 MSAA resolves 0.000 depth resolves 5.580 texture copies 7.189 write-backs 1.023 2x layer copies 12.279 memexports 0.000
+gfx_replay: pass 3: 1725.30 ms running the kicks (143.775 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.150 ms a frame running batches, 0.185 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.060 draws 86.439 resolves 20.106 MSAA resolves 0.000 depth resolves 5.531 texture copies 7.230 write-backs 1.033 2x layer copies 12.698 memexports 0.000
+gfx_replay: pass 4: 1815.62 ms running the kicks (151.301 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.769 ms a frame running batches, 0.195 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.901 draws 86.455 resolves 20.028 MSAA resolves 0.000 depth resolves 5.623 texture copies 7.152 write-backs 1.016 2x layer copies 12.544 memexports 0.000
+gfx_replay: pass 5: 1790.00 ms running the kicks (149.167 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-4.log
+gfx_replay: pass 0: GPU 138.467 ms a frame running batches, 0.299 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.994 draws 85.674 resolves 20.321 MSAA resolves 0.000 depth resolves 5.248 texture copies 7.571 write-backs 1.304 2x layer copies 14.304 memexports 0.000
+gfx_replay: pass 0: 2772.28 ms running the kicks (231.023 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.986 ms a frame running batches, 0.214 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.015 draws 86.195 resolves 20.352 MSAA resolves 0.000 depth resolves 5.530 texture copies 7.237 write-backs 1.068 2x layer copies 12.538 memexports 0.000
+gfx_replay: pass 1: 1832.80 ms running the kicks (152.734 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.398 ms a frame running batches, 0.198 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.997 draws 86.166 resolves 20.335 MSAA resolves 0.000 depth resolves 5.440 texture copies 7.313 write-backs 1.239 2x layer copies 12.858 memexports 0.000
+gfx_replay: pass 2: 1771.07 ms running the kicks (147.589 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.961 ms a frame running batches, 0.168 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.970 draws 86.349 resolves 20.470 MSAA resolves 0.000 depth resolves 5.566 texture copies 7.098 write-backs 1.056 2x layer copies 12.404 memexports 0.000
+gfx_replay: pass 3: 1785.92 ms running the kicks (148.827 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.115 ms a frame running batches, 0.204 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.085 draws 86.073 resolves 20.488 MSAA resolves 0.000 depth resolves 5.548 texture copies 7.245 write-backs 1.051 2x layer copies 12.574 memexports 0.000
+gfx_replay: pass 4: 1823.77 ms running the kicks (151.981 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.080 ms a frame running batches, 0.202 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.954 draws 86.330 resolves 20.442 MSAA resolves 0.000 depth resolves 5.587 texture copies 7.155 write-backs 1.111 2x layer copies 12.451 memexports 0.000
+gfx_replay: pass 5: 1809.07 ms running the kicks (150.756 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-5.log
+gfx_replay: pass 0: GPU 139.027 ms a frame running batches, 0.290 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.907 draws 86.583 resolves 20.263 MSAA resolves 0.000 depth resolves 5.292 texture copies 7.359 write-backs 1.262 2x layer copies 14.308 memexports 0.000
+gfx_replay: pass 0: 2949.52 ms running the kicks (245.793 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.895 ms a frame running batches, 0.186 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.199 draws 85.931 resolves 20.337 MSAA resolves 0.000 depth resolves 5.484 texture copies 7.205 write-backs 1.101 2x layer copies 12.588 memexports 0.000
+gfx_replay: pass 1: 1836.68 ms running the kicks (153.057 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.259 ms a frame running batches, 0.194 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.986 draws 86.597 resolves 20.229 MSAA resolves 0.000 depth resolves 5.579 texture copies 7.177 write-backs 1.121 2x layer copies 12.518 memexports 0.000
+gfx_replay: pass 2: 1778.22 ms running the kicks (148.185 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.972 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.940 draws 86.630 resolves 20.183 MSAA resolves 0.000 depth resolves 5.507 texture copies 6.923 write-backs 1.185 2x layer copies 12.551 memexports 0.000
+gfx_replay: pass 3: 1892.79 ms running the kicks (157.733 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.824 ms a frame running batches, 0.181 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.031 draws 86.396 resolves 20.241 MSAA resolves 0.000 depth resolves 5.444 texture copies 7.011 write-backs 1.162 2x layer copies 12.488 memexports 0.000
+gfx_replay: pass 4: 1775.87 ms running the kicks (147.989 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.546 ms a frame running batches, 0.203 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.060 draws 86.014 resolves 20.060 MSAA resolves 0.000 depth resolves 5.560 texture copies 6.928 write-backs 1.106 2x layer copies 12.766 memexports 0.000
+gfx_replay: pass 5: 1814.59 ms running the kicks (151.216 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-6.log
+gfx_replay: pass 0: GPU 139.072 ms a frame running batches, 0.294 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.876 draws 86.576 resolves 20.391 MSAA resolves 0.000 depth resolves 5.246 texture copies 7.443 write-backs 1.310 2x layer copies 14.178 memexports 0.000
+gfx_replay: pass 0: 2893.61 ms running the kicks (241.134 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.688 ms a frame running batches, 0.185 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.883 draws 86.290 resolves 20.650 MSAA resolves 0.000 depth resolves 5.587 texture copies 7.098 write-backs 1.393 2x layer copies 12.735 memexports 0.000
+gfx_replay: pass 1: 1807.84 ms running the kicks (150.654 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 136.051 ms a frame running batches, 0.176 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.095 draws 86.385 resolves 20.507 MSAA resolves 0.000 depth resolves 5.480 texture copies 7.170 write-backs 1.321 2x layer copies 13.045 memexports 0.000
+gfx_replay: pass 2: 1763.24 ms running the kicks (146.937 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.074 ms a frame running batches, 0.196 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.900 draws 86.261 resolves 20.518 MSAA resolves 0.000 depth resolves 5.411 texture copies 6.883 write-backs 1.223 2x layer copies 12.828 memexports 0.000
+gfx_replay: pass 3: 1798.49 ms running the kicks (149.874 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.847 ms a frame running batches, 0.199 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.152 draws 86.702 resolves 20.401 MSAA resolves 0.000 depth resolves 5.448 texture copies 6.968 write-backs 1.111 2x layer copies 13.013 memexports 0.000
+gfx_replay: pass 4: 1866.69 ms running the kicks (155.557 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.917 ms a frame running batches, 0.202 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.961 draws 86.585 resolves 20.387 MSAA resolves 0.000 depth resolves 5.473 texture copies 6.995 write-backs 1.390 2x layer copies 13.075 memexports 0.000
+gfx_replay: pass 5: 1786.52 ms running the kicks (148.877 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-7.log
+gfx_replay: pass 0: GPU 138.101 ms a frame running batches, 0.285 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.811 draws 86.132 resolves 19.855 MSAA resolves 0.000 depth resolves 5.096 texture copies 7.343 write-backs 1.436 2x layer copies 14.368 memexports 0.000
+gfx_replay: pass 0: 2843.20 ms running the kicks (236.934 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.764 ms a frame running batches, 0.183 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.963 draws 86.280 resolves 19.956 MSAA resolves 0.000 depth resolves 5.519 texture copies 6.977 write-backs 1.278 2x layer copies 12.740 memexports 0.000
+gfx_replay: pass 1: 1766.20 ms running the kicks (147.184 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.458 ms a frame running batches, 0.196 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.983 draws 85.899 resolves 19.997 MSAA resolves 0.000 depth resolves 5.417 texture copies 7.079 write-backs 1.203 2x layer copies 12.830 memexports 0.000
+gfx_replay: pass 2: 1774.83 ms running the kicks (147.903 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.607 ms a frame running batches, 0.191 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.017 draws 86.008 resolves 19.951 MSAA resolves 0.000 depth resolves 5.358 texture copies 7.156 write-backs 1.181 2x layer copies 12.885 memexports 0.000
+gfx_replay: pass 3: 1878.64 ms running the kicks (156.553 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.591 ms a frame running batches, 0.193 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.955 draws 85.970 resolves 19.935 MSAA resolves 0.000 depth resolves 5.445 texture copies 6.996 write-backs 1.244 2x layer copies 12.996 memexports 0.000
+gfx_replay: pass 4: 1792.09 ms running the kicks (149.341 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.716 ms a frame running batches, 0.207 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.906 draws 86.066 resolves 20.026 MSAA resolves 0.000 depth resolves 5.489 texture copies 7.056 write-backs 1.320 2x layer copies 12.802 memexports 0.000
+gfx_replay: pass 5: 1753.38 ms running the kicks (146.115 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-8.log
+gfx_replay: pass 0: GPU 138.770 ms a frame running batches, 0.267 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.924 draws 86.356 resolves 20.033 MSAA resolves 0.000 depth resolves 5.276 texture copies 7.380 write-backs 1.428 2x layer copies 14.322 memexports 0.000
+gfx_replay: pass 0: 2821.82 ms running the kicks (235.151 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.905 ms a frame running batches, 0.195 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.049 draws 86.448 resolves 20.130 MSAA resolves 0.000 depth resolves 5.475 texture copies 7.244 write-backs 1.293 2x layer copies 13.214 memexports 0.000
+gfx_replay: pass 1: 1848.34 ms running the kicks (154.028 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.162 ms a frame running batches, 0.185 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.069 draws 86.084 resolves 20.112 MSAA resolves 0.000 depth resolves 5.477 texture copies 7.041 write-backs 1.290 2x layer copies 13.039 memexports 0.000
+gfx_replay: pass 2: 1850.51 ms running the kicks (154.209 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.531 ms a frame running batches, 0.186 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.996 draws 85.945 resolves 20.115 MSAA resolves 0.000 depth resolves 5.424 texture copies 7.219 write-backs 1.139 2x layer copies 12.645 memexports 0.000
+gfx_replay: pass 3: 1762.70 ms running the kicks (146.892 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.841 ms a frame running batches, 0.191 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.921 draws 86.392 resolves 20.209 MSAA resolves 0.000 depth resolves 5.442 texture copies 7.067 write-backs 1.163 2x layer copies 12.595 memexports 0.000
+gfx_replay: pass 4: 1859.30 ms running the kicks (154.942 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.236 ms a frame running batches, 0.193 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.970 draws 86.333 resolves 20.199 MSAA resolves 0.000 depth resolves 5.623 texture copies 7.047 write-backs 1.127 2x layer copies 12.887 memexports 0.000
+gfx_replay: pass 5: 1793.17 ms running the kicks (149.431 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-control-9.log
+gfx_replay: pass 0: GPU 138.388 ms a frame running batches, 0.280 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.894 draws 86.326 resolves 20.321 MSAA resolves 0.000 depth resolves 5.192 texture copies 7.308 write-backs 1.275 2x layer copies 14.018 memexports 0.000
+gfx_replay: pass 0: 2775.22 ms running the kicks (231.269 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.498 ms a frame running batches, 0.176 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.907 draws 86.034 resolves 20.212 MSAA resolves 0.000 depth resolves 5.484 texture copies 7.020 write-backs 1.175 2x layer copies 12.618 memexports 0.000
+gfx_replay: pass 1: 1830.34 ms running the kicks (152.528 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.517 ms a frame running batches, 0.178 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.077 draws 86.389 resolves 20.196 MSAA resolves 0.000 depth resolves 5.459 texture copies 7.087 write-backs 1.433 2x layer copies 12.824 memexports 0.000
+gfx_replay: pass 2: 1797.72 ms running the kicks (149.810 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.066 ms a frame running batches, 0.197 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.929 draws 86.379 resolves 20.184 MSAA resolves 0.000 depth resolves 5.468 texture copies 7.045 write-backs 1.292 2x layer copies 12.718 memexports 0.000
+gfx_replay: pass 3: 1865.30 ms running the kicks (155.441 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.871 ms a frame running batches, 0.184 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.020 draws 86.276 resolves 20.229 MSAA resolves 0.000 depth resolves 5.443 texture copies 7.123 write-backs 1.197 2x layer copies 12.534 memexports 0.000
+gfx_replay: pass 4: 1816.86 ms running the kicks (151.405 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.079 ms a frame running batches, 0.185 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.890 draws 86.213 resolves 20.329 MSAA resolves 0.000 depth resolves 5.471 texture copies 6.991 write-backs 1.345 2x layer copies 12.790 memexports 0.000
+gfx_replay: pass 5: 1779.10 ms running the kicks (148.258 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-main-1.log
+gfx_replay: pass 0: GPU 144.944 ms a frame running batches, 0.330 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.780 draws 93.996 resolves 20.454 MSAA resolves 0.000 depth resolves 4.118 texture copies 7.374 write-backs 1.304 2x layer copies 13.858 memexports 0.000
+gfx_replay: pass 0: 20260.20 ms running the kicks (1688.350 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 140.558 ms a frame running batches, 0.200 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.031 draws 93.198 resolves 20.453 MSAA resolves 0.000 depth resolves 4.246 texture copies 7.047 write-backs 1.296 2x layer copies 12.236 memexports 0.000
+gfx_replay: pass 1: 1912.28 ms running the kicks (159.356 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 139.817 ms a frame running batches, 0.177 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.008 draws 92.834 resolves 20.317 MSAA resolves 0.000 depth resolves 4.263 texture copies 7.034 write-backs 1.300 2x layer copies 12.012 memexports 0.000
+gfx_replay: pass 2: 1811.44 ms running the kicks (150.953 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 140.443 ms a frame running batches, 0.176 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.037 draws 93.088 resolves 20.390 MSAA resolves 0.000 depth resolves 4.245 texture copies 7.066 write-backs 1.278 2x layer copies 12.285 memexports 0.000
+gfx_replay: pass 3: 1928.53 ms running the kicks (160.711 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 140.084 ms a frame running batches, 0.208 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.028 draws 92.850 resolves 20.256 MSAA resolves 0.000 depth resolves 4.245 texture copies 7.090 write-backs 1.201 2x layer copies 12.363 memexports 0.000
+gfx_replay: pass 4: 1851.39 ms running the kicks (154.283 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 140.519 ms a frame running batches, 0.195 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.055 draws 93.154 resolves 20.483 MSAA resolves 0.000 depth resolves 4.254 texture copies 6.994 write-backs 1.284 2x layer copies 12.244 memexports 0.000
+gfx_replay: pass 5: 1935.27 ms running the kicks (161.273 ms a frame over 12 frames)
+== s2-main-10.log
+gfx_replay: pass 0: GPU 138.667 ms a frame running batches, 0.285 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.971 draws 86.297 resolves 20.258 MSAA resolves 0.000 depth resolves 5.237 texture copies 7.420 write-backs 1.292 2x layer copies 14.137 memexports 0.000
+gfx_replay: pass 0: 2869.18 ms running the kicks (239.098 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.407 ms a frame running batches, 0.220 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.995 draws 86.488 resolves 20.407 MSAA resolves 0.000 depth resolves 5.473 texture copies 7.074 write-backs 1.288 2x layer copies 12.630 memexports 0.000
+gfx_replay: pass 1: 1811.98 ms running the kicks (150.999 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.306 ms a frame running batches, 0.203 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.908 draws 86.411 resolves 20.404 MSAA resolves 0.000 depth resolves 5.441 texture copies 7.154 write-backs 1.229 2x layer copies 12.707 memexports 0.000
+gfx_replay: pass 2: 1874.19 ms running the kicks (156.182 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.909 ms a frame running batches, 0.208 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.981 draws 86.217 resolves 20.355 MSAA resolves 0.000 depth resolves 5.520 texture copies 7.106 write-backs 1.106 2x layer copies 12.574 memexports 0.000
+gfx_replay: pass 3: 1860.60 ms running the kicks (155.050 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.109 ms a frame running batches, 0.203 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.950 draws 86.134 resolves 20.311 MSAA resolves 0.000 depth resolves 5.395 texture copies 6.955 write-backs 1.321 2x layer copies 12.994 memexports 0.000
+gfx_replay: pass 4: 1802.58 ms running the kicks (150.215 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.541 ms a frame running batches, 0.194 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.059 draws 86.357 resolves 20.450 MSAA resolves 0.000 depth resolves 5.443 texture copies 7.198 write-backs 1.157 2x layer copies 12.826 memexports 0.000
+gfx_replay: pass 5: 1828.32 ms running the kicks (152.360 ms a frame over 12 frames)
+== s2-main-11.log
+gfx_replay: pass 0: GPU 138.450 ms a frame running batches, 0.286 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.960 draws 86.098 resolves 20.133 MSAA resolves 0.000 depth resolves 5.266 texture copies 7.250 write-backs 1.296 2x layer copies 14.398 memexports 0.000
+gfx_replay: pass 0: 2854.06 ms running the kicks (237.838 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.317 ms a frame running batches, 0.185 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.024 draws 86.126 resolves 20.268 MSAA resolves 0.000 depth resolves 5.541 texture copies 7.101 write-backs 1.167 2x layer copies 13.043 memexports 0.000
+gfx_replay: pass 1: 1735.47 ms running the kicks (144.623 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.265 ms a frame running batches, 0.190 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.135 draws 86.103 resolves 20.291 MSAA resolves 0.000 depth resolves 5.499 texture copies 7.142 write-backs 1.158 2x layer copies 12.886 memexports 0.000
+gfx_replay: pass 2: 1782.88 ms running the kicks (148.573 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.925 ms a frame running batches, 0.171 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.033 draws 86.504 resolves 20.320 MSAA resolves 0.000 depth resolves 5.413 texture copies 7.212 write-backs 1.294 2x layer copies 13.098 memexports 0.000
+gfx_replay: pass 3: 1793.51 ms running the kicks (149.459 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.995 ms a frame running batches, 0.187 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.962 draws 86.110 resolves 20.236 MSAA resolves 0.000 depth resolves 5.542 texture copies 7.014 write-backs 1.132 2x layer copies 12.951 memexports 0.000
+gfx_replay: pass 4: 1754.13 ms running the kicks (146.177 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 136.351 ms a frame running batches, 0.191 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.151 draws 86.630 resolves 20.272 MSAA resolves 0.000 depth resolves 5.597 texture copies 7.132 write-backs 1.300 2x layer copies 13.219 memexports 0.000
+gfx_replay: pass 5: 1830.21 ms running the kicks (152.517 ms a frame over 12 frames)
+== s2-main-12.log
+gfx_replay: pass 0: GPU 138.095 ms a frame running batches, 0.291 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.779 draws 86.318 resolves 20.266 MSAA resolves 0.000 depth resolves 5.293 texture copies 7.239 write-backs 1.297 2x layer copies 13.851 memexports 0.000
+gfx_replay: pass 0: 2856.88 ms running the kicks (238.073 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.845 ms a frame running batches, 0.198 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.890 draws 86.181 resolves 20.297 MSAA resolves 0.000 depth resolves 5.741 texture copies 7.058 write-backs 1.137 2x layer copies 12.494 memexports 0.000
+gfx_replay: pass 1: 1814.46 ms running the kicks (151.205 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.670 ms a frame running batches, 0.178 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.058 draws 86.164 resolves 20.117 MSAA resolves 0.000 depth resolves 5.570 texture copies 7.023 write-backs 1.127 2x layer copies 12.562 memexports 0.000
+gfx_replay: pass 2: 1793.13 ms running the kicks (149.428 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.689 ms a frame running batches, 0.198 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.970 draws 86.336 resolves 20.247 MSAA resolves 0.000 depth resolves 5.550 texture copies 6.864 write-backs 1.255 2x layer copies 12.418 memexports 0.000
+gfx_replay: pass 3: 1823.80 ms running the kicks (151.983 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.778 ms a frame running batches, 0.189 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.962 draws 86.195 resolves 20.349 MSAA resolves 0.000 depth resolves 5.585 texture copies 6.969 write-backs 1.231 2x layer copies 12.436 memexports 0.000
+gfx_replay: pass 4: 1771.38 ms running the kicks (147.615 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.628 ms a frame running batches, 0.181 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.949 draws 85.830 resolves 20.369 MSAA resolves 0.000 depth resolves 5.633 texture copies 7.042 write-backs 1.269 2x layer copies 12.486 memexports 0.000
+gfx_replay: pass 5: 1820.89 ms running the kicks (151.741 ms a frame over 12 frames)
+== s2-main-2.log
+gfx_replay: pass 0: GPU 137.971 ms a frame running batches, 0.284 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.783 draws 86.175 resolves 20.154 MSAA resolves 0.000 depth resolves 5.195 texture copies 7.487 write-backs 1.316 2x layer copies 13.809 memexports 0.000
+gfx_replay: pass 0: 2898.81 ms running the kicks (241.568 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.703 ms a frame running batches, 0.191 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.001 draws 86.425 resolves 20.020 MSAA resolves 0.000 depth resolves 5.526 texture copies 7.276 write-backs 1.232 2x layer copies 12.172 memexports 0.000
+gfx_replay: pass 1: 1930.39 ms running the kicks (160.866 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.307 ms a frame running batches, 0.197 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.060 draws 86.160 resolves 20.193 MSAA resolves 0.000 depth resolves 5.481 texture copies 7.261 write-backs 1.382 2x layer copies 12.718 memexports 0.000
+gfx_replay: pass 2: 1777.90 ms running the kicks (148.158 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.112 ms a frame running batches, 0.186 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.024 draws 85.673 resolves 20.098 MSAA resolves 0.000 depth resolves 5.445 texture copies 7.170 write-backs 1.143 2x layer copies 12.511 memexports 0.000
+gfx_replay: pass 3: 1740.53 ms running the kicks (145.044 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.794 ms a frame running batches, 0.196 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.028 draws 86.480 resolves 20.157 MSAA resolves 0.000 depth resolves 5.346 texture copies 7.203 write-backs 1.271 2x layer copies 12.257 memexports 0.000
+gfx_replay: pass 4: 1790.44 ms running the kicks (149.204 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.717 ms a frame running batches, 0.199 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.037 draws 86.334 resolves 20.022 MSAA resolves 0.000 depth resolves 5.418 texture copies 7.142 write-backs 1.342 2x layer copies 12.372 memexports 0.000
+gfx_replay: pass 5: 1806.24 ms running the kicks (150.520 ms a frame over 12 frames)
+== s2-main-3.log
+gfx_replay: pass 0: GPU 137.885 ms a frame running batches, 0.280 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 4.014 draws 85.976 resolves 20.156 MSAA resolves 0.000 depth resolves 5.191 texture copies 7.424 write-backs 1.298 2x layer copies 13.774 memexports 0.000
+gfx_replay: pass 0: 3022.33 ms running the kicks (251.861 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.625 ms a frame running batches, 0.184 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.100 draws 86.027 resolves 20.305 MSAA resolves 0.000 depth resolves 5.417 texture copies 7.169 write-backs 1.150 2x layer copies 12.407 memexports 0.000
+gfx_replay: pass 1: 1798.04 ms running the kicks (149.836 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.322 ms a frame running batches, 0.183 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.954 draws 85.970 resolves 20.214 MSAA resolves 0.000 depth resolves 5.360 texture copies 7.141 write-backs 1.173 2x layer copies 12.459 memexports 0.000
+gfx_replay: pass 2: 1831.98 ms running the kicks (152.665 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.462 ms a frame running batches, 0.187 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.114 draws 85.744 resolves 20.271 MSAA resolves 0.000 depth resolves 5.267 texture copies 7.247 write-backs 1.264 2x layer copies 12.505 memexports 0.000
+gfx_replay: pass 3: 1807.27 ms running the kicks (150.606 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.254 ms a frame running batches, 0.174 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.156 draws 86.011 resolves 20.117 MSAA resolves 0.000 depth resolves 5.331 texture copies 7.266 write-backs 1.228 2x layer copies 12.096 memexports 0.000
+gfx_replay: pass 4: 1862.99 ms running the kicks (155.249 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.172 ms a frame running batches, 0.185 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.090 draws 85.793 resolves 20.102 MSAA resolves 0.000 depth resolves 5.258 texture copies 7.258 write-backs 1.169 2x layer copies 12.452 memexports 0.000
+gfx_replay: pass 5: 1838.24 ms running the kicks (153.187 ms a frame over 12 frames)
+== s2-main-4.log
+gfx_replay: pass 0: GPU 138.662 ms a frame running batches, 0.300 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.828 draws 86.228 resolves 20.199 MSAA resolves 0.000 depth resolves 5.264 texture copies 7.304 write-backs 1.341 2x layer copies 14.444 memexports 0.000
+gfx_replay: pass 0: 2846.81 ms running the kicks (237.235 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.448 ms a frame running batches, 0.204 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.081 draws 86.342 resolves 20.173 MSAA resolves 0.000 depth resolves 5.674 texture copies 7.066 write-backs 1.286 2x layer copies 12.774 memexports 0.000
+gfx_replay: pass 1: 1836.64 ms running the kicks (153.053 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.416 ms a frame running batches, 0.202 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.861 draws 85.897 resolves 20.016 MSAA resolves 0.000 depth resolves 5.616 texture copies 7.182 write-backs 1.211 2x layer copies 12.583 memexports 0.000
+gfx_replay: pass 2: 1818.98 ms running the kicks (151.581 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.481 ms a frame running batches, 0.203 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.877 draws 86.087 resolves 20.130 MSAA resolves 0.000 depth resolves 5.554 texture copies 7.091 write-backs 1.052 2x layer copies 12.639 memexports 0.000
+gfx_replay: pass 3: 1826.23 ms running the kicks (152.186 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.973 ms a frame running batches, 0.193 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.940 draws 86.180 resolves 20.264 MSAA resolves 0.000 depth resolves 5.618 texture copies 7.080 write-backs 1.065 2x layer copies 12.777 memexports 0.000
+gfx_replay: pass 4: 1802.24 ms running the kicks (150.186 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.427 ms a frame running batches, 0.195 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.950 draws 86.596 resolves 20.195 MSAA resolves 0.000 depth resolves 5.560 texture copies 7.029 write-backs 1.193 2x layer copies 12.853 memexports 0.000
+gfx_replay: pass 5: 1779.04 ms running the kicks (148.253 ms a frame over 12 frames)
+== s2-main-5.log
+gfx_replay: pass 0: GPU 138.322 ms a frame running batches, 0.298 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.982 draws 86.303 resolves 20.433 MSAA resolves 0.000 depth resolves 5.198 texture copies 7.302 write-backs 1.282 2x layer copies 13.770 memexports 0.000
+gfx_replay: pass 0: 2942.43 ms running the kicks (245.203 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.891 ms a frame running batches, 0.192 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.013 draws 86.169 resolves 20.514 MSAA resolves 0.000 depth resolves 5.396 texture copies 7.225 write-backs 1.141 2x layer copies 12.383 memexports 0.000
+gfx_replay: pass 1: 1799.09 ms running the kicks (149.924 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.462 ms a frame running batches, 0.191 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.006 draws 86.286 resolves 20.611 MSAA resolves 0.000 depth resolves 5.469 texture copies 7.130 write-backs 1.141 2x layer copies 12.769 memexports 0.000
+gfx_replay: pass 2: 1812.19 ms running the kicks (151.016 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.673 ms a frame running batches, 0.205 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.966 draws 86.395 resolves 20.637 MSAA resolves 0.000 depth resolves 5.401 texture copies 7.216 write-backs 1.210 2x layer copies 12.797 memexports 0.000
+gfx_replay: pass 3: 1778.02 ms running the kicks (148.168 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.069 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.929 draws 86.274 resolves 20.573 MSAA resolves 0.000 depth resolves 5.435 texture copies 7.115 write-backs 1.159 2x layer copies 12.534 memexports 0.000
+gfx_replay: pass 4: 1867.23 ms running the kicks (155.603 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.439 ms a frame running batches, 0.196 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.289 draws 86.324 resolves 20.408 MSAA resolves 0.000 depth resolves 5.385 texture copies 7.194 write-backs 1.103 2x layer copies 12.685 memexports 0.000
+gfx_replay: pass 5: 1815.54 ms running the kicks (151.295 ms a frame over 12 frames)
+== s2-main-6.log
+gfx_replay: pass 0: GPU 138.736 ms a frame running batches, 0.308 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.889 draws 86.218 resolves 20.199 MSAA resolves 0.000 depth resolves 5.164 texture copies 7.509 write-backs 1.342 2x layer copies 14.362 memexports 0.000
+gfx_replay: pass 0: 2835.13 ms running the kicks (236.261 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.645 ms a frame running batches, 0.208 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.974 draws 86.098 resolves 20.242 MSAA resolves 0.000 depth resolves 5.438 texture copies 7.195 write-backs 1.161 2x layer copies 12.486 memexports 0.000
+gfx_replay: pass 1: 1795.60 ms running the kicks (149.633 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.208 ms a frame running batches, 0.205 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.865 draws 86.272 resolves 20.193 MSAA resolves 0.000 depth resolves 5.379 texture copies 7.230 write-backs 1.351 2x layer copies 12.867 memexports 0.000
+gfx_replay: pass 2: 1874.85 ms running the kicks (156.238 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.880 ms a frame running batches, 0.189 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.996 draws 85.979 resolves 20.190 MSAA resolves 0.000 depth resolves 5.511 texture copies 7.068 write-backs 1.282 2x layer copies 12.806 memexports 0.000
+gfx_replay: pass 3: 1785.80 ms running the kicks (148.817 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.386 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.884 draws 85.859 resolves 20.214 MSAA resolves 0.000 depth resolves 5.457 texture copies 7.140 write-backs 1.206 2x layer copies 12.578 memexports 0.000
+gfx_replay: pass 4: 1706.27 ms running the kicks (142.189 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.913 ms a frame running batches, 0.205 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.896 draws 85.967 resolves 20.233 MSAA resolves 0.000 depth resolves 5.532 texture copies 7.151 write-backs 1.194 2x layer copies 12.892 memexports 0.000
+gfx_replay: pass 5: 1764.36 ms running the kicks (147.030 ms a frame over 12 frames)
+== s2-main-7.log
+gfx_replay: pass 0: GPU 138.975 ms a frame running batches, 0.282 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 4.099 draws 86.115 resolves 20.394 MSAA resolves 0.000 depth resolves 5.336 texture copies 7.327 write-backs 1.299 2x layer copies 14.352 memexports 0.000
+gfx_replay: pass 0: 2964.28 ms running the kicks (247.023 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.767 ms a frame running batches, 0.188 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.896 draws 86.057 resolves 20.324 MSAA resolves 0.000 depth resolves 5.517 texture copies 7.133 write-backs 1.153 2x layer copies 12.639 memexports 0.000
+gfx_replay: pass 1: 1831.68 ms running the kicks (152.640 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 136.332 ms a frame running batches, 0.198 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.035 draws 86.711 resolves 20.486 MSAA resolves 0.000 depth resolves 5.572 texture copies 7.150 write-backs 1.317 2x layer copies 13.009 memexports 0.000
+gfx_replay: pass 2: 1799.00 ms running the kicks (149.917 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.268 ms a frame running batches, 0.194 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.882 draws 86.254 resolves 20.390 MSAA resolves 0.000 depth resolves 5.601 texture copies 7.076 write-backs 1.478 2x layer copies 12.535 memexports 0.000
+gfx_replay: pass 3: 1828.92 ms running the kicks (152.410 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.783 ms a frame running batches, 0.203 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.918 draws 86.409 resolves 20.363 MSAA resolves 0.000 depth resolves 5.563 texture copies 7.205 write-backs 1.436 2x layer copies 12.836 memexports 0.000
+gfx_replay: pass 4: 1838.37 ms running the kicks (153.197 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.144 ms a frame running batches, 0.184 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.878 draws 86.164 resolves 20.474 MSAA resolves 0.000 depth resolves 5.439 texture copies 7.181 write-backs 1.185 2x layer copies 12.773 memexports 0.000
+gfx_replay: pass 5: 1777.37 ms running the kicks (148.114 ms a frame over 12 frames)
+== s2-main-8.log
+gfx_replay: pass 0: GPU 138.891 ms a frame running batches, 0.291 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.948 draws 86.510 resolves 20.420 MSAA resolves 0.000 depth resolves 5.235 texture copies 7.248 write-backs 1.376 2x layer copies 14.098 memexports 0.000
+gfx_replay: pass 0: 2858.72 ms running the kicks (238.227 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.009 ms a frame running batches, 0.189 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.931 draws 86.093 resolves 20.459 MSAA resolves 0.000 depth resolves 5.482 texture copies 7.128 write-backs 1.189 2x layer copies 12.677 memexports 0.000
+gfx_replay: pass 1: 1739.28 ms running the kicks (144.940 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.295 ms a frame running batches, 0.191 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.903 draws 86.174 resolves 20.358 MSAA resolves 0.000 depth resolves 5.338 texture copies 7.113 write-backs 1.444 2x layer copies 12.913 memexports 0.000
+gfx_replay: pass 2: 1803.90 ms running the kicks (150.325 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.522 ms a frame running batches, 0.188 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.095 draws 86.390 resolves 20.521 MSAA resolves 0.000 depth resolves 5.462 texture copies 7.088 write-backs 1.315 2x layer copies 12.601 memexports 0.000
+gfx_replay: pass 3: 1798.32 ms running the kicks (149.860 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.511 ms a frame running batches, 0.196 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.102 draws 86.273 resolves 20.595 MSAA resolves 0.000 depth resolves 5.427 texture copies 7.107 write-backs 1.156 2x layer copies 12.800 memexports 0.000
+gfx_replay: pass 4: 1809.11 ms running the kicks (150.759 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.991 ms a frame running batches, 0.201 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.018 draws 86.372 resolves 20.355 MSAA resolves 0.000 depth resolves 5.320 texture copies 7.078 write-backs 1.135 2x layer copies 12.662 memexports 0.000
+gfx_replay: pass 5: 1761.70 ms running the kicks (146.809 ms a frame over 12 frames)
+== s2-main-9.log
+gfx_replay: pass 0: GPU 137.755 ms a frame running batches, 0.306 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.811 draws 85.760 resolves 20.075 MSAA resolves 0.000 depth resolves 5.148 texture copies 7.224 write-backs 1.413 2x layer copies 14.272 memexports 0.000
+gfx_replay: pass 0: 2843.05 ms running the kicks (236.921 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.533 ms a frame running batches, 0.188 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.966 draws 86.025 resolves 20.074 MSAA resolves 0.000 depth resolves 5.517 texture copies 7.045 write-backs 1.159 2x layer copies 12.698 memexports 0.000
+gfx_replay: pass 1: 1832.51 ms running the kicks (152.709 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.766 ms a frame running batches, 0.198 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.028 draws 86.588 resolves 20.136 MSAA resolves 0.000 depth resolves 5.461 texture copies 7.166 write-backs 1.295 2x layer copies 13.042 memexports 0.000
+gfx_replay: pass 2: 1831.09 ms running the kicks (152.591 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.407 ms a frame running batches, 0.187 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.916 draws 86.002 resolves 20.135 MSAA resolves 0.000 depth resolves 5.492 texture copies 6.958 write-backs 1.171 2x layer copies 12.683 memexports 0.000
+gfx_replay: pass 3: 1880.99 ms running the kicks (156.749 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.692 ms a frame running batches, 0.204 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.925 draws 86.298 resolves 20.121 MSAA resolves 0.000 depth resolves 5.420 texture copies 6.907 write-backs 1.098 2x layer copies 12.870 memexports 0.000
+gfx_replay: pass 4: 1843.45 ms running the kicks (153.621 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.172 ms a frame running batches, 0.194 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.938 draws 85.941 resolves 20.104 MSAA resolves 0.000 depth resolves 5.380 texture copies 6.867 write-backs 1.109 2x layer copies 12.784 memexports 0.000
+gfx_replay: pass 5: 1747.32 ms running the kicks (145.610 ms a frame over 12 frames)
+== s2-pr-1.log
+gfx_replay: pass 0: GPU 143.819 ms a frame running batches, 0.289 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 4.065 draws 91.945 resolves 20.752 MSAA resolves 0.000 depth resolves 4.744 texture copies 7.279 write-backs 1.448 2x layer copies 13.531 memexports 0.000
+gfx_replay: pass 0: 3124.58 ms running the kicks (260.382 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 140.486 ms a frame running batches, 0.205 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.090 draws 92.246 resolves 20.709 MSAA resolves 0.000 depth resolves 4.945 texture copies 7.050 write-backs 1.362 2x layer copies 12.033 memexports 0.000
+gfx_replay: pass 1: 1887.32 ms running the kicks (157.277 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 140.664 ms a frame running batches, 0.194 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.184 draws 92.176 resolves 20.638 MSAA resolves 0.000 depth resolves 4.942 texture copies 7.070 write-backs 1.379 2x layer copies 12.225 memexports 0.000
+gfx_replay: pass 2: 1909.81 ms running the kicks (159.151 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 140.628 ms a frame running batches, 0.197 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.103 draws 92.177 resolves 20.659 MSAA resolves 0.000 depth resolves 4.919 texture copies 7.094 write-backs 1.374 2x layer copies 12.255 memexports 0.000
+gfx_replay: pass 3: 1856.27 ms running the kicks (154.689 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 139.816 ms a frame running batches, 0.188 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.076 draws 91.558 resolves 20.736 MSAA resolves 0.000 depth resolves 4.937 texture copies 7.029 write-backs 1.314 2x layer copies 12.116 memexports 0.000
+gfx_replay: pass 4: 1843.09 ms running the kicks (153.591 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 140.441 ms a frame running batches, 0.193 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.055 draws 92.031 resolves 20.665 MSAA resolves 0.000 depth resolves 4.931 texture copies 7.130 write-backs 1.396 2x layer copies 12.181 memexports 0.000
+gfx_replay: pass 5: 1896.94 ms running the kicks (158.078 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-10.log
+gfx_replay: pass 0: GPU 138.385 ms a frame running batches, 0.264 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.809 draws 85.820 resolves 20.358 MSAA resolves 0.000 depth resolves 5.418 texture copies 7.347 write-backs 1.414 2x layer copies 14.167 memexports 0.000
+gfx_replay: pass 0: 2876.04 ms running the kicks (239.670 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.462 ms a frame running batches, 0.180 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.013 draws 85.931 resolves 20.172 MSAA resolves 0.000 depth resolves 5.544 texture copies 6.904 write-backs 1.105 2x layer copies 12.745 memexports 0.000
+gfx_replay: pass 1: 1800.76 ms running the kicks (150.063 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.185 ms a frame running batches, 0.185 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.984 draws 86.411 resolves 20.273 MSAA resolves 0.000 depth resolves 5.529 texture copies 7.002 write-backs 1.145 2x layer copies 12.791 memexports 0.000
+gfx_replay: pass 2: 1805.43 ms running the kicks (150.453 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.176 ms a frame running batches, 0.192 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.939 draws 86.345 resolves 20.225 MSAA resolves 0.000 depth resolves 5.568 texture copies 6.964 write-backs 1.317 2x layer copies 12.766 memexports 0.000
+gfx_replay: pass 3: 1860.56 ms running the kicks (155.047 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.465 ms a frame running batches, 0.214 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.906 draws 86.449 resolves 20.240 MSAA resolves 0.000 depth resolves 5.543 texture copies 7.090 write-backs 1.378 2x layer copies 12.808 memexports 0.000
+gfx_replay: pass 4: 1803.54 ms running the kicks (150.295 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.892 ms a frame running batches, 0.176 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.956 draws 86.268 resolves 20.268 MSAA resolves 0.000 depth resolves 5.506 texture copies 6.922 write-backs 1.117 2x layer copies 12.802 memexports 0.000
+gfx_replay: pass 5: 1721.27 ms running the kicks (143.439 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-11.log
+gfx_replay: pass 0: GPU 138.072 ms a frame running batches, 0.274 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.880 draws 86.217 resolves 19.987 MSAA resolves 0.000 depth resolves 5.308 texture copies 7.222 write-backs 1.276 2x layer copies 14.132 memexports 0.000
+gfx_replay: pass 0: 2744.84 ms running the kicks (228.737 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.061 ms a frame running batches, 0.200 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.023 draws 86.652 resolves 19.907 MSAA resolves 0.000 depth resolves 5.511 texture copies 7.017 write-backs 1.112 2x layer copies 12.789 memexports 0.000
+gfx_replay: pass 1: 1784.68 ms running the kicks (148.724 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 132.098 ms a frame running batches, 0.175 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.864 draws 84.915 resolves 19.640 MSAA resolves 0.000 depth resolves 5.309 texture copies 6.762 write-backs 1.088 2x layer copies 12.472 memexports 0.000
+gfx_replay: pass 2: 1780.82 ms running the kicks (148.401 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.779 ms a frame running batches, 0.184 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.926 draws 86.325 resolves 20.038 MSAA resolves 0.000 depth resolves 5.542 texture copies 7.000 write-backs 1.161 2x layer copies 12.733 memexports 0.000
+gfx_replay: pass 3: 1873.64 ms running the kicks (156.136 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 133.934 ms a frame running batches, 0.192 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.083 draws 85.509 resolves 19.948 MSAA resolves 0.000 depth resolves 5.375 texture copies 6.948 write-backs 1.182 2x layer copies 12.837 memexports 0.000
+gfx_replay: pass 4: 1747.05 ms running the kicks (145.588 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.148 ms a frame running batches, 0.191 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.912 draws 85.973 resolves 19.990 MSAA resolves 0.000 depth resolves 5.473 texture copies 6.960 write-backs 1.143 2x layer copies 12.648 memexports 0.000
+gfx_replay: pass 5: 1784.57 ms running the kicks (148.714 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-12.log
+gfx_replay: pass 0: GPU 138.944 ms a frame running batches, 0.302 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.873 draws 86.262 resolves 20.413 MSAA resolves 0.000 depth resolves 5.261 texture copies 7.308 write-backs 1.375 2x layer copies 14.399 memexports 0.000
+gfx_replay: pass 0: 2803.85 ms running the kicks (233.654 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.553 ms a frame running batches, 0.189 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.983 draws 85.822 resolves 20.499 MSAA resolves 0.000 depth resolves 5.384 texture copies 6.902 write-backs 1.150 2x layer copies 12.767 memexports 0.000
+gfx_replay: pass 1: 1765.19 ms running the kicks (147.099 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.924 ms a frame running batches, 0.196 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.911 draws 86.155 resolves 20.413 MSAA resolves 0.000 depth resolves 5.513 texture copies 6.997 write-backs 1.169 2x layer copies 12.717 memexports 0.000
+gfx_replay: pass 2: 1759.28 ms running the kicks (146.607 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.168 ms a frame running batches, 0.195 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.881 draws 86.063 resolves 20.356 MSAA resolves 0.000 depth resolves 5.521 texture copies 7.093 write-backs 1.275 2x layer copies 12.930 memexports 0.000
+gfx_replay: pass 3: 1755.32 ms running the kicks (146.277 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.204 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.116 draws 86.093 resolves 20.320 MSAA resolves 0.000 depth resolves 5.421 texture copies 7.058 write-backs 1.283 2x layer copies 12.865 memexports 0.000
+gfx_replay: pass 4: 1840.89 ms running the kicks (153.407 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.838 ms a frame running batches, 0.195 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.066 draws 86.242 resolves 20.365 MSAA resolves 0.000 depth resolves 5.454 texture copies 7.096 write-backs 1.347 2x layer copies 13.218 memexports 0.000
+gfx_replay: pass 5: 1841.43 ms running the kicks (153.452 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-2.log
+gfx_replay: pass 0: GPU 138.098 ms a frame running batches, 0.321 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.897 draws 86.225 resolves 20.223 MSAA resolves 0.000 depth resolves 5.376 texture copies 7.221 write-backs 1.213 2x layer copies 13.890 memexports 0.000
+gfx_replay: pass 0: 2851.16 ms running the kicks (237.597 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.138 ms a frame running batches, 0.182 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.022 draws 86.349 resolves 20.310 MSAA resolves 0.000 depth resolves 5.638 texture copies 6.943 write-backs 1.235 2x layer copies 12.589 memexports 0.000
+gfx_replay: pass 1: 1772.43 ms running the kicks (147.702 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.975 ms a frame running batches, 0.197 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.075 draws 86.157 resolves 20.243 MSAA resolves 0.000 depth resolves 5.666 texture copies 6.967 write-backs 1.143 2x layer copies 12.674 memexports 0.000
+gfx_replay: pass 2: 1755.50 ms running the kicks (146.292 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.242 ms a frame running batches, 0.187 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.061 draws 86.198 resolves 20.176 MSAA resolves 0.000 depth resolves 5.512 texture copies 6.828 write-backs 1.099 2x layer copies 12.318 memexports 0.000
+gfx_replay: pass 3: 1771.64 ms running the kicks (147.636 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.845 ms a frame running batches, 0.178 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.101 draws 86.223 resolves 20.170 MSAA resolves 0.000 depth resolves 5.485 texture copies 6.958 write-backs 1.241 2x layer copies 12.617 memexports 0.000
+gfx_replay: pass 4: 1854.48 ms running the kicks (154.540 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 133.844 ms a frame running batches, 0.173 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.931 draws 85.609 resolves 20.150 MSAA resolves 0.000 depth resolves 5.437 texture copies 6.916 write-backs 1.177 2x layer copies 12.576 memexports 0.000
+gfx_replay: pass 5: 1804.40 ms running the kicks (150.366 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-3.log
+gfx_replay: pass 0: GPU 138.008 ms a frame running batches, 0.278 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.953 draws 86.214 resolves 20.141 MSAA resolves 0.000 depth resolves 5.226 texture copies 7.362 write-backs 1.279 2x layer copies 13.781 memexports 0.000
+gfx_replay: pass 0: 2827.71 ms running the kicks (235.643 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.958 ms a frame running batches, 0.191 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 2.038 draws 86.416 resolves 20.011 MSAA resolves 0.000 depth resolves 5.548 texture copies 7.054 write-backs 1.362 2x layer copies 12.478 memexports 0.000
+gfx_replay: pass 1: 1834.77 ms running the kicks (152.898 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.396 ms a frame running batches, 0.185 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.997 draws 85.952 resolves 20.074 MSAA resolves 0.000 depth resolves 5.403 texture copies 7.087 write-backs 1.270 2x layer copies 12.563 memexports 0.000
+gfx_replay: pass 2: 1758.21 ms running the kicks (146.517 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.698 ms a frame running batches, 0.192 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.028 draws 86.143 resolves 20.086 MSAA resolves 0.000 depth resolves 5.442 texture copies 7.180 write-backs 1.228 2x layer copies 12.541 memexports 0.000
+gfx_replay: pass 3: 1866.32 ms running the kicks (155.527 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.681 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.122 draws 86.120 resolves 20.074 MSAA resolves 0.000 depth resolves 5.441 texture copies 6.943 write-backs 1.239 2x layer copies 12.689 memexports 0.000
+gfx_replay: pass 4: 1804.17 ms running the kicks (150.347 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.594 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.964 draws 86.232 resolves 20.062 MSAA resolves 0.000 depth resolves 5.488 texture copies 7.160 write-backs 1.230 2x layer copies 12.407 memexports 0.000
+gfx_replay: pass 5: 1810.04 ms running the kicks (150.837 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-4.log
+gfx_replay: pass 0: GPU 138.930 ms a frame running batches, 0.312 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.795 draws 86.368 resolves 20.316 MSAA resolves 0.000 depth resolves 5.337 texture copies 7.544 write-backs 1.480 2x layer copies 14.036 memexports 0.000
+gfx_replay: pass 0: 2893.44 ms running the kicks (241.120 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.559 ms a frame running batches, 0.203 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.921 draws 86.607 resolves 20.352 MSAA resolves 0.000 depth resolves 5.688 texture copies 7.128 write-backs 1.139 2x layer copies 12.672 memexports 0.000
+gfx_replay: pass 1: 1858.45 ms running the kicks (154.871 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.856 ms a frame running batches, 0.204 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.881 draws 86.202 resolves 20.258 MSAA resolves 0.000 depth resolves 5.482 texture copies 7.296 write-backs 1.052 2x layer copies 12.635 memexports 0.000
+gfx_replay: pass 2: 1819.28 ms running the kicks (151.606 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.301 ms a frame running batches, 0.205 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.794 draws 86.580 resolves 20.518 MSAA resolves 0.000 depth resolves 5.614 texture copies 7.223 write-backs 1.012 2x layer copies 12.508 memexports 0.000
+gfx_replay: pass 3: 1786.02 ms running the kicks (148.835 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.314 ms a frame running batches, 0.199 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.952 draws 86.198 resolves 20.521 MSAA resolves 0.000 depth resolves 5.566 texture copies 7.247 write-backs 1.039 2x layer copies 12.740 memexports 0.000
+gfx_replay: pass 4: 1829.60 ms running the kicks (152.467 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.831 ms a frame running batches, 0.195 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.140 draws 86.693 resolves 20.375 MSAA resolves 0.000 depth resolves 5.483 texture copies 7.272 write-backs 1.024 2x layer copies 12.792 memexports 0.000
+gfx_replay: pass 5: 1832.76 ms running the kicks (152.730 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-5.log
+gfx_replay: pass 0: GPU 138.262 ms a frame running batches, 0.301 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.875 draws 85.978 resolves 20.053 MSAA resolves 0.000 depth resolves 5.107 texture copies 7.463 write-backs 1.392 2x layer copies 14.342 memexports 0.000
+gfx_replay: pass 0: 2828.84 ms running the kicks (235.737 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.057 ms a frame running batches, 0.183 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.888 draws 85.865 resolves 19.952 MSAA resolves 0.000 depth resolves 5.407 texture copies 7.115 write-backs 1.264 2x layer copies 12.511 memexports 0.000
+gfx_replay: pass 1: 1827.34 ms running the kicks (152.278 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.193 ms a frame running batches, 0.191 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.962 draws 86.359 resolves 20.174 MSAA resolves 0.000 depth resolves 5.493 texture copies 7.214 write-backs 1.307 2x layer copies 12.634 memexports 0.000
+gfx_replay: pass 2: 1796.13 ms running the kicks (149.677 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.599 ms a frame running batches, 0.205 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.059 draws 86.222 resolves 20.021 MSAA resolves 0.000 depth resolves 5.522 texture copies 7.006 write-backs 1.175 2x layer copies 12.543 memexports 0.000
+gfx_replay: pass 3: 1908.91 ms running the kicks (159.076 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 134.268 ms a frame running batches, 0.193 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.976 draws 85.776 resolves 20.017 MSAA resolves 0.000 depth resolves 5.516 texture copies 7.083 write-backs 1.171 2x layer copies 12.679 memexports 0.000
+gfx_replay: pass 4: 1790.85 ms running the kicks (149.237 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.533 ms a frame running batches, 0.197 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.915 draws 85.913 resolves 19.985 MSAA resolves 0.000 depth resolves 5.585 texture copies 7.164 write-backs 1.335 2x layer copies 12.586 memexports 0.000
+gfx_replay: pass 5: 1811.06 ms running the kicks (150.921 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-6.log
+gfx_replay: pass 0: GPU 138.558 ms a frame running batches, 0.294 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.774 draws 86.484 resolves 20.040 MSAA resolves 0.000 depth resolves 5.226 texture copies 7.388 write-backs 1.478 2x layer copies 14.115 memexports 0.000
+gfx_replay: pass 0: 2886.63 ms running the kicks (240.552 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.501 ms a frame running batches, 0.199 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.982 draws 86.441 resolves 20.196 MSAA resolves 0.000 depth resolves 5.457 texture copies 7.222 write-backs 1.195 2x layer copies 12.957 memexports 0.000
+gfx_replay: pass 1: 1768.33 ms running the kicks (147.361 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.273 ms a frame running batches, 0.186 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.875 draws 86.484 resolves 20.064 MSAA resolves 0.000 depth resolves 5.461 texture copies 7.124 write-backs 1.236 2x layer copies 12.981 memexports 0.000
+gfx_replay: pass 2: 1784.87 ms running the kicks (148.739 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.278 ms a frame running batches, 0.191 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.958 draws 86.525 resolves 20.076 MSAA resolves 0.000 depth resolves 5.430 texture copies 7.124 write-backs 1.145 2x layer copies 12.969 memexports 0.000
+gfx_replay: pass 3: 1752.02 ms running the kicks (146.001 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.063 ms a frame running batches, 0.199 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.982 draws 86.456 resolves 20.031 MSAA resolves 0.000 depth resolves 5.434 texture copies 7.176 write-backs 1.154 2x layer copies 12.779 memexports 0.000
+gfx_replay: pass 4: 1780.45 ms running the kicks (148.371 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.035 ms a frame running batches, 0.198 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.946 draws 86.171 resolves 20.093 MSAA resolves 0.000 depth resolves 5.460 texture copies 7.164 write-backs 1.155 2x layer copies 12.998 memexports 0.000
+gfx_replay: pass 5: 1818.40 ms running the kicks (151.534 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-7.log
+gfx_replay: pass 0: GPU 139.388 ms a frame running batches, 0.285 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.846 draws 86.826 resolves 20.091 MSAA resolves 0.000 depth resolves 5.300 texture copies 7.353 write-backs 1.569 2x layer copies 14.350 memexports 0.000
+gfx_replay: pass 0: 2868.39 ms running the kicks (239.033 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 135.012 ms a frame running batches, 0.177 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.956 draws 86.469 resolves 20.050 MSAA resolves 0.000 depth resolves 5.584 texture copies 6.889 write-backs 1.152 2x layer copies 12.862 memexports 0.000
+gfx_replay: pass 1: 1846.00 ms running the kicks (153.833 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.539 ms a frame running batches, 0.194 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.966 draws 86.499 resolves 20.317 MSAA resolves 0.000 depth resolves 5.607 texture copies 6.884 write-backs 1.282 2x layer copies 12.933 memexports 0.000
+gfx_replay: pass 2: 1810.99 ms running the kicks (150.916 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 135.212 ms a frame running batches, 0.194 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.910 draws 86.400 resolves 20.212 MSAA resolves 0.000 depth resolves 5.681 texture copies 7.021 write-backs 1.153 2x layer copies 12.786 memexports 0.000
+gfx_replay: pass 3: 1850.37 ms running the kicks (154.198 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.066 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.005 draws 86.257 resolves 20.182 MSAA resolves 0.000 depth resolves 5.643 texture copies 6.934 write-backs 1.132 2x layer copies 12.863 memexports 0.000
+gfx_replay: pass 4: 1801.17 ms running the kicks (150.098 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.151 ms a frame running batches, 0.181 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.913 draws 86.481 resolves 20.288 MSAA resolves 0.000 depth resolves 5.527 texture copies 7.031 write-backs 1.173 2x layer copies 12.690 memexports 0.000
+gfx_replay: pass 5: 1795.19 ms running the kicks (149.599 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-8.log
+gfx_replay: pass 0: GPU 138.170 ms a frame running batches, 0.274 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.771 draws 86.207 resolves 20.260 MSAA resolves 0.000 depth resolves 5.169 texture copies 7.409 write-backs 1.313 2x layer copies 13.991 memexports 0.000
+gfx_replay: pass 0: 2704.96 ms running the kicks (225.413 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.587 ms a frame running batches, 0.190 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.974 draws 86.144 resolves 20.185 MSAA resolves 0.000 depth resolves 5.526 texture copies 7.086 write-backs 1.168 2x layer copies 12.456 memexports 0.000
+gfx_replay: pass 1: 1793.86 ms running the kicks (149.488 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 135.461 ms a frame running batches, 0.185 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 2.131 draws 86.176 resolves 20.225 MSAA resolves 0.000 depth resolves 5.580 texture copies 7.173 write-backs 1.212 2x layer copies 12.917 memexports 0.000
+gfx_replay: pass 2: 1739.03 ms running the kicks (144.919 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.576 ms a frame running batches, 0.194 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 1.920 draws 85.791 resolves 20.251 MSAA resolves 0.000 depth resolves 5.421 texture copies 7.108 write-backs 1.282 2x layer copies 12.756 memexports 0.000
+gfx_replay: pass 3: 1707.68 ms running the kicks (142.307 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.276 ms a frame running batches, 0.195 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 1.945 draws 86.727 resolves 20.299 MSAA resolves 0.000 depth resolves 5.517 texture copies 7.070 write-backs 1.218 2x layer copies 12.448 memexports 0.000
+gfx_replay: pass 4: 1882.05 ms running the kicks (156.837 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 134.835 ms a frame running batches, 0.195 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 1.921 draws 86.045 resolves 20.214 MSAA resolves 0.000 depth resolves 5.516 texture copies 7.147 write-backs 1.142 2x layer copies 12.798 memexports 0.000
+gfx_replay: pass 5: 1846.41 ms running the kicks (153.868 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)
+== s2-pr-9.log
+gfx_replay: pass 0: GPU 138.616 ms a frame running batches, 0.317 copying 1.73 MB of guest memory (68 of 132 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 3.915 draws 86.187 resolves 20.248 MSAA resolves 0.000 depth resolves 5.199 texture copies 7.166 write-backs 1.499 2x layer copies 14.350 memexports 0.000
+gfx_replay: pass 0: 2899.96 ms running the kicks (241.664 ms a frame over 12 frames)
+gfx_replay: pass 1: GPU 134.690 ms a frame running batches, 0.195 copying 0.85 MB of guest memory (64 of 139 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 1.972 draws 86.048 resolves 20.154 MSAA resolves 0.000 depth resolves 5.446 texture copies 7.026 write-backs 1.122 2x layer copies 12.874 memexports 0.000
+gfx_replay: pass 1: 1832.83 ms running the kicks (152.735 ms a frame over 12 frames)
+gfx_replay: pass 2: GPU 134.907 ms a frame running batches, 0.191 copying 0.86 MB of guest memory (64 of 178 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 1.918 draws 85.960 resolves 20.260 MSAA resolves 0.000 depth resolves 5.531 texture copies 7.073 write-backs 1.217 2x layer copies 12.898 memexports 0.000
+gfx_replay: pass 2: 1757.09 ms running the kicks (146.424 ms a frame over 12 frames)
+gfx_replay: pass 3: GPU 134.567 ms a frame running batches, 0.168 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 2.034 draws 85.856 resolves 20.151 MSAA resolves 0.000 depth resolves 5.397 texture copies 7.041 write-backs 1.190 2x layer copies 12.847 memexports 0.000
+gfx_replay: pass 3: 1871.09 ms running the kicks (155.924 ms a frame over 12 frames)
+gfx_replay: pass 4: GPU 135.067 ms a frame running batches, 0.190 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 4: GPU ms a frame by kind: other 2.007 draws 86.004 resolves 20.278 MSAA resolves 0.000 depth resolves 5.353 texture copies 7.014 write-backs 1.188 2x layer copies 13.173 memexports 0.000
+gfx_replay: pass 4: 1825.68 ms running the kicks (152.140 ms a frame over 12 frames)
+gfx_replay: pass 5: GPU 135.157 ms a frame running batches, 0.189 copying 0.92 MB of guest memory (64 of 328 copies timed)
+gfx_replay: pass 5: GPU ms a frame by kind: other 2.145 draws 86.210 resolves 20.215 MSAA resolves 0.000 depth resolves 5.432 texture copies 6.978 write-backs 1.125 2x layer copies 13.002 memexports 0.000
+gfx_replay: pass 5: 1851.80 ms running the kicks (154.316 ms a frame over 12 frames)
+gfx_replay: a frame over every pass: 30.33 batches, 4.10 layers loaded, 0.07 copied back; 3.15 depth and stencil draws, 0.00 colour draws, 1.01 through the buffer (0.00 with the pool full)

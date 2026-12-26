@@ -16,8 +16,8 @@ has no form read. Without an address, the function is found by its instructions.
   python -I tools/d3d_draw_up.py --check-binds <target> <generated> <sources.txt> <source dir> [<stamp>]
 Fails when the target's sources (one path a line in <sources.txt>, relative to <source dir>) bind DrawVerticesUp on a
 function of <generated> with no form read, when the d3d_layout.h they are built with does not hold that form, or when the
-function calls one at its end that does something and is not bound (any360_check_binds, in a title's build). Writes
-<stamp> otherwise.
+function calls one at its end that does something and is not bound, or when no source sets g_begin_vertices and
+g_vertex_copy to the two functions it calls (any360_check_binds, in a title's build). Writes <stamp> otherwise.
 Standard library only, Python 3.8.
 """
 import collections
@@ -185,6 +185,10 @@ def check_binds(target, generated, sources):
                           'any360_d3d_layout(%s <title> <generated folder>)' % (
                               where, target, address, expression(form),
                               '%s does not say so' % header if header else 'and the target has no d3d_layout.h', target))
+        for name, called in (('g_begin_vertices', form.begin), ('g_vertex_copy', form.copy)):
+            if not any(re.search(r'\b%s\s*=[^;,=]*%s\b' % (name, called), code, re.I) for code in texts):
+                errors.append('%serror: %s: DrawVerticesUP sub_%s is bound and no source sets d3d_state::%s to sub_%s: the '
+                              'native would leave every call to the title\'s code' % (where, target, address, name, called))
         if form.tail and not form.empty and not any(
                 re.search(r'\b\w*BIND\w*\s*\(\s*(?:0[xX])?%s\b' % form.tail, code, re.I) for code in texts):
             errors.append('%serror: %s: DrawVerticesUP sub_%s calls sub_%s at its end, which is not a lone blr and is not '

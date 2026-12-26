@@ -381,6 +381,22 @@ console's own calls, with nothing for a title to call or hook (`any360/sys/input
 One player (2026-12-25): `--any360_input_one_player=on` gives every controller and the keyboard to the first player, `off`
 one controller a player, empty the title's choice (`SetDefaultOnePlayer`): docs/GLYPHS.md, "Several players".
 
+Frame rate limit (2026-12-26): `--any360_frame_rate=<frames a second>`, `0` for no limit, `-1` (default) for the title's
+own rate, one setting for every title. Any360 cannot lift a limit a title keeps in its own code: the port does, in its
+frame wait.
+
+- Once the title runs at the right speed at any rate, the port calls `SetDefaultFrameRate(<the title's original rate>)`
+  before `StartSystemFromSettings`, and its frame wait keeps to `FrameRate()`, read each frame (0: no wait).
+- A title whose loop waits for the vertical blank: `SetDefaultFrameRate(<its rate>, <blanks a frame>)` before
+  `StartGraphics`, nothing else to wire. The player's rate then sets the blanks' rate (`0`: 1000 frames a second);
+  `--any360_gpu_vblank_hz` goes over it. Only when neither the game's speed nor its videos count the blanks
+  (`SetVblankHz(60)` while a video plays, `SetVblankHz(0)` after).
+- A port with an older setting of its own passes that setting's value to `SetDefaultFrameRate`: the old name then still
+  works, and `any360_frame_rate` goes over it.
+- The log gives the limit in force, or says that the setting changes nothing in a title that declares none.
+- The launcher's catalog entry of such a title lists the feature `frameRate`; without it the launcher greys the choice out.
+- A shown window with vsync is still held to the display's rate.
+
 Recorded runs (2026-11-24), for A/B measures on a player's route without the player: `--any360_input_record=<file>`
 records the first controller as the title receives it (buttons, triggers, sticks: every change the 1 kHz sampler
 sees, the bindings applied) from `--any360_input_record_from` seconds after the start, for
@@ -620,6 +636,30 @@ CNG (the streamed forms cannot: the host does not resume from a guest state) and
 rounds are unrolled with the round function split so its chain is shorter; DES folds the S-boxes and P into tables,
 permutes IP and FP with swaps and drops the FP / IP pair between triple DES's stages. `sys_object_tests` runs every
 vector on each path the machine has and compares the paths byte for byte, and checks DES against a bitwise model.
+
+## State of each step
+
+Each step ends with an in-game check. `tools/title_progress.py` reads this table for the titles' progress pages.
+
+| Step | What | State |
+|---|---|---|
+| 0 | the binder: a title's imports overridden by `any360::sys`, group by group, the runtime as fallback | done |
+| 1 | stateless calls: strings, time, crypto, console information | done (Crackdown) |
+| 2 | files: `Nt*File`, Win32 files, symbolic links, the runtime's mounts | done (Crackdown) |
+| 3 | objects and waits: events, semaphores, mutants, timers, completion ports | done (Crackdown) |
+| 4 | threads: creation, TLS, APCs, DPCs, critical sections, hardware threads | done (Crackdown) |
+| 5 | memory: virtual and physical allocation, one address space shared with the runtime | done (Crackdown) |
+| 6 | XAM: profile, saves, notifications, enumerators, the network (loopback sockets) | done (Crackdown; the network for Call of Duty: Black Ops) |
+| 7 | audio: XAudio clients, the XMA registers, a native XMA decoder, SDL3 output | done (Crackdown) |
+| 8 | input: gamepads through `any360::sys` (packets, keystrokes, vibration), the host's drivers as the source, every change queued for the title at any frame rate | done (Crackdown, gamepad and vibration; keyboard and mouse not checked) |
+| 9 | no call reaching the runtime: every path, the raw hard drive devices, the profile defaults on `any360::sys` | done (Crackdown; the host stays ReXGlue's until step 13) |
+| 10 | a second title (The Simpsons Game) on the full system binding | done (all groups, levels, saves, sound, gamepad) |
+| 11 | third and fourth titles (Test Drive Unlimited, Sonic 06) | partial: Test Drive Unlimited boots to its title screen with all eight groups on `any360::sys` and no call reaching the runtime; gameplay, saves and sound not checked yet; Sonic 06 not started |
+| 12 | paths no title took yet: `XMA*` decoding, STFS packages, several users, guide UIs, Live offline, xbdm | partial: 850 of 2,914 exports native with scenario tests; the reference stubs sorted ([docs/SYS_STUBS.md](SYS_STUBS.md)): none left to implement, all 114 Xenia stubs too answered natively (avatars, media, profile and user, content, information, Kinect, settings and others, guide screens, modules, input, network and notifications, the SMC and the last ones) (2 object and module calls, 10 content, network, callback and thread look-up calls, 9 language, memory, Xapi, IPTV and LZX decompression calls, 24 cryptography and key calls, 14 Win32 forms, 19 XAM information calls, 11 kernel calls, 16 guide and Kinect calls and 17 profile calls done), 255 debug only, 1,799 never seen |
+| 13 | Any360's own host: XEX loader, address space, threads, guest dispatch, MMIO, devices | not started |
+| 14 | the platform layer: window, input, audio, presenter on Windows and Linux (Steam Deck) | partial: SDL3 audio output only |
+| 15 | graphics through `any360::gfx` only, no `rexgpu-xenos` | partial: three titles draw through `any360::gfx`, the GPU session's plan in [docs/GFX.md](GFX.md) |
+| 16 | porting a new title: a converter served from GitHub (as AnyPS5) and built into the cross-platform launcher, from a XEX to a running build with no title-specific code in Any360 | not started |
 
 ## After step 7: from one title to any title (the road to 100%)
 

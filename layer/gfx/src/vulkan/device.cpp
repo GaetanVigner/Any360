@@ -338,7 +338,9 @@ bool Device::Create(const DeviceOptions& options) {
         device_extensions.push_back(VK_EXT_DEPTH_RANGE_UNRESTRICTED_EXTENSION_NAME);
         depth_unrestricted_ = true;
       }
-      if (std::strcmp(e.extensionName, VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME) == 0) {
+      // ANY360_NO_STENCIL_EXPORT=1 leaves it off (the copies of a device without it, NVIDIA's).
+      if (std::strcmp(e.extensionName, VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME) == 0 &&
+          !(std::getenv("ANY360_NO_STENCIL_EXPORT") && *std::getenv("ANY360_NO_STENCIL_EXPORT") == '1')) {
         device_extensions.push_back(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
         stencil_export_ = true;
       }

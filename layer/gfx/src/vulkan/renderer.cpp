@@ -747,6 +747,7 @@ bool VulkanRenderer::Initialize() {
     cache_info.initialDataSize = 0;
     if (f.vkCreatePipelineCache(d, &cache_info, nullptr, &pipeline_cache_) != VK_SUCCESS) pipeline_cache_ = VK_NULL_HANDLE;
   }
+  ProbeHalfCopy();
   LoadRecipes();
   if (async_pipelines_) {
     // A few threads: pipelines come in bursts (a new area), and the title's own threads keep the rest busy.
@@ -1634,9 +1635,10 @@ bool VulkanRenderer::ViewsCopyDraw(VkCommandBuffer cb, Surface& s, int32_t left,
                                    bool into_views) {
   const bool depth = s.key.depth != 0;
   if (!depth_copy_draw_ || right <= left || bottom <= top) return false;
-  // Half floats too where they hold the console's 10-bit floats (formats 3 and 12: never a NaN, whose bits a float
-  // fetch and a colour write need not keep), not a title's own half floats.
-  const bool ten_bit_floats = s.image.format == VK_FORMAT_R16G16B16A16_SFLOAT && (s.key.format == 3 || s.key.format == 12);
+  // Half floats too where they hold the console's 10-bit floats (formats 3 and 12), not a title's own half floats, and
+  // where the draws keep every bit (ProbeHalfCopy): a pixel shader or a blend leaves NaNs in these images.
+  const bool ten_bit_floats =
+      half_copy_.exact && s.image.format == VK_FORMAT_R16G16B16A16_SFLOAT && (s.key.format == 3 || s.key.format == 12);
   if (!depth && s.image.format != VK_FORMAT_R8G8B8A8_UNORM && s.image.format != VK_FORMAT_A2B10G10R10_UNORM_PACK32 && !ten_bit_floats) {
     return false;
   }
@@ -1750,6 +1752,155 @@ bool VulkanRenderer::ViewsCopyDraw(VkCommandBuffer cb, Surface& s, int32_t left,
   recorded_.valid = false;
   ++(depth ? stats_.depth_copy_draws : stats_.colour_copy_draws);
   return true;
+}
+
+std::string VulkanRenderer::HalfCopy::Describe() const {
+  char text[224];
+  if (measured) {
+    std::snprintf(text, sizeof text, "2x half-float copies by %s: %u halves changed into the layers, %u back, of 262144 (probe %.2f ms)",
+                  exact ? "a draw" : "the buffer", changed[0], changed[1], ms);
+    if (changed[0] || changed[1]) {
+      std::snprintf(text + std::strlen(text), sizeof text - std::strlen(text), ", the first %04X to %04X", first[0], first[1]);
+    }
+  } else {
+    std::snprintf(text, sizeof text, "2x half-float copies by %s (not probed)", exact ? "a draw" : "the buffer");
+  }
+  return text;
+}
+
+void VulkanRenderer::ProbeHalfCopy() {
+  half_copy_ = {};
+  const char* forced = std::getenv("ANY360_HALF_COPY_DRAW");
+  if (!depth_copy_draw_ || !views_load_draw_) return;
+  const auto start = std::chrono::steady_clock::now();
+  constexpr VkFormat kFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+  constexpr uint32_t kSide = 256, kHalves = kSide * kSide * 4, kBytes = kHalves * 2;
+  constexpr VkImageUsageFlags kUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
+                                       VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+  const Functions& f = device_.fn();
+  const VkDevice d = device_.device();
+  Image rows, layers, back;
+  Buffer upload, readback;  // the rows written; the layers read, then the rows (cached memory: a transfer destination alone)
+  VkDescriptorPool pool = VK_NULL_HANDLE;
+  VkDescriptorSet sets[2] = {};
+  VkPipeline pipelines[2] = {};
+  bool ready = DepthCopyLayouts() && CreateImage2D(device_, kSide, kSide, kFormat, kUsage, VK_IMAGE_ASPECT_COLOR_BIT, rows) &&
+               CreateImage2D(device_, kSide, kSide, kFormat, kUsage, VK_IMAGE_ASPECT_COLOR_BIT, back) &&
+               CreateImage2DArray(device_, kSide, kSide / 2, 2, kFormat, kUsage, VK_IMAGE_ASPECT_COLOR_BIT, layers) &&
+               CreateBuffer(device_, kBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, upload) &&
+               CreateBuffer(device_, 2 * kBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback);
+  const auto pattern = [](uint32_t i) { return uint16_t(i / 4 + (i % 4) * 0x4000); };  // each half in each channel
+  for (uint32_t i = 0; i < 2 && ready; ++i) {  // ViewsCopyDraw's own pipelines, both samples
+    VkPipeline& pipeline = views_copy_pipelines_[uint32_t(kFormat) << 3 | (i ? 4u : 3u)];
+    if (!pipeline) {
+      pipeline = DepthReplacePipeline(kFormat, depth_copy_pipeline_layout_, BuildColourViewsCopyFragmentShader(!i), i ? 0 : 0b11);
+    }
+    pipelines[i] = pipeline;
+    ready = pipeline != VK_NULL_HANDLE;
+  }
+  if (ready) {
+    const VkDescriptorPoolSize size{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 4};
+    VkDescriptorPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
+    pool_info.maxSets = 2;
+    pool_info.poolSizeCount = 1;
+    pool_info.pPoolSizes = &size;
+    ready = f.vkCreateDescriptorPool(d, &pool_info, nullptr, &pool) == VK_SUCCESS;
+  }
+  if (ready) {
+    const VkDescriptorSetLayout set_layouts[2] = {depth_copy_layout_, depth_copy_layout_};
+    VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+    alloc.descriptorPool = pool;
+    alloc.descriptorSetCount = 2;
+    alloc.pSetLayouts = set_layouts;
+    ready = f.vkAllocateDescriptorSets(d, &alloc, sets) == VK_SUCCESS;
+  }
+  if (ready) {
+    VkDescriptorImageInfo infos[2] = {{VK_NULL_HANDLE, rows.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+                                      {VK_NULL_HANDLE, layers.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
+    VkWriteDescriptorSet writes[4];
+    for (uint32_t i = 0; i < 4; ++i) {
+      writes[i] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+      writes[i].dstSet = sets[i / 2];
+      writes[i].dstBinding = i % 2;
+      writes[i].descriptorCount = 1;
+      writes[i].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+      writes[i].pImageInfo = &infos[i / 2];
+    }
+    f.vkUpdateDescriptorSets(d, 4, writes, 0, nullptr);
+    uint16_t* halves = static_cast<uint16_t*>(upload.mapped);
+    for (uint32_t i = 0; i < kHalves; ++i) halves[i] = pattern(i);
+    ready = device_.Submit([&](VkCommandBuffer cb) {
+      VkImageLayout layouts[3] = {VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_UNDEFINED};
+      VkBufferImageCopy region{};
+      region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+      region.imageExtent = {kSide, kSide, 1};
+      Transition(cb, rows, layouts[0], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+      f.vkCmdCopyBufferToImage(cb, upload.buffer, rows.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+      for (uint32_t i = 0; i < 2; ++i) {
+        Image& to = i ? back : layers;
+        Transition(cb, i ? layers : rows, layouts[i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+        Transition(cb, to, layouts[i + 1], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+        VkRenderingAttachmentInfo a{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+        a.imageView = to.view;
+        a.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        a.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+        rendering.renderArea = {{0, 0}, {to.width, to.height}};
+        rendering.layerCount = 1;
+        rendering.viewMask = i ? 0 : 0b11;
+        rendering.colorAttachmentCount = 1;
+        rendering.pColorAttachments = &a;
+        f.vkCmdBeginRendering(cb, &rendering);
+        f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines[i]);
+        f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, depth_copy_pipeline_layout_, 0, 1, &sets[i], 0, nullptr);
+        const int32_t push[3] = {1, 1, 0};  // scale 1, both layers
+        f.vkCmdPushConstants(cb, depth_copy_pipeline_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), push);
+        const VkViewport vp{0, 0, float(to.width), float(to.height), 0, 1};
+        f.vkCmdSetViewport(cb, 0, 1, &vp);
+        f.vkCmdSetScissor(cb, 0, 1, &rendering.renderArea);
+        f.vkCmdDraw(cb, 3, 1, 0, 0);
+        f.vkCmdEndRendering(cb);
+      }
+      Transition(cb, layers, layouts[1], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+      Transition(cb, back, layouts[2], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+      region.bufferOffset = kBytes;
+      f.vkCmdCopyImageToBuffer(cb, back.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
+      region.bufferOffset = 0;
+      region.imageSubresource.layerCount = 2;
+      region.imageExtent.height = kSide / 2;
+      f.vkCmdCopyImageToBuffer(cb, layers.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
+      VkMemoryBarrier2 host{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+      host.srcStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, host.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+      host.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT, host.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
+      VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+      dependency.memoryBarrierCount = 1;
+      dependency.pMemoryBarriers = &host;
+      f.vkCmdPipelineBarrier2(cb, &dependency);
+    });
+  }
+  if (ready) {
+    const uint16_t *in_layers = static_cast<const uint16_t*>(readback.mapped), *in_rows = in_layers + kHalves;
+    for (uint32_t row = 0; row < kSide; ++row) {
+      const uint32_t layer_row = row / 2 + (row % 2) * (kSide / 2);  // sample 0's layer, then sample 1's
+      for (uint32_t i = 0; i < kSide * 4; ++i) {
+        const uint16_t from[3] = {pattern(row * kSide * 4 + i), in_layers[layer_row * kSide * 4 + i], in_rows[row * kSide * 4 + i]};
+        for (uint32_t way = 0; way < 2; ++way) {
+          if (from[way] == from[way + 1]) continue;
+          if (!half_copy_.changed[0] && !half_copy_.changed[1]) half_copy_.first[0] = from[way], half_copy_.first[1] = from[way + 1];
+          ++half_copy_.changed[way];
+        }
+      }
+    }
+    half_copy_.measured = true;
+    half_copy_.exact = !half_copy_.changed[0] && !half_copy_.changed[1];
+  }
+  if (pool) f.vkDestroyDescriptorPool(d, pool, nullptr);
+  DestroyBuffer(device_, upload);
+  DestroyBuffer(device_, readback);
+  for (Image* image : {&rows, &layers, &back}) DestroyImage(device_, *image);
+  if (forced && (*forced == '0' || *forced == '1')) half_copy_.exact = *forced == '1';
+  half_copy_.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 }
 
 bool VulkanRenderer::SyncDepthIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
@@ -2770,6 +2921,7 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
     f.vkCmdPipelineBarrier2(cb, &dependency);
     return;
   }
+  if (batch_open_ && cb == current_piece_ && views_load_draw_ && depth_sets_ + 2 > kDepthSets) ++stats_.view_copies_pool_full;
   if (into_views && s.key.depth) {
     // Copied: all its rows, what its layers hold newer copied into them first.
     const int32_t* d = s.drawn;
@@ -2799,6 +2951,7 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
   VkDeviceSize need = 0;
   for (uint32_t p = 0; p < part_count; ++p) need += 2 * ((VkDeviceSize(rows) * row_texels * parts[p].bytes + 15) & ~VkDeviceSize(15));
   if (batch_open_ && cb == current_piece_ && view_rows_pipeline_ && view_rows_buffer_.size >= need) {
+    ++stats_.view_copies_buffer;
     auto memory = [&](VkPipelineStageFlags2 src, VkAccessFlags2 src_access, VkPipelineStageFlags2 dst, VkAccessFlags2 dst_access) {
       VkMemoryBarrier2 b{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
       b.srcStageMask = src, b.srcAccessMask = src_access, b.dstStageMask = dst, b.dstAccessMask = dst_access;
@@ -3192,6 +3345,68 @@ bool VulkanRenderer::WriteRowsForTests(const SurfaceKey& key, uint32_t top, uint
   });
   DestroyBuffer(device_, upload);
   return ok;
+}
+
+bool VulkanRenderer::TransferViewsForTests(const SurfaceKey& key, bool layers, bool write, std::vector<uint8_t>& texels,
+                                           std::vector<uint8_t>& stencil) {
+  Surface* s = GetSurface(key);
+  if (!s || s->ms.image || (!s->views.image && (!UseViews(*s, true) || !UseViews(*s, false)))) return false;
+  Flush();
+  WaitIdle();
+  Image& image = layers ? s->views : s->image;
+  VkImageLayout& layout = layers ? s->views_layout : s->layout;
+  const uint32_t count = layers ? 2 : 1;
+  const VkDeviceSize pixels = VkDeviceSize(image.width) * image.height * count, bytes = pixels * ViewTexelBytes(*s);
+  const VkDeviceSize stencil_offset = (bytes + 15) & ~VkDeviceSize(15);
+  if (write && (texels.size() != bytes || (key.depth && stencil.size() != pixels))) return false;
+  Buffer buffer;
+  if (!CreateBuffer(device_, stencil_offset + pixels, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, true,
+                    buffer)) {
+    return false;
+  }
+  if (write) {
+    std::memcpy(buffer.mapped, texels.data(), size_t(bytes));
+    if (key.depth) std::memcpy(static_cast<uint8_t*>(buffer.mapped) + stencil_offset, stencil.data(), size_t(pixels));
+  }
+  const Functions& f = device_.fn();
+  const VkImageAspectFlags first = key.depth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+  const bool ok = device_.Submit([&](VkCommandBuffer cb) {
+    const VkImageLayout to = write ? VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    Transition(cb, image, layout, to, key.depth ? first | VK_IMAGE_ASPECT_STENCIL_BIT : first);
+    VkBufferImageCopy regions[2] = {};
+    regions[0].imageSubresource = {first, 0, 0, count};
+    regions[0].imageExtent = {image.width, image.height, 1};
+    regions[1] = regions[0];
+    regions[1].bufferOffset = stencil_offset;
+    regions[1].imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
+    const uint32_t parts = key.depth ? 2 : 1;
+    if (write) f.vkCmdCopyBufferToImage(cb, buffer.buffer, image.image, to, parts, regions);
+    else f.vkCmdCopyImageToBuffer(cb, image.image, to, buffer.buffer, parts, regions);
+  });
+  if (ok && write) {
+    s->FreshViews();
+    s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+  } else if (ok) {
+    texels.resize(size_t(bytes));
+    std::memcpy(texels.data(), buffer.mapped, size_t(bytes));
+    stencil.assign(key.depth ? size_t(pixels) : 0, 0);
+    if (key.depth) std::memcpy(stencil.data(), static_cast<const uint8_t*>(buffer.mapped) + stencil_offset, size_t(pixels));
+    if (image.format == VK_FORMAT_D24_UNORM_S8_UINT) {
+      for (size_t i = 3; i < texels.size(); i += 4) texels[i] = 0;
+    }
+  }
+  DestroyBuffer(device_, buffer);
+  return ok;
+}
+
+bool VulkanRenderer::CopyViewsForTests(const SurfaceKey& key, const int32_t rect[4], bool into_views) {
+  Surface* s = GetSurface(key);
+  if (!s || !s->views.image) return false;
+  EndRendering();
+  CopyViews(Record(), *s, rect[0], rect[1], rect[2], rect[3], into_views);
+  Flush();
+  WaitIdle();
+  return true;
 }
 
 bool VulkanRenderer::MakeViewsForTests(const SurfaceKey& key) {

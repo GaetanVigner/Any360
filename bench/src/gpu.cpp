@@ -532,6 +532,11 @@ RunSummary BenchGpu::Summary() {
     std::snprintf(line, sizeof(line), "; host occlusion queries %.1f; 2x as views: alias copies layers into layers %.1f", per(&vk::RendererStats::host_queries),
                   per(&vk::RendererStats::view_alias_copies));
     r.profile += line;
+    std::snprintf(line, sizeof(line), "; 2x layer copies: GPU %.4f ms, depth draws %.1f, colour draws %.1f, through the buffer %.1f "
+                  "(%.2f with the pool full); batches %.2f", gpu_kind(vk::kGpuLayerCopies), per(&vk::RendererStats::depth_copy_draws),
+                  per(&vk::RendererStats::colour_copy_draws), per(&vk::RendererStats::view_copies_buffer),
+                  per(&vk::RendererStats::view_copies_pool_full), per(&vk::RendererStats::flushes));
+    r.profile += line;
     if (b.ns_write_backs_reference != a.ns_write_backs_reference) {  // ANY360_WRITE_BACK_BENCH
       std::snprintf(line, sizeof(line), "; write-back bench: first version %.4f ms, memcpy of the bytes %.4f ms",
                     double(b.ns_write_backs_reference - a.ns_write_backs_reference) / ms,

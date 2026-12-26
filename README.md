@@ -68,35 +68,14 @@ yet, most called first (what runs through ReXGlue counts as not migrated): [docs
 first of it, Any360's PowerPC translator: [docs/CPU.md](docs/CPU.md); every measured function's time and memory a
 call: [docs/perf/FUNCTIONS.md](docs/perf/FUNCTIONS.md).
 
-## State
-
-The system binding's road to 100%: every system call of any title on `any360::sys`, then Any360 hosting titles without
-ReXGlue's runtime, then porting a new title with no title-specific code in Any360. Each step ends with an in-game check;
-details in [docs/SYS_BINDING.md](docs/SYS_BINDING.md). Crackdown is the test bench, not the goal.
-
-| Step | What | State |
-|---|---|---|
-| 0 | the binder: a title's imports overridden by `any360::sys`, group by group, the runtime as fallback | done |
-| 1 | stateless calls: strings, time, crypto, console information | done (Crackdown) |
-| 2 | files: `Nt*File`, Win32 files, symbolic links, the runtime's mounts | done (Crackdown) |
-| 3 | objects and waits: events, semaphores, mutants, timers, completion ports | done (Crackdown) |
-| 4 | threads: creation, TLS, APCs, DPCs, critical sections, hardware threads | done (Crackdown) |
-| 5 | memory: virtual and physical allocation, one address space shared with the runtime | done (Crackdown) |
-| 6 | XAM: profile, saves, notifications, enumerators, the network (loopback sockets) | done (Crackdown; the network for Call of Duty: Black Ops) |
-| 7 | audio: XAudio clients, the XMA registers, a native XMA decoder, SDL3 output | done (Crackdown) |
-| 8 | input: gamepads through `any360::sys` (packets, keystrokes, vibration), the host's drivers as the source, every change queued for the title at any frame rate | done (Crackdown, gamepad and vibration; keyboard and mouse not checked) |
-| 9 | no call reaching the runtime: every path, the raw hard drive devices, the profile defaults on `any360::sys` | done (Crackdown; the host stays ReXGlue's until step 13) |
-| 10 | a second title (The Simpsons Game) on the full system binding | done (all groups, levels, saves, sound, gamepad) |
-| 11 | third and fourth titles (Test Drive Unlimited, Sonic 06) | partial: Test Drive Unlimited boots to its title screen with all eight groups on `any360::sys` and no call reaching the runtime; gameplay, saves and sound not checked yet; Sonic 06 not started |
-| 12 | paths no title took yet: `XMA*` decoding, STFS packages, several users, guide UIs, Live offline, xbdm | partial: 850 of 2,914 exports native with scenario tests; the reference stubs sorted ([docs/SYS_STUBS.md](docs/SYS_STUBS.md)): none left to implement, all 114 Xenia stubs too answered natively (avatars, media, profile and user, content, information, Kinect, settings and others, guide screens, modules, input, network and notifications, the SMC and the last ones) (2 object and module calls, 10 content, network, callback and thread look-up calls, 9 language, memory, Xapi, IPTV and LZX decompression calls, 24 cryptography and key calls, 14 Win32 forms, 19 XAM information calls, 11 kernel calls, 16 guide and Kinect calls and 17 profile calls done), 255 debug only, 1,799 never seen |
-| 13 | Any360's own host: XEX loader, address space, threads, guest dispatch, MMIO, devices | not started |
-| 14 | the platform layer: window, input, audio, presenter on Windows and Linux (Steam Deck) | partial: SDL3 audio output only |
-| 15 | graphics through `any360::gfx` only, no `rexgpu-xenos` | partial: three titles draw through `any360::gfx`, the GPU session's plan in [docs/GFX.md](docs/GFX.md) |
-| 16 | porting a new title: a converter served from GitHub (as AnyPS5) and built into the cross-platform launcher, from a XEX to a running build with no title-specific code in Any360 | not started |
-
-Stages 2 and 3 (decompilation, the portable codebase) follow; Crackdown has 103 functions decompiled.
-
 ## License
 
 BSD 3-Clause ([LICENSE](LICENSE)). ReXGlue, which stage 0 patches and links, is BSD 3-Clause too; see
 [NOTICE.md](NOTICE.md) for what the repository may and may not contain.
+
+## Thanks to the contributors
+
+Thank you to everyone who improves Any360:
+
+- [kte122](https://github.com/kte122): 2x MSAA row and layer copies drawn on NVIDIA cards, without stencil export
+  ([#2](https://github.com/GaetanVigner/Any360/pull/2))

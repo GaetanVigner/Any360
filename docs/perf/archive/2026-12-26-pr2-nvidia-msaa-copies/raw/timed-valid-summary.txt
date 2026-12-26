@@ -1,0 +1,40 @@
+## bench NVIDIA 1
+ main  n=5 FPS 537.300 [526.500-546.800] frame ms 1.53; 10% low 535.200 [526.100-539.300] 1% low 68.700 [62.500-69.500] GPU ms 1.063 [1.062-1.064] layer ms 0.800 [0.799-0.801] depth draws 0.00; colour draws 2.00; buffer 7.00; pool full 0.00; batches 1.00; MB 999.00;
+ draw  n=5 FPS 619.200 [512.000-623.200] frame ms 1.25; 10% low 569.600 [497.800-583.500] 1% low 72.200 [65.300-76.200] GPU ms 0.533 [0.533-0.534] layer ms 0.274 [0.274-0.275] depth draws 6.00; colour draws 2.00; buffer 0.00; pool full 0.00; batches 1.00; MB 1000.00;
+   p draw vs main: FPS 0.151 10% low 0.151 1% low 0.095 GPU ms 0.008 layer ms 0.008
+## bench NVIDIA 2
+ main  n=5 FPS 219.200 [217.600-221.900] frame ms 3.83; 10% low 241.900 [235.300-244.600] 1% low 33.000 [31.900-38.900] GPU ms 3.815 [3.809-3.819] layer ms 3.370 [3.365-3.374] depth draws 0.00; colour draws 2.00; buffer 7.00; pool full 0.00; batches 1.00; MB 1348.00;
+ draw  n=5 FPS 516.400 [505.200-541.200] frame ms 1.60; 10% low 504.200 [502.700-517.700] 1% low 68.000 [66.400-78.700] GPU ms 1.215 [1.215-1.219] layer ms 0.781 [0.781-0.784] depth draws 6.00; colour draws 2.00; buffer 0.00; pool full 0.00; batches 1.00; MB 1346.00;
+   p draw vs main: FPS 0.008 10% low 0.008 1% low 0.008 GPU ms 0.008 layer ms 0.008
+## bench NVIDIA 3
+ main  n=5 FPS 110.300 [109.300-111.500] frame ms 7.97; 10% low 116.000 [113.500-116.500] 1% low 19.700 [16.900-20.300] GPU ms 7.971 [7.951-7.971] layer ms 7.210 [7.191-7.211] depth draws 0.00; colour draws 2.00; buffer 7.00; pool full 0.00; batches 1.00; MB 1910.00;
+ draw  n=5 FPS 358.500 [348.300-361.400] frame ms 2.31; 10% low 394.400 [376.000-394.600] 1% low 60.500 [56.900-62.900] GPU ms 2.306 [2.305-2.306] layer ms 1.597 [1.596-1.597] depth draws 6.00; colour draws 2.00; buffer 0.00; pool full 0.00; batches 1.00; MB 1910.00;
+   p draw vs main: FPS 0.008 10% low 0.008 1% low 0.008 GPU ms 0.008 layer ms 0.008
+## replayelev NVIDIA 1
+ main  n=5 GPU ms 3.291 [3.243-7.389] layer ms 0.957 [0.945-3.291] wall ms 9.990 [7.479-14.334] batches 30.44; pool full 0.00; depth draws 0.00; colour draws 0.00; buffer 6.17;
+ nohalf n=5 GPU ms 4.498 [2.518-6.515] layer ms 0.557 [0.230-0.889] wall ms 11.433 [8.776-12.690] batches 30.44; pool full 0.00; depth draws 3.14; colour draws 0.00; buffer 1.03;
+ draw  n=5 GPU ms 4.274 [3.645-6.025] layer ms 0.270 [0.225-0.362] wall ms 13.139 [9.175-14.127] batches 30.44; pool full 0.00; depth draws 3.14; colour draws 1.03; buffer 0.00;
+   p draw vs main: GPU ms 0.690 layer ms 0.008 wall ms 0.548
+   p nohalf vs main: GPU ms 1.000 layer ms 0.008 wall ms 0.690
+   p draw vs nohalf: GPU ms 0.548 layer ms 0.095 wall ms 0.222
+## replayelev NVIDIA 2
+ main  n=5 GPU ms 9.640 [9.576-10.090] layer ms 4.572 [4.537-4.839] wall ms 16.348 [13.433-18.006] batches 30.44; pool full 0.00; depth draws 0.00; colour draws 0.00; buffer 6.17;
+ nohalf n=5 GPU ms 6.054 [6.052-9.503] layer ms 0.893 [0.892-1.434] wall ms 11.852 [11.204-20.913] batches 30.44; pool full 0.00; depth draws 3.14; colour draws 0.00; buffer 1.03;
+ draw  n=5 GPU ms 5.761 [5.411-8.405] layer ms 0.601 [0.576-0.851] wall ms 13.004 [9.748-16.142] batches 30.44; pool full 0.00; depth draws 3.14; colour draws 1.03; buffer 0.00;
+   p draw vs main: GPU ms 0.008 layer ms 0.008 wall ms 0.056
+   p nohalf vs main: GPU ms 0.008 layer ms 0.008 wall ms 0.222
+   p draw vs nohalf: GPU ms 0.421 layer ms 0.008 wall ms 0.690
+## replayelev Radeon 1
+ main  n=5 GPU ms 37.636 [37.459-37.864] layer ms 1.940 [1.897-1.991] wall ms 46.897 [45.074-48.716] batches 30.42; pool full 0.00; depth draws 3.14; colour draws 0.00; buffer 1.03;
+ draw  n=5 GPU ms 37.837 [37.618-37.980] layer ms 1.924 [1.910-1.994] wall ms 49.033 [48.510-51.511] batches 30.42; pool full 0.00; depth draws 3.14; colour draws 0.00; buffer 1.03;
+ force n=5 GPU ms 37.503 [37.323-37.583] layer ms 1.666 [1.637-1.686] wall ms 46.776 [46.395-48.483] batches 30.42; pool full 0.00; depth draws 3.14; colour draws 1.03; buffer 0.00;
+   p draw vs main: GPU ms 0.151 layer ms 0.841 wall ms 0.016
+   p force vs draw: GPU ms 0.008 layer ms 0.008 wall ms 0.008
+   p force vs main: GPU ms 0.151 layer ms 0.008 wall ms 1.000
+## replayelev Radeon 2
+ main  n=5 GPU ms 136.962 [134.916-142.022] layer ms 12.186 [11.925-12.634] wall ms 149.928 [148.535-156.996] batches 30.42; pool full 0.00; depth draws 3.14; colour draws 0.00; buffer 1.03;
+ draw  n=5 GPU ms 140.918 [136.122-141.853] layer ms 12.272 [11.982-12.627] wall ms 155.388 [148.465-164.071] batches 30.42; pool full 0.00; depth draws 3.14; colour draws 0.00; buffer 1.03;
+ force n=5 GPU ms 134.680 [133.008-139.214] layer ms 10.172 [9.855-10.718] wall ms 149.282 [148.296-157.953] batches 30.42; pool full 0.00; depth draws 3.14; colour draws 1.03; buffer 0.00;
+   p draw vs main: GPU ms 0.421 layer ms 1.000 wall ms 0.421
+   p force vs draw: GPU ms 0.095 layer ms 0.008 wall ms 0.222
+   p force vs main: GPU ms 0.421 layer ms 0.008 wall ms 0.690

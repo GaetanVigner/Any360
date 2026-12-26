@@ -852,7 +852,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                     "swapping %.2f MB a frame, ~%.2f ms over plain copies: without it ~%.0f FPS (the command processor's "
                     "thread bound); slowest frame %.1f ms, %u over 16.7 ms, %u over 50 ms (%s); %.1f watched writes a frame (%s; %.2f MB "
                     "invalidated); %.0f MB private, %zu textures, %zu targets, %zu resolves kept, %zu pipelines; "
-                    "%llu frames presented, %llu not; %s",
+                    "%llu frames presented, %llu not%s; %s",
                     fps, last_on_fps_, last_on_fps_ > 0 ? 100.0 * (fps / last_on_fps_ - 1.0) : 0.0,
                     TakeFrameTimes().c_str(), swap_bytes / 1e6, swap_ms,
                     1e3 / std::max(0.1, frame_ms - swap_ms), worst_ms_, slow_frames_, very_slow_frames_, SlowestFrame().c_str(),
@@ -860,7 +860,8 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                     double(PrivateBytes()) / 1e6, texture_cache() ? texture_cache()->texture_count() : size_t(0),
                     surface_count(), resolved_count(), pipeline_count(),
                     (unsigned long long)(presenter_.presented() - last_presented_),
-                    (unsigned long long)(present_failures_ - last_present_failures_), usage.c_str());
+                    (unsigned long long)(present_failures_ - last_present_failures_),
+                    presenter_.has_swapchain() ? "" : " (window minimized: nothing goes to the screen)", usage.c_str());
       log_(off);
       if (const std::string engines = engines::TakeReport(); !engines.empty()) log_(engines);
       last_presented_ = presenter_.presented(), last_present_failures_ = present_failures_;
@@ -1677,6 +1678,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
     binding->renderer.reset();
     return false;
   }
+  if (options.log) options.log("Any360: " + binding->renderer->half_copy().Describe());
   if (options.log && binding->renderer->recipes_loaded()) {
     options.log("Any360: " + std::to_string(binding->renderer->recipes_loaded()) +
                 " pipeline recipes of earlier runs, compiled for this run's settings before the title draws with them");
@@ -1750,7 +1752,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
     binding->renderer->sampler_ = binding->sampler.get();
   }
   const bool vsync = rex::cvar::GetFlagByName("vsync") == "true";
-  const double vblank_hz = GuestVblankHz(options.vblank_hz, vsync);
+  const double vblank_hz = GuestVblankHz(options.vblank_hz > 0.0 ? options.vblank_hz : FrameRateVblankHz(), vsync);
   // As the runtime's own command processor: without vsync, waits spin.
   binding->cp->SetSpinWaits(!vsync && options.spin != 0);
   if (binding->async) binding->async->SetSpin(options.spin != 0);
@@ -1870,14 +1872,6 @@ std::string StartGuestTimeBase(bool processor, bool check) {
     text += g_check_time_base ? "; the counter's clock compared with the host's" : "; no counter to compare the host's clock with";
   }
   return text;
-}
-
-std::string TimeBaseCheckLine() {
-  if (!g_check_time_base) return {};
-  const any360::sys::TimeBaseChecked r = any360::sys::TimeBaseCheckResult();
-  return fmt::format("the counter's clock against the host's: {} reads compared (1 of {} a thread), at most {} ticks ahead and "
-                     "{} behind (one step of the host's clock is {} ticks), {} went back; the title's own reads that went back: {}",
-                     r.compared, any360::sys::kTimeBaseCheckEvery, r.ahead, r.behind, r.step, r.back, r.title_back);
 }
 
 double GuestVblankHz(double requested, bool vsync) {

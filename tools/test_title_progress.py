@@ -4,6 +4,7 @@ a plain launch uses it, not when Any360 has it.
 
     python -I tools/test_title_progress.py
 """
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -41,6 +42,13 @@ class Bound(unittest.TestCase):
         self.assertEqual(tp.defaults(['SetDefaultSystemGroups("files, xam");']), ({'files', 'xam'}, False))
         self.assertEqual(tp.defaults(['// SetDefaultSystemGroups("all");\nSetDefaultSystemGroups("none");']), (set(), False))
         self.assertEqual(tp.defaults([gpu.format('false')]), (set(), False))
+
+    def test_steps(self):
+        steps = tp.any360_steps()
+        self.assertEqual([n for n, _, _ in steps], list(range(17)))
+        self.assertTrue(all(what and state for _, what, state in steps))
+        links = [link for _, _, state in steps for link in re.findall(r'\]\((.*?)\)', state)]
+        self.assertTrue(links and all(link.startswith('https://') for link in links))
 
     def test_states(self):
         def state(call, group='files', is_bound=True, bindable=True, gfx=True):

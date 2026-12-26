@@ -10,6 +10,7 @@
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -104,6 +105,9 @@ REXCVAR_DEFINE_INT32(any360_render_scale, 0, "GPU",
 REXCVAR_DEFINE_INT32(any360_msaa_samples, 0, "GPU",
                      "Any360: host MSAA for every title, in samples a host pixel: 1, 2, 4 or 8 (the most the GPU has up to "
                      "it); 0 for the title's choice. The passes of a title's own 2x MSAA keep their two samples");
+REXCVAR_DEFINE_INT32(any360_frame_rate, -1, "GPU",
+                     "Any360: the title's frame rate limit, in frames a second, up to 1000; 0 for no limit; -1 for the "
+                     "title's own. Only the titles whose port drives its frame wait from it; the display's vsync limits too");
 REXCVAR_DEFINE_STRING(any360_guest_msaa_one_sample, "", "GPU",
                       "Any360: the title's own 2x MSAA drawn as one sample: faster on a small GPU, but the edges are no "
                       "longer smoothed; on, off, or empty for the title's choice (off unless it sets one). "
@@ -238,6 +242,8 @@ namespace {
 bool g_started_from_settings = false;
 std::string g_default_groups;
 bool g_default_one_player = false;  // SetDefaultOnePlayer
+std::atomic<int32_t> g_default_frame_rate{-1};  // SetDefaultFrameRate; -1: not declared
+std::atomic<int32_t> g_vblanks_a_frame{0};       // SetDefaultFrameRate; 0: the title does not wait for them
 
 constexpr const char* kAllGroups = "stateless,files,objects,threads,memory,xam,input,audio";
 
@@ -260,6 +266,22 @@ void SetDefaultSystemGroups(const std::string& groups) { g_default_groups = grou
 void SetDefaultOnePlayer(bool on) { g_default_one_player = on; }
 
 bool OnePlayerSetting(bool& known) { return OnOffSetting(REXCVAR_GET(any360_input_one_player), g_default_one_player, known); }
+
+void SetDefaultFrameRate(int32_t frames_a_second, int32_t vblanks_a_frame) {
+  g_vblanks_a_frame.store(std::clamp(vblanks_a_frame, 0, 4), std::memory_order_relaxed);
+  g_default_frame_rate.store(std::clamp(frames_a_second, 0, kMaxFrameRate), std::memory_order_relaxed);
+}
+
+double FrameRateVblankHz() {
+  return FrameRateVblankHz(REXCVAR_GET(any360_frame_rate), g_vblanks_a_frame.load(std::memory_order_relaxed));
+}
+
+bool FrameRateDeclared() { return g_default_frame_rate.load(std::memory_order_relaxed) >= 0; }
+
+int32_t FrameRate() {
+  bool known;
+  return FrameRateOver(REXCVAR_GET(any360_frame_rate), std::max(0, g_default_frame_rate.load(std::memory_order_relaxed)), known);
+}
 
 std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std::string& title_default) {
   std::vector<std::string> groups;
@@ -620,6 +642,27 @@ static void CopyLegacyUserDataOnce(const std::filesystem::path& user_data_root) 
               copy.failed.size(), copy.failed.empty() ? "; the legacy folder is left as it was" : "; retried at the next start");
 }
 
+namespace {
+void LogFrameRate() {
+  const int32_t setting = REXCVAR_GET(any360_frame_rate);
+  bool known;
+  FrameRateOver(setting, 0, known);
+  if (!known) REXLOG_WARN("Any360: any360_frame_rate={} is not -1 to {}: the title's own rate", setting, kMaxFrameRate);
+  if (!FrameRateDeclared()) {
+    if (known && setting >= 0) {
+      REXLOG_WARN("Any360: any360_frame_rate={} changes nothing: this title's frame wait does not read it", setting);
+    }
+    return;
+  }
+  const int32_t rate = FrameRate();
+  REXLOG_INFO("Any360: frame rate limit: {}{}", rate ? std::to_string(rate) + " FPS" : std::string("none"),
+              known && setting >= 0 ? "" : " (the title's own)");
+  if (const double hz = FrameRateVblankHz(); hz > 0.0) {
+    REXLOG_INFO("Any360: the title waits for the vertical blank: {:.0f} a second for this limit, unless any360_gpu_vblank_hz is set", hz);
+  }
+}
+}  // namespace
+
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
                              const std::vector<SystemMount>& title_mounts) {
   if (const std::string path = REXCVAR_GET(any360_list_devices); !path.empty()) ListDevicesAndExit(path);
@@ -641,6 +684,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
   REXLOG_INFO("Any360: the guest's time base: {}, at {} Hz", time_base, any360::sys::TimeBaseHz());
   REXLOG_INFO("Any360: {}", any360::sys::KeepTimerResolution());
   ChooseCamera();
+  LogFrameRate();
   ShowVersionInWindowTitle();
   InstallStopSignalsForTitle();
   if (const std::string affinity = REXCVAR_GET(any360_cpu_affinity); !affinity.empty()) {

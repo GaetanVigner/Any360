@@ -813,6 +813,10 @@ void TestDrawUpForms() {
     CHECK(d3d::state::Get32(s, kDevice + l.command_cursor) == (drawn ? 0x12345678u : 0xAAAAAAAAu));
     CHECK(g_base[kDrawBlock + 47] == (drawn ? 0x5C : 0) && g_base[kDrawBlock + 48] == 0);
   };
+  draw_up(any360::xdk::kD3dReferenceDrawUp, kDrawBlock, 0, false, kDevice);  // no copy set: declined
+  xs::g_begin_vertices = nullptr, xs::g_vertex_copy = &FormBegin;
+  draw_up(any360::xdk::kD3dReferenceDrawUp, kDrawBlock, 0, false, kDevice);  // no BeginVertices
+  xs::g_begin_vertices = &FormBegin;
   xs::g_vertex_copy = &FormBegin;  // set, and never needed: the native copies
   const D3dDrawUp plain = any360::xdk::kD3dReferenceDrawUp, empty{D3dDrawUpEnd::kTail, kTailFlags, nullptr},
                   tail{D3dDrawUpEnd::kTail, kTailFlags, &FormTail};

@@ -116,10 +116,46 @@ void SettingTests() {
   CHECK(!OnePlayerSetting(known) && known && !SystemOptions{}.one_player);
 }
 
+// any360_frame_rate over the title's own rate.
+void FrameRateTests() {
+  bool known = false;
+  for (int32_t title : {0, 30, 60}) {
+    CHECK(FrameRateOver(-1, title, known) == title && known);
+    for (int32_t setting : {0, 1, 30, 144, kMaxFrameRate}) CHECK(FrameRateOver(setting, title, known) == setting && known);
+    for (int32_t setting : {-2, kMaxFrameRate + 1}) CHECK(FrameRateOver(setting, title, known) == title && !known);
+  }
+  for (int32_t blanks : {1, 2}) {
+    CHECK(FrameRateVblankHz(-1, blanks) == 0.0);
+    CHECK(FrameRateVblankHz(0, blanks) == 1000.0 * blanks);
+    CHECK(FrameRateVblankHz(144, blanks) == 144.0 * blanks);
+    CHECK(FrameRateVblankHz(kMaxFrameRate + 1, blanks) == 0.0);
+  }
+  CHECK(FrameRateVblankHz(144, 0) == 0.0);
+  CHECK(!FrameRateDeclared() && FrameRate() == 0);
+  SetDefaultFrameRate(30);
+  CHECK(FrameRateDeclared() && FrameRate() == 30);
+  CHECK(rex::cvar::SetFlagByName("any360_frame_rate", "0"));
+  CHECK(FrameRate() == 0);
+  rex::cvar::SetFlagByName("any360_frame_rate", "144");
+  CHECK(FrameRate() == 144 && FrameRateVblankHz() == 0.0);
+  SetDefaultFrameRate(30, 2);
+  CHECK(FrameRateVblankHz() == 288.0);
+  SetDefaultFrameRate(60);
+  CHECK(FrameRateVblankHz() == 0.0);
+  CHECK(FrameRate() == 144);
+  rex::cvar::SetFlagByName("any360_frame_rate", "-1");
+  CHECK(FrameRate() == 60);
+  SetDefaultFrameRate(-5);
+  CHECK(FrameRateDeclared() && FrameRate() == 0);
+  SetDefaultFrameRate(kMaxFrameRate + 1);
+  CHECK(FrameRate() == kMaxFrameRate);
+}
+
 }  // namespace
 
 int main() {
   SettingTests();
+  FrameRateTests();
   constexpr uint64_t kDeck = 1, kDualSense = 2, kSwitch = 3, kKeyboard = 9;
   constexpr uint16_t kA = 0x1000, kB = 0x2000, kX = 0x4000;
   rex::input::InputSystem input(nullptr);

@@ -16,7 +16,7 @@ Sources: the title's generated code (the function list and the import table), it
 to C++), its golden tests (the functions verified against the recompiled original), titles/<title>/modules.json
 (named address ranges), the names Any360 has for the title's library functions (db/xdk_seed.json, its d3d_names.json and
 crt_names.json: one that sits outside the library ranges is still a library function), db/system_calls.json and db/gpu.json (what Any360 provides), the binder's
-system_exports.inc (the group each call switches with) and rexglue.h (the graphics calls), README.md's State table (the
+system_exports.inc (the group each call switches with) and rexglue.h (the graphics calls), docs/SYS_BINDING.md's State of each step table (the
 host's steps), and
 titles/<title>/progress.json:
 
@@ -198,11 +198,12 @@ def outside_ranges(rows, names, engines):
 
 
 def any360_steps():
-    """The State table of Any360's README: [(step, what, state)]."""
-    text = read(ROOT / 'README.md')
-    section = text[text.index('## State'):]
-    # Links relative to Any360's README point into Any360 from a title's repository.
-    section = section.replace('](docs/', '](https://github.com/GaetanVigner/Any360/blob/main/docs/')
+    """The State of each step table of docs/SYS_BINDING.md: [(step, what, state)]."""
+    text = read(ROOT / 'docs/SYS_BINDING.md')
+    start = text.index('## State of each step')
+    section = text[start:text.index('\n## ', start)]
+    # Links relative to Any360's docs point into Any360 from a title's repository.
+    section = re.sub(r'\]\((?!https?:)', '](https://github.com/GaetanVigner/Any360/blob/main/docs/', section)
     return [(int(n), what.strip(), state.strip())
             for n, what, state in re.findall(r'^\| (\d+) \| (.*?) \| (.*?) \|$', section, re.M)]
 
@@ -496,7 +497,7 @@ def main():
            for r in native_rows]
     md += ['', '</details>', '', '## Host', '',
            'Any360\'s own steps towards hosting a title without ReXGlue\'s runtime '
-           '([Any360 README](https://github.com/GaetanVigner/Any360#state)).', '',
+           '([the state of each step](https://github.com/GaetanVigner/Any360/blob/main/docs/SYS_BINDING.md#state-of-each-step)).', '',
            '| Step | What | State |', '|---|---|---|']
     md += [f'| {n} | {what} | {state} |' for n, what, state in steps if n >= 9]
     md.append('')

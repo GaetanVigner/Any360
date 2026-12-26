@@ -57,6 +57,8 @@ class Presenter {
   bool Present(const BlitFn& blit, uint32_t width, uint32_t height);
 
   uint64_t presented() const { return presented_; }
+  // False while the window is minimized (or none was made yet): its frames are not presented.
+  bool has_swapchain() const { return swapchain_ != VK_NULL_HANDLE; }
   // Swapchain recreations (each waits for the device to be idle): the Resize calls and the one made when a
   // minimized window comes back.
   uint64_t recreations() const { return recreations_; }

@@ -7467,6 +7467,7 @@ int main(int argc, char** argv) {
     const uint32_t dest = 0x1A0000;  // each round's two samples, one after the other
     std::vector<uint16_t> halves[2];  // [renderer]
     uint64_t draws[2] = {};
+    bool half_draw = false;  // this device's draws keep every half (ProbeHalfCopy), else the first renderer copies too
     uint32_t loads = 0, failed = 0;
     for (const uint32_t run : {0u, 1u}) {
       set_env("ANY360_VIEWS_LOAD_COPY", run ? "1" : "");
@@ -7520,6 +7521,7 @@ int main(int argc, char** argv) {
       std::memcpy(halves[run].data(), g_memory + dest, kRounds * 2 * kImage);
       for (uint16_t& h : halves[run]) h = std::byteswap(h);
       draws[run] = r2.stats().colour_copy_draws;
+      half_draw |= !run && r2.half_copy().exact;
       loads += r2.stats().view_loads;
       failed += r2.stats().failed;
     }
@@ -7539,8 +7541,318 @@ int main(int argc, char** argv) {
                 "%u differ between the samples, %u untouched (%u loads, %u failed)\n",
                 format, scale, differ, halves[0].size(), (unsigned long long)draws[0], (unsigned long long)draws[1],
                 values.size(), negative, above_one, denormal, samples_differ, untouched, loads, failed);
-    CHECK(differ == 0 && untouched == 0 && failed == 0 && draws[0] >= kRounds && draws[1] == 0 && loads >= 2 * kRounds);
+    CHECK(differ == 0 && untouched == 0 && failed == 0 && (half_draw ? draws[0] >= kRounds : draws[0] == 0) && draws[1] == 0 &&
+          loads >= 2 * kRounds);
     CHECK(values.size() > 500 && negative > 0 && above_one > 0 && denormal > 0 && samples_differ > kSize * kSize / 4);
+  }
+  // CopyViews alone against a model of it on the CPU, over whole images: a 2x surface's rows and its layers filled with
+  // words of their own (hashes: the depth, all 256 stencils; every half but the NaNs), then a rectangle copied one way.
+  // Each texel inside has the exact bits of the texel the layout gives (a pixel row is `scale` rows of sample 0, then of
+  // sample 1), each one outside keeps its depth, its 8 stencil bits or its halves, and so does the image copied from.
+  // D24S8, D24FS8 (depths above 1 where the device keeps them) and k_2_10_10_10_FLOAT (AS_16_16_16_16 is the same
+  // surface), scales 1 and 2, the two samples and the title's 2x drawn as one sample (layer 0 alone loaded, and read
+  // for both samples on the way back), the host depth format the device chooses and D32S8. Four ways: the renderer's
+  // choice (draws; half floats through the buffer where ProbeHalfCopy found their draws not exact), the same on a device
+  // without stencil export (ANY360_NO_STENCIL_EXPORT=1, where this one has it), the copies through the buffer
+  // (ANY360_VIEWS_LOAD_COPY=1: a depth load takes every row), and half floats alone kept off the draws
+  // (ANY360_HALF_COPY_DRAW=0). The last kind holds all 65,536 half patterns, NaNs included: every one goes both ways at
+  // both scales.
+  {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
+    vk::Device no_export;
+    if (device.stencil_export()) {
+      set_env("ANY360_NO_STENCIL_EXPORT", "1");
+      CHECK(no_export.Create(options) && !no_export.stencil_export());
+      set_env("ANY360_NO_STENCIL_EXPORT", "");
+    }
+    auto hash = [](uint32_t i, uint32_t salt) {
+      uint32_t h = i * 0x9E3779B9u + salt * 0x85EBCA6Bu;
+      h ^= h >> 15, h *= 0x2C1B3C6Du, h ^= h >> 12, h *= 0x297A2D39u;
+      return h ^ h >> 15;
+    };
+    struct Side {
+      std::vector<uint8_t> texels, stencil;
+      bool operator==(const Side&) const = default;
+    };
+    constexpr uint32_t kPitch = 40;
+    constexpr uint32_t kWays = 4;
+    const char* const ways[kWays] = {"the renderer's choice", "without stencil export", "copies through the buffer",
+                                     "half floats kept off the draws"};
+    const char* const kinds[4] = {"D24S8", "D24FS8", "k_2_10_10_10_FLOAT", "k_2_10_10_10_FLOAT, every half"};
+    uint32_t cases[kWays] = {}, wrong_inside[kWays] = {}, wrong_outside[kWays] = {}, wrong_source[kWays] = {}, above_one = 0;
+    uint64_t checked_inside[kWays] = {}, checked_outside[kWays] = {}, halves_checked[kWays] = {}, halves_changed[kWays] = {};
+    std::map<std::pair<uint16_t, uint16_t>, uint32_t> half_changes;
+    double probe_least = 1e9, probe_most = 0;
+    std::string probe;
+    const char* outer = std::getenv("ANY360_HALF_COPY_DRAW");
+    const std::string half_setting = outer ? outer : "";
+    for (const uint32_t scale : {1u, 2u})
+    for (const bool one_sample : {false, true})
+    for (const bool force_d32 : {false, true})
+    for (uint32_t way = 0; way < kWays; ++way) {
+      if (way == 1 && !device.stencil_export()) continue;  // way 0 is these draws
+      if (way == 3 && force_d32) continue;                 // half floats alone
+      vk::Device& on = way == 1 ? no_export : device;
+      if (way == 1 && !on.device()) continue;
+      set_env("ANY360_VIEWS_LOAD_COPY", way == 2 ? "1" : "");
+      if (way == 3) set_env("ANY360_HALF_COPY_DRAW", "0");
+      vk::VulkanRenderer r2(on, g_memory, kMemory, scale);
+      if (force_d32) r2.SetDepthFormat(VK_FORMAT_D32_SFLOAT_S8_UINT);
+      r2.SetGuestMsaaOneSample(one_sample);
+      CHECK(r2.Initialize());
+      set_env("ANY360_VIEWS_LOAD_COPY", "");
+      set_env("ANY360_HALF_COPY_DRAW", half_setting.c_str());
+      const vk::VulkanRenderer::HalfCopy& half = r2.half_copy();
+      CHECK(half.measured == (way != 2) && (way < 2 || !half.exact));
+      if (half.measured) probe_least = std::min(probe_least, half.ms), probe_most = std::max(probe_most, half.ms);
+      if (way == 0) probe = half.Describe();
+      for (uint32_t kind = 0; kind < 4; ++kind) {
+        const bool depth = kind < 2, every_half = kind == 3;
+        if (force_d32 && !depth) continue;
+        if (way == 3 && depth) continue;
+        const bool draws = depth ? way != 2 : half.exact;
+        const vk::SurfaceKey key{depth ? 1024u : 0u, kPitch, depth ? kind : 3u, depth ? 1u : 0u};
+        vk::VulkanRenderer::Surface* surface = r2.GetSurface(key);
+        CHECK(surface != nullptr);
+        if (!surface) continue;
+        const uint32_t width = surface->image.width, height = surface->image.height, texel = depth ? 4 : 8, sc = scale;
+        const size_t texels = size_t(width) * height;
+        const bool d24 = surface->image.format == VK_FORMAT_D24_UNORM_S8_UINT;
+        Side filled[2];  // the rows, the layers
+        for (uint32_t side = 0; side < 2; ++side) {
+          Side& f = filled[side];
+          f.texels.resize(texels * texel);
+          if (depth) f.stencil.resize(texels);
+          for (size_t i = 0; i < texels; ++i) {
+            const uint32_t h = hash(uint32_t(i), 2 * kind + side);
+            if (depth) {
+              const bool above = kind == 1 && !d24 && on.depth_unrestricted() && (h & 0xF) == 3;
+              const uint32_t word = d24 ? h >> 8 : Bits(float(h >> 8) / 16777215.0f + (above ? 0.75f : 0.0f));
+              above_one += above;
+              std::memcpy(&f.texels[4 * i], &word, 4);
+              f.stencil[i] = uint8_t(hash(uint32_t(i), 100 + 2 * kind + side));
+            } else {
+              uint32_t two[2] = {h, hash(uint32_t(i), 200 + side)};
+              uint16_t halves[4];
+              std::memcpy(halves, two, 8);
+              for (uint32_t k = 0; k < 4; ++k) {
+                uint16_t& v = halves[k];
+                if (every_half) v = uint16_t((4 * i + k) * 0x9E37 + side);
+                else if ((v & 0x7C00) == 0x7C00 && (v & 0x3FF)) v &= (v & 1) ? 0xFC00 : 0xBFFF;  // an infinity, or a number
+              }
+              std::memcpy(&f.texels[8 * i], halves, 8);
+            }
+          }
+        }
+        const int32_t w = int32_t(width), hr = int32_t(height), pixel = 2 * int32_t(sc);
+        // Left, top, right, bottom in the rows image: no edge on a tile or a pixel row's first host row; one pixel; all.
+        const int32_t rects[3][4] = {{7 * int32_t(sc) + 1, 5 * pixel + 1, w - 5, 37 * pixel - 1},
+                                     {w - 1, 41 * pixel, w, 42 * pixel}, {0, 0, w, hr}};
+        for (const auto& rect : rects)
+        for (const bool into : {true, false}) {
+          CHECK(r2.TransferViewsForTests(key, false, true, filled[0].texels, filled[0].stencil));
+          CHECK(r2.TransferViewsForTests(key, true, true, filled[1].texels, filled[1].stencil));
+          const vk::RendererStats before = r2.stats();
+          CHECK(r2.CopyViewsForTests(key, rect, into));
+          const vk::RendererStats after = r2.stats();
+          const uint64_t drawn = depth ? after.depth_copy_draws - before.depth_copy_draws
+                                       : after.colour_copy_draws - before.colour_copy_draws;
+          CHECK(drawn == (draws ? 1u : 0u) && after.view_copies_buffer - before.view_copies_buffer == (draws ? 0u : 1u));
+          CHECK(after.view_copies_by_rows == before.view_copies_by_rows && after.failed == before.failed);
+          Side got[2];
+          CHECK(r2.TransferViewsForTests(key, false, false, got[0].texels, got[0].stencil));
+          CHECK(r2.TransferViewsForTests(key, true, false, got[1].texels, got[1].stencil));
+          ++cases[way];
+          wrong_source[way] += !(got[into ? 0 : 1] == filled[into ? 0 : 1]);
+          const Side &from = filled[into ? 0 : 1], &kept = filled[into ? 1 : 0], &to = got[into ? 1 : 0];
+          CHECK(to.texels.size() == kept.texels.size() && to.stencil.size() == kept.stencil.size());
+          if (to.texels.size() != kept.texels.size() || to.stencil.size() != kept.stencil.size()) continue;
+          const bool whole = way == 2 && depth && into;
+          const uint32_t left = whole ? 0 : uint32_t(rect[0]), right = whole ? width : uint32_t(rect[2]);
+          const uint32_t top = whole ? 0 : uint32_t(rect[1]) / (2 * sc);  // pixel rows
+          const uint32_t bottom = whole ? height / (2 * sc) : (uint32_t(rect[3]) + 2 * sc - 1) / (2 * sc);
+          const uint32_t layer_rows = height / 2;
+          std::vector<bool> seen(every_half ? 65536 : 0);
+          for (uint32_t row = 0; row < height; ++row) {  // the destination's: the rows, or layer 0's then layer 1's
+            const uint32_t layer = into ? row / layer_rows : 0, y = into ? row % layer_rows : row;
+            const uint32_t pixel_row = into ? y / sc : y / (2 * sc);
+            const uint32_t sample = into ? layer : y % (2 * sc) / sc;
+            const uint32_t source = into ? pixel_row * 2 * sc + layer * sc + y % sc
+                                         : (one_sample ? 0 : sample) * layer_rows + pixel_row * sc + y % sc;
+            const bool copied_row = pixel_row >= top && pixel_row < bottom && !(into && one_sample && layer == 1);
+            for (uint32_t x = 0; x < width; ++x) {
+              const bool copied = copied_row && x >= left && x < right;
+              const Side& expect = copied ? from : kept;
+              const size_t at = size_t(row) * width + x, e = copied ? size_t(source) * width + x : at;
+              ++(copied ? checked_inside : checked_outside)[way];
+              if (every_half && copied) {
+                uint16_t is[4], was[4];
+                std::memcpy(is, &to.texels[at * 8], 8), std::memcpy(was, &expect.texels[e * 8], 8);
+                for (uint32_t k = 0; k < 4; ++k) {
+                  seen[was[k]] = true;
+                  ++halves_checked[way], halves_changed[way] += is[k] != was[k];
+                  if (is[k] != was[k] && half_changes.size() < 4096) ++half_changes[{was[k], is[k]}];
+                }
+              }
+              if (!std::memcmp(&to.texels[at * texel], &expect.texels[e * texel], texel) &&
+                  (!depth || to.stencil[at] == expect.stencil[e])) {
+                continue;
+              }
+              if (!(copied ? wrong_inside : wrong_outside)[way]++) {
+                uint32_t a = 0, b = 0;
+                std::memcpy(&a, &to.texels[at * texel], 4), std::memcpy(&b, &expect.texels[e * texel], 4);
+                std::printf("gfx_render_tests: 2x copy, %s, %s %s, scale %u%s%s: first texel wrong %s the rectangle, row %u column "
+                            "%u: %08X stencil %02X, not %08X %02X\n",
+                            ways[way], kinds[kind], into ? "into the layers" : "into the rows", scale,
+                            one_sample ? ", one sample" : "", d24 ? ", D24" : depth ? ", D32" : "", copied ? "inside" : "outside", row, x, a,
+                            depth ? to.stencil[at] : 0, b, depth ? expect.stencil[e] : 0);
+              }
+            }
+          }
+          if (every_half && !one_sample && rect[2] == w && rect[3] == hr) CHECK(std::count(seen.begin(), seen.end(), true) == 65536);
+        }
+      }
+    }
+    for (uint32_t way = 0; way < kWays; ++way) {
+      if (way == 1 && !device.stencil_export()) {
+        std::printf("gfx_render_tests: 2x copies against the model, %s: the first way, this device has no stencil export\n", ways[way]);
+        continue;
+      }
+      std::printf("gfx_render_tests: 2x copies against the model, %s: %u cases, %u of %llu texels wrong inside the rectangle, %u of "
+                  "%llu outside, %u sources changed; every half pattern: %llu copied, %llu changed\n",
+                  ways[way], cases[way], wrong_inside[way], (unsigned long long)checked_inside[way], wrong_outside[way],
+                  (unsigned long long)checked_outside[way], wrong_source[way],
+                  (unsigned long long)halves_checked[way], (unsigned long long)halves_changed[way]);
+      // Scales, samples; three rectangles each way over the two depths and the two colours, then the two depths in D32S8.
+      CHECK(cases[way] == 2 * 2 * 3 * 2 * (way == 3 ? 2 : 4 + 2) && wrong_inside[way] == 0 && wrong_outside[way] == 0 &&
+            wrong_source[way] == 0);
+      CHECK(halves_checked[way] > 0 && halves_changed[way] == 0);
+    }
+    std::printf("gfx_render_tests: %s; %.2f to %.2f ms a renderer\n", probe.c_str(), probe_least, probe_most);
+    std::printf("gfx_render_tests: 2x copies against the model: %u depths above 1; halves changed, the first:", above_one);
+    uint32_t shown = 0;
+    for (const auto& [change, n] : half_changes) {
+      if (shown++ < 8) std::printf(" %04X->%04X", change.first, change.second);
+    }
+    std::printf("\n");
+  }
+  // NaNs a pixel shader writes into a k_2_10_10_10_FLOAT 2x surface (a half-float image, which holds them; the
+  // console's format has none): a 2x pass, a 1x pass over half its EDRAM, a 2x pass over a corner, each of its own
+  // constants (quiet and signalling NaNs of both signs, infinities, -0), both samples resolved to k_16_16_16_16_FLOAT,
+  // k_2_10_10_10 and k_8_8_8_8: what the draws and the copies through the buffer give, with both samples and with the
+  // title's 2x drawn as one (both samples' resolves then the same).
+  for (const bool one_sample : {false, true})
+  for (const uint32_t scale : {1u, 2u}) {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
+    const uint32_t quads = kVertices + 0x3200, rect = kVertices + 0x3100;
+    const float quad_box[3][4] = {{-1, -1, 1, 1}, {-1, 0, 1, 1}, {-1, 0.5f, 0.25f, 1}};  // left, bottom, right, top
+    for (uint32_t q = 0; q < 3; ++q) {
+      for (uint32_t i = 0; i < 4; ++i) {
+        const float v[4] = {quad_box[q][i & 1 ? 2 : 0], quad_box[q][i & 2 ? 3 : 1], 0.5f, 1};
+        for (uint32_t k = 0; k < 4; ++k) SetBig(quads + 64 * q + 16 * i + 4 * k, Bits(v[k]));
+      }
+    }
+    const float rv[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    const uint32_t constants[3][4] = {{0x7FC00000, 0xFFC00000, 0x7F802000, Bits(0.5f)},
+                                      {0x7FD54000, Bits(0.25f), 0xFFA0E000, 0x7FC00000},
+                                      {0x7F800000, 0xFF800000, 0x80000000, 0x7FFFE000}};
+    struct Dest {
+      const char* name;
+      uint32_t info, bytes;
+    };
+    const Dest dests[3] = {{"k_16_16_16_16_FLOAT", 1u | 32u << 7, 8}, {"k_2_10_10_10", 2u | 7u << 7, 4}, {"k_8_8_8_8", 2u | 6u << 7, 4}};
+    constexpr uint32_t kStep = kSize * kSize * 8;
+    const uint32_t dest = 0x1A0000;
+    std::vector<uint8_t> resolved[2];
+    uint64_t draws[2] = {};
+    uint32_t failed = 0;
+    bool half_draw = false;
+    for (const uint32_t run : {0u, 1u}) {
+      set_env("ANY360_VIEWS_LOAD_COPY", run ? "1" : "");
+      vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+      r2.SetGuestMsaaOneSample(one_sample);
+      CHECK(r2.Initialize());
+      set_env("ANY360_VIEWS_LOAD_COPY", "");
+      CommandProcessor c(g_memory);
+      c.SetRenderer(&r2);
+      c.InitializeRingBuffer({}, kRing, 12);
+      Scene w{c};
+      std::memset(g_memory + dest, 0xCD, 6 * kStep);
+      w.Defaults();
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(0x2001, 3u << 16 | 1536);  // RB_COLOR_INFO: k_2_10_10_10_FLOAT
+      w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(kSize) / 2.0f), Bits(kSize / 2.0f),
+             Bits(1), Bits(0)});
+      for (uint32_t q = 0; q < 3; ++q) {
+        w.Reg(0x2000, kSize | (q == 1 ? 0u : 1u) << 16);  // RB_SURFACE_INFO: 2x, 1x, 2x
+        w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, constants[q][0], constants[q][1], constants[q][2], constants[q][3]});
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 64 * q) | 3, 2u | 16u << 2});
+        w.DrawAuto(kTriangleStrip, 4);
+      }
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      for (uint32_t i = 0; i < 6; ++i) {
+        w.Put({Type0(0x2318, 4), (i & 1) << 4, dest + i * kStep, kSize | kSize << 16, dests[i / 2].info});
+        w.Reg(0x2208, 6);
+        w.DrawAuto(8, 3);
+        w.Reg(0x2208, 4);
+      }
+      w.Run();
+      for (uint32_t i = 0; i < 6; ++i) r2.WriteBackForTools(dest + i * kStep);
+      r2.WaitIdle();
+      resolved[run].assign(g_memory + dest, g_memory + dest + 6 * kStep);
+      draws[run] = r2.stats().colour_copy_draws;
+      half_draw |= !run && r2.half_copy().exact;
+      failed += r2.stats().failed;
+    }
+    std::set<uint16_t> patterns[2];
+    std::map<std::pair<uint16_t, uint16_t>, uint32_t> changes;  // [copies, draws]
+    uint32_t differ[3] = {}, not_nan = 0, samples_differ = 0;
+    for (uint32_t i = 0; i < 6; ++i) {
+      const uint32_t bytes = dests[i / 2].bytes, unit = i < 2 ? 2 : 4;
+      for (uint32_t at = 0; at < kSize * kSize * bytes; at += unit) {
+        const uint8_t *a = &resolved[0][i * kStep + at], *b = &resolved[1][i * kStep + at];
+        const bool same = !std::memcmp(a, b, unit);
+        differ[i / 2] += !same;
+        if (!(i & 1)) samples_differ += std::memcmp(a, a + kStep, unit) != 0;
+        if (i >= 2) continue;
+        const uint16_t h[2] = {uint16_t(a[0] << 8 | a[1]), uint16_t(b[0] << 8 | b[1])};
+        bool is_nan[2];
+        for (uint32_t k = 0; k < 2; ++k) {
+          is_nan[k] = (h[k] & 0x7C00) == 0x7C00 && (h[k] & 0x3FF);
+          if (is_nan[k]) patterns[k].insert(h[k]);
+        }
+        if (!same) ++changes[{h[1], h[0]}], not_nan += !is_nan[0] || !is_nan[1];
+      }
+    }
+    std::printf("gfx_render_tests: NaNs drawn into a 2x k_2_10_10_10_FLOAT at scale %u%s: draws (%llu) against copies (%llu):", scale,
+                one_sample ? ", one sample" : "", (unsigned long long)draws[0], (unsigned long long)draws[1]);
+    for (uint32_t k = 0; k < 3; ++k) std::printf(" %u units of %s differ;", differ[k], dests[k].name);
+    std::printf(" NaN patterns %zu and %zu, %u differences not NaN to NaN, %u units differ between the samples (%u failed):",
+                patterns[0].size(), patterns[1].size(), not_nan, samples_differ, failed);
+    for (const auto& [change, n] : changes) std::printf(" %04X->%04X x%u", change.first, change.second, n);
+    std::printf("\n");
+    CHECK(failed == 0 && (draws[0] > 0) == half_draw && draws[1] == 0 && not_nan == 0 && differ[1] == 0 && differ[2] == 0);
+    CHECK(!one_sample || samples_differ == 0);
+    CHECK(differ[0] == 0);
   }
   // Depth between two single-sample surfaces over the same EDRAM, at 640x352 (Far Cry 3's half-resolution target;
   // smaller surfaces do not show a stale AMD depth cache): A at tile 1024 drawn at 0.5, B 11 tile rows further (A's rows
