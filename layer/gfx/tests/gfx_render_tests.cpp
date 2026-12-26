@@ -2802,14 +2802,13 @@ int main(int argc, char** argv) {
     };
     // depth_pitch: 80 or 240; clear_width: 160 or 80 columns of the 160-pitch colour, 40 rows.
     auto check = [&](const char* name, uint32_t depth_format, uint32_t depth_pitch, uint32_t colour_base,
-                     uint32_t clear_width, uint32_t word, float before_depth, uint32_t expect = 0) {
-      if (!expect) expect = word;
+                     uint32_t clear_width, uint32_t word, float before_depth, uint32_t tiles_before = 1, bool print = true) {
       const float rv[3][2] = {{0, 0}, {float(clear_width), 0}, {float(clear_width), 40}};
       for (uint32_t i = 0; i < 3; ++i) {
         SetBig(rect + 8 * i, Bits(rv[i][0]));
         SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
       }
-      const uint32_t depth_base = colour_base - 1, rows = 96, depth_tiles = depth_pitch / 80;
+      const uint32_t depth_base = colour_base - tiles_before, rows = 96, depth_tiles = depth_pitch / 80;
       CHECK(renderer.ClearDepthStencil({depth_base, depth_pitch, depth_format, 1}, before_depth, 0x5A));
       const std::vector<uint32_t> before = words(depth_base, depth_pitch, rows);
       const uint32_t carried = renderer.stats().edram_colour_clears_into_depth;
@@ -2831,39 +2830,39 @@ int main(int argc, char** argv) {
         const int64_t t = tile - int64_t(colour_base);
         return t >= 0 && t < 4 && (t % 2) < int64_t(clear_width / 80);
       };
+      const bool own_pitch = depth_pitch == 160 && tiles_before % 2 == 0;
       uint32_t right = 0, cleared = 0, kept = 0, first_wrong = UINT32_MAX;
       for (uint32_t y = 0; y < rows; ++y) {
         for (uint32_t x = 0; x < depth_pitch; ++x) {
           const uint32_t i = y * depth_pitch + x;
-          const bool c = covered(int64_t(depth_base) + int64_t(y / 16) * depth_tiles + x / 80);
-          const bool ok = c ? after[i] == expect : after[i] == before[i] && before[i] != expect;
+          // The colour's own rows at its own pitch: all 40 of them, a part of the third tile row too.
+          const bool c = own_pitch ? y >= 8 * tiles_before && y < 8 * tiles_before + 40
+                                   : covered(int64_t(depth_base) + int64_t(y / 16) * depth_tiles + x / 80);
+          const bool ok = c ? after[i] == word : after[i] == before[i] && before[i] != word;
           right += ok, cleared += c && ok, kept += !c && ok;
           if (!ok && first_wrong == UINT32_MAX) first_wrong = i;
         }
       }
-      std::printf("gfx_render_tests: %s: %u of %u words right (%u carried, %u kept; held %08X), %u surfaces cleared", name,
-                  right, rows * depth_pitch, cleared, kept, before[0],
-                  renderer.stats().edram_colour_clears_into_depth - carried);
-      if (first_wrong != UINT32_MAX) {
-        std::printf("; first wrong at row %u column %u: %08X", first_wrong / depth_pitch, first_wrong % depth_pitch,
-                    after[first_wrong]);
+      if (print || right != rows * depth_pitch) {
+        std::printf("gfx_render_tests: %s: %u of %u words right (%u carried, %u kept; held %08X), %u surfaces cleared", name,
+                    right, rows * depth_pitch, cleared, kept, before[0],
+                    renderer.stats().edram_colour_clears_into_depth - carried);
+        if (first_wrong != UINT32_MAX) {
+          std::printf("; first wrong at row %u column %u: %08X", first_wrong / depth_pitch, first_wrong % depth_pitch,
+                      after[first_wrong]);
+        }
+        std::printf("\n");
       }
-      std::printf("\n");
       CHECK(right == rows * depth_pitch && cleared > 0);
       CHECK(renderer.stats().edram_colour_clears_into_depth > carried);
+      return right == rows * depth_pitch;
     };
     // D24FS8 first, highest in EDRAM: each surface spans to its end, so one made later lower down is not over it yet.
-    // A word above float24 1.0 (0xFFFFFF: 1.99999988, white or opaque black over depth): a depth clear value outside
-    // [0, 1] (VUID-VkClearDepthStencilValue-depth-00022 without VK_EXT_depth_range_unrestricted): kept to the bit with
-    // the extension (the Radeon's D32S8 and the NVIDIA's D24S8 alike), 1.0 (0xF00000) without it.
-    {
-      const bool unrestricted = device.depth_unrestricted();
-      const bool kept = unrestricted;
-      std::printf("gfx_render_tests: depth clear values outside [0, 1] %s\n",
-                  unrestricted ? "kept (VK_EXT_depth_range_unrestricted)" : "clamped (no VK_EXT_depth_range_unrestricted)");
-      check("colour clear above 1.0 over D24FS8 of pitch 80", 1, 80, 2000, 160, 0xFFFFFF33u, 0.5f,
-            kept ? 0xFFFFFF33u : 0xF0000033u);
-    }
+    // A word above float24 1.0 (0xFFFFFF: 1.99999988, white or opaque black over depth): a colour surface over the same
+    // tiles reads the word itself, whatever the depth surface's host format makes of it.
+    std::printf("gfx_render_tests: depth clear values outside [0, 1] %s\n",
+                device.depth_unrestricted() ? "kept (VK_EXT_depth_range_unrestricted)" : "clamped (no VK_EXT_depth_range_unrestricted)");
+    check("colour clear above 1.0 over D24FS8 of pitch 80", 1, 80, 2000, 160, 0xFFFFFF33u, 0.5f);
     check("colour clear over D24FS8 of pitch 80", 1, 80, 1900, 160, 0xD0000011u, 0.5f);  // float24 0.25, stencil 11
     check("colour clear over D24S8 of pitch 240", 0, 240, 1800, 160, 0xFFFFFF22u, 0.0f);  // unorm 1.0, stencil 22
     check("narrow colour clear over D24S8 of pitch 80", 0, 80, 1600, 80, 0xFFFFFF11u, 0.0f);
@@ -2930,6 +2929,18 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: colour clears over other surfaces: %llu rectangles drawn\n",
                 (unsigned long long)(renderer.stats().edram_clear_draws - clear_draws));
     CHECK((attachments && *attachments == '1') || renderer.stats().edram_clear_draws > clear_draws);
+    // The word whatever order the renderer visits the surfaces over it in (a hash table's, another at each base and with
+    // each standard library): a depth surface of pitch 80, then one of the cleared colour's own pitch, at 24 bases each,
+    // downwards so that a surface is over none of the earlier clears. Float24 words a D24 host depth cannot hold.
+    uint32_t right[2] = {};
+    for (uint32_t i = 0; i < 24; ++i) {
+      const uint32_t base = 1100 - 20 * i;
+      right[0] += check("colour clear over D24FS8 of pitch 80, one of 24 bases", 1, 80, base, 160, 0x7FFFFF81u, 0.5f, 1, false);
+      right[1] += check("colour clear over D24FS8 of its pitch, one of 24 bases", 1, 160, base - 10, 160, 0x12345681u, 0.5f, 2, false);
+    }
+    std::printf("gfx_render_tests: colour clears over D24FS8 at 24 bases: the word to the bit at %u of pitch 80, at %u of its own "
+                "pitch\n", right[0], right[1]);
+    CHECK(right[0] == 24 && right[1] == 24);
   }
   // A resolve's GPU source drops the sources starting within the memory it wrote: the rows it wrote, in 32-row tiles,
   // not its image's rows (an image kept for its destination, taller from an earlier resolve). Crackdown's half-res
@@ -4482,13 +4493,14 @@ int main(int argc, char** argv) {
   // them (37); the 384-wide k_8_8_8_8 target of the resolve on the CPU over a GPU resolve (38); 42 with the checks
   // added since; the depth surface past the end of EDRAM (43); k_2_10_10_10, k_2_10_10_10_FLOAT and k_8_8_8_8 over the
   // same EDRAM (46); the colour clear above 1.0 over a D24FS8 surface: its colour target, depth surface and colour
-  // surface read over it (49).
+  // surface read over it (49); the 48 colour clears over D24FS8 at 24 bases, the same three each (193).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17), the two textures over a GPU source they cannot use (19), the page patched at six scales in turn and the page too wide to enlarge (26); the k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve is copied from its image (uploaded only without R16_UINT storage images).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
   // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402); the three clears of edge values over other surfaces (405); the 12 to k_8 on the GPU and on the CPU (417); the 96 to k_1_5_5_5 on the GPU and on the CPU and the one under a k_1_5_5_5 texture (514); the 360 of half floats to k_8_8_8_8 and k_2_10_10_10 on the GPU and on the CPU (874).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 26 + (renderer.Converts1555OnGpu() ? 0u : 1u) && stats.resolves == 874);
+  // Then the clears of those 48 (922).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 193 && stats.texture_uploads == 26 + (renderer.Converts1555OnGpu() ? 0u : 1u) && stats.resolves == 922);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

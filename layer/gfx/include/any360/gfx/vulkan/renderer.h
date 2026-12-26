@@ -743,8 +743,9 @@ class VulkanRenderer : public gfx::Renderer {
     }
     return false;
   }
-  // The tile rows of `surface` host rows [top, bottom) cover, written by it now.
-  void MarkWritten(Surface* surface, int32_t top, int32_t bottom);
+  // The tile rows of `surface` host rows [top, bottom) cover, written by it now; `version`: one write that several
+  // surfaces hold (ClearColourOverDepth), none of them newer than another.
+  void MarkWritten(Surface* surface, int32_t top, int32_t bottom, uint64_t version = 0);
   // A colour clear of `colour`'s samples [left, right) x [top, bottom) with the 32-bit EDRAM word `word`: the depth
   // surfaces of any pitch over the EDRAM tiles it covers whole read that word there from now on (depth word << 8 |
   // stencil, 24-bit unorm or float24), as the console's one EDRAM holds it. A depth pass at half resolution over the

@@ -969,7 +969,7 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
   return slot.get();
 }
 
-void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
+void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom, uint64_t version) {
   EdramGroup& g = *s->group;
   const int32_t row_height = 16 * int32_t(scale_);
   const int32_t first = std::max(top, 0) / row_height;
@@ -982,7 +982,7 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
   }
   {
     // One write: every row it covers gets the same new version.
-    const uint64_t version = ++edram_version_;
+    if (!version) version = ++edram_version_;
     const size_t row = s->row0 + size_t(first), rows = size_t(last - first);
     std::fill_n(g.version.begin() + ptrdiff_t(row), rows, version);
     std::fill_n(g.writer.begin() + ptrdiff_t(row), rows, s);
@@ -1061,7 +1061,17 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
   const int32_t sc = int32_t(scale_), row_height = 16 * sc;
   const size_t colour_depth_over = colour.depth_over_row;
   bool carried = false;
-  std::vector<std::pair<Surface*, size_t>> whole_rows;  // (surface, its group's tile row) it took whole
+  std::vector<std::pair<Surface*, int32_t>> taken;  // (surface, the first host row of a tile row it holds after the clear)
+  // Whether nothing over an EDRAM tile row was newer than what `s` held of it before the clear.
+  auto held_newest = [&](const Surface& s, size_t i) {
+    const size_t row = s.row0 + i;
+    const uint32_t tiles = (s.key.pitch + 79) / 80;
+    for (const auto& [key, other] : surfaces_) {
+      if (!other || !other->group || key.pitch != s.key.pitch || key.base % tiles != s.key.base % tiles) continue;
+      if (row < other->group->version.size() && other->group->version[row] > s.have[i]) return false;
+    }
+    return true;
+  };
   struct Run {
     int64_t row, rows, column0, column1;
   };
@@ -1187,32 +1197,28 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
     w[0] = std::min(w[0], box[0]), w[1] = std::min(w[1], box[1]), w[2] = std::max(w[2], box[2]), w[3] = std::max(w[3], box[3]);
     stats_.edram_colour_clear_rects += uint32_t(rects.size());
     carried = true;
-    // Rows it took whole (all its tiles) are its, newest; another surface of its group that took them whole from this
-    // clear too holds the same, and copies none of them from it (below).
-    // Rows it took in part are its too when it held the rest of them as they are (no newer writer in its group).
+    // Rows it took whole (all its tiles) it holds; rows it took in part too when it held the rest of them as they are.
     if (d->group) {
-      const EdramGroup& g = *d->group;
       for (const VkClearRect& r : rects) {
         const bool all = whole(r);
         for (int32_t y = r.rect.offset.y; y < r.rect.offset.y + int32_t(r.rect.extent.height); y += row_height) {
-          const size_t i = size_t(y / row_height), row = d->row0 + i;
+          const size_t i = size_t(y / row_height);
           if (i >= d->have.size()) break;
-          if (!all && g.writer[row] && g.writer[row] != d.get() && g.version[row] > d->have[i]) continue;
-          MarkWritten(d.get(), y, y + row_height);
-          if (all) whole_rows.push_back({d.get(), row});
+          if (all || held_newest(*d, i)) taken.push_back({d.get(), y});
         }
       }
     }
   }
   if (!carried) return;
-  std::vector<std::pair<Surface*, size_t>> taken = whole_rows;
-  std::sort(taken.begin(), taken.end());
-  for (const auto& [s, row] : whole_rows) {
-    const EdramGroup& g = *s->group;
-    Surface* writer = g.writer[row];
-    if (writer == s || !writer) continue;
-    const bool writer_took_it = std::binary_search(taken.begin(), taken.end(), std::make_pair(writer, row));
-    if (writer_took_it && row >= s->row0 && row - s->row0 < s->have.size()) s->have[row - s->row0] = g.version[row];
+  // One write of one word: every surface that took it holds it at the same version, the cleared colour too, whatever
+  // order they were visited in. None is converted from another, whose host format may not hold the word (a float24
+  // depth in D24).
+  const uint64_t version = ++edram_version_;
+  for (const auto& [s, y] : taken) MarkWritten(s, y, y + row_height, version);
+  if (colour.group && c0 == 0 && c1 == colour_tiles) {
+    for (int32_t r = r0; r < r1 && size_t(r) < colour.have.size(); ++r) {
+      if (colour.group->writer[colour.row0 + size_t(r)] == &colour) MarkWritten(&colour, r * row_height, (r + 1) * row_height, version);
+    }
   }
   // The cleared colour holds the same word: a depth surface of its pitch marked over it above has nothing to convert.
   colour.depth_over_row = colour_depth_over;

@@ -1,0 +1,27 @@
+runs 72 disturbed []
+scale 1 {'main': ({'none'}, 12), 'fix': ({'none'}, 12), 'control': ({'none'}, 12)}
+  frame main 9.085 [8.620-10.019] | fix 8.868 [8.164-9.891] | control 9.067 [7.746-9.573]
+        fix vs main: -2.38% [-10.8,+1.9] p 0.1588
+        control vs main: -0.20% [-9.8,+5.1] p 0.2454
+        control vs fix: +2.24% [-4.3,+6.6] p 0.3173
+  GPU   main 3.529 [3.201-3.651] | fix 3.287 [2.974-3.415] | control 3.262 [2.992-3.429]
+        fix vs main: -6.85% [-15.4,-2.1] p 0.0033
+        control vs main: -7.56% [-11.8,-2.9] p 0.0031
+        control vs fix: -0.76% [-5.9,+9.2] p 0.5858
+  layer main 1.114 [0.934-1.185] | fix 1.112 [0.932-1.178] | control 1.098 [0.937-1.178]
+        fix vs main: -0.21% [-16.6,+11.5] p 0.6693
+        control vs main: -1.48% [-9.3,+8.3] p 0.6026
+        control vs fix: -1.27% [-9.3,+17.8] p 0.5889
+scale 2 {'main': ({'none'}, 12), 'fix': ({'none'}, 12), 'control': ({'none'}, 12)}
+  frame main 16.397 [15.979-17.758] | fix 15.609 [14.671-16.415] | control 15.579 [14.944-16.083]
+        fix vs main: -4.80% [-10.7,-3.1] p 0.0001
+        control vs main: -4.99% [-10.9,-3.6] p 0.0000
+        control vs fix: -0.19% [-3.9,+3.4] p 0.7987
+  GPU   main 9.241 [9.211-9.278] | fix 8.442 [8.393-8.512] | control 8.458 [8.432-8.495]
+        fix vs main: -8.65% [-8.9,-8.4] p 0.0000
+        control vs main: -8.47% [-8.8,-8.1] p 0.0000
+        control vs fix: +0.19% [-0.2,+0.6] p 0.1773
+  layer main 4.337 [4.322-4.360] | fix 4.324 [4.296-4.365] | control 4.331 [4.318-4.352]
+        fix vs main: -0.28% [-0.5,-0.0] p 0.0241
+        control vs main: -0.13% [-0.4,+0.3] p 0.3491
+        control vs fix: +0.15% [-0.2,+0.7] p 0.1269
