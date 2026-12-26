@@ -61,12 +61,16 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   a native's limit: only replacing Any360 with title-specific hand-written assembly would be faster. The way there:
   everything bound to Any360, then the bottlenecks found and rewritten in the title's own code (the port's work);
   Any360 function and GPU work goes to the library owner.
-- Decouple the game loop from rendering and catch up on time (owner, 2026-12-26): the simulation (game logic and
-  physics) runs at the title's own fixed step, apart from the frame rate. No interpolated frames and no repeated
-  frames: a repeated image is never presented or counted as a new frame, FPS counts only images that differ, and if
-  a title's decoupling still shows the same state, the report says so plainly. When rendering falls behind, the simulation catches up with real time
-  by running extra fixed steps, never slow motion. A cap on catch-up steps only applies after a long stall, and the
-  dropped time is logged. Use the common catch-up helper from the library owner once it exists, not a per-title copy.
+- **Fixed simulation step, variable display** (owner, 2026-12-26). The game loop and physics are decoupled from
+  rendering:
+  - **Simulation:** advances only by the title's own fixed step. It never depends on the frame rate, so physics, AI
+    and replays behave the same at 30 or 500 FPS.
+  - **Display:** presents the latest simulated state as soon as an image is ready, at its own variable rate. Between
+    two steps it may draw the same state again; no interpolated or invented images.
+  - **Catch-up:** when rendering falls behind, the next image runs as many fixed steps as needed to bring game time
+    back to real time. Never slow motion. A cap applies only after a long stall (loading, freeze), and the dropped
+    time is logged.
+  - Use the library owner's common catch-up helper once it exists, not a per-title copy.
 - Keep the tools current (owner, 2026-12-24): the latest Clang and toolchain, and the latest ReXGlue SDK base. The
   library owner moves Any360 and the SDK series first and compares old and new side by side; once it is proven, the
   ports handler rebuilds the titles on it one at a time, each with its verify.
