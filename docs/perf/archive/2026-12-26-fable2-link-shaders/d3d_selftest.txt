@@ -1,0 +1,4 @@
+Any360 D3D self-test: 2 cases on a copy of device 44152480
+buffer append                  3000 calls, 0 declined, 0 different; median original 26.3 ns, native 13.8 ns (1.91x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 8 B, native's 8 B (median)
+D3D_LinkShaders                3000 calls, 0 declined, 0 different; median original 288.8 ns, native 91.3 ns (3.16x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 41 B, native's 41 B (median)
+2 cases run (0 with nothing compared), 0 not run
