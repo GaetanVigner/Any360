@@ -18,7 +18,8 @@ Every `mftb` of the recompiled code is a call of `rex::chrono::Clock::QueryGuest
 `system_exports.inc` now defines that function in the title (`ANY360_REXGLUE_BIND_TIME_BASE`, left out with
 `ANY360_REXGLUE_SKIP_TimeBase`), and a guest DLL's module forwards to the executable's: one clock a process. InterruptTime
 and the tick count derive from it. The runtime's own clock settings (`clock_no_scaling`, `clock_source_raw`, its time
-scalar) no longer reach `mftb`. This reaches every title; no switch at run time turns it off.
+scalar) no longer reach `mftb`. In 0.1.1492 this reached every title, with no switch. Since
+[2026-12-26-time-base-switch](../2026-12-26-time-base-switch/) the counter is behind `any360_time_base_processor`, off.
 
 ## Against the clock before
 
@@ -29,7 +30,8 @@ the reduced ratio, rounded down once; no error adds up from read to read. The te
 
 - from the host's clock: the same value at every read, at five rates of that clock;
 - from the processor's counter: the clock before gave the host's 100 ns steps, 5 ticks each; this one gives the ticks
-  between them. The least and the most difference are printed (the test allows -10 to +15 ticks, 0.2 to 0.3 us).
+  between them. Not the same values: -8 to +6 ticks from the clock before, 733,855 of 5,000,000 reads identical (the
+  test allows -10 to +15 ticks, 0.2 to 0.3 us).
 
 ## The rate: known and open
 
@@ -102,4 +104,5 @@ the 15.3 ns; `rdtsc` would save 6 ns and let a read pass the loads before it.
 
 **Slower in one case: the fallback.** 35.2 ns against 21.4 for the runtime's clock, 0.6x, on a machine whose counter is not
 trusted. Measured here by taking that path on purpose; this machine does not. On a machine that has to, the host's clock
-itself is another timer and costs more than here, not measured. To make at least as fast as the runtime's.
+itself is another timer and costs more than here, not measured. See
+[2026-12-26-time-base-switch](../2026-12-26-time-base-switch/).

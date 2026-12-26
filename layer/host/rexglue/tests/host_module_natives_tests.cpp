@@ -374,6 +374,7 @@ int main() {
 #else
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "native";
+  if (mode == "clock" && argc > 4) CHECK(any360::sys::UseProcessorTimeBase());
   if (mode == "clock" && argc > 3) CHECK(any360::sys::SetTimeBaseHz(std::strtoull(argv[3], nullptr, 10)));
   if (mode == "resolved" || mode == "original" || mode == "verify" || mode == "bench") {
     Run(&sub_82000100, kBuffer, 0, 16);

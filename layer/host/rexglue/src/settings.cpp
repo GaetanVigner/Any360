@@ -120,6 +120,10 @@ REXCVAR_DEFINE_UINT32(any360_language, 0, "Kernel",
 REXCVAR_DEFINE_BOOL(any360_time_base_49875, false, "Kernel",
                     "Any360: the title's time base (mftb), KeQueryPerformanceFrequency and the clocks they agree with run "
                     "at 49.875 MHz instead of 50 MHz; read once at the start");
+REXCVAR_DEFINE_BOOL(any360_time_base_processor, false, "Kernel",
+                    "Any360: the title's time base (mftb) and the clocks it agrees with read the processor's counter; false: "
+                    "the host's clock, as the runtime's guest clock counts it; read once at the start");
+REXCVAR_DECLARE(bool, any360_xdk_verify);
 REXCVAR_DEFINE_BOOL(any360_sys_trace, false, "Kernel",
                     "Any360: log the first call of each system call that goes to any360::sys, and to the runtime");
 REXCVAR_DEFINE_BOOL(any360_sys_trace_all, false, "Kernel",
@@ -633,8 +637,8 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
     REXLOG_INFO("Any360: KeQueryPerformanceFrequency answers {} Hz, the rate mftb runs at; the console's own value is "
                 "unconfirmed (any360_time_base_49875)", rate);
   });
-  REXLOG_INFO("Any360: the guest's time base from the {}, at {} Hz",
-              any360::sys::TimeBaseFromProcessor() ? "processor's counter" : "host's clock", any360::sys::TimeBaseHz());
+  const std::string time_base = StartGuestTimeBase(REXCVAR_GET(any360_time_base_processor), REXCVAR_GET(any360_xdk_verify));
+  REXLOG_INFO("Any360: the guest's time base: {}, at {} Hz", time_base, any360::sys::TimeBaseHz());
   REXLOG_INFO("Any360: {}", any360::sys::KeepTimerResolution());
   ChooseCamera();
   ShowVersionInWindowTitle();
@@ -859,6 +863,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
 
 void StopSystemFromSettings() {
   xdk::ReportVerifyByAddress();
+  if (const std::string line = TimeBaseCheckLine(); !line.empty()) REXLOG_INFO("Any360 time base check: {}", line);
   if (!g_started_from_settings) return;
   any360::sys::XamState().RunTitleTerminateNotifications();
 #ifdef ANY360_REXGLUE_AUDIO

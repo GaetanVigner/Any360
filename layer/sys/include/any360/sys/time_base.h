@@ -1,8 +1,14 @@
 // The guest's time base: the 64-bit counter `mftb` reads, from one clock for the whole title.
-// mftb, QueryPerformanceCounter, KeQueryPerformanceFrequency, KeQueryInterruptTime, GetTickCount and
-// KeTimeStampBundle's interrupt time and tick count all come from it: one rate, one origin (0 when the layer starts).
+// mftb, QueryPerformanceCounter and KeQueryPerformanceFrequency are its count and its rate. KeQueryInterruptTime,
+// GetTickCount and KeTimeStampBundle's two counts (variables.h) come from the host's clock, or from the time base where
+// it reads the processor's counter.
 //
-// TimeBaseClock reads the processor's counter and scales it with one multiplication (the high half of a 64 x 64-bit
+// Two ways, chosen before the first read (UseProcessorTimeBase; the first without it):
+//   - the host's clock at every read, scaled: the values and the origin of the runtime's guest clock once it is given
+//     (AdoptGuestClock);
+//   - the processor's counter, from an origin of its own (0 when the layer starts).
+//
+// For the second TimeBaseClock reads the counter and scales it with one multiplication (the high half of a 64 x 64-bit
 // product). The counter's own rate is measured against the host's clock, and measured again as the title runs: the
 // clock is a chain of segments of at most a second, each a start (cycles, ticks) and a scale. The first read past a
 // segment's end starts the next one, at or after the last value the old one could give, with the scale that meets the
@@ -12,6 +18,7 @@
 //   - a counter that restarted or leapt (a computer that slept) falls outside the segment, and the next one starts
 //     from the host's clock, at most a millisecond after it.
 // Where the processor's counter cannot be trusted (Steady() below, asked once) every read takes the host's clock.
+// `processor` false: the count never comes from it.
 #pragma once
 
 #include <atomic>
@@ -48,6 +55,11 @@ constexpr uint64_t ToTicks(uint64_t count, uint64_t hz, uint64_t rate) {
   return count / hz * rate + count % hz * rate / hz;
 }
 
+// `count` units of a clock of `hz`, in 100-ns units, rounded down.
+constexpr uint64_t HundredNanoseconds(uint64_t count, uint64_t hz) {
+  return hz == 10'000'000 ? count : ToTicks(count, hz, 10'000'000);
+}
+
 // The host's two clocks.
 struct HostSource {
   // The processor's counter, read after every load before it.
@@ -74,7 +86,8 @@ class TimeBaseClock {
  public:
   static constexpr uint64_t kCoreSkew = 100'000;  // cycles two cores' counters may be read apart
 
-  explicit TimeBaseClock(Source source = {}, uint64_t rate = kTimeBaseHz) : source_(source), hz_(rate) {
+  explicit TimeBaseClock(Source source = {}, uint64_t rate = kTimeBaseHz, bool processor = true)
+      : source_(source), hz_(rate), processor_(processor) {
     current_.store(&ring_[0], std::memory_order_relaxed);
     boot_ = last_ = Take();
   }
@@ -83,6 +96,7 @@ class TimeBaseClock {
 
   uint64_t Read() {
     const Segment* const s = current_.load(std::memory_order_acquire);
+    if (!s) return ReadHost();
     const uint64_t past = source_.Cycles() - s->cycles.load(std::memory_order_relaxed);
     if (past < s->span.load(std::memory_order_relaxed)) [[likely]] return At(*s, past);
     return ReadSlow();
@@ -95,6 +109,32 @@ class TimeBaseClock {
     hz_ = rate;
     return true;
   }
+  // Whether the processor's counter may be used, before the first read; false after it.
+  bool SetProcessor(bool processor) {
+    std::lock_guard lock(mutex_);
+    if (mode_.load(std::memory_order_relaxed) != Mode::kUnknown) return processor == processor_;
+    processor_ = processor;
+    return true;
+  }
+
+  // Before the first read, on the host's clock: goes on from `clock`, a guest clock that is the host's times
+  // `numerator` / `denominator` from an origin of its own. A whole ratio at this clock's rate: its values computed here
+  // from now on; else `clock` itself is read.
+  enum class Adopted { kTooLate, kComputed, kCalled };
+  Adopted Adopt(uint64_t (*clock)(), uint64_t numerator, uint64_t denominator) {
+    std::lock_guard lock(mutex_);
+    if (mode_.load(std::memory_order_relaxed) != Mode::kUnknown || processor_) return Adopted::kTooLate;
+    BeginHost();
+    Pair first, second;
+    if (denominator == 1 && numerator == times_ && times_ && At(clock, first) && At(clock, second) &&
+        second.value - first.value == (second.host - first.host) * times_) {
+      host_boot_ = first.host, origin_ = first.value;
+    } else {
+      times_ = 0, outside_ = clock;
+    }
+    Publish();
+    return outside_ ? Adopted::kCalled : Adopted::kComputed;
+  }
 
   // Whether the processor's counter is used (known after the first read).
   bool FromProcessor() const { return mode_.load(std::memory_order_acquire) == Mode::kProcessor; }
@@ -105,6 +145,7 @@ class TimeBaseClock {
   uint64_t HostTicks() { return Ticks(source_.Host()); }
 
   Source& source() { return source_; }
+  uint64_t rate() const { return hz_; }
 
  private:
   // In ticks:
@@ -119,6 +160,9 @@ class TimeBaseClock {
   };
   struct Sample {
     uint64_t cycles = 0, host = 0;
+  };
+  struct Pair {
+    uint64_t host = 0, value = 0;
   };
   // A reader keeps a segment for the time of a multiplication: 256 segments are at least seconds of reads.
   static constexpr size_t kRing = 256;
@@ -139,21 +183,46 @@ class TimeBaseClock {
     return best;
   }
 
+  // `clock`'s value at a count of the host's clock: a read of it between two equal ones of the host's.
+  bool At(uint64_t (*clock)(), Pair& out) {
+    for (int i = 0; i < 10'000; ++i) {
+      const uint64_t before = source_.Host(), value = clock();
+      if (source_.Host() == before) return out = {before, value}, true;
+    }
+    return false;
+  }
+
+  // Under the mutex: the host's clock from here on, from the clock's own origin.
+  void BeginHost() {
+    host_boot_ = boot_.host, origin_ = 0;
+    times_ = hz_ % source_.HostHz() == 0 ? hz_ / source_.HostHz() : 0;
+  }
+  void Publish() {
+    current_.store(nullptr, std::memory_order_release);
+    mode_.store(Mode::kHost, std::memory_order_release);
+  }
+  uint64_t ReadHost() {
+    if (outside_) return outside_();
+    const uint64_t host = source_.Host(), past = host > host_boot_ ? host - host_boot_ : 0;
+    return origin_ + (times_ ? past * times_ : time_base::ToTicks(past, source_.HostHz(), hz_));
+  }
+
   uint64_t Ticks(uint64_t host) const {
     return host > boot_.host ? time_base::ToTicks(host - boot_.host, source_.HostHz(), hz_) : 0;
   }
 
   [[gnu::noinline, gnu::cold]] uint64_t ReadSlow() {
-    if (mode_.load(std::memory_order_acquire) == Mode::kHost) return HostTicks();
+    if (mode_.load(std::memory_order_acquire) == Mode::kHost) return ReadHost();
     std::lock_guard lock(mutex_);
     if (mode_.load(std::memory_order_relaxed) == Mode::kUnknown) {
-      if (!source_.Steady() || !Measure()) {
-        mode_.store(Mode::kHost, std::memory_order_release);
-        return HostTicks();
+      if (!processor_ || !source_.Steady() || !Measure()) {
+        BeginHost(), Publish();
+        return ReadHost();
       }
       mode_.store(Mode::kProcessor, std::memory_order_release);
       return Start(0, 0);
     }
+    if (mode_.load(std::memory_order_relaxed) == Mode::kHost) return ReadHost();
     const Segment& s = *current_.load(std::memory_order_relaxed);
     const uint64_t begin = s.cycles.load(std::memory_order_relaxed), span = s.span.load(std::memory_order_relaxed);
     const uint64_t now = source_.Cycles();
@@ -209,7 +278,11 @@ class TimeBaseClock {
 
   Source source_;
   uint64_t hz_;
-  std::atomic<const Segment*> current_{nullptr};
+  std::atomic<const Segment*> current_{nullptr};  // null: the host's clock
+  // The host's clock: the count at `host_boot_` and the ticks a unit (0: not whole), or the clock called instead.
+  uint64_t host_boot_ = 0, origin_ = 0, times_ = 0;
+  uint64_t (*outside_)() = nullptr;
+  bool processor_;
   std::atomic<Mode> mode_{Mode::kUnknown};
   std::atomic<uint64_t> segments_{0}, jumps_{0};
   std::mutex mutex_;
@@ -222,6 +295,14 @@ class TimeBaseClock {
 uint64_t TimeBase();
 // Its rate, KeQueryPerformanceFrequency's answer.
 uint64_t TimeBaseHz();
+// The processor's counter for the title's clocks, set at the start: false once a clock of the title has been read.
+bool UseProcessorTimeBase();
+namespace time_base {
+extern constinit bool g_processor_asked;
+}
+inline bool ProcessorTimeBaseAsked() { return time_base::g_processor_asked; }
+// Without it, at the start: the time base goes on as `clock` counts (see TimeBaseClock::Adopt).
+TimeBaseClock<time_base::HostSource>::Adopted AdoptGuestClock(uint64_t (*clock)(), uint64_t numerator, uint64_t denominator);
 // The rate, one of the two above, set at the start: false for another, or once a clock of the title has been read.
 bool SetTimeBaseHz(uint64_t rate);
 // Whether it comes from the processor's counter; the host's clock otherwise.

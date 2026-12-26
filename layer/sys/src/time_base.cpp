@@ -1,4 +1,5 @@
 #include "any360/sys/time_base.h"
+#include "any360/sys/time_base_check.h"
 
 #include <cpuid.h>
 
@@ -16,6 +17,7 @@
 
 namespace any360::sys {
 namespace time_base {
+constinit bool g_processor_asked = false;
 namespace {
 
 // The processor says its counter runs at one rate in every state, and has rdtscp.
@@ -71,7 +73,7 @@ bool HostSource::Steady() {
 
 namespace {
 TimeBaseClock<time_base::HostSource>& Clock() {
-  static TimeBaseClock<time_base::HostSource> clock;
+  static TimeBaseClock<time_base::HostSource> clock({}, kTimeBaseHz, false);
   return clock;
 }
 constinit uint64_t g_rate = kTimeBaseHz;
@@ -87,6 +89,38 @@ bool SetTimeBaseHz(uint64_t rate) {
   g_rate = rate;
   return true;
 }
+
+bool UseProcessorTimeBase() {
+  if (!Clock().SetProcessor(true)) return false;
+  time_base::g_processor_asked = true;
+  return true;
+}
+
+TimeBaseClock<time_base::HostSource>::Adopted AdoptGuestClock(uint64_t (*clock)(), uint64_t numerator, uint64_t denominator) {
+  return Clock().Adopt(clock, numerator, denominator);
+}
+
+namespace {
+// The counter's clock compared with the host's: the title's own where it reads the counter, else one beside it.
+TimeBaseCheck<time_base::HostSource>& Check() {
+  static TimeBaseClock<time_base::HostSource> beside({}, g_rate, true);
+  static TimeBaseCheck<time_base::HostSource> check(ProcessorTimeBaseAsked() ? Clock() : beside);
+  return check;
+}
+}  // namespace
+
+bool StartTimeBaseCheck() { return Check().Start(); }
+
+uint64_t CheckedTimeBase() {
+  thread_local uint32_t reads = 0;
+  const bool sampled = ++reads % kTimeBaseCheckEvery == 0;
+  if (!sampled) return TimeBase();
+  if (ProcessorTimeBaseAsked()) return Check().Sample();
+  Check().Sample();
+  return Check().Title([] { return TimeBase(); });
+}
+
+TimeBaseChecked TimeBaseCheckResult() { return Check().Result(); }
 
 bool TimeBaseFromProcessor() {
   TimeBase();

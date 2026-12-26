@@ -47,4 +47,5 @@ reads of a clock cannot be equal.
 | the host's own QueryPerformanceCounter | 15.4 | 1.4x |
 
 The gain is the time base's; the native adds nothing to the title's code on the same clock. Its limit is the counter's
-read, 13.2 ns.
+read, 13.2 ns. Since [2026-12-26-time-base-switch](../2026-12-26-time-base-switch/) a title has that clock only with
+`any360_time_base_processor`, off by default.

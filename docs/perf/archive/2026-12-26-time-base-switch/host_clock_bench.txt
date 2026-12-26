@@ -1,0 +1,156 @@
+== round 1 host_clock_bench 21 2026-12-26T04:37:40
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.53 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.23 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.52 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.47 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.36 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.62 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.88 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.21 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.91 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.86 ns | 0 bytes, 0 allocations
+== round 2 host_clock_bench 21 2026-12-26T04:37:41
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.56 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.23 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.44 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.47 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.25 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.61 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.89 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.86 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.06 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.88 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.86 ns | 0 bytes, 0 allocations
+== round 3 host_clock_bench 21 2026-12-26T04:37:42
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.04 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.31 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.47 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.47 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.29 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.62 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.89 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.07 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.86 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.86 ns | 0 bytes, 0 allocations
+== round 4 host_clock_bench 21 2026-12-26T04:37:43
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.01 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.21 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.45 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.46 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.25 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.60 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.06 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.86 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.86 ns | 0 bytes, 0 allocations
+== round 5 host_clock_bench 21 2026-12-26T04:37:43
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    0.99 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.23 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.44 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.47 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.25 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.61 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.85 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.06 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.87 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.85 ns | 0 bytes, 0 allocations
+== round 6 host_clock_bench 21 2026-12-26T04:37:44
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.03 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.21 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.45 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.46 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.24 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.62 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.85 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.83 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.06 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.88 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.87 ns | 0 bytes, 0 allocations
+== round 7 host_clock_bench 21 2026-12-26T04:37:45
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.49 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.23 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.45 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.47 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.25 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.62 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.85 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.06 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.85 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.85 ns | 0 bytes, 0 allocations
+== round 8 host_clock_bench 21 2026-12-26T04:37:46
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    0.99 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.12 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.44 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.47 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.27 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.47 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.86 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.85 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.07 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.87 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.86 ns | 0 bytes, 0 allocations
+== round 9 host_clock_bench 21 2026-12-26T04:37:47
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.43 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.24 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.44 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.46 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.25 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.61 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.85 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.08 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.87 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.85 ns | 0 bytes, 0 allocations
+== round 10 host_clock_bench 21 2026-12-26T04:37:48
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.01 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.25 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.45 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.47 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.24 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.61 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.85 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.06 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.87 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.87 ns | 0 bytes, 0 allocations
+== round 11 host_clock_bench 21 2026-12-26T04:37:49
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.05 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.10 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.45 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.46 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.27 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.42 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.85 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.08 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.85 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.85 ns | 0 bytes, 0 allocations
+== round 12 host_clock_bench 21 2026-12-26T04:37:49
+host_clock_bench: 21 runs of 200000 calls; Any360's time base: the host's clock, as the runtime's guest clock counts it
+  a call that reads no clock                 |    1.00 ns | 0 bytes, 0 allocations
+  mftb: the runtime's guest clock            |   21.20 ns | 0 bytes, 0 allocations
+  mftb: Any360's time base                   |   17.44 ns | 0 bytes, 0 allocations
+  mftb: with the processor's counter         |   15.47 ns | 0 bytes, 0 allocations
+  mftb: that counter not trusted             |   17.24 ns | 0 bytes, 0 allocations
+  QPC: the title's code, runtime's clock     |   21.64 ns | 0 bytes, 0 allocations
+  QPC: the title's code, Any360's time base  |   17.84 ns | 0 bytes, 0 allocations
+  QPC: the native                            |   17.85 ns | 0 bytes, 0 allocations
+  QPC: the host's own                        |   15.08 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime before                |   15.90 ns | 0 bytes, 0 allocations
+  KeQueryInterruptTime                       |   15.88 ns | 0 bytes, 0 allocations

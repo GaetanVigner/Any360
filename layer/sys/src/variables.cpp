@@ -10,10 +10,27 @@
 #include "any360/sys/time_base.h"
 #include "any360/sys/xam.h"
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace any360::sys {
 
 namespace {
 
+#if defined(_WIN32)
+uint64_t HostNow() {
+  LARGE_INTEGER now;
+  QueryPerformanceCounter(&now);
+  return uint64_t(now.QuadPart);
+}
+#else
+uint64_t HostNow() { return time_base::HostSource::Host(); }
+#endif
+const uint64_t kBoot = HostNow(), kHostHz = time_base::HostSource::HostHz();
 static_assert(kTimeBaseHz == 5 * 10'000'000 && kTimeBaseHzInTitles * 80 == 399 * 10'000'000ull);
 
 uint32_t FourCC(const char* tag) { return uint32_t(tag[0]) << 24 | uint32_t(tag[1]) << 16 | uint32_t(tag[2]) << 8 | uint32_t(tag[3]); }
@@ -64,6 +81,9 @@ void KernelVariables::Tick(Guest g) {
 }
 
 uint64_t InterruptTime() {
+  if (!ProcessorTimeBaseAsked()) {
+    return time_base::HundredNanoseconds(HostNow() - kBoot, kHostHz);
+  }
   const uint64_t ticks = TimeBase();
   return TimeBaseHz() == kTimeBaseHz ? ticks / 5 : ticks * 80 / 399;
 }

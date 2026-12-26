@@ -7,7 +7,10 @@
 // cores; the low bits; the rate and the origin KeQueryPerformanceFrequency, KeQueryInterruptTime, GetTickCount and
 // KeTimeStampBundle share; the drift over `seconds` (10).
 // The rates, set before the first read only.
-// Run: sys_time_base_tests [seconds [rate]]
+// The clocks of a title without the processor's counter, each against its own form before any360/sys/time_base.h: mftb
+// against the runtime's guest clock, segments and origin included; the interrupt time and the tick count against
+// variables.cpp's. The comparison a running title makes (time_base_check.h), on counters that are right and wrong.
+// Run: sys_time_base_tests [seconds [rate [processor]]]: the host's clocks through the processor's counter with the last
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -16,11 +19,13 @@
 #include <cstdlib>
 #include <numeric>
 #include <random>
+#include <string_view>
 #include <thread>
 #include <vector>
 
 #include "any360/sys/threading.h"
 #include "any360/sys/time_base.h"
+#include "any360/sys/time_base_check.h"
 #include "any360/sys/variables.h"
 
 #if defined(_WIN32)
@@ -137,6 +142,138 @@ void AgainstTheClockBefore() {
   CHECK(clock.FromProcessor() && least >= -10 && most <= 15);
 }
 
+// The runtime's guest clock (rex/chrono/clock.cpp): segments, one a change of the ratio, each from the host's count and
+// the guest's at its start.
+struct RuntimeClock {
+  Machine* m;
+  uint64_t host_base, guest_base = 0, numerator = 1, denominator = 1;
+  explicit RuntimeClock(Machine* machine) : m(machine), host_base(Simulated{machine}.Host()) {}
+  uint64_t Read() const {
+    const uint64_t host = Simulated{m}.Host(), delta = host > host_base ? host - host_base : 0;
+    const uint64_t whole = delta / denominator, rest = delta % denominator;
+    return guest_base + whole * numerator + rest * numerator / denominator;
+  }
+  void SetFrequency(uint64_t rate) {
+    uint64_t n = rate * 10, d = m->host_hz * 10;
+    const uint64_t divisor = std::gcd(n, d);
+    guest_base = Read(), host_base = Simulated{m}.Host(), numerator = n / divisor, denominator = d / divisor;
+  }
+};
+RuntimeClock* g_runtime = nullptr;
+uint64_t g_runtime_calls = 0;
+uint64_t ReadRuntime() { return ++g_runtime_calls, g_runtime->Read(); }
+
+// variables.cpp's interrupt time before the time base, on Windows.
+uint64_t InterruptTimeBefore(int64_t counter, int64_t boot, int64_t rate) {
+  const int64_t ticks = counter - boot;
+  if (rate == 10000000) return uint64_t(ticks);
+  return uint64_t(ticks / rate * 10000000 + ticks % rate * 10000000 / rate);
+}
+
+void AsBefore() {
+  for (const uint64_t host_hz : {10'000'000ull, 3'579'545ull, 14'318'180ull, 24'000'000ull, 1'000'000'000ull, 25'000'000ull}) {
+    std::mt19937_64 rng(host_hz + g_rate);
+    Machine m;
+    m.host_hz = host_hz, m.ns = double(rng() % 1'000'000'000'000);
+    RuntimeClock runtime(&m);
+    g_runtime = &runtime, g_runtime_calls = 0;
+    m.Pass(double(rng() % 50'000'000));
+    const uint64_t boot = Simulated{&m}.Host();
+    Clock clock(Simulated{&m}, g_rate, false);
+    m.Pass(double(rng() % 900'000'000));
+    runtime.SetFrequency(g_rate);
+    m.Pass(12'345), runtime.SetFrequency(g_rate);
+    m.Pass(double(rng() % 70'000'000));
+    const bool whole = g_rate % host_hz == 0;
+    CHECK(clock.Adopt(&ReadRuntime, runtime.numerator, runtime.denominator) ==
+          (whole ? Clock::Adopted::kComputed : Clock::Adopted::kCalled));
+    CHECK(clock.Adopt(&ReadRuntime, 1, 1) == Clock::Adopted::kTooLate && !clock.SetProcessor(true) && clock.SetProcessor(false));
+    const uint64_t cycles = m.reads, calls = g_runtime_calls;
+    uint32_t count = 0, interrupt = 0, milliseconds = 0;
+    constexpr uint32_t kReads = 1'000'000;
+    for (uint32_t i = 0; i < kReads; ++i) {
+      m.Pass(double(rng() % (i % 1000 ? 5'000 : 100'000'000)));
+      count += clock.Read() != runtime.Read();
+      const uint64_t host = Simulated{&m}.Host();
+      const uint64_t now = time_base::HundredNanoseconds(host - boot, host_hz);
+      const uint64_t old = InterruptTimeBefore(int64_t(host), int64_t(boot), int64_t(host_hz));
+      interrupt += now != old, milliseconds += uint32_t(now / 10000) != uint32_t(old / 10000);
+    }
+    std::printf("as before, host's clock at %llu Hz, %llu: of %u reads differ: mftb %u (%s), interrupt time %u, tick count %u\n",
+                (unsigned long long)host_hz, (unsigned long long)g_rate, kReads, count,
+                whole ? "computed" : "the runtime's function", interrupt, milliseconds);
+    CHECK(count == 0 && interrupt == 0 && milliseconds == 0 && m.reads == cycles);
+    CHECK(g_runtime_calls - calls == (whole ? 0 : kReads));
+  }
+  {
+    // A clock that is not the ratio it says: read itself, never computed.
+    Machine m;
+    RuntimeClock runtime(&m);
+    g_runtime = &runtime;
+    Clock clock(Simulated{&m}, g_rate, false);
+    runtime.SetFrequency(g_rate * 2);
+    CHECK(clock.Adopt(&ReadRuntime, runtime.numerator, runtime.denominator) == Clock::Adopted::kCalled);
+    m.Pass(1e9);
+    CHECK(clock.Read() == runtime.Read());
+  }
+  {
+    // Without a clock to adopt: from its own origin, the processor's counter read no more once the first read has
+    // settled the mode.
+    Machine m;
+    Clock clock(Simulated{&m}, g_rate, false);
+    clock.Read();
+    const uint64_t cycles = m.reads;
+    m.Pass(1e9);
+    const uint64_t now = clock.Read();
+    CHECK(!clock.FromProcessor() && m.reads == cycles && std::abs(Microseconds(double(now) - double(g_rate))) < 0.2);
+  }
+}
+
+void ComparedInATitle() {
+  const auto run = [](Machine& m, TimeBaseCheck<Simulated>& check, double seconds) {
+    const double start = m.ns;
+    while (m.ns - start < seconds * 1e9) m.Pass(20'000), check.Sample();
+  };
+  const auto print = [](const char* what, const TimeBaseChecked& r) {
+    std::printf("compared in a title, %s: %llu reads, at most %llu ahead, %llu behind (a step is %llu), %llu back\n", what,
+                (unsigned long long)r.compared, (unsigned long long)r.ahead, (unsigned long long)r.behind,
+                (unsigned long long)r.step, (unsigned long long)r.back);
+  };
+  {
+    Machine m;
+    Clock clock(Simulated{&m}, g_rate);
+    TimeBaseCheck<Simulated> check(clock);
+    CHECK(check.Start());
+    run(m, check, 10);
+    const TimeBaseChecked r = check.Result();
+    print("a right counter", r);
+    CHECK(r.compared > 400'000 && r.ahead <= 15 && r.behind <= 10 && r.back == 0 && r.title_back == 0 && r.step == 5);
+    m.cycles += 0.0005 * m.hz;
+    run(m, check, 0.01);
+    print("one 500 us ahead", check.Result());
+    CHECK(check.Result().ahead > g_rate / 2100 && check.Result().back == 0);
+  }
+  {
+    Machine m;
+    Clock clock(Simulated{&m}, g_rate);
+    TimeBaseCheck<Simulated> check(clock);
+    CHECK(check.Start());
+    run(m, check, 2.3);
+    m.cycles -= 0.0005 * m.hz;
+    run(m, check, 0.01);
+    print("one that went back 500 us", check.Result());
+    CHECK(check.Result().behind > g_rate / 2100 && check.Result().back > 0);
+    CHECK(check.Title([] { return uint64_t(100); }) == 100 && check.Title([] { return uint64_t(99); }) == 99);
+    CHECK(check.Result().title_back == 1);
+  }
+  {
+    Machine m;
+    m.steady = false;
+    Clock clock(Simulated{&m}, g_rate);
+    CHECK(!TimeBaseCheck<Simulated>(clock).Start());
+  }
+}
+
 void SimulatedTests() {
   static_assert(time_base::Fraction(1, 2) == uint64_t(1) << 63);
   static_assert(time_base::Fraction(1, 3) == 0x5555555555555555ull);
@@ -208,8 +345,10 @@ void SimulatedTests() {
     m.steady = false;
     Clock clock(Simulated{&m}, g_rate);
     uint64_t last = 0;
+    clock.Read();
+    const uint64_t cycles = m.reads;
     const double worst = Follow(clock, m, 1, 50'000, last);
-    CHECK(!clock.FromProcessor() && worst < 0.2 && clock.segments() == 0);
+    CHECK(!clock.FromProcessor() && worst < 0.2 && clock.segments() == 0 && m.reads == cycles);
     m.steady = true;
     Follow(clock, m, 1, 50'000, last);
     CHECK(!clock.FromProcessor());
@@ -338,13 +477,17 @@ void OtherClocks() {
   CHECK(!SetTimeBaseHz(other) && SetTimeBaseHz(TimeBaseHz()) && KeQueryPerformanceFrequency() == TimeBaseHz());
   const bool fifths = TimeBaseHz() == kTimeBaseHz;
   const auto units = [&](uint64_t ticks) { return fifths ? ticks / 5 : ticks * 80 / 399; };
+  // The interrupt time is the time base in its units, from one origin with the processor's counter, else a constant apart.
+  int64_t least = INT64_MIN, most = INT64_MAX;
   for (int i = 0; i < 1000; ++i) {
-    const uint64_t before = TimeBase(), interrupt = InterruptTime(), middle = TimeBase();
+    const uint64_t before = TimeBase(), interrupt = InterruptTime(), after = TimeBase();
+    least = std::max(least, int64_t(interrupt - units(after))), most = std::min(most, int64_t(interrupt - units(before)));
     const uint32_t milliseconds = UptimeMilliseconds();
-    const uint64_t after = TimeBase();
-    CHECK(interrupt >= units(before) && interrupt <= units(middle));
-    CHECK(milliseconds >= middle / (TimeBaseHz() / 1000) && milliseconds <= after / (TimeBaseHz() / 1000));
+    CHECK(milliseconds >= interrupt / 10000 && milliseconds <= InterruptTime() / 10000);
   }
+  std::printf("the interrupt time against the time base: %lld to %lld units apart\n", (long long)least, (long long)most);
+  CHECK(least <= most + 1);
+  if (ProcessorTimeBaseAsked()) CHECK(least <= 0 && most >= 0);
 }
 
 struct Reading {
@@ -381,12 +524,18 @@ void Drift(int seconds) {
 
 int main(int argc, char** argv) {
   const uint64_t rate = argc > 2 ? std::strtoull(argv[2], nullptr, 10) : kTimeBaseHz;
+  const bool processor = argc > 3 && std::string_view(argv[3]) == "processor";
+  if (processor) CHECK(UseProcessorTimeBase());
   CHECK(!SetTimeBaseHz(48'000'000) && SetTimeBaseHz(rate) && TimeBaseHz() == rate);
   for (const uint64_t rate : {50'000'000ull, 49'875'000ull}) {
     g_rate = rate;
     SimulatedTests();
     AgainstTheClockBefore();
+    AsBefore();
+    ComparedInATitle();
   }
+  CHECK(!TimeBaseFromProcessor() || processor);
+  CHECK(ProcessorTimeBaseAsked() == processor && UseProcessorTimeBase() == processor);
   OneThread();
   AcrossCores();
   AllTogether();

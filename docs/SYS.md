@@ -31,7 +31,8 @@ to the reference, or, where the reference is not faithful, when the scenario tes
 - **Ke / Kf on the thread's kernel structures**: IRQL, spinlocks (owner = PCR address), critical regions (APC disable
   count), TLS (slot bitmap in the KPROCESS, values in the KTHREAD's block), the process type,
   `KeQueryPerformanceFrequency` (50 MHz, the rate of the time base `any360/sys/time_base.h` keeps; 49.875 MHz for both
-  with `any360_time_base_49875`). The value the console's own export returns is unconfirmed; the log says so at a title's
+  with `any360_time_base_49875`). It counts as the runtime's guest clock did; from the processor's counter with
+  `any360_time_base_processor`, off by default. The value the console's own export returns is unconfirmed; the log says so at a title's
   first call.
 - **Configuration and information**: `ExGetXConfigSetting`, `XGetAVPack`, `XGetGameRegion`, `XGetLanguage`,
   `XamGetSystemVersion`, `XGetVideoMode` and the `Vd*` display queries (`VdQueryVideoMode`, `VdQueryVideoFlags`,

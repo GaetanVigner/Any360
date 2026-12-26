@@ -203,6 +203,11 @@ bool GraphicsBound();
 uint64_t GpuProgress();
 // The guest's time base (any360/sys/time_base.h), the executable's for each of its guest DLL modules.
 uint64_t GuestTimeBase();
+// At the title's start, before its first clock: the processor's counter, or the runtime's guest clock carried on; what
+// was chosen, for the log. `check`: one read of 16 also compares the counter's clock with the host's; TimeBaseCheckLine
+// is the result (empty: no check).
+std::string StartGuestTimeBase(bool processor, bool check);
+std::string TimeBaseCheckLine();
 void WaitGpuProgress(uint64_t seen, uint32_t timeout_us);
 
 using GuestFunction = void (*)(PPCContext&, uint8_t*);

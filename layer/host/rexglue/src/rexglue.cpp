@@ -69,6 +69,7 @@
 #include "any360/sys/guest_writes.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/time_base.h"
+#include "any360/sys/time_base_check.h"
 #include "any360/sys/wait_lanes.h"
 #include "any360/sys/xam.h"
 
@@ -1829,7 +1830,55 @@ void StopGraphics() {
 
 bool GraphicsBound() { return g_bound; }
 
-uint64_t GuestTimeBase() { return any360::sys::TimeBase(); }
+namespace {
+constinit bool g_check_time_base = false;
+}
+uint64_t GuestTimeBase() {
+  if (g_check_time_base) [[unlikely]] return any360::sys::CheckedTimeBase();
+  return any360::sys::TimeBase();
+}
+
+std::string StartGuestTimeBase(bool processor, bool check) {
+  using any360::sys::TimeBaseHz;
+  using Adopted = any360::sys::TimeBaseClock<any360::sys::time_base::HostSource>::Adopted;
+  std::string text;
+  if (processor && !any360::sys::UseProcessorTimeBase()) {
+    text = "the host's clock: any360_time_base_processor came after its first read";
+  } else if (processor) {
+    text = any360::sys::TimeBaseFromProcessor() ? "the processor's counter (any360_time_base_processor)"
+                                                : "the host's clock: the processor's counter is not to be trusted here";
+  } else {
+#ifdef _MSC_VER
+    const GuestFunction export_ = ReferenceExport("?QueryGuestTickCount@Clock@chrono@rex@@SA_KXZ");
+#else
+    const GuestFunction export_ = ReferenceExport("_ZN3rex6chrono5Clock19QueryGuestTickCountEv");
+#endif
+    const auto [numerator, denominator] = rex::chrono::Clock::guest_tick_ratio();
+    if (!export_) {
+      text = "the host's clock, from an origin of its own (the runtime's guest clock not found)";
+    } else {
+      switch (any360::sys::AdoptGuestClock(reinterpret_cast<uint64_t (*)()>(reinterpret_cast<void*>(export_)), numerator,
+                                           denominator)) {
+        case Adopted::kComputed: text = "the host's clock, as the runtime's guest clock counts it"; break;
+        case Adopted::kCalled: text = "the runtime's guest clock itself"; break;
+        case Adopted::kTooLate: text = "the host's clock, from an origin of its own (read before the start)"; break;
+      }
+    }
+  }
+  if (check) {
+    g_check_time_base = any360::sys::StartTimeBaseCheck();
+    text += g_check_time_base ? "; the counter's clock compared with the host's" : "; no counter to compare the host's clock with";
+  }
+  return text;
+}
+
+std::string TimeBaseCheckLine() {
+  if (!g_check_time_base) return {};
+  const any360::sys::TimeBaseChecked r = any360::sys::TimeBaseCheckResult();
+  return fmt::format("the counter's clock against the host's: {} reads compared (1 of {} a thread), at most {} ticks ahead and "
+                     "{} behind (one step of the host's clock is {} ticks), {} went back; the title's own reads that went back: {}",
+                     r.compared, any360::sys::kTimeBaseCheckEvery, r.ahead, r.behind, r.step, r.back, r.title_back);
+}
 
 double GuestVblankHz(double requested, bool vsync) {
   if (requested > 0.0) return requested;

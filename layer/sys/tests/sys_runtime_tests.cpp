@@ -447,7 +447,12 @@ void Entry(PPCContext& ctx, uint8_t* base) {
 int main(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) {
     if (!std::strcmp(argv[i], "--trials") && i + 1 < argc) g_trials = std::atoi(argv[++i]);
+    if (!std::strcmp(argv[i], "processor") && !any360::sys::UseProcessorTimeBase()) {
+      std::printf("sys_runtime_tests: the time base was read before its source was set\n");
+      return 2;
+    }
   }
+  std::printf("the time base from %s\n", any360::sys::TimeBaseFromProcessor() ? "the processor's counter" : "the host's clock");
   const std::filesystem::path root = std::filesystem::temp_directory_path() / "any360-sys-runtime-tests";
   std::filesystem::create_directories(root);
   rex::Runtime runtime(root);
