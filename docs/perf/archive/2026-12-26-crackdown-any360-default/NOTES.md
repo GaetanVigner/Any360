@@ -41,7 +41,7 @@ The figure is the port's guest frames line, the mean of the six 10 s periods in 
 - Two launches an arm is the bench budget's 2+2, not the 5-a-variant A/B with a rank test. The direction is clear (every "on" period is under every "off" period in the window), but the exact ratio is approximate.
 
 ## Conclusion
-- Any360's GPU alone costs the whole difference: 0.70 against 0.78 with the seven groups as well, an hour apart, on one exe. The seven groups cost nothing measurable.
+- Any360's GPU alone costs at least the whole difference: 0.70 against 0.78 with the seven groups as well, on one exe. That the seven groups cost nothing rests on a comparison across the two series, whose off arms differ by about 11% (110.2 and 121.9 FPS, an hour apart). It is not measured. A direct 2+2 is needed before the groups go on by default: ReXGlue's GPU with the seven groups, against ReXGlue's GPU with its kernel.
 - The switch (1a1ee7e) is not pushed to Crackdown's main: it is slower.
 - The graphics side goes to the library owner (F123: the 1280x240 resolve waits, MSAA resolves, occlusion queries).
 - Any360's per-frame line in the "on" arm: 41 resolves on the GPU, 21 read back, 22 written back later, and 12.76 MB of byte swapping a frame.
