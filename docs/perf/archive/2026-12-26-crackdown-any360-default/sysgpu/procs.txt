@@ -1,0 +1,52 @@
+﻿off 1 t=10s outside=8,3s: crackdown(45340) 7,5s, opera(25904) 1,5s, opera(33824) 1,4s, Taskmgr(20100) 1,2s, claude(25312) 1,0s
+off 1 t=20s outside=5,4s: crackdown(45340) 6,1s, Taskmgr(20100) 1,2s, claude(28124) 0,9s, claude(25312) 0,6s, powershell(47036) 0,5s
+off 1 t=30s outside=5,1s: crackdown(45340) 10,0s, Taskmgr(20100) 1,1s, claude(28124) 1,1s, claude(25312) 0,5s, opera(25904) 0,4s
+off 1 t=40s outside=3,6s: crackdown(45340) 20,6s, Taskmgr(20100) 1,0s, powershell(47036) 0,5s, claude(28124) 0,5s, audiodg(21952) 0,3s
+off 1 t=50s outside=4,4s: crackdown(45340) 20,3s, Taskmgr(20100) 0,9s, explorer(30036) 0,6s, powershell(47036) 0,4s, claude(28124) 0,4s
+off 1 t=60s outside=3,7s: crackdown(45340) 20,7s, Taskmgr(20100) 0,8s, powershell(47036) 0,5s, opera(33824) 0,4s, opera(25904) 0,3s
+off 1 t=70s outside=3,9s: crackdown(45340) 20,8s, Taskmgr(20100) 0,9s, claude(25312) 0,5s, powershell(47036) 0,5s, claude(28124) 0,4s
+off 1 t=80s outside=6,5s: crackdown(45340) 21,4s, claude(28124) 2,3s, claude(25312) 1,3s, Taskmgr(20100) 0,8s, powershell(47036) 0,5s
+off 1 t=90s outside=4,8s: crackdown(45340) 20,1s, claude(28124) 1,2s, Taskmgr(20100) 1,0s, claude(25312) 0,7s, powershell(47036) 0,5s
+off 1 t=100s outside=3,5s: crackdown(45340) 20,8s, Taskmgr(20100) 1,0s, powershell(47036) 0,4s, claude(45076) 0,3s, claude(25312) 0,3s
+off 1 t=110s outside=3,2s: crackdown(45340) 21,3s, Taskmgr(20100) 1,1s, powershell(47036) 0,3s, claude(45076) 0,2s, claude(7816) 0,2s
+off 1 t=120s outside=4,4s: crackdown(45340) 21,0s, Taskmgr(20100) 1,3s, claude(45076) 0,5s, powershell(47036) 0,5s, explorer(30036) 0,4s
+off 1 t=130s outside=8,9s: crackdown(45340) 20,9s, claude(28124) 2,0s, claude(25312) 1,9s, Taskmgr(20100) 1,0s, claude(38452) 0,9s
+on 2 t=10s outside=6,6s: crackdown(18732) 8,5s, claude(28124) 1,6s, Taskmgr(20100) 0,9s, claude(25312) 0,8s, powershell(47036) 0,6s
+on 2 t=20s outside=4,9s: crackdown(18732) 6,3s, claude(28124) 1,4s, Taskmgr(20100) 1,0s, powershell(47036) 0,5s, claude(25312) 0,4s
+on 2 t=30s outside=3,5s: crackdown(18732) 10,6s, Taskmgr(20100) 0,9s, claude(28124) 0,5s, powershell(47036) 0,4s, claude(25312) 0,3s
+on 2 t=41s outside=3,9s: crackdown(18732) 21,3s, Taskmgr(20100) 1,3s, powershell(47036) 0,5s, claude(28124) 0,5s, powershell(42064) 0,2s
+on 2 t=50s outside=3,4s: crackdown(18732) 20,2s, Taskmgr(20100) 1,0s, powershell(47036) 0,5s, claude(28124) 0,3s, claude(25312) 0,2s
+on 2 t=60s outside=3,4s: crackdown(18732) 20,9s, Taskmgr(20100) 1,0s, powershell(47036) 0,5s, claude(25312) 0,3s, claude(28124) 0,2s
+on 2 t=70s outside=7,2s: crackdown(18732) 21,2s, claude(28124) 1,9s, claude(25312) 1,6s, Taskmgr(20100) 1,3s, powershell(47036) 0,5s
+on 2 t=80s outside=5,5s: crackdown(18732) 20,4s, claude(28124) 1,4s, Taskmgr(20100) 0,9s, powershell(47036) 0,7s, claude(25312) 0,6s
+on 2 t=90s outside=5,8s: crackdown(18732) 21,7s, claude(25312) 2,3s, Taskmgr(20100) 1,0s, claude(28124) 0,6s, powershell(47036) 0,5s
+on 2 t=100s outside=11,3s DISTURBED: crackdown(18732) 21,3s, claude(28124) 3,5s, claude(25312) 2,9s, claude(38452) 1,6s, Taskmgr(20100) 1,0s
+on 2 t=110s outside=6,8s: crackdown(18732) 20,7s, claude(25312) 2,5s, claude(28124) 1,5s, Taskmgr(20100) 1,0s, powershell(47036) 0,5s
+on 2 t=120s outside=8,0s: crackdown(18732) 21,3s, claude(28124) 2,3s, claude(25312) 1,8s, Taskmgr(20100) 1,1s, powershell(47036) 0,7s
+on 2 t=131s outside=11,4s DISTURBED: crackdown(18732) 22,2s, claude(28124) 3,3s, claude(25312) 2,7s, claude(38452) 1,4s, Taskmgr(20100) 1,2s
+on 3 t=10s outside=4,4s: crackdown(48004) 8,7s, Taskmgr(20100) 1,4s, claude(25312) 0,7s, claude(28124) 0,4s, powershell(47036) 0,4s
+on 3 t=20s outside=5,3s: crackdown(48004) 6,9s, claude(28124) 1,1s, claude(25312) 0,9s, Taskmgr(20100) 0,7s, powershell(47036) 0,5s
+on 3 t=30s outside=4,5s: crackdown(48004) 11,0s, Taskmgr(20100) 1,0s, claude(28124) 0,7s, claude(25312) 0,5s, powershell(47036) 0,5s
+on 3 t=40s outside=3,4s: crackdown(48004) 21,2s, Taskmgr(20100) 1,1s, powershell(47036) 0,5s, claude(25312) 0,4s, claude(28124) 0,2s
+on 3 t=50s outside=3,5s: crackdown(48004) 22,0s, Taskmgr(20100) 1,0s, claude(25312) 0,4s, powershell(47036) 0,4s, claude(28124) 0,2s
+on 3 t=60s outside=8,1s: crackdown(48004) 20,8s, claude(28124) 1,8s, claude(25312) 1,6s, Taskmgr(20100) 0,9s, powershell(47036) 0,5s
+on 3 t=70s outside=7,1s: crackdown(48004) 21,7s, claude(28124) 1,1s, Taskmgr(20100) 1,0s, svchost(8764) 1,0s, claude(25312) 0,8s
+on 3 t=80s outside=5,9s: crackdown(48004) 20,2s, Taskmgr(20100) 1,0s, claude(25312) 0,9s, claude(28124) 0,8s, powershell(47036) 0,5s
+on 3 t=90s outside=5,7s: crackdown(48004) 21,5s, claude(28124) 1,5s, Taskmgr(20100) 1,1s, claude(25312) 0,7s, powershell(47036) 0,5s
+on 3 t=100s outside=6,1s: crackdown(48004) 21,0s, Taskmgr(20100) 1,1s, opera(33824) 0,7s, claude(25312) 0,6s, powershell(47036) 0,6s
+on 3 t=110s outside=13,5s DISTURBED: crackdown(48004) 20,1s, opera(33824) 4,1s, opera(25904) 3,9s, Taskmgr(20100) 0,9s, opera(16572) 0,7s
+on 3 t=120s outside=5,9s: crackdown(48004) 21,1s, Taskmgr(20100) 1,1s, opera(33824) 0,9s, opera(25904) 0,7s, opera(16572) 0,5s
+on 3 t=130s outside=8,6s: crackdown(48004) 20,8s, claude(28124) 1,2s, Taskmgr(20100) 1,2s, claude(25312) 1,1s, opera(25904) 1,1s
+off 4 t=10s outside=9,5s: crackdown(39008) 8,2s, opera(25904) 2,0s, opera(33824) 1,4s, Taskmgr(20100) 1,3s, opera(16572) 1,3s
+off 4 t=20s outside=5,1s: crackdown(39008) 5,7s, Taskmgr(20100) 0,9s, opera(25904) 0,5s, powershell(47036) 0,5s, opera(16572) 0,5s
+off 4 t=30s outside=8,2s: crackdown(39008) 11,5s, opera(33824) 1,4s, opera(16572) 1,3s, Taskmgr(20100) 1,0s, powershell(47036) 0,6s
+off 4 t=40s outside=12,4s: crackdown(39008) 20,7s, opera(33824) 3,2s, opera(16572) 2,6s, opera(32388) 2,2s, Taskmgr(20100) 1,0s
+off 4 t=50s outside=12,5s: crackdown(39008) 19,9s, claude(25312) 2,4s, claude(28124) 1,9s, opera(33824) 1,5s, opera(32388) 1,4s
+off 4 t=60s outside=6,6s: crackdown(39008) 20,6s, claude(28124) 1,7s, Taskmgr(20100) 1,1s, claude(25312) 1,1s, powershell(47036) 0,5s
+off 4 t=70s outside=5,6s: crackdown(39008) 20,8s, claude(25312) 1,3s, Taskmgr(20100) 1,0s, claude(28124) 0,7s, powershell(47036) 0,5s
+off 4 t=81s outside=5,4s: crackdown(39008) 21,5s, Taskmgr(20100) 1,0s, claude(28124) 1,0s, powershell(47036) 0,6s, claude(25312) 0,5s
+off 4 t=90s outside=7,5s: crackdown(39008) 21,3s, claude(28124) 2,1s, claude(25312) 1,3s, claude(38452) 0,8s, Taskmgr(20100) 0,8s
+off 4 t=100s outside=11,3s DISTURBED: crackdown(39008) 20,8s, claude(25312) 3,7s, claude(28124) 2,9s, Taskmgr(20100) 0,9s, claude(38452) 0,7s
+off 4 t=110s outside=5,5s: crackdown(39008) 22,0s, claude(25312) 1,5s, Taskmgr(20100) 0,9s, claude(28124) 0,7s, powershell(47036) 0,6s
+off 4 t=120s outside=7,4s: crackdown(39008) 20,9s, claude(25312) 2,2s, claude(28124) 1,7s, Taskmgr(20100) 1,0s, powershell(47036) 0,4s
+off 4 t=130s outside=11,6s DISTURBED: crackdown(39008) 20,5s, claude(28124) 3,5s, claude(25312) 3,1s, Taskmgr(20100) 1,2s, claude(38452) 0,9s
