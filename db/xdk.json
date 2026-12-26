@@ -4324,6 +4324,15 @@
   "note": "Havok's own, inside its code in the three titles: the bytes before the terminator. Any360: xdk::CrtStrlen (model, xdk_crt_tests, xdk_crt_bench; checked in Crackdown); not bound, the middleware kept as it is until per-title fine-tuning"
  },
  {
+  "name": "LzmaDec_DecodeReal",
+  "library": "LZMA SDK",
+  "any360": "todo",
+  "titles": {
+   "farcry3": "0x82417CD0"
+  },
+  "note": "Igor Pavlov's LZMA SDK (LzmaDec.c, public domain): the range decoder's loop (decoder state in r3, dictionary limit in r4, input end at +76; r3 back 0 or 1). Recognised by its probability table (16-bit entries at +1604 Align, +1636 length, +2664 repeat length, +3692 literals of 0x300 each) and the 11-bit model, shift 5. Far Cry 3's archives: 15.2 s of processor time in a 170 s run, mostly the world load (docs/perf/archive/2026-12-26-farcry3-new-game-profile, 0.1.1450). No Any360 native"
+ },
+ {
   "name": "Lionhead Clamp",
   "library": "Lionhead",
   "any360": "native",
