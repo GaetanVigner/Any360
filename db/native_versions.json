@@ -88,7 +88,7 @@
   "D3DDevice_CreateTexture": ["0.1.1090", "0.1.1324", "TextureLevelBytes"],
   "D3DDevice_DrawIndexedVertices": ["0.1.568", "0.1.1298", "DrawAccepted"],
   "D3DDevice_DrawVertices": ["0.1.568", "0.1.1298", "DrawAccepted"],
-  "D3DDevice_DrawVerticesUP": ["0.1.568", "0.1.1391", "kDrawUpNoTail"],
+  "D3DDevice_DrawVerticesUP": ["0.1.568", "0.1.1529", "LogDrawUpUnset"],
   "D3DDevice_EndTiling": ["0.1.568", "0.1.1298", "EndTiling"],
   "D3DDevice_GetRenderState_AlphaBlendEnable": ["0.1.568", "0.1.1298", "kD3dUnread"],
   "D3DDevice_GetRenderState_AlphaFunc": ["0.1.568", "0.1.1298", "kD3dUnread"],
