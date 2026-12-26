@@ -5,8 +5,12 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <mutex>
 #include <set>
+#include <string_view>
+#include <tuple>
+#include <unordered_map>
 
 #include "any360/sys/exit_trace.h"
 
@@ -862,6 +866,84 @@ GpuObjectCounts CreatedGpuObjects() {
           g_bytes.load(std::memory_order_relaxed)};
 }
 
+namespace {
+struct HeldMemory {
+  const char* file;
+  uint32_t line;
+  bool host_visible;
+  uint64_t bytes;
+};
+std::mutex g_held_mutex;
+std::unordered_map<uint64_t, HeldMemory> g_held;
+uint64_t g_held_bytes = 0, g_held_limit = 0, g_refused = 0;
+std::string g_last_refused;
+
+std::string PlaceName(const char* file, uint32_t line) {
+  std::string name = file;
+  return name.substr(name.find_last_of("/\\") + 1) + ":" + std::to_string(line);
+}
+}  // namespace
+
+VkResult AllocateGpuMemory(const Device& d, const VkMemoryAllocateInfo& info, bool host_visible, VkDeviceMemory& out,
+                           std::source_location where) {
+  std::unique_lock lock(g_held_mutex);
+  const bool over = g_held_limit && g_held_bytes + info.allocationSize > g_held_limit;
+  lock.unlock();
+  out = VK_NULL_HANDLE;
+  const VkResult result = over ? VK_ERROR_OUT_OF_DEVICE_MEMORY : d.fn().vkAllocateMemory(d.device(), &info, nullptr, &out);
+  lock.lock();
+  if (result != VK_SUCCESS) {
+    out = VK_NULL_HANDLE;
+    ++g_refused;
+    g_last_refused = PlaceName(where.file_name(), where.line()) + ", " + std::to_string(info.allocationSize >> 10) +
+                     " KB, result " + std::to_string(int(result));
+    return result;
+  }
+  g_held[uint64_t(out)] = {where.file_name(), where.line(), host_visible, info.allocationSize};
+  g_held_bytes += info.allocationSize;
+  return result;
+}
+
+void FreeGpuMemory(const Device& d, VkDeviceMemory memory) {
+  if (!memory) return;
+  {
+    std::lock_guard lock(g_held_mutex);
+    if (const auto it = g_held.find(uint64_t(memory)); it != g_held.end()) {
+      g_held_bytes -= it->second.bytes;
+      g_held.erase(it);
+    }
+  }
+  d.fn().vkFreeMemory(d.device(), memory, nullptr);
+}
+
+GpuMemoryHeld HeldGpuMemory() {
+  GpuMemoryHeld held;
+  std::map<std::tuple<std::string_view, uint32_t, bool>, std::pair<uint64_t, uint64_t>> places;
+  {
+    std::lock_guard lock(g_held_mutex);
+    for (const auto& [memory, one] : g_held) {
+      (one.host_visible ? held.host_bytes : held.video_bytes) += one.bytes;
+      ++(one.host_visible ? held.host_count : held.video_count);
+      auto& place = places[{one.file, one.line, one.host_visible}];
+      place.first += one.bytes;
+      ++place.second;
+    }
+    held.refused = g_refused;
+    held.last_refused = g_last_refused;
+  }
+  for (const auto& [key, sum] : places) {
+    const auto& [file, line, host_visible] = key;
+    held.places.push_back({PlaceName(std::string(file).c_str(), line), host_visible, sum.first, sum.second});
+  }
+  std::sort(held.places.begin(), held.places.end(), [](const auto& a, const auto& b) { return a.bytes > b.bytes; });
+  return held;
+}
+
+void SetGpuMemoryLimit(uint64_t bytes) {
+  std::lock_guard lock(g_held_mutex);
+  g_held_limit = bytes;
+}
+
 void SetAllocationLog(std::function<void(const std::string&)> log) {
   std::lock_guard lock(g_allocation_log_mutex);
   g_allocation_log = std::move(log);
@@ -895,7 +977,10 @@ bool CreateBuffer(const Device& d, VkDeviceSize size, VkBufferUsageFlags usage, 
   const std::string_view source = where.file_name();
   const Device::BindingLabel label(d, "buffer %llu B usage 0x%X at %s:%u", static_cast<unsigned long long>(size), usage,
                                    source.substr(source.find_last_of("/\\") + 1).data(), unsigned(where.line()));
-  if (alloc.memoryTypeIndex == UINT32_MAX || f.vkAllocateMemory(d.device(), &alloc, nullptr, &out.memory) != VK_SUCCESS) return false;
+  if (alloc.memoryTypeIndex == UINT32_MAX || AllocateGpuMemory(d, alloc, host_visible, out.memory, where) != VK_SUCCESS) {
+    DestroyBuffer(d, out);
+    return false;
+  }
   f.vkBindBufferMemory(d.device(), out.buffer, out.memory, 0);
   d.RecordBuffer(out.buffer, size);
   if (d.naming()) {
@@ -913,7 +998,7 @@ bool CreateBuffer(const Device& d, VkDeviceSize size, VkBufferUsageFlags usage, 
 void DestroyBuffer(const Device& d, Buffer& b) {
   d.ForgetBuffer(b.buffer);
   if (b.buffer) d.fn().vkDestroyBuffer(d.device(), b.buffer, nullptr);
-  if (b.memory) d.fn().vkFreeMemory(d.device(), b.memory, nullptr);
+  FreeGpuMemory(d, b.memory);
   b = {};
 }
 
@@ -951,7 +1036,10 @@ bool CreateImageLayers(const Device& d, uint32_t width, uint32_t height, uint32_
   const std::string_view source = where.file_name();
   const Device::BindingLabel label(d, "image %ux%u format %u samples %u at %s:%u", width, height, unsigned(format), unsigned(samples),
                                    source.substr(source.find_last_of("/\\") + 1).data(), unsigned(where.line()));
-  if (alloc.memoryTypeIndex == UINT32_MAX || f.vkAllocateMemory(d.device(), &alloc, nullptr, &out.memory) != VK_SUCCESS) return false;
+  if (alloc.memoryTypeIndex == UINT32_MAX || AllocateGpuMemory(d, alloc, false, out.memory, where) != VK_SUCCESS) {
+    DestroyImage(d, out);
+    return false;
+  }
   f.vkBindImageMemory(d.device(), out.image, out.memory, 0);
   Created("image", req.size, width, height, uint32_t(format), usage, where);
   if (d.naming()) {
@@ -995,7 +1083,7 @@ bool CreateImage2DArray(const Device& d, uint32_t width, uint32_t height, uint32
 void DestroyImage(const Device& d, Image& i) {
   if (i.view) d.fn().vkDestroyImageView(d.device(), i.view, nullptr);
   if (i.image) d.fn().vkDestroyImage(d.device(), i.image, nullptr);
-  if (i.memory) d.fn().vkFreeMemory(d.device(), i.memory, nullptr);
+  FreeGpuMemory(d, i.memory);
   i = {};
 }
 

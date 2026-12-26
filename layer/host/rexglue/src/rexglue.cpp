@@ -923,6 +923,21 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                     (s.guest_upload_bytes - last_.guest_upload_bytes) / 1e6 / n);
       log_(gpu);
     }
+    {
+      const gfx::vk::GpuMemoryHeld held = gfx::vk::HeldGpuMemory();
+      std::snprintf(line, sizeof(line), "Any360: GPU memory held: %.0f MB the host sees in %llu, %.0f MB of video memory in %llu; most:",
+                    held.host_bytes / 1048576.0, (unsigned long long)held.host_count, held.video_bytes / 1048576.0,
+                    (unsigned long long)held.video_count);
+      std::string text = line;
+      for (size_t i = 0; i < std::min<size_t>(held.places.size(), 10); ++i) {
+        const gfx::vk::GpuMemoryPlace& place = held.places[i];
+        std::snprintf(line, sizeof(line), "%s %s %s %.0f MB x%llu", i ? "," : "", place.where.c_str(),
+                      place.host_visible ? "host" : "video", place.bytes / 1048576.0, (unsigned long long)place.count);
+        text += line;
+      }
+      if (held.refused) text += "; " + std::to_string(held.refused) + " allocations refused, the last at " + held.last_refused;
+      log_(text);
+    }
     if (s.memexports != last_.memexports) {
       char exports[480];
       std::snprintf(exports, sizeof(exports),

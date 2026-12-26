@@ -2624,6 +2624,68 @@ void FileTests() {
   CHECK(Files().WriteFile(g, g.Load32(out), 0, iosb, buf, 512, 0) == 0);
   CHECK(Objects().Close(g.Load32(out)) == 0);
   CHECK(Files().CreateFile(g, out, kRead, path("\\Device\\Harddisk0\\Cache0\\file"), iosb, 0, kOpen, 0) == kStatusObjectPathNotFound);
+  // A kept device: what is written stays for the next run (a new mount on the same file), the rest reads as zeros.
+  {
+    const fs::path kept = root / "cache" / "Partition0.sectors";
+    const uint32_t at = kScratch + 0x380;
+    const auto open = [&] {
+      CHECK(Files().CreateFile(g, out, kRead | kWrite, path("\\Device\\Harddisk0\\Partition0"), iosb, 0, kOpen,
+                               kFileSynchronousIo) == 0);
+      return g.Load32(out);
+    };
+    const auto transfer = [&](uint32_t device, uint64_t offset, uint32_t length, bool write) {
+      g.Store64(at, offset);
+      CHECK((write ? Files().WriteFile(g, device, 0, iosb, buf, length, at)
+                   : Files().ReadFile(g, device, 0, iosb, buf, length, at)) == 0);
+      CHECK(g.Load32(iosb + 4) == length);
+    };
+    const auto all = [&](uint32_t from, uint32_t length, uint8_t value) {
+      return std::all_of(g.host(buf + from), g.host(buf + from) + length, [&](uint8_t b) { return b == value; });
+    };
+    Files().MountKept("\\Device\\Harddisk0\\Partition0", kept);
+    uint32_t device = open();
+    std::memset(g.host(buf), 0xEE, 1024);
+    transfer(device, 2048, 1024, false);
+    CHECK(all(0, 1024, 0));
+    std::memset(g.host(buf), 0x5A, 1024);
+    transfer(device, 2048, 1024, true);
+    CHECK(fs::exists(kept) && fs::file_size(kept, ec) == kKeptDeviceBytes);
+    CHECK(Objects().Close(device) == 0);
+    Files().Unmount("\\Device\\Harddisk0\\Partition0");
+    Files().MountKept("\\Device\\Harddisk0\\Partition0", kept);
+    device = open();
+    std::memset(g.host(buf), 0xEE, 1024);
+    transfer(device, 2048, 1024, false);
+    CHECK(all(0, 1024, 0x5A));
+    std::memset(g.host(buf), 0xEE, 1024);
+    transfer(device, 1536, 1024, false);
+    CHECK(all(0, 512, 0) && all(512, 512, 0x5A));
+    // Across the end of the kept bytes: those before it are kept, the others read as zeros.
+    std::memset(g.host(buf), 0x33, 1024);
+    transfer(device, kKeptDeviceBytes - 512, 1024, true);
+    std::memset(g.host(buf), 0xEE, 1024);
+    transfer(device, kKeptDeviceBytes - 512, 1024, false);
+    CHECK(all(0, 512, 0x33) && all(512, 512, 0));
+    std::memset(g.host(buf), 0xEE, 512);
+    transfer(device, 0x7FFFFFFFFFFFFE00ull, 512, false);
+    CHECK(all(0, 512, 0));
+    CHECK(Objects().Close(device) == 0);
+    // Another title's file: nothing of the first one's.
+    Files().MountKept("\\Device\\Harddisk0\\Partition0", root / "cache" / "other.sectors");
+    device = open();
+    transfer(device, 2048, 1024, false);
+    CHECK(all(0, 1024, 0));
+    CHECK(Objects().Close(device) == 0);
+    // A file cut short (a run stopped while it wrote): what is there, then zeros.
+    fs::resize_file(kept, 2560, ec);
+    Files().MountKept("\\Device\\Harddisk0\\Partition0", kept);
+    device = open();
+    std::memset(g.host(buf), 0xEE, 1024);
+    transfer(device, 2048, 1024, false);
+    CHECK(all(0, 512, 0x5A) && all(512, 512, 0));
+    CHECK(Objects().Close(device) == 0);
+    Files().Unmount("\\Device\\Harddisk0\\Partition0");
+  }
   // A cache partition as a title's utility drive mounts it (Grand Theft Auto IV): the partition's length, unformatted
   // until a FATX header lands at offset 0; then the cluster size it names, files kept across a remount, a format
   // with another cluster size emptying it.

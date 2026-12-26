@@ -227,6 +227,53 @@ void TestUnsampleableFormats(vk::Device& device) {
   f = g_real_fn;
 }
 
+// Memory refused by the driver (a process at its limit, a full card): the texture is refused, each time it is asked for,
+// nothing of it kept (an image without memory, once copied into, is a fault inside the driver), and it is made once
+// there is memory again. What is held is counted by place, and what was freed no longer counts.
+void TestMemoryRefused(vk::Device& device) {
+  const auto total = [] {
+    const vk::GpuMemoryHeld held = vk::HeldGpuMemory();
+    return held.host_bytes + held.video_bytes;
+  };
+  const uint64_t before = total();
+  {
+    vk::Buffer buffer;
+    CHECK(vk::CreateBuffer(device, 1 << 20, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, buffer));
+    const vk::GpuMemoryHeld held = vk::HeldGpuMemory();
+    uint64_t here = 0, sum = 0;
+    for (const vk::GpuMemoryPlace& place : held.places) {
+      sum += place.bytes;
+      if (place.host_visible && !place.where.rfind("gfx_render_tests.cpp:", 0)) here += place.bytes;
+    }
+    CHECK(here >= (1 << 20) && sum == held.host_bytes + held.video_bytes && total() - before == here);
+    const uint64_t refused = held.refused;
+    vk::SetGpuMemoryLimit(total());
+    vk::Buffer none;
+    vk::Image no_image;
+    CHECK(!vk::CreateBuffer(device, 1 << 20, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, none));
+    CHECK(!none.buffer && !none.memory && !none.size);
+    CHECK(!vk::CreateImage2D(device, 64, 64, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT, no_image));
+    CHECK(!no_image.image && !no_image.memory && !no_image.view);
+    CHECK(vk::HeldGpuMemory().refused == refused + 2 && !vk::HeldGpuMemory().last_refused.rfind("gfx_render_tests.cpp:", 0));
+    {
+      vk::TextureCache cache(device, g_memory, kMemory);
+      const uint32_t d[6] = {2u | 1u << 22, 6u | 2u << 6 | 0x180000, 31u | 31u << 13, (0u | 1u << 3 | 2u << 6 | 3u << 9) << 1, 0, 1u << 9};
+      const uint64_t held_before = total();
+      for (int i = 0; i < 3; ++i) {
+        std::string error;
+        CHECK(!cache.View(d, vk::TextureCache::ViewType::k2DArray, error) && error == "texture memory");
+      }
+      CHECK(total() == held_before);
+      vk::SetGpuMemoryLimit(0);
+      std::string error;
+      CHECK(cache.View(d, vk::TextureCache::ViewType::k2DArray, error) && error.empty() && total() > held_before);
+    }
+    vk::SetGpuMemoryLimit(0);
+    vk::DestroyBuffer(device, buffer);
+  }
+  CHECK(total() == before);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -248,6 +295,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   TestUnsampleableFormats(device);
+  TestMemoryRefused(device);
   vk::VulkanRenderer renderer(device, g_memory, kMemory);
   CHECK(renderer.Initialize());
   // A lost device's fault (its address and the allocation it is in or near, ANY360_GPU_CHECKPOINTS=1 for the names)

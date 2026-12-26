@@ -287,6 +287,26 @@ struct GpuObjectCounts {
   uint64_t buffers = 0, images = 0, bytes = 0;
 };
 GpuObjectCounts CreatedGpuObjects();
+
+// vkAllocateMemory and vkFreeMemory for the renderer's buffers and images, what is held counted by the place in the
+// code that asked for it.
+VkResult AllocateGpuMemory(const Device& d, const VkMemoryAllocateInfo& info, bool host_visible, VkDeviceMemory& out,
+                           std::source_location where = std::source_location::current());
+void FreeGpuMemory(const Device& d, VkDeviceMemory memory);
+struct GpuMemoryPlace {
+  std::string where;  // "file:line"
+  bool host_visible = false;
+  uint64_t bytes = 0, count = 0;
+};
+struct GpuMemoryHeld {
+  uint64_t host_bytes = 0, host_count = 0, video_bytes = 0, video_count = 0;
+  uint64_t refused = 0;       // allocations refused since the start
+  std::string last_refused;   // the last one's place and size
+  std::vector<GpuMemoryPlace> places;  // the most bytes first
+};
+GpuMemoryHeld HeldGpuMemory();
+// Tests: an allocation that would take what is held over `bytes` is refused (0: no limit).
+void SetGpuMemoryLimit(uint64_t bytes);
 // Each creation from now on logged with its size, format and caller (null: none). For finding what a renderer
 // creates in a steady scene.
 void SetAllocationLog(std::function<void(const std::string&)> log);

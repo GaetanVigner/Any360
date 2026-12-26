@@ -216,6 +216,44 @@ void FileSystem::Mount(std::string_view device, const std::filesystem::path& hos
 
 void FileSystem::MountNull(std::string_view device) { AddMount(device, {}, false, true); }
 
+struct FileSystem::Mounted::Kept {
+  std::filesystem::path file;
+  std::mutex mutex;
+  std::array<uint8_t, kKeptDeviceBytes> bytes{};
+};
+
+void FileSystem::MountKept(std::string_view device, const std::filesystem::path& file) {
+  auto kept = std::make_shared<Mounted::Kept>();
+  kept->file = file;
+  std::error_code error;
+  std::filesystem::create_directories(file.parent_path(), error);
+  std::ifstream(file, std::ios::binary).read(reinterpret_cast<char*>(kept->bytes.data()), std::streamsize(kept->bytes.size()));
+  AddMount(device, {}, false, false, nullptr, std::move(kept));
+}
+
+bool FileSystem::KeptTransfer(Guest g, const Open& file, uint32_t buffer, uint32_t length, uint64_t offset, bool write) {
+  Mounted::Kept& kept = *file.mount->kept;
+  const size_t n = offset < kept.bytes.size() ? size_t(std::min<uint64_t>(length, kept.bytes.size() - offset)) : 0;
+  std::lock_guard lock(kept.mutex);
+  if (!write) {
+    BeforeGuestWrite(buffer, length);
+    if (n) std::memcpy(g.host(buffer), kept.bytes.data() + offset, n);
+    std::memset(g.host(buffer) + n, 0, length - n);
+    return true;
+  }
+  if (n < length && log_) {
+    log_("files: " + file.guest + ": " + std::to_string(length - n) + " bytes written at " + std::to_string(offset + n) +
+         " are not kept");
+  }
+  if (!n) return true;
+  std::memcpy(kept.bytes.data() + offset, g.host(buffer), n);
+  std::ofstream out(kept.file, std::ios::binary | std::ios::trunc);
+  out.write(reinterpret_cast<const char*>(kept.bytes.data()), std::streamsize(kept.bytes.size()));
+  out.close();
+  if (!out && log_) log_("files: " + file.guest + ": its kept bytes could not be written to the host file");
+  return bool(out);
+}
+
 struct FileSystem::Mounted::Volume {
   static constexpr uint64_t kPageBytes = 0x1000;
   std::filesystem::path header_file;
@@ -293,7 +331,7 @@ uint32_t FileSystem::VolumeTransfer(Guest g, const Open& file, uint32_t buffer, 
 }
 
 void FileSystem::AddMount(std::string_view device_path, const std::filesystem::path& host, bool read_only, bool null,
-                          std::shared_ptr<Mounted::Volume> volume) {
+                          std::shared_ptr<Mounted::Volume> volume, std::shared_ptr<Mounted::Kept> kept) {
   // A device mounted again (a title opening the same content or profile twice) is replaced, not listed twice; the
   // files open on the entry it replaces keep that one.
   char buffer[256];
@@ -301,7 +339,7 @@ void FileSystem::AddMount(std::string_view device_path, const std::filesystem::p
   const std::string_view device = LowerView(device_path, buffer, spill);
   auto same = [&](const MountRef& m) {
     return m->device == device && m->host.native() == host.native() && m->read_only == read_only && m->null == null &&
-           !m->volume && !volume;
+           !m->volume && !volume && !m->kept && !kept;
   };
   {
     // The same device on the same folder with the same rights (a package resolved or opened again): the entry kept
@@ -321,7 +359,7 @@ void FileSystem::AddMount(std::string_view device_path, const std::filesystem::p
     entry = std::move(*parked);
     parked_.erase(parked);
   } else {
-    entry = std::make_shared<const Mounted>(Mounted{std::string(device), host, read_only, null, std::move(volume)});
+    entry = std::make_shared<const Mounted>(Mounted{std::string(device), host, read_only, null, std::move(volume), std::move(kept)});
   }
   const std::string& name = entry->device;
   std::erase_if(mounts_, [&](const MountRef& m) { return m->device == name; });
@@ -654,7 +692,7 @@ uint32_t FileSystem::OpenPath(Guest g, const std::string& guest, uint32_t access
   std::string rest;
   const MountRef mount = MountOf(Canonical(guest), rest);
   const bool volume_raw = mount && mount->volume && rest.empty() && !(options & kFileDirectoryFile);
-  if (mount && (mount->null || volume_raw)) {  // the device itself, nothing under it
+  if (mount && (mount->null || mount->kept || volume_raw)) {  // the device itself, nothing under it
     if (!rest.empty() && rest != "\\") return fail(kStatusObjectPathNotFound, kDoesNotExist);
     const uint32_t object = Objects().AllocateObject(16, true);
     if (!object) return fail(0xC0000017, kDoesNotExist);
@@ -862,6 +900,11 @@ uint32_t FileSystem::Transfer(Guest g, uint32_t handle, uint32_t event, uint32_t
   }
   uint64_t offset = at ? *at : offset_ptr ? g.Load64(offset_ptr) : ~0ull;
   if (!at && offset >= 0xFFFFFFFFFFFFFFFEull) offset = file->position;  // FILE_USE_FILE_POINTER_POSITION
+  if (file->mount && file->mount->kept) {
+    if (!KeptTransfer(g, *file, buffer, length, offset, write)) return complete(kStatusAccessDenied, 0);
+    file->position = offset + length;
+    return complete(kStatusSuccess, length);
+  }
   if (file->raw) {
     const uint32_t moved = VolumeTransfer(g, *file, buffer, length, offset, write);
     file->position = offset + moved;

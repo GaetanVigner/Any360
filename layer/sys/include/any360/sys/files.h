@@ -37,6 +37,7 @@ constexpr uint32_t kStatusNoMoreFiles = 0x80000006, kStatusInvalidInfoClass = 0x
 // A hard drive cache partition (Cache0, Cache1): its length, and the bytes of its first block kept as its header.
 constexpr uint64_t kCachePartitionBytes = 0x80000000;
 constexpr size_t kVolumeHeaderBytes = 0x1000;
+constexpr size_t kKeptDeviceBytes = 0x1000;
 // The sectors a cluster of the FATX header at `header` ("XTAF", serial, sectors a cluster: big-endian words); 0 when
 // it is not one.
 inline uint32_t FatxSectorsPerCluster(const uint8_t* header) {
@@ -93,6 +94,10 @@ class FileSystem {
   // A raw device titles probe and format but need not keep (the hard drive's Partition0, Cache0, Cache1, as the
   // reference answers them): the device opens, reads and writes succeed and transfer nothing.
   void MountNull(std::string_view device);
+  // A raw device whose first kKeptDeviceBytes bytes are kept in `file` from one run to the next (the hard drive's
+  // Partition0, where XAPI's cache code keeps the signed block that says which title each cache partition holds). A
+  // write is in the file when the call returns; bytes never written, and those past the kept ones, read as zeros.
+  void MountKept(std::string_view device, const std::filesystem::path& file);
   // A hard drive cache (utility) partition kept in the host folder `host` for `bytes` bytes. Opened as the device
   // itself it is the raw partition a title formats: a FATX header written at offset 0 empties the folder and sets the
   // cluster size FsSizeInformation reports, the header kept beside the folder (`host` + ".header") and read back at
@@ -199,6 +204,8 @@ class FileSystem {
     bool null = false;  // a raw device whose opens, reads and writes succeed and move nothing (MountNull)
     struct Volume;
     std::shared_ptr<Volume> volume;  // a cache partition (MountVolume)
+    struct Kept;
+    std::shared_ptr<Kept> kept;  // a raw device's first bytes (MountKept)
   };
   // A mount entry is shared, never changed once listed: an open file keeps the one it was opened on, so a Mount,
   // a remount of the same device or an Unmount while it is open leaves it valid (the list itself is reordered).
@@ -229,7 +236,8 @@ class FileSystem {
   uint32_t Pending(uint32_t handle, uint32_t status);
   MountRef MountOf(const std::string& device_path, std::string& rest) const;
   void AddMount(std::string_view device, const std::filesystem::path& host, bool read_only, bool null,
-                std::shared_ptr<Mounted::Volume> volume = nullptr);
+                std::shared_ptr<Mounted::Volume> volume = nullptr, std::shared_ptr<Mounted::Kept> kept = nullptr);
+  bool KeptTransfer(Guest g, const Open& file, uint32_t buffer, uint32_t length, uint64_t offset, bool write);
   uint32_t VolumeTransfer(Guest g, const Open& file, uint32_t buffer, uint32_t length, uint64_t offset, bool write);
   std::string Canonical(const std::string& guest_path) const;
   // Canonical without allocating: in `buffer` when it fits, else in `spill`; empty for an unknown link.
