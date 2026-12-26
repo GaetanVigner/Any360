@@ -1,0 +1,4 @@
+﻿=== before (before-1.log)
+=== after (after-2.log)
+=== before (before-3.log)
+=== after (after-4.log)
