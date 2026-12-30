@@ -1332,6 +1332,37 @@
    ],
    "reference": 4095
   },
+  "bool_constants[0]": {
+   "value": 9984,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 5 functions",
+   "functions": [
+    "sub_8253C188",
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28"
+   ],
+   "reference": 9984
+  },
+  "query_mask": {
+   "value": 2,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_82543EE0",
+    "sub_82544210"
+   ],
+   "reference": 2
+  },
+  "mirror_2300": {
+   "value": 10552,
+   "evidence": "the source of the draws' upload of registers 0x2300 on, in 4 functions",
+   "functions": [
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28",
+    "sub_826FF030"
+   ],
+   "reference": 10552
+  },
   "no_segment_mask": {
    "value": 64,
    "evidence": "the segment's close's test of the query byte, in 1 function",
@@ -1403,15 +1434,6 @@
    ],
    "reference": 64
   },
-  "query_mask": {
-   "value": 2,
-   "evidence": "the tests before the predicated-query bit, in 2 functions",
-   "functions": [
-    "sub_82543EE0",
-    "sub_82544210"
-   ],
-   "reference": 2
-  },
   "no_query_mask": {
    "value": 8,
    "evidence": "the tests before the predicated-query bit, in 2 functions",
@@ -1448,14 +1470,6 @@
    ],
    "reference": 0
   },
-  "bool_constants[0]": {
-   "value": 9984,
-   "evidence": "the source of the flush's upload of registers 0x4900 on, in 1 function",
-   "functions": [
-    "sub_8253C188"
-   ],
-   "reference": 9984
-  },
   "blend_extent": {
    "value": 11584,
    "reference": 11576,
@@ -1482,7 +1496,6 @@
   "viz_depth",
   "viz_used",
   "viz_control",
-  "mirror_2300",
   "begin_counts",
   "mark_ring",
   "mark_mode",
@@ -1519,7 +1532,6 @@
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
   "viz_control": 4294967295,
-  "mirror_2300": 10552,
   "begin_counts": 13080,
   "mark_ring": 21268,
   "mark_mode": 21272,
@@ -1572,10 +1584,6 @@
   "query_blocks": {
    "value": 24,
    "evidence": "79 of 108 pairings"
-  },
-  "mirror_2300": {
-   "value": 10552,
-   "evidence": "segment +0 (fields 10464 and 10648 of the reference)"
   },
   "begin_counts": {
    "value": 13080,

@@ -1205,6 +1205,49 @@
    ],
    "reference": 11544
   },
+  "bool_constants[0]": {
+   "value": 9984,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 11 functions",
+   "functions": [
+    "sub_826762D8",
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 11857,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 6 functions",
+   "functions": [
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0",
+    "sub_826776C8"
+   ],
+   "reference": 11841
+  },
+  "query_mask": {
+   "value": 2,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_82668798",
+    "sub_82668AA0",
+    "sub_82668D58"
+   ],
+   "reference": 2
+  },
+  "mirror_2300": {
+   "value": 10552,
+   "evidence": "the source of the draws' upload of registers 0x2300 on, in 6 functions",
+   "functions": [
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0",
+    "sub_826776C8"
+   ],
+   "reference": 10552
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 12 functions",
@@ -1261,16 +1304,6 @@
    ],
    "reference": 64
   },
-  "query_mask": {
-   "value": 2,
-   "evidence": "the tests before the predicated-query bit, in 3 functions",
-   "functions": [
-    "sub_82668798",
-    "sub_82668AA0",
-    "sub_82668D58"
-   ],
-   "reference": 2
-  },
   "no_query_mask": {
    "value": 8,
    "evidence": "the tests before the predicated-query bit, in 3 functions",
@@ -1311,28 +1344,6 @@
    ],
    "reference": 0
   },
-  "bool_constants[0]": {
-   "value": 9984,
-   "evidence": "the source of the flush's upload of registers 0x4900 on, in 11 functions",
-   "functions": [
-    "sub_826762D8",
-    "sub_82676528",
-    "sub_82676778",
-    "sub_82676CA8"
-   ],
-   "reference": 9984
-  },
-  "tiling_pending[0]": {
-   "value": 11857,
-   "evidence": "the byte before the ids the draws' query word is taken from, in 4 functions",
-   "functions": [
-    "sub_826772C0",
-    "sub_826776C8",
-    "sub_82677B40",
-    "sub_82677FD8"
-   ],
-   "reference": 11841
-  },
   "blend_extent": {
    "value": 11592,
    "reference": 11576,
@@ -1366,7 +1377,6 @@
   "viz_control",
   "mirror_2100",
   "mirror_2180",
-  "mirror_2300",
   "shader_interpolation",
   "fence_shift",
   "present_mode",
@@ -1418,7 +1428,6 @@
   "viz_control": 4294967295,
   "mirror_2100": 10316,
   "mirror_2180": 10400,
-  "mirror_2300": 10552,
   "shader_interpolation": 12420,
   "fence_shift": 11196,
   "present_mode": 13220,
@@ -1491,10 +1500,6 @@
   "mirror_2180": {
    "value": 10400,
    "evidence": "segment +0 (fields 10372 and 10424 of the reference)"
-  },
-  "mirror_2300": {
-   "value": 10552,
-   "evidence": "segment +0 (fields 10464 and 10560 of the reference)"
   },
   "tiled_depth": {
    "value": 12456,
@@ -1585,8 +1590,6 @@
   "sub_82676CA8": "27d81b4e3610eaca",
   "sub_826772C0": "72062a905d29a434",
   "sub_826776C8": "f87c9806ef98bee1",
-  "sub_82677B40": "1f4a9e88150e44c3",
-  "sub_82677FD8": "d5b9d1ad58897bf2",
   "sub_82678CF8": "f442d5e82a9e9acf",
   "sub_826795F8": "90b36c61115bac59",
   "sub_82679F88": "c5c0461d2c1bb165",

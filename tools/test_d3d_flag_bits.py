@@ -87,6 +87,12 @@ class FlagBits(unittest.TestCase):
         self.assertNotIn('tiled_mask', values({'a': bind(), 'b': bind(tiled=4)}))
         self.assertEqual(values({'a': bind()}, {}), {})
 
+    def test_binders_placed_apart(self):
+        self.assertIn('query_mask', values({}, AT, {'a': bind(), 'b': bind()}))
+        self.assertNotIn('query_mask', values({}, AT, {'a': bind(), 'b': bind(query=1)}))
+        self.assertEqual(values({'a': bind(), 'b': bind()}, AT, {'a': bind(), 'b': bind(), 'c': bind(query=1)})['query_mask'],
+                         values({'a': bind(), 'b': bind()})['query_mask'])
+
     def test_the_other_shapes(self):
         rect = ['lbz r10,103(r31)', 'rlwinm. r10,r10,0,26,26', 'beq 0x1', 'lbz r10,100(r31)', 'rlwinm. r10,r10,0,25,25']
         got = values({'a': bind(), 'b': bind(), 'rect': rect, 'kick': kick(2), 'close': close(0x20)})

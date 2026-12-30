@@ -5,6 +5,7 @@
 // is not run (it stubs these calls), only linked for the PowerPC context's type.
 #include <rex/ppc.h>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -827,8 +828,21 @@ void LastAdapters() {
   std::memcpy(g_base + kData + 0x300, "\\Device\\CancelTest\\a.bin", 25);
   G().Store16(kData + 0x340, 24), G().Store16(kData + 0x342, 25), G().Store32(kData + 0x344, kData + 0x300);
   G().Store32(kData + 0x350, 0), G().Store32(kData + 0x354, kData + 0x340), G().Store32(kData + 0x358, 0);
-  // NtOpenFile (handle out, access, attributes, I/O status, options)
-  CHECK(Call("NtOpenFile", {kOut, 0x80000000, kData + 0x350, kOut + 8, 0}) == 0);
+  // NtOpenFile (handle out, access, attributes, I/O status, share access, options), with the pairs XAPI passes in the
+  // known titles: SetFileAttributes and MoveFile (7, 0x4020), DeleteFile (7, 0x4040), a plain file (1, 0x60),
+  // RemoveDirectory (7, 0x4021), FindFirstFile (3, 0x4021).
+  for (const auto& [share, options, on_file, on_folder] :
+       {std::array<uint32_t, 4>{7, 0x4020, 0, 0}, {7, 0x4040, 0, 0xC00000BA}, {1, 0x60, 0, 0xC00000BA}, {7, 0x4021, 0xC0000103, 0},
+        {3, 0x4021, 0xC0000103, 0}}) {
+    for (const bool folder_path : {false, true}) {
+      G().Store16(kData + 0x340, folder_path ? 18 : 24);
+      const uint32_t status = uint32_t(Call("NtOpenFile", {kOut, 0x100080, kData + 0x350, kOut + 8, share, options}));
+      CHECK(status == (folder_path ? on_folder : on_file) && G().Load32(kOut + 8) == status);
+      if (!status) CHECK(G().Load32(kOut + 12) == 1 && Call("NtClose", {G().Load32(kOut)}) == 0);
+    }
+  }
+  G().Store16(kData + 0x340, 24);
+  CHECK(Call("NtOpenFile", {kOut, 0x80000000, kData + 0x350, kOut + 8, 7, 0x20}) == 0);
   const uint32_t file = G().Load32(kOut);
   CHECK(Call("NtCancelIoFile", {file}) == 0);
   CHECK(Call("NtClose", {file}) == 0 && Call("NtCancelIoFile", {file}) == 0xC0000008);

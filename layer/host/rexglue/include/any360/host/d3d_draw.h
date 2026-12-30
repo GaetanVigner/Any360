@@ -38,6 +38,7 @@ struct Runtime {
   GuestFunction flush_state = nullptr;       // r3 device, r4 dirty bits, r5 a device word -> r3 the bits left
   GuestFunction flush_misc = nullptr;        // r3 device, r4 the bits (the misc state's group)
   GuestFunction flush_waits = nullptr;       // r3 device, r4 the bits (the group with waits)
+  GuestFunction flush_late = nullptr;        // r3 device (the wait after the bool constants: DrawIndexedWith)
   GuestFunction query_occlusion = nullptr;   // r3 device, r4 the query, r5 1 begin / 0 end (occlusion queries)
   GuestFunction allocate = nullptr;          // r3 device, r4 dwords, r5 alignment -> r3 the block (0: none) at the end
                                              // of the command buffer's segment (BeginVertices' vertices and indices)
@@ -169,7 +170,10 @@ inline void SetCursor(uint8_t* d, uint32_t cursor, int line) {
 }  // namespace detail
 
 // The device's dirty groups as the draws flush them, at the reference's places (the callers decline a runtime that keeps
-// a group elsewhere: D3dReferenceDirty): each group's 64-bit dirty word zeroed after its uploads.
+// a group elsewhere: D3dReferenceDirty): each group's 64-bit dirty word zeroed after its uploads. `kLate`: 0, or in the
+// build that has it (tools/d3d_draw_helpers.py) the byte whose bits 0x80 and 0x40 ask for a wait when the constants'
+// word has one of its two top bits; that build uploads the 0x2300 registers after the bool constants.
+template <uint32_t kLate = 0>
 inline void FlushDirtyState(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, uint32_t device) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
   using namespace detail;
@@ -203,10 +207,17 @@ inline void FlushDirtyState(PPCContext& ctx, uint8_t* base, const any360::xdk::M
     Set64(d + l.fetch_dirty, 0);
   }
   if (misc) {
-    if (misc & 0x0000003FFFFFFFFFull) words(misc << 26, 8960, device + l.mirror_2300);
+    const auto last = [&] {
+      if (misc & 0x0000003FFFFFFFFFull) words(misc << 26, 8960, device + l.mirror_2300);
+    };
+    if constexpr (!kLate) last();
     if (misc & 0x00003FC000000000ull) words(Rldicr(misc, 18, 7), 9088, device + l.poly_offset);
     if (misc & 0x007E000000000000ull) Call(ctx, base, rt.flush_waits, device, Rldicr(misc, 9, 5));
     if (misc & (uint64_t(1) << 56)) words(0xFFFFFFFFFF000000ull, 18688, device + l.bool_constants[0]);
+    if constexpr (kLate) {
+      last();
+      if ((misc >> 62) && (d[kLate] & 0xC0)) Call(ctx, base, rt.flush_late, device);
+    }
     Set64(d + l.constant_dirty, 0);
   }
 }
@@ -275,6 +286,7 @@ inline uint32_t QueryWord(const uint8_t* d) {
 // DrawIndexedVertices: r3 device, r4 primitive type, r5 the value of VGT register 0x2102, r6 the first index, r7 the
 // index count. False (nothing done): the runtime's own code runs it (the occlusion-query variant, memory that is not
 // plain, no vertex declaration, a split the primitive table cannot give). `records`: the draw as Any360's record.
+template <uint32_t kLate = 0>
 inline bool DrawIndexed(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, bool records) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
   using namespace detail;
@@ -284,12 +296,13 @@ inline bool DrawIndexed(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
   const uint64_t primitive = ctx.r4.u64;
   const uint32_t vgt = ctx.r5.u32, caller_r1 = ctx.r1.u32;
   uint32_t first = ctx.r6.u32, count = ctx.r7.u32, split_at = 0;
+  if (kLate && !rt.flush_late) return false;
   if (l.vertex_declaration == any360::xdk::kD3dUnread || !DrawAccepted(m, device, primitive, count, split_at)) return false;
   uint8_t* d = m.Host(device);
   const uint32_t declaration = At32(d + l.vertex_declaration);
   if (!declaration || !any360::xdk::IsPlainMemory(declaration, 28)) return false;
   ctx.r1.u64 = caller_r1 - 240;  // the function's own frame: its callees' frames below it, as the runtime's
-  FlushDirtyState(ctx, base, m, device);
+  FlushDirtyState<kLate>(ctx, base, m, device);
   const uint8_t* decl = m.Host(declaration);
   for (;;) {
     uint32_t cursor = At32(d + l.command_cursor);
@@ -328,6 +341,7 @@ inline bool DrawIndexed(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
 
 // DrawVertices: r3 device, r4 primitive type, r5 the first vertex (VGT 0x2102), r6 the vertex count. The same flush,
 // then DRAW_INDX with auto indices (or its record), the first vertex moving on with each split.
+template <uint32_t kLate = 0>
 inline bool DrawVertices(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, bool records) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
   using namespace detail;
@@ -337,10 +351,11 @@ inline bool DrawVertices(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   const uint64_t primitive = ctx.r4.u64;
   const uint32_t caller_r1 = ctx.r1.u32;
   uint32_t first = ctx.r5.u32, count = ctx.r6.u32, split_at = 0;
+  if (kLate && !rt.flush_late) return false;
   if (!DrawAccepted(m, device, primitive, count, split_at)) return false;
   uint8_t* d = m.Host(device);
   ctx.r1.u64 = caller_r1 - 208;
-  FlushDirtyState(ctx, base, m, device);
+  FlushDirtyState<kLate>(ctx, base, m, device);
   for (;;) {
     uint32_t cursor = At32(d + l.command_cursor);
     if (cursor > RoomLimit(d, records)) cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
@@ -371,6 +386,13 @@ inline bool DrawVertices(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
 inline void DrawIndexedOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && DrawIndexed(ctx, base, m, DrawRecords())) return;
+  original(ctx, base);
+}
+// The build with the late wait (Far Cry 3), its byte as tools/d3d_draw_helpers.py prints it (FlushDirtyState).
+template <uint32_t kLate>
+inline void DrawIndexedWith(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && NativeDraws() && DrawIndexed<kLate>(ctx, base, m, DrawRecords())) return;
   original(ctx, base);
 }
 
@@ -999,10 +1021,11 @@ inline void WriteConstantList(const any360::xdk::Memory& m, uint32_t part, uint3
     out.ConstantLoad(GpuAddress(At32(e + 4) + base, 0x1FFFFFFFu), first << 2, dwords);
   }
 }
-// The builds of D3D's shader flush (FlushShaders), as tools/d3d_flush_shaders.py reads them in the title's code. `tail`: the build of Simpsons, GTA IV and Burnout Paradise: three flags at other bits, the
-// colour's info written with the interpolation, a loaded copy's frame written at its load. `hold`, `hold_state` (with
-// `tail`): device words of its shader control's event: `hold` set, register 0x5C8 instead of the event (hold_state 0:
-// no such word), or no event and its flag kept unless `hold_state` is 1.
+// The builds of D3D's shader flush (FlushShaders), as tools/d3d_flush_shaders.py reads them in the title's code. `tail`:
+// the build of Simpsons, GTA IV and Burnout Paradise: three flags at other bits, the colour's info written with the
+// interpolation, a loaded copy's frame written at its load. `hold`, `hold_state` (with `tail`): device words of its
+// shader control's event: `hold` set, register 0x5C8 instead of the event (hold_state 0: no such word), or no event and
+// its flag kept unless `hold_state` is 1.
 struct FlushForm {
   bool tail = false;
   uint32_t hold = 0, hold_state = 0;
@@ -3656,6 +3679,12 @@ inline void SetPredicationOrOriginal(PPCContext& ctx, uint8_t* base, GuestFuncti
 inline void DrawVerticesOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && DrawVertices(ctx, base, m, DrawRecords())) return;
+  original(ctx, base);
+}
+template <uint32_t kLate>
+inline void DrawVerticesWith(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && NativeDraws() && DrawVertices<kLate>(ctx, base, m, DrawRecords())) return;
   original(ctx, base);
 }
 

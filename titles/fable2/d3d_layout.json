@@ -607,6 +607,17 @@
    ],
    "reference": 12472
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 9984
+  },
   "tiling_pending[0]": {
    "value": 12121,
    "evidence": "the byte before the ids the draws' query word is taken from, in 6 functions",
@@ -641,13 +652,138 @@
   },
   "query_mask": {
    "value": 1,
-   "evidence": "the bit the draws test in it beside their query word, in 3 functions",
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
    "functions": [
-    "sub_822060A0",
-    "sub_8221C518",
-    "sub_8221C9C8"
+    "sub_82264550",
+    "sub_82286508"
    ],
    "reference": 2
+  },
+  "tile_bins": {
+   "value": 12708,
+   "evidence": "the word SetPredication writes after SET_BIN_MASK_LO's header, in 1 function",
+   "functions": [
+    "sub_822655B0"
+   ],
+   "reference": 12428
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
+   "functions": [
+    "sub_822655B0"
+   ],
+   "reference": 10804
+  },
+  "mirror_2180": {
+   "value": 10528,
+   "evidence": "the source of the draws' upload of registers 0x2180 on, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 10400
+  },
+  "surface_info": {
+   "value": 10368,
+   "evidence": "the source of the draws' upload of registers 0x2000 on, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 10240
+  },
+  "mirror_2100": {
+   "value": 10444,
+   "evidence": "the source of the draws' upload of registers 0x2100 on, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 10316
+  },
+  "mirror_2280": {
+   "value": 10596,
+   "evidence": "the source of the draws' upload of registers 0x2280 on, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 10468
+  },
+  "mirror_2300": {
+   "value": 10680,
+   "evidence": "the source of the draws' upload of registers 0x2300 on, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 10552
+  },
+  "poly_offset": {
+   "value": 10832,
+   "evidence": "the source of the draws' upload of registers 0x2380 on, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 10704
+  },
+  "command_end": {
+   "value": 56,
+   "evidence": "the word the draws compare the command cursor with before they ask for room, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 56
+  },
+  "vertex_declaration": {
+   "value": 12436,
+   "evidence": "the pointer whose words 0 and 24 the indexed draws read, in 2 functions",
+   "functions": [
+    "sub_82207C30",
+    "sub_8221E0F0"
+   ],
+   "reference": 12156
+  },
+  "surfaces": {
+   "value": 12440,
+   "evidence": "the first of the five pairs SetPredication compares, the one it also compares with 0, in 1 function",
+   "functions": [
+    "sub_822655B0"
+   ],
+   "reference": 12160
+  },
+  "tiled_surfaces": {
+   "value": 12728,
+   "evidence": "the first of the five words SetPredication compares the surfaces with, in 1 function",
+   "functions": [
+    "sub_822655B0"
+   ],
+   "reference": 12448
+  },
+  "bin_mask_set": {
+   "value": 12716,
+   "evidence": "the word SetPredication puts at 0 for no tile and at 1 for some, in 1 function",
+   "functions": [
+    "sub_822655B0"
+   ],
+   "reference": 12436
   },
   "no_segment_mask": {
    "value": 32,
@@ -665,6 +801,88 @@
    ],
    "reference": 4
   },
+  "tiled_mask": {
+   "value": 16,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 9 functions",
+   "functions": [
+    "sub_821F0CC8",
+    "sub_821F97E8",
+    "sub_822069C0",
+    "sub_822155E0"
+   ],
+   "reference": 16
+  },
+  "tiled_match_mask": {
+   "value": 32,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 9 functions",
+   "functions": [
+    "sub_821F0CC8",
+    "sub_821F97E8",
+    "sub_822069C0",
+    "sub_822155E0"
+   ],
+   "reference": 32
+  },
+  "tiling_options_mask": {
+   "value": 32,
+   "evidence": "the options tested before the whole rect of a tiling, in 2 functions",
+   "functions": [
+    "sub_821F97E8",
+    "sub_822155E0"
+   ],
+   "reference": 64
+  },
+  "depth_word_mask": {
+   "value": 32,
+   "evidence": "the depth surface's bit put in the depth byte, in 1 function",
+   "functions": [
+    "sub_82264550"
+   ],
+   "reference": 64
+  },
+  "tiling_whole_mask": {
+   "value": 64,
+   "evidence": "the flags tested after the options for the whole rect, in 1 function",
+   "functions": [
+    "sub_821F97E8"
+   ],
+   "reference": 64
+  },
+  "no_query_mask": {
+   "value": 12,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_82264550",
+    "sub_82286508"
+   ],
+   "reference": 8
+  },
+  "query_options_mask": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_82264550",
+    "sub_82286508"
+   ],
+   "reference": 64
+  },
+  "query_pending": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_82264550",
+    "sub_82286508"
+   ],
+   "reference": 2
+  },
+  "target_format_mask": {
+   "value": 8,
+   "evidence": "the options' bit set for a target's format, in 1 function",
+   "functions": [
+    "sub_82286508"
+   ],
+   "reference": 0
+  },
   "blend_extent": {
    "value": 11856,
    "reference": 11576,
@@ -672,7 +890,6 @@
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
@@ -689,35 +906,19 @@
   "sampler_filter_table",
   "stage_filter_index",
   "stage_lod_limit",
-  "vertex_declaration",
   "pixel_shader",
   "vertex_shader",
-  "poly_offset",
   "zero_float",
-  "surfaces",
-  "tiled_surfaces",
-  "surface_info",
   "color_info",
   "color_mask_set",
   "depth_enable_set",
   "stencil_enable_set",
   "target_as_wide",
-  "bin_mask_set",
   "depth_flags",
   "tiling_options",
   "tiling_hiz_pitch",
-  "tiled_mask",
-  "tiled_match_mask",
   "recording_mask",
-  "no_query_mask",
-  "query_options_mask",
-  "query_pending",
-  "tiling_options_mask",
-  "tiling_whole_mask",
-  "target_format_mask",
-  "depth_word_mask",
   "shader_flag_mask",
-  "command_end",
   "begin_end",
   "segment",
   "segment_top",
@@ -737,7 +938,6 @@
   "tiled_size",
   "tile_count",
   "tile_offsets",
-  "tile_bins",
   "sample_control",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
@@ -763,10 +963,6 @@
   "ring_callback",
   "top_round_mask",
   "segment_tag_mask",
-  "mirror_2100",
-  "mirror_2180",
-  "mirror_2280",
-  "mirror_2300",
   "shader_interpolation",
   "pending_range",
   "fence_shift",
@@ -775,7 +971,6 @@
   "mark_read",
   "ring_base",
   "ring_wrap",
-  "tiling_bins_set",
   "tile_values",
   "tiling_hiz_height",
   "tiling_begin_flags",
@@ -794,7 +989,6 @@
   "stream_offset"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
@@ -811,35 +1005,19 @@
   "sampler_filter_table": 2181996080,
   "stage_filter_index": 11644,
   "stage_lod_limit": 11722,
-  "vertex_declaration": 12156,
   "pixel_shader": 12412,
   "vertex_shader": 12416,
-  "poly_offset": 10704,
   "zero_float": 2181505756,
-  "surfaces": 12160,
-  "tiled_surfaces": 12448,
-  "surface_info": 10240,
   "color_info": 10244,
   "color_mask_set": 11580,
   "depth_enable_set": 11596,
   "stencil_enable_set": 11600,
   "target_as_wide": 11748,
-  "bin_mask_set": 12436,
   "depth_flags": 10814,
   "tiling_options": 10815,
   "tiling_hiz_pitch": 12892,
-  "tiled_mask": 16,
-  "tiled_match_mask": 32,
   "recording_mask": 128,
-  "no_query_mask": 8,
-  "query_options_mask": 64,
-  "query_pending": 2,
-  "tiling_options_mask": 64,
-  "tiling_whole_mask": 64,
-  "target_format_mask": 0,
-  "depth_word_mask": 64,
   "shader_flag_mask": 1,
-  "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
   "segment_top": 14540,
@@ -859,7 +1037,6 @@
   "tiled_size": 12900,
   "tile_count": 12468,
   "tile_offsets": 12712,
-  "tile_bins": 12428,
   "sample_control": 10556,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
@@ -885,10 +1062,6 @@
   "ring_callback": 21296,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
-  "mirror_2100": 10316,
-  "mirror_2180": 10400,
-  "mirror_2280": 10468,
-  "mirror_2300": 10552,
   "shader_interpolation": 12420,
   "pending_range": 11544,
   "fence_shift": 11196,
@@ -897,7 +1070,6 @@
   "mark_read": 21276,
   "ring_base": 14520,
   "ring_wrap": 14524,
-  "tiling_bins_set": 10804,
   "tile_values": 12832,
   "tiling_hiz_height": 12896,
   "tiling_begin_flags": 12908,
@@ -919,10 +1091,6 @@
   "resource_busy_mask": {
    "value": 10912,
    "evidence": "segment +128 (fields 10760 and 10813 of the reference)"
-  },
-  "command_end": {
-   "value": 56,
-   "evidence": "6 of 7 pairings"
   },
   "segment_top": {
    "value": 14916,
@@ -960,10 +1128,6 @@
    "value": 14920,
    "evidence": "segment +376 (fields 14456 and 16172 of the reference)"
   },
-  "mirror_2180": {
-   "value": 10528,
-   "evidence": "segment +128 (fields 10332 and 10420 of the reference)"
-  },
   "present_mode": {
    "value": 13596,
    "evidence": "segment +376 (fields 13160 and 14448 of the reference)"
@@ -979,10 +1143,6 @@
   "ring_wrap": {
    "value": 14900,
    "evidence": "segment +376 (fields 14456 and 16172 of the reference)"
-  },
-  "tiling_bins_set": {
-   "value": 10932,
-   "evidence": "segment +128 (fields 10760 and 10813 of the reference)"
   }
  },
  "code": {
@@ -995,12 +1155,16 @@
   "sub_822069C0": "928608760467a153",
   "sub_82207C30": "4ec4f13fc6bcd113",
   "sub_82213C10": "ec79540143fdc8a5",
+  "sub_822155E0": "bf95981ad0395e50",
   "sub_82217EE8": "a795b87b6e676205",
   "sub_8221C518": "8b229eb309a232c1",
   "sub_8221C9C8": "1e23d5201bae5776",
   "sub_8221E0F0": "4102cf39c0202991",
   "sub_822225C8": "21e944fbc858b97c",
+  "sub_82264550": "4c3983b330e951da",
+  "sub_822655B0": "2a0a5f37369ed9db",
   "sub_8226B018": "d2ab674eae87ff78",
+  "sub_82286508": "9243ca50d93399cd",
   "sub_822C08C0": "1cd822652eb84b8c",
   "sub_822C0948": "a55d25b16391e42e",
   "sub_82B90860": "1b46d5f7108fd2b2",

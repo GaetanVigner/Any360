@@ -23,8 +23,13 @@ class FixedSteps {
   };
 
   // `rate`: simulation steps a second. `longest`: the most real time one frame may simulate, at least one step.
-  explicit FixedSteps(int32_t rate, Duration longest = std::chrono::milliseconds(250))
-      : rate_(rate > 0 ? rate : 1), cap_(longest.count() > 0 ? longest.count() * rate_ / kSecond : 0) {
+  explicit FixedSteps(int32_t rate, Duration longest = std::chrono::milliseconds(250)) : FixedSteps(rate, 1, longest) {}
+
+  // `steps` in `seconds`, for a rate that is not a whole number a second: 60000 in 1001 for 59.94.
+  FixedSteps(int32_t steps, int32_t seconds, Duration longest = std::chrono::milliseconds(250))
+      : rate_(steps > 0 ? steps : 1),
+        period_((seconds > 0 ? seconds : 1) * kSecond),
+        cap_(longest.count() > 0 ? longest.count() / period_ * rate_ + longest.count() % period_ * rate_ / period_ : 0) {
     if (cap_ < 1) cap_ = 1;
   }
 
@@ -37,8 +42,8 @@ class FixedSteps {
       return Ran(1);
     }
     const int64_t elapsed = std::chrono::duration_cast<Duration>(now - origin_).count();
-    // Whole seconds apart, so that the product stays exact over any run.
-    const int64_t due = elapsed <= 0 ? 0 : elapsed / kSecond * rate_ + elapsed % kSecond * rate_ / kSecond;
+    // Whole periods apart, so that the product stays exact over any run.
+    const int64_t due = elapsed <= 0 ? 0 : elapsed / period_ * rate_ + elapsed % period_ * rate_ / period_;
     int64_t steps = due - done_;
     if (steps <= 0) return Ran(0);
     if (steps > cap_) {
@@ -55,7 +60,7 @@ class FixedSteps {
   void Restart() { started_ = false; }
 
   // The real time the last Due dropped (0: none), for the title's log.
-  Duration LastDropped() const { return Duration(dropped_ * kSecond / rate_); }
+  Duration LastDropped() const { return Duration(dropped_ / rate_ * period_ + dropped_ % rate_ * period_ / rate_); }
   const Totals& totals() const { return totals_; }
 
  private:
@@ -68,7 +73,7 @@ class FixedSteps {
     return steps;
   }
 
-  int64_t rate_, cap_, done_ = 0, dropped_ = 0;
+  int64_t rate_, period_, cap_, done_ = 0, dropped_ = 0;
   Clock::time_point origin_{};
   bool started_ = false;
   Totals totals_;

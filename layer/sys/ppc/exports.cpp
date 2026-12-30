@@ -429,8 +429,8 @@ ANY360_SYS_EXPORT(NtCreateFile) {
   ctx.r3.u64 = Files().CreateFile({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r8.u32, ctx.r10.u32, StackArgument(ctx, base, 8));
 }
 ANY360_SYS_EXPORT(NtOpenFile) {
-  // (handle, access, attributes, I/O status, options)
-  ctx.r3.u64 = Files().CreateFile({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, 0, kOpen, ctx.r7.u32);
+  // (handle, access, attributes, I/O status, share access, options)
+  ctx.r3.u64 = Files().CreateFile({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, 0, kOpen, ctx.r8.u32);
 }
 ANY360_SYS_EXPORT(NtReadFile) {
   // (handle, event, APC routine, APC context, I/O status, buffer, length, offset); a read the I/O threads took completes

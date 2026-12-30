@@ -1,4 +1,6 @@
 {
+ "0x82AC2330": ["setjmp", "the caller's f14-f31, r13-r31, its return address and CR put in the buffer (r3), the vector registers after them; a hook of the runtime first when one is set; 0"],
+ "0x82AC1CA0": ["longjmp", "(buffer, value): a runtime call with the saved return address and stack, then the registers, CR and stack put back and a return to setjmp's caller with the value, 1 for 0; another path when the buffer's word at +312 is not 0"],
  "0x82742D10": [
   "GetLastError",
   "a branch to GetLastError; the same instructions as Forza Motorsport 2 0x8240E3D0 and the same callees; a second copy"

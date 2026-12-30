@@ -1408,6 +1408,25 @@
    ],
    "reference": 11544
   },
+  "tiling_pending[0]": {
+   "value": 12113,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 3 functions",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 11841
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_829CAB00",
+    "sub_829CAE68"
+   ],
+   "reference": 2
+  },
   "no_segment_mask": {
    "value": 32,
    "evidence": "the segment's close's test of the query byte, in 1 function",
@@ -1479,15 +1498,6 @@
    ],
    "reference": 64
   },
-  "query_mask": {
-   "value": 1,
-   "evidence": "the tests before the predicated-query bit, in 2 functions",
-   "functions": [
-    "sub_829CAB00",
-    "sub_829CAE68"
-   ],
-   "reference": 2
-  },
   "no_query_mask": {
    "value": 12,
    "evidence": "the tests before the predicated-query bit, in 2 functions",
@@ -1522,15 +1532,6 @@
     "sub_829CAB00"
    ],
    "reference": 0
-  },
-  "tiling_pending[0]": {
-   "value": 12113,
-   "evidence": "the byte before the ids the draws' query word is taken from, in 2 functions",
-   "functions": [
-    "sub_829CCB10",
-    "sub_829CCEF8"
-   ],
-   "reference": 11841
   },
   "shader_interpolation": {
    "value": 12692,

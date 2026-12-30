@@ -14,3 +14,4 @@ finished. The branches are local, in worktrees under `F:\Any360`.
 | Stale texture check | `texture-stale-check` 50987735 | not built | build, tests, one Far Cry 3 run |
 | Lock hand-over (Fable II) | `section-wait-back` 4e966cec, `section-young-waiters` d5fc1170 | tested | the owner's choice between the two |
 | Common wait counters | `wait-until-idle` 8e45cbe9 | tested | a game that counts them |
+| Fable II in slow motion under its frame rate: its loop drops late ticks | none | known, not started | the port runs its fixed step through `any360::sys::FixedSteps` (docs/SYS_BINDING.md, "Game speed"), then a run held under 30 FPS keeps real time |

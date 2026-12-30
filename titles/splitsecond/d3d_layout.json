@@ -311,9 +311,11 @@
   },
   "tiling_flags": {
    "value": 10940,
-   "evidence": "1 device functions, each one's offsets as a set, all agreeing (12 of 14 pairings)",
+   "evidence": "3 device functions, each one's offsets as a set, all agreeing (12 of 14 pairings)",
    "functions": [
-    "sub_888E3F80"
+    "sub_888E3F80",
+    "sub_888E4A18",
+    "sub_888E4E08"
    ],
    "reference": 10812
   },
@@ -330,9 +332,11 @@
   },
   "tiling_pending[1]": {
    "value": 12363,
-   "evidence": "1 device functions, each one's offsets as a set, all agreeing (segment +456 (fields 11600 and 12160 of the reference))",
+   "evidence": "3 device functions, each one's offsets as a set, all agreeing (segment +456 (fields 11600 and 12160 of the reference))",
    "functions": [
-    "sub_888E3F80"
+    "sub_888E3F80",
+    "sub_888E4A18",
+    "sub_888E4E08"
    ],
    "reference": 11907
   },
@@ -354,9 +358,11 @@
   },
   "command_end": {
    "value": 56,
-   "evidence": "1 device functions, each one's offsets as a set, all agreeing (7 of 10 pairings)",
+   "evidence": "3 device functions, each one's offsets as a set, all agreeing (7 of 10 pairings)",
    "functions": [
-    "sub_888E3F80"
+    "sub_888E3F80",
+    "sub_888E4A18",
+    "sub_888E4E08"
    ],
    "reference": 56
   },
@@ -526,33 +532,41 @@
   },
   "mirror_2100": {
    "value": 10444,
-   "evidence": "1 device functions, each one's offsets as a set, all agreeing (segment +128 (fields 10240 and 10416 of the reference))",
+   "evidence": "3 device functions, each one's offsets as a set, all agreeing (segment +128 (fields 10240 and 10416 of the reference))",
    "functions": [
-    "sub_888E3F80"
+    "sub_888E3F80",
+    "sub_888E4A18",
+    "sub_888E4E08"
    ],
    "reference": 10316
   },
   "mirror_2180": {
    "value": 10528,
-   "evidence": "1 device functions, each one's offsets as a set, all agreeing (segment +128 (fields 10240 and 10416 of the reference))",
+   "evidence": "3 device functions, each one's offsets as a set, all agreeing (segment +128 (fields 10240 and 10416 of the reference))",
    "functions": [
-    "sub_888E3F80"
+    "sub_888E3F80",
+    "sub_888E4A18",
+    "sub_888E4E08"
    ],
    "reference": 10400
   },
   "mirror_2280": {
    "value": 10596,
-   "evidence": "1 device functions, each one's offsets as a set, all agreeing (segment +128 (fields 10464 and 10560 of the reference))",
+   "evidence": "3 device functions, each one's offsets as a set, all agreeing (segment +128 (fields 10464 and 10560 of the reference))",
    "functions": [
-    "sub_888E3F80"
+    "sub_888E3F80",
+    "sub_888E4A18",
+    "sub_888E4E08"
    ],
    "reference": 10468
   },
   "mirror_2300": {
    "value": 10680,
-   "evidence": "1 device functions, each one's offsets as a set, all agreeing (segment +128 (fields 10464 and 10560 of the reference))",
+   "evidence": "3 device functions, each one's offsets as a set, all agreeing (segment +128 (fields 10464 and 10560 of the reference))",
    "functions": [
-    "sub_888E3F80"
+    "sub_888E3F80",
+    "sub_888E4A18",
+    "sub_888E4E08"
    ],
    "reference": 10552
   },
@@ -925,6 +939,53 @@
    ],
    "reference": 13140
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 7 functions",
+   "functions": [
+    "sub_888E3F80",
+    "sub_888E4460",
+    "sub_888E4A18",
+    "sub_888E4E08"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12297,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 4 functions",
+   "functions": [
+    "sub_888E3F80",
+    "sub_888E4460",
+    "sub_888E4A18",
+    "sub_888E4E08"
+   ],
+   "reference": 11841
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_888D6D60",
+    "sub_888D70B0"
+   ],
+   "reference": 2
+  },
+  "tile_bins": {
+   "value": 12884,
+   "evidence": "the word SetPredication writes after SET_BIN_MASK_LO's header, in 1 function",
+   "functions": [
+    "sub_888D7510"
+   ],
+   "reference": 12428
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
+   "functions": [
+    "sub_888D7510"
+   ],
+   "reference": 10804
+  },
   "query_flags": {
    "value": 10941,
    "evidence": "the byte the segment's close tests and the kick tests and sets",
@@ -1005,15 +1066,6 @@
    ],
    "reference": 64
   },
-  "query_mask": {
-   "value": 1,
-   "evidence": "the tests before the predicated-query bit, in 2 functions",
-   "functions": [
-    "sub_888D6D60",
-    "sub_888D70B0"
-   ],
-   "reference": 2
-  },
   "no_query_mask": {
    "value": 12,
    "evidence": "the tests before the predicated-query bit, in 2 functions",
@@ -1048,41 +1100,6 @@
     "sub_888D6D60"
    ],
    "reference": 0
-  },
-  "bool_constants[0]": {
-   "value": 10112,
-   "evidence": "the source of the flush's upload of registers 0x4900 on, in 7 functions",
-   "functions": [
-    "sub_888E3F80",
-    "sub_888E4460",
-    "sub_888E4A18",
-    "sub_888E4E08"
-   ],
-   "reference": 9984
-  },
-  "tiling_pending[0]": {
-   "value": 12297,
-   "evidence": "the byte before the ids the draws' query word is taken from, in 1 function",
-   "functions": [
-    "sub_888E4E08"
-   ],
-   "reference": 11841
-  },
-  "tile_bins": {
-   "value": 12884,
-   "evidence": "the word SetPredication writes after SET_BIN_MASK_LO's header, in 1 function",
-   "functions": [
-    "sub_888D7510"
-   ],
-   "reference": 12428
-  },
-  "tiling_bins_set": {
-   "value": 10932,
-   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
-   "functions": [
-    "sub_888D7510"
-   ],
-   "reference": 10804
   },
   "blend_extent": {
    "value": 12032,

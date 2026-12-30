@@ -1,0 +1,2 @@
+sys_file_information_tests: 0 failures
+TEST linux EXIT 0

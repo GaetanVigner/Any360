@@ -496,6 +496,17 @@
    ],
    "reference": 2
   },
+  "command_end": {
+   "value": 8,
+   "evidence": "the word the draws compare the command cursor with before they ask for room, in 6 functions",
+   "functions": [
+    "sub_825930E0",
+    "sub_82593408",
+    "sub_82593818",
+    "sub_82593A58"
+   ],
+   "reference": 56
+  },
   "no_segment_mask": {
    "value": 128,
    "evidence": "the segment's close's test of the query byte, in 1 function",
@@ -573,7 +584,6 @@
   "target_format_mask",
   "depth_word_mask",
   "shader_flag_mask",
-  "command_end",
   "begin_end",
   "segment",
   "color_control",
@@ -708,7 +718,6 @@
   "target_format_mask": 0,
   "depth_word_mask": 64,
   "shader_flag_mask": 1,
-  "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
   "color_control": 10428,
@@ -815,10 +824,6 @@
   "tiling_options": {
    "value": 10435,
    "evidence": "segment -380 (fields 10814 and 10872 of the reference)"
-  },
-  "command_end": {
-   "value": 8,
-   "evidence": "3 of 5 pairings"
   },
   "color_control": {
    "value": 11644,

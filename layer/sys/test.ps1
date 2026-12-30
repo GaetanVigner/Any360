@@ -110,7 +110,7 @@ try {
         'host_direct_calls_tests_kept', 'host_diagnostics_tests', 'host_hotkeys_tests', 'host_title_window_tests',
         'host_keyboard_tests', 'host_xdk_sides_tests', 'host_d3d_ring_tests', 'host_module_imports_tests', 'xma_tests',
         'ffmpeg_glue_tests', 'bench_xma_tests', 'bench_xma_voices_tests', 'tools_frame_lows_tests', 'tools_cpu_e2e_tests',
-        'tools_ppc_translate_tests', 'tools_ppc_discover_tests', 'tools_inventory_modules_tests',
+        'tools_ppc_translate_tests', 'tools_ppc_discover_tests', 'tools_cpu_tested_tests', 'tools_inventory_modules_tests',
         'tools_any360_version_tests', 'tools_library_inventory_tests', 'tools_ppc_model_index_tests',
         'tools_perf_index_tests', 'tools_d3d_layout_map_tests', 'tools_coverage_blockers_tests')
     $suitePrefixes = @('cpu_e2e_tests')
@@ -459,6 +459,8 @@ try {
     Invoke-PythonTest 'test_ppc_translate.py' 'tools_ppc_translate_tests'
     # The CPU translator's function discovery on a made-up image (tools/ppc_translate.py).
     Invoke-PythonTest 'test_ppc_discover.py' 'tools_ppc_discover_tests'
+    # The instruction ids translated, tested and benched, against the database's state (tools/cpu_tested.py).
+    Invoke-PythonTest 'test_cpu_tested.py' 'tools_cpu_tested_tests'
     # The generated functions' index: bodies by address read on demand, hooks, temp-folder cache (tools/ppc_model.py).
     Invoke-PythonTest 'test_ppc_model_index.py' 'tools_ppc_model_index_tests'
     # A title's generated code over several code modules: an executable and its XEX DLLs (tools/inventory.py).

@@ -1,0 +1,14 @@
+gta4 829DAD70, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                           119.1    110.9    154.7    168.8
+  no dirty bit           native                          101.1    107.8    125.0    137.5
+  no dirty bit           the clock and the registers      20.5     20.3     26.6     32.8
+  shader control         title                           187.3    195.3    204.7    290.6
+  shader control         native                          114.2     98.4    153.1    170.3
+  shader control         the clock and the registers      19.5     18.8     25.0     32.8
+  both shaders           title                           308.7    351.6    378.1    434.4
+  both shaders           native                          294.5    293.8    304.7    404.7
+  both shaders           the clock and the registers      19.7     20.3     25.0     32.8
+  both shaders, linked   title                           939.8   1057.8   1135.9   1295.3
+  both shaders, linked   native                          622.0    701.6    735.9    887.5
+  both shaders, linked   the clock and the registers      19.4     18.8     25.0     31.2
+host_d3d_flush_shaders_tests gta4 bench: 0 failing

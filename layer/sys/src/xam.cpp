@@ -25,7 +25,7 @@ namespace any360::sys {
 
 // host_times.cpp: a path's times, size and kind in one question to the host.
 bool HostFileStat(const std::filesystem::path& path, uint64_t& creation, uint64_t& access, uint64_t& write, uint64_t& size,
-                  bool& directory);
+                  bool& directory, uint32_t* guest_attributes);
 
 uint32_t RtlNtStatusToDosError(uint32_t status);  // config.h
 
@@ -1322,8 +1322,11 @@ uint32_t Xam::ContentGetAttributesInternal(Guest g, uint32_t content_data, uint3
   if (!content_data || !attributes || title_.content_root.empty()) return kErrorFunctionFailed;
   const std::filesystem::path path = ContentPath(g, content_data);
   uint64_t creation = 0, access = 0, write = 0, size = 0;
+  uint32_t guest_attributes = 0;
   bool directory = false;
-  if (path.empty() || !HostFileStat(path, creation, access, write, size, directory) || !directory) return kErrorFunctionFailed;
+  if (path.empty() || !HostFileStat(path, creation, access, write, size, directory, &guest_attributes) || !directory) {
+    return kErrorFunctionFailed;
+  }
   // X_FILE_ATTRIBUTE_DATA: attributes, three FILETIMEs (low word, then high word, as the file calls store them), size.
   g.Store32(attributes, 0);
   const uint64_t times[3] = {creation, access, write};

@@ -1,0 +1,14 @@
+simpsons 8245FA00, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                           130.8    142.2    162.5    179.7
+  no dirty bit           native                          115.7    120.3    134.4    148.4
+  no dirty bit           the clock and the registers      19.7     18.8     26.6     32.8
+  shader control         title                           170.1    182.8    196.9    282.8
+  shader control         native                          119.4    128.1    148.4    221.9
+  shader control         the clock and the registers      19.8     18.8     26.6     31.2
+  both shaders           title                           304.9    310.9    320.3    343.8
+  both shaders           native                          242.0    267.2    282.8    343.8
+  both shaders           the clock and the registers      20.0     18.8     26.6     34.4
+  both shaders, linked   title                          2455.2   2865.6   3018.8   3192.2
+  both shaders, linked   native                         1702.6   1912.5   1982.8   2140.6
+  both shaders, linked   the clock and the registers      19.4     18.8     25.0     32.8
+host_d3d_flush_shaders_tests simpsons bench: 0 failing

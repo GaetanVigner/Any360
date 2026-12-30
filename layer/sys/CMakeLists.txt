@@ -79,6 +79,11 @@ target_link_libraries(sys_section_tests PRIVATE any360_sys)
 target_compile_options(sys_section_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_section_tests COMMAND sys_section_tests)
 set_tests_properties(sys_section_tests PROPERTIES TIMEOUT 300)
+# What a title sets on a file (times, attributes, mode, allocation) read back by every question, after a new start too
+add_executable(sys_file_information_tests tests/sys_file_information_tests.cpp)
+target_link_libraries(sys_file_information_tests PRIVATE any360_sys)
+target_compile_options(sys_file_information_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_file_information_tests COMMAND sys_file_information_tests)
 # Guest fibers on host fibers (include/any360/sys/fibers.h): switching, 1000 fibers, deletion, a fiber ended by an
 # exception, a host thread's end, a resume from a thread that does not own the fiber.
 add_executable(sys_fiber_tests tests/sys_fiber_tests.cpp)
@@ -232,6 +237,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_ppc_translate_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_translate.py)
   # The CPU translator's function discovery on a made-up image (tools/ppc_translate.py).
   add_test(NAME tools_ppc_discover_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_discover.py)
+  # The instruction ids translated, tested and benched (tools/cpu_tested.py), and the database's state against them.
+  add_test(NAME tools_cpu_tested_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_cpu_tested.py)
   # The generated functions' index: bodies by address read on demand, hooks, temp-folder cache (tools/ppc_model.py).
   add_test(NAME tools_ppc_model_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_model_index.py)
   # The perf index's limit labels: stub originals, slower rows, stated differences, the limit factor (tools/perf_index.py).
@@ -248,7 +255,7 @@ if(Python3_Interpreter_FOUND)
                         tools_d3d_draw_up_tests tools_d3d_unread_binds_tests tools_d3d_title_rows_tests
                         tools_d3d_flag_bits_tests tools_library_progress_tests tools_native_proofs_tests
                         tools_crt_names_tests tools_push_data_tests tools_native_catalogue_tests
-                        tools_library_inventory_tests tools_ppc_translate_tests tools_ppc_discover_tests
+                        tools_library_inventory_tests tools_ppc_translate_tests tools_ppc_discover_tests tools_cpu_tested_tests
                         tools_ppc_model_index_tests tools_perf_index_tests tools_d3d_layout_map_tests
                         tools_coverage_blockers_tests)
   set_tests_properties(tools_d3d_layout_build_tests PROPERTIES PROCESSORS 2 COST 160)

@@ -1255,7 +1255,12 @@
    "crackdown": "0x826B9FF8",
    "burnoutparadise": "0x8868C490",
    "forza2": "0x827317A0",
-   "gta4": "0x829CCEF8"
+   "gta4": "0x829CCEF8",
+   "splitsecond": "0x888E4E08",
+   "codbo": "0x824A40C8",
+   "svr2009": "0x825A4340",
+   "farcry3": "0x8366AC90",
+   "fable2": "0x8221E0F0"
   },
   "note": ""
  },
@@ -1268,7 +1273,12 @@
    "crackdown": "0x826B9C08",
    "burnoutparadise": "0x8868C0A8",
    "forza2": "0x827313B0",
-   "gta4": "0x829CCB10"
+   "gta4": "0x829CCB10",
+   "splitsecond": "0x888E4A18",
+   "mirrorsedge": "0x82805338",
+   "codbo": "0x824A3CD8",
+   "farcry3": "0x8366A878",
+   "fable2": "0x8221C518"
   },
   "note": ""
  },
@@ -2302,7 +2312,11 @@
    "farcry3": "0x836697E0",
    "forza2": "0x827321E0",
    "sonic06": "0x82558E00",
-   "burnoutparadise": "0x88691BD0"
+   "burnoutparadise": "0x88691BD0",
+   "gta4": "0x829CD350",
+   "mirrorsedge": "0x8280C280",
+   "svr2009": "0x8225E518",
+   "fable2": "0x822655B0"
   },
   "note": ""
  },
@@ -3774,7 +3788,10 @@
   "titles": {
    "crackdown": "0x826C6C48",
    "forza2": "0x82383A70",
-   "sonic06": "0x82540360"
+   "sonic06": "0x82540360",
+   "simpsons": "0x8245FA00",
+   "gta4": "0x829DAD70",
+   "burnoutparadise": "0x88698678"
   },
   "note": "the draws' shader flush: constant lists, IM_LOAD, the programs, the patched vertex shader copies"
  },

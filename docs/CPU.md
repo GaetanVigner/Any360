@@ -5,8 +5,11 @@ which counts as not migrated (CLAUDE.md). Any360's own translator reads a title'
 its XEX image and writes them as C++ on `any360/xdk/ppc_model.h`'s context (`Ctx`: the registers; `Memory`: the guest
 memory), with ReXGlue's recompilation kept only as the oracle its output is compared with.
 
-- `tools/ppc_translate.py`: the decoder and emitter. `--image` / `--functions` translate functions of a title (with
+- `tools/ppc_translate.py`: the translator: the command, and what the other tools import. `--image` / `--functions` translate functions of a title (with
   their callees; `--xex` names the libraries of its calls to imports); `--cases` translates the instruction test cases.
+- `tools/ppc/`: its parts, one module a family of `db/instructions.json`: `integer`, `compare`, `branch`, `memory` (loads,
+  stores, cache), `floating`, `vector`, `system`; `instruction` asks each in turn for a word's statements, `flow` holds the
+  control flow around them (extents, jump tables, helpers, imports, calls), `common` what they share.
 - `tools/cpu_e2e.py`: the end-to-end set: a title's functions both versions take, translated by Any360 and recompiled
   by ReXGlue (`tools/ppc_model.py`), written into the build folder (nothing of the title is kept in the repository).
 - `layer/cpu`: the tests and the benchmark, built with `layer/sys` and run by `layer\sys\test.ps1`.
@@ -201,7 +204,7 @@ Beside the instructions:
 - The vector unit's register save and restore helpers (`__savevmx_n` / `__restvmx_n`: v_n..v31 or v_n..v127 at r12
   minus 16 a register, r11 left at -16) are recognized by their code too and become `SaveVmx` / `RestVmx`.
 - Vector words are named as ReXGlue's disassembler names them (its VMX128 table, in its order:
-  `ppc_translate.VMX128_FORMS`). Every vector word of Mirror's Edge's and Crackdown's functions checked (110,000)
+  `VMX128_FORMS` of `tools/ppc/vector.py`). Every vector word of Mirror's Edge's and Crackdown's functions checked (110,000)
   decodes to the mnemonic and operands of the recompiled code's comment.
 
 `tools/ppc_translate.py --cases` stops the build when a mnemonic of `COVERED_MNEMONICS` (the list the roadmap marks
@@ -245,8 +248,6 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   the titles' paths; a table without one (10 in each title) ends, as the recompilation's, at its first entry past the
   function's end, so an index the title's own logic keeps in a longer table would trap. An entry on a word 0 /
   0xFFFFFFFF traps too, as the recompilation; the ISA runs that word.
-- `fctid`, `fctidz` of 2^63: 0x8000000000000000 (the host's conversion out of range); the ISA saturates,
-  0x7FFFFFFFFFFFFFFF.
 - `sraw` of 0x80000000 by 32 to 63, `srad` of 2^63 by 64 to 127: CA 0 (the amount taken as 31 / 63, which loses no
   one bit); the ISA sets CA to the sign, 1.
 - `fnmadd(s)`, `fnmsub(s)` of a NaN operand: the NaN negated (0xFFF8000000000000 from 0x7FF8000000000000); the ISA
@@ -405,8 +406,14 @@ launch (docs/perf/archive/2026-12-01-cpu-binding-1/, NOTES.md there for what the
 ## Done
 
 An instruction id turns `native` only when Any360's translation of it runs in a title: the title's functions bound to
-their translations, checked in game (0 different) and measured there. Until then the roadmap shows it as `translated
-(not bound)`. The binding above is ready for that check; the in-game step is a title's build with `any360_cpu_bind` and
+their translations, checked in game (0 different) and measured there. Before that it can be `translated`, a state of its own
+on the progress page (cyan) and in `db/instructions.json`, which does not count as native. `tools/cpu_tested.py` fills
+it, never a hand: a word of a case `cpu_isa_tests` checks has that id, an archived instruction benchmark has its row, and
+`layer/cpu/tests/isa_differences.txt` does not list it (the instructions known to differ from the console, or whose
+console result is unknown: a line leaves that file when the translation gives the console's result and a test shows
+it). On 2026-12-30, of the 400 ids the titles use, 355 are in a case, 25 of those have a benchmark row, and 58 of the 355
+are in the differences: 10 are `translated`. The roadmap marks the others the translator decodes `decoded by the
+translator`. The binding above is ready for that check; the in-game step is a title's build with `any360_cpu_bind` and
 a list, halved until the frame and the logs match the recompiled run.
 
 ## Measures

@@ -24,9 +24,12 @@ def model_rows(title, module, taken, table, bodies, values):
     slots = ', '.join('0x%08Xu' % table.get(s, 0) for s in helpers.SLOTS)
     for address, (kind, _) in sorted(taken.items()):
         asm = next(a for n, a in bodies.items() if int(n[-8:], 16) == address)
+        late = helpers.late_of(asm) if kind != 'SetPredication' else 0
+        native = '&any360::host::rexglue::d3d_draw::' + kind + ('' if kind == 'SetPredication' else '<%d>')
         rows.append('    {"%s", "%s", 0x%08Xu, DrawKind::k%s, &any360::xdk::reference::d3d_draw_%s_%s::sub_%08X,\n'
-                    '     {%s}, 0x%08Xu, %du},' % (
-                        title, module, address, kind, title, module, address, slots, table.get('primitive_table', 0),
+                    '     %s, %s,\n     {%s}, 0x%08Xu, %du},' % (
+                        title, module, address, kind, title, module, address, native % late if '%' in native else native,
+                        native % 0 if late else 'nullptr', slots, table.get('primitive_table', 0),
                         helpers.list_of(asm, names) if kind != 'SetPredication' else 0))
     return rows
 
@@ -62,10 +65,12 @@ def main():
         'struct D3dDrawModel {',
         '  const char* title;', '  const char* module;', '  uint32_t function;', '  DrawKind kind;',
         '  void (*run)(any360::xdk::ppc_model::Ctx&, const any360::xdk::Memory&);',
+        '  bool (*native)(PPCContext&, uint8_t*, const any360::xdk::Memory&, bool);',
+        '  bool (*other)(PPCContext&, uint8_t*, const any360::xdk::Memory&, bool);  // the other titles\' build, or null',
         '  uint32_t helpers[%d];  // %s' % (len(helpers.SLOTS), ', '.join(helpers.SLOTS)),
         '  uint32_t primitive_table, list;', '};',
         'inline const D3dDrawModel kD3dDrawModels[] = {'] + rows + [
-        '    {nullptr, nullptr, 0, DrawKind::kDrawIndexed, nullptr, {}, 0, 0},', '};',
+        '    {nullptr, nullptr, 0, DrawKind::kDrawIndexed, nullptr, nullptr, nullptr, {}, 0, 0},', '};',
         '// The titles whose generated code is on this machine.',
         'inline const char* const kD3dDrawTitles[] = {'] + ['    "%s",' % t for t in here] + ['    nullptr,', '};']
     text = '\n'.join(lines) + '\n'

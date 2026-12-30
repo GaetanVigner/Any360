@@ -25,6 +25,7 @@
 #include <iterator>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 #ifndef NOMINMAX
@@ -93,7 +94,7 @@ struct Region {
 };
 constexpr Region kRegions[] = {{kDevice, kDeviceSize}, {kScratch, kScratchSize}, {kStackLow, kStackSize}};
 
-enum Slot { kMakeRoom, kConstants, kWords, kShaders, kState, kMisc, kWaits, kListBlock, kSlots };
+enum Slot { kMakeRoom, kConstants, kWords, kShaders, kState, kMisc, kWaits, kLate, kListBlock, kSlots };
 static_assert(std::size(D3dDrawModel{}.helpers) == kSlots);
 
 struct Call {
@@ -136,7 +137,7 @@ void Stand(C& ctx, Side& side, uint32_t slot) {
   }
   const D3dLayout& l = hx::g_d3d_layout;
   const Memory& m = side.memory;
-  const bool has_mask = slot != kMakeRoom && slot != kListBlock;
+  const bool has_mask = slot != kMakeRoom && slot != kLate && slot != kListBlock;
   const bool has_words = slot == kConstants || slot == kWords;
   Call c{slot, has_mask ? ctx.r4.u64 : 0, has_words ? ctx.r5.u32 : slot == kState ? ctx.r5.u32 : 0, has_words ? ctx.r6.u32 : 0,
          g_records ? 0 : DeviceHash(m)};
@@ -255,13 +256,9 @@ std::vector<uint64_t> Kept(const C& ctx) {
           ctx.r26.u64, ctx.r27.u64, ctx.r28.u64, ctx.r29.u64, ctx.r30.u64, ctx.r31.u64};
 }
 
-bool Native(DrawKind kind, PPCContext& ctx, bool records) {
-  const Memory& m = g_native.memory;
-  switch (kind) {
-    case DrawKind::kDrawIndexed: return dd::DrawIndexed(ctx, m.base, m, records);
-    case DrawKind::kDrawVertices: return dd::DrawVertices(ctx, m.base, m, records);
-    default: return dd::SetPredication(ctx, m.base, m, records);
-  }
+using NativeOf = decltype(D3dDrawModel{}.native);
+bool Native(NativeOf native, PPCContext& ctx, bool records) {
+  return native(ctx, g_native.memory.base, g_native.memory, records);
 }
 void Canonical(const Memory& m) {
   d3d::CallSetup s;
@@ -276,7 +273,8 @@ struct Seen {
   uint32_t at = 0;
 };
 // One call on both sides, the native on `given`, the title's stand-ins on its own layout `l`.
-Seen Compare(const D3dDrawModel& m, const D3dLayout& l, const D3dLayout& given, const Case& c, bool records) {
+Seen Compare(const D3dDrawModel& m, const D3dLayout& l, const D3dLayout& given, const Case& c, bool records,
+             NativeOf other = nullptr) {
   g_model = &m, g_records = records;
   hx::UseD3dLayout(l);
   const Arguments a = Setup(m, l, c);
@@ -287,7 +285,7 @@ Seen Compare(const D3dDrawModel& m, const D3dLayout& l, const D3dLayout& given, 
   const std::vector<uint64_t> kept = Kept(native);
   Seen out;
   hx::UseD3dLayout(given);
-  out.took = Native(m.kind, native, records);
+  out.took = Native(other ? other : m.native, native, records);
   hx::UseD3dLayout(l);
   if (!out.took) {
     out.at = FirstDifference(true);
@@ -361,6 +359,16 @@ void Control(const D3dDrawModel& m, const D3dLayout& l) {
   }
   std::printf("  control: the bit 0x%02X in its place: %u of 2000 calls different\n", other.query_mask, different);
   CHECK(different > 0);
+  if (m.other) {
+    different = 0;
+    for (uint32_t i = 0; i < 2000; ++i) different += !Compare(m, l, l, {}, false, m.other).same;
+    std::printf("  control: the other titles' build: %u of 2000 calls different\n", different);
+    CHECK(different > 0);
+    const auto late = std::exchange(dd::g_runtime.flush_late, nullptr);
+    const Seen s = Compare(m, l, l, {}, false);
+    CHECK(!s.took && s.same);
+    dd::g_runtime.flush_late = late;
+  }
   // What is not read: declined, nothing written.
   const auto declines = [&](const char* name, auto&& change) {
     D3dLayout unread = l;
@@ -407,7 +415,7 @@ Stats StatsOf(std::vector<double> v) {
 }
 // A fault says which function ran, on which side, and the guest address.
 const D3dDrawModel* g_running = nullptr;
-const char* g_phase = "";
+const char* volatile g_phase = "";
 LONG CALLBACK OnFault(EXCEPTION_POINTERS* e) {
   const EXCEPTION_RECORD& r = *e->ExceptionRecord;
   if (r.ExceptionCode != EXCEPTION_ACCESS_VIOLATION || r.NumberParameters < 2 || !g_running) return EXCEPTION_CONTINUE_SEARCH;
@@ -415,7 +423,7 @@ LONG CALLBACK OnFault(EXCEPTION_POINTERS* e) {
                  native = at - reinterpret_cast<uintptr_t>(g_native.memory.base);
   const bool on_title = title < 0x100000000ull;
   std::printf("FAULT %s %s sub_%08X %s, %s: %s of guest %08llX in the %s memory\n", g_running->title, g_running->module,
-              g_running->function, NameOf(g_running->kind), g_phase, r.ExceptionInformation[0] ? "write" : "read",
+              g_running->function, NameOf(g_running->kind), static_cast<const char*>(g_phase), r.ExceptionInformation[0] ? "write" : "read",
               (unsigned long long)(on_title ? title : native), on_title ? "title's" : native < 0x100000000ull ? "native's" : "host's");
   return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -449,7 +457,7 @@ void Bench(const D3dDrawModel& m, const D3dLayout& l, int calls) {
     Ctx title{};
     PPCContext native{};
     const auto own = [&] { Registers(title, a), m.run(title, g_title.memory); };
-    const auto fast = [&] { Registers(native, a), Native(m.kind, native, false); };
+    const auto fast = [&] { Registers(native, a), Native(m.native, native, false); };
     run(g_title, own), run(g_native, fast);
     const Stats o = run(g_title, own), n = run(g_native, fast);
     std::printf("  %-16s %-20s %-11s | original %7.1f %7.1f %7.1f %7.1f | Any360 %7.1f %7.1f %7.1f %7.1f | %6.2fx\n", m.title,
@@ -507,6 +515,7 @@ int main(int argc, char** argv) {
   rt.make_room = &NativeHelper<kMakeRoom>, rt.upload_constants = &NativeHelper<kConstants>;
   rt.upload_words = &NativeHelper<kWords>, rt.flush_shaders = &NativeHelper<kShaders>, rt.flush_state = &NativeHelper<kState>;
   rt.flush_misc = &NativeHelper<kMisc>, rt.flush_waits = &NativeHelper<kWaits>;
+  rt.flush_late = &NativeHelper<kLate>;
   if (bench) std::printf("ns a call: average, median, 10%% low, 1%% low over batches of 64; %d calls\n", calls);
   uint32_t functions = 0;
   for (const D3dDrawModel* m = kD3dDrawModels; m->title; ++m) {

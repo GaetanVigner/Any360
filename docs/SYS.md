@@ -106,7 +106,12 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   `NtFlushBuffersFile`. Open files are objects of the object manager: `NtClose` of the last handle frees them (and
   deletes a file marked for deletion). The statuses are the NT ones (`OBJECT_NAME_NOT_FOUND` for a missing name,
   `OBJECT_PATH_NOT_FOUND` for a missing directory or device), which `RtlNtStatusToDosError` maps to the Win32 codes
-  XAPI expects. Reads and writes complete at once (no asynchronous I/O yet); their completion APC is queued as the reference does.
+  XAPI expects. The times and attributes a title sets (`FileBasicInformation`: 0 leaves a field, a negative time is left
+  too and logged) are kept with the host file, so every query and the next start return them: the times are the file's
+  own, the attributes (read-only, hidden, system, archive) a named stream on Windows and an extended attribute on POSIX,
+  with the creation time there. The mode is kept with the handle; an allocation of at least the file's size leaves its
+  end. `NtOpenFile` takes the share access in its fifth argument and the options in its sixth.
+  Reads and writes complete at once (no asynchronous I/O yet); their completion APC is queued as the reference does.
 - **XAM and the process** (`xam.h`, scenario tests): the answers of a retail console with one local profile signed
   in and no Xbox Live. Messages to the system applications (`XMsgStartIORequest(Ex)`, `XMsgInProcessCall`,
   `XMsgCancelIORequest`) complete at once; notifications (`XamNotifyCreateListener`, `XNotifyGetNext`: a new system

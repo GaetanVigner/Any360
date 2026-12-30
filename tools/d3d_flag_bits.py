@@ -210,14 +210,18 @@ def query_byte(bodies, fields):
 
 def read(bodies, fields, everywhere=None):
     """{field: (value, evidence, functions)} from a title's D3D functions; `fields`: {field: offset} of its layout;
-    `everywhere`: all the title's functions, for the segment's close and the kick when its linker placed them apart."""
+    `everywhere`: all the title's functions, for the segment's close and the kick, and for every shape when no function
+    that binds a surface is in the range, its linker having placed them apart."""
     segment = query_byte(bodies, fields) or query_byte(everywhere or {}, fields)
     at = offsets({**fields, **({'query_flags': segment['query_flags'][0]} if 'query_flags' in segment else {})})
     found = defaultdict(lambda: defaultdict(set))
-    for name, asm in bodies.items():
-        for field, values in shapes(asm, at).items():
-            for value in values:
-                found[field][value].add(name)
+    for functions in (bodies, {n: a for n, a in (everywhere or {}).items() if n not in bodies}):
+        if found['query']:
+            break
+        for name, asm in functions.items():
+            for field, values in shapes(asm, at).items():
+                for value in values:
+                    found[field][value].add(name)
     out = dict(segment)
 
     def put(field, value, functions, how):

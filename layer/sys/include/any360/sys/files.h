@@ -146,6 +146,9 @@ class FileSystem {
   uint32_t DeviceIoControl(Guest g, uint32_t io_status, uint32_t code, uint32_t output, uint32_t output_length);
   // IoSynchronousDeviceIoControlRequest: the same queries, the bytes written stored at `returned` when given.
   uint32_t SynchronousDeviceIoControl(Guest g, uint32_t code, uint32_t output, uint32_t output_length, uint32_t returned);
+  // NtSetInformationFile. FileBasicInformation: the times and the attributes word that are not 0 are set on the host file
+  // (0: left as it is) and every later question answers them; the change time is the last write's, a negative time and
+  // attributes the hard drive does not keep are left out and logged.
   uint32_t SetInformation(Guest g, uint32_t handle, uint32_t io_status, uint32_t info, uint32_t length, uint32_t info_class);
   uint32_t QueryFullAttributes(Guest g, uint32_t attributes, uint32_t info);
   uint32_t QueryDirectory(Guest g, uint32_t handle, uint32_t io_status, uint32_t info, uint32_t length, uint32_t pattern, uint32_t restart);
@@ -191,6 +194,7 @@ class FileSystem {
   struct HostEntry {
     bool exists = false, directory = false;
     uint64_t creation = 0, access = 0, write = 0, size = 0;
+    uint32_t attributes = 0;  // those a title set, 0 when it set none
   };
   std::filesystem::path Resolve(const std::string& guest_path, bool* parent_exists, HostEntry* entry) const;
   // Called by the object manager when the last handle of an object closes.
@@ -223,6 +227,7 @@ class FileSystem {
     // the reference does, so kernel32's overlapped ReadFile takes its pending path (Crackdown's save loader reads
     // the length back through GetOverlappedResult only on that path).
     bool asynchronous = false;
+    uint32_t mode = 0;           // the create options FileModeInformation reports
     uint32_t port = 0, key = 0;  // the completion port (referenced) and the key of its packets
     uint64_t position = 0;
     std::vector<std::string> listing;  // directory entries, sorted, for the current search
@@ -230,6 +235,8 @@ class FileSystem {
     size_t next = 0;
   };
   Open* Find(uint32_t handle);
+  uint32_t SetBasic(Guest g, const Open& file, uint32_t info);
+  void LogUnapplied(const Open& file, const std::string& what);
   // A transfer's answer to NtReadFile / NtWriteFile: STATUS_PENDING for a completed one on an asynchronous file. A
   // completed transfer sets its event, if any, and the file object itself (a notification event's header): a title
   // that passed no event waits on the file's handle.
@@ -275,6 +282,7 @@ class FileSystem {
   bool log_calls_ = false;
   std::atomic<uint32_t> log_peak_{128};     // the next count of open files worth a line
   std::atomic<uint32_t> log_unopened_{0};   // lines written about host files that do not open
+  std::atomic<uint32_t> log_unapplied_{0};  // lines written about what a title set that is not applied
   std::atomic<bool> log_gave_up_{false};    // the line about handles giving their host files up is written
   void LogOpen(const std::string& guest, uint32_t status, uint32_t handle, size_t open_now);
   void LogRead(const Open& file, uint64_t offset, uint32_t length, uint32_t done, bool usable);

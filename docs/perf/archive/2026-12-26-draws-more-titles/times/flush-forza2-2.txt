@@ -1,0 +1,14 @@
+forza2 82383A70, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                            87.4     82.8     89.1    154.7
+  no dirty bit           native                           74.0     71.9     78.1    117.2
+  no dirty bit           the clock and the registers      18.3     18.8     23.4     28.1
+  shader control         title                           113.8    106.2    154.7    176.6
+  shader control         native                           84.3     82.8     87.5    126.6
+  shader control         the clock and the registers      18.7     17.2     21.9     29.7
+  both shaders           title                           158.1    154.7    159.4    268.8
+  both shaders           native                          149.3    146.9    153.1    231.2
+  both shaders           the clock and the registers      18.1     17.2     21.9     28.1
+  both shaders, linked   title                           533.5    517.2    559.4    821.9
+  both shaders, linked   native                          282.9    270.3    296.9    451.6
+  both shaders, linked   the clock and the registers      18.0     17.2     23.4     29.7
+host_d3d_flush_shaders_tests forza2 bench: 0 failing

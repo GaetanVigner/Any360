@@ -1219,6 +1219,36 @@
    ],
    "reference": 11544
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 3 functions",
+   "functions": [
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12121,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 3 functions",
+   "functions": [
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
+   ],
+   "reference": 11841
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_88689080",
+    "sub_886893E8",
+    "sub_886896C0"
+   ],
+   "reference": 2
+  },
   "query_flags": {
    "value": 10941,
    "evidence": "the byte the segment's close tests and the kick tests and sets",
@@ -1300,16 +1330,6 @@
    ],
    "reference": 64
   },
-  "query_mask": {
-   "value": 1,
-   "evidence": "the tests before the predicated-query bit, in 3 functions",
-   "functions": [
-    "sub_88689080",
-    "sub_886893E8",
-    "sub_886896C0"
-   ],
-   "reference": 2
-  },
   "no_query_mask": {
    "value": 12,
    "evidence": "the tests before the predicated-query bit, in 3 functions",
@@ -1348,25 +1368,6 @@
     "sub_886896C0"
    ],
    "reference": 0
-  },
-  "bool_constants[0]": {
-   "value": 10112,
-   "evidence": "the source of the flush's upload of registers 0x4900 on, in 3 functions",
-   "functions": [
-    "sub_8868BBF8",
-    "sub_8868C0A8",
-    "sub_8868C490"
-   ],
-   "reference": 9984
-  },
-  "tiling_pending[0]": {
-   "value": 12121,
-   "evidence": "the byte before the ids the draws' query word is taken from, in 2 functions",
-   "functions": [
-    "sub_8868C0A8",
-    "sub_8868C490"
-   ],
-   "reference": 11841
   },
   "shader_interpolation": {
    "value": 12700,

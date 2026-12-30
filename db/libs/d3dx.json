@@ -12737,7 +12737,6 @@
   {"id": "d3dx:be07b7a6e94d2664", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 529, "titles": {"fable2": ["0x830341C0"], "mirrorsedge": ["0x82A9AED8"]}, "sites": {"fable2": 1, "mirrorsedge": 1}},
   {"id": "d3dx:be08d4bc8ca1b99c", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 393, "titles": {"mirrorsedge": ["0x82B3A548"]}},
   {"id": "d3dx:be1334ac988b4a3b", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 511, "titles": {"splitsecond": ["0x88A3AC60"]}, "sites": {"splitsecond": 3}},
-  {"id": "d3dx:be148f535ab705a3", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 37, "titles": {"farcry3": ["0x83D48B60"]}, "sites": {"farcry3": 1}},
   {"id": "d3dx:be1833d48fd45266", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 185, "titles": {"splitsecond": ["0x88AD86E8"]}, "sites": {"splitsecond": 1}},
   {"id": "d3dx:be1aa638678c9512", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 67, "titles": {"fable2": ["0x8320E890"], "mirrorsedge": ["0x82E63408"], "splitsecond": ["0x88AFA780"]}, "sites": {"fable2": 1, "mirrorsedge": 1, "splitsecond": 1}},
   {"id": "d3dx:be22f833de80eed1", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 7, "titles": {"simpsons": ["0x82BF1BA8"]}, "sites": {"simpsons": 1}},
@@ -17076,6 +17075,7 @@
   {"id": "d3dx:fff834ae24d5878a", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 51, "titles": {"fable2": ["0x83148AC8"], "mirrorsedge": ["0x82D9D500"]}, "sites": {"fable2": 1, "mirrorsedge": 1}},
   {"id": "d3dx:fff8c4f59e929614", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 91, "titles": {"splitsecond": ["0x88AE7CE8"]}, "sites": {"splitsecond": 1}},
   {"id": "d3dx:fffd79cd41d33e35", "name": "", "library": "D3DX / XGraphics", "status": "not ported", "instructions": 24, "titles": {"fable2": ["0x831EEA68"], "mirrorsedge": ["0x82E49820"]}, "sites": {"fable2": 2, "mirrorsedge": 2}},
+  {"id": "d3dx:memmove_s", "name": "memmove_s", "library": "D3DX / XGraphics", "status": "limit", "variants": ["d3dx:be148f535ab705a3"], "instructions": 37, "titles": {"farcry3": ["0x83D48B60"]}, "sites": {"farcry3": 1}},
   {"id": "d3dx:png_read_filter_row", "name": "png_read_filter_row", "library": "D3DX / XGraphics", "status": "native", "variants": ["d3dx:3570b9fe90a6515d"], "instructions": 137, "titles": {"crackdown": ["0x8280F5C8"], "forza2": ["0x823B1050"], "nfsmw": ["0x8267BB08"], "simpsons": ["0x82BFA728"], "sonic06": ["0x82723230"]}, "sites": {"crackdown": 1, "forza2": 1, "nfsmw": 1, "simpsons": 1, "sonic06": 1}},
   {"id": "d3dx:zlib inflate_fast", "name": "zlib inflate_fast", "library": "D3DX / XGraphics", "status": "native", "variants": ["d3dx:e3c8da3a27053838"], "instructions": 245, "titles": {"crackdown": ["0x8281BE00"], "forza2": ["0x823C58B8"], "simpsons": ["0x82C16628"], "sonic06": ["0x8272F088"]}, "sites": {"crackdown": 1, "forza2": 1, "simpsons": 1, "sonic06": 1}}
  ]

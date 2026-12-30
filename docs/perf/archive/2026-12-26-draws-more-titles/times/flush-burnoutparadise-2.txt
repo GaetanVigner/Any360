@@ -1,0 +1,14 @@
+burnoutparadise 88698678, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                           103.8    101.6    106.2    153.1
+  no dirty bit           native                           81.2     76.6    104.7    134.4
+  no dirty bit           the clock and the registers      18.7     18.8     23.4     31.2
+  shader control         title                           138.0    131.2    139.1    215.6
+  shader control         native                           97.9     92.2     98.4    159.4
+  shader control         the clock and the registers      18.2     17.2     21.9     29.7
+  both shaders           title                           243.3    234.4    246.9    381.2
+  both shaders           native                          209.6    181.2    296.9    339.1
+  both shaders           the clock and the registers      18.1     17.2     21.9     26.6
+  both shaders, linked   title                           667.3    645.3    676.6   1146.9
+  both shaders, linked   native                          418.2    407.8    426.6    695.3
+  both shaders, linked   the clock and the registers      18.5     18.8     23.4     31.2
+host_d3d_flush_shaders_tests burnoutparadise bench: 0 failing

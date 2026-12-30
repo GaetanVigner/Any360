@@ -1,0 +1,14 @@
+crackdown 826C6C48, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                            87.9     84.4    100.0    154.7
+  no dirty bit           native                           74.7     73.4     79.7    114.1
+  no dirty bit           the clock and the registers      17.8     17.2     21.9     28.1
+  shader control         title                           105.8    104.7    109.4    151.6
+  shader control         native                           84.3     84.4     89.1    110.9
+  shader control         the clock and the registers      17.9     17.2     21.9     28.1
+  both shaders           title                           164.7    160.9    168.8    265.6
+  both shaders           native                          151.6    148.4    156.2    226.6
+  both shaders           the clock and the registers      18.2     18.8     23.4     32.8
+  both shaders, linked   title                           569.1    520.3    810.9    885.9
+  both shaders, linked   native                          283.5    278.1    287.5    440.6
+  both shaders, linked   the clock and the registers      18.2     18.8     21.9     28.1
+host_d3d_flush_shaders_tests crackdown bench: 0 failing

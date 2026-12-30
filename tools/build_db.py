@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import coverage  # noqa: E402  (tools/coverage.py: the SDK readers and the instruction families)
+import cpu_tested  # noqa: E402
 import gpu_units  # noqa: E402  (tools/gpu_units.py: the GPU units and their states)
 import inventory  # noqa: E402  (tools/inventory.py: a title's generated folders)
 
@@ -232,11 +233,12 @@ def build_instructions(sdk, known, native):
     for t, k in known.items():
         for item in k['coverage'].get('instructions', []):
             counts[t][item['id']] += item['count']
+    translated, bound = cpu_tested.translated(sdk), native.get('instructions', [])
     rows = []
     for ident, mnemonic in sorted(mnemonics.items()):
         rows.append({'id': ident, 'mnemonic': mnemonic, 'family': coverage.family(mnemonic),
                      'reference': 'handled' if ident in dispatch else 'missing',
-                     'any360': 'native' if ident in native.get('instructions', []) else 'todo',
+                     'any360': 'native' if ident in bound else 'translated' if ident in translated else 'todo',
                      'titles': {t: counts[t][ident] for t in known if counts[t][ident]}})
     return rows
 

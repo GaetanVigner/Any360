@@ -1,0 +1,12 @@
+BUILD EXIT 0
+sys_file_information_tests: 0 failures
+TEST sys_file_information_tests EXIT 0
+TEST sys_adapter_tests EXIT 0
+sys_object_tests: 0 failing checks
+TEST sys_object_tests EXIT 0
+sys_async_io_tests: 0 failing checks
+TEST sys_async_io_tests EXIT 0
+sys_io_tests: 142 system calls, 0 failing
+TEST sys_io_tests EXIT 0
+sys_runtime_tests: 33 system calls, 0 failing
+TEST sys_runtime_tests EXIT 0

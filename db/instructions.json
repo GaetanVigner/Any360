@@ -6197,7 +6197,7 @@
 "mnemonic":"fabs",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":795,
 "codbo":598,
@@ -6266,7 +6266,7 @@
 "mnemonic":"fcfid",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":4849,
 "codbo":2959,
@@ -6313,7 +6313,7 @@
 "mnemonic":"fcmpu",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":10532,
 "codbo":7536,
@@ -6344,7 +6344,7 @@
 "mnemonic":"fctid",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":20,
 "codbo":10,
@@ -6367,7 +6367,7 @@
 "mnemonic":"fctidz",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":760,
 "codbo":155,
@@ -6390,7 +6390,7 @@
 "mnemonic":"fctiw",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "farcry3":4
 }
@@ -6400,7 +6400,7 @@
 "mnemonic":"fctiwz",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":2424,
 "codbo":1131,
@@ -6679,7 +6679,7 @@
 "mnemonic":"fneg",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":1142,
 "codbo":1730,
@@ -6849,7 +6849,7 @@
 "mnemonic":"frsp",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":4813,
 "codbo":4046,
@@ -6907,7 +6907,7 @@
 "mnemonic":"fsel",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "titles":{
 "burnoutparadise":3419,
 "codbo":1769,

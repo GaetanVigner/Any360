@@ -1,0 +1,39 @@
+compile 0 clang++: warning: host/rexglue/CMakeFiles/host_d3d_own_draw_tests.dir/tests/host_d3d_own_draw_tests.cpp.obj: 'linker' input unused [-Wunused-command-line-argument]
+
+link 0 
+BEFORE THE FIX exit 0xc0000005
+ns a call: average, median, 10% low, 1% low over batches of 64; 2560 calls
+  crackdown        DrawVertices         clean       
+  crackdown        DrawVertices         dirty       
+  crackdown        DrawIndexedVertices  clean       
+  crackdown        DrawIndexedVertices  dirty       
+  crackdown        SetPredication       clean       
+  burnoutparadise  DrawVertices         clean       
+  burnoutparadise  DrawVertices         dirty       
+  burnoutparadise  DrawIndexedVertices  clean       
+  burnoutparadise  DrawIndexedVertices  dirty       
+  burnoutparadise  SetPredication       clean       
+  burnoutparadise  DrawVertices         clean       
+  burnoutparadise  DrawVertices         dirty       
+  burnoutparadise  DrawIndexedVertices  clean       
+  burnoutparadise  DrawIndexedVertices  dirty       
+  burnoutparadise  SetPredication       clean       
+  forza2           DrawVertices         clean       
+  forza2           DrawVertices         dirty       
+  forza2           DrawIndexedVertices  clean       
+  forza2           DrawIndexedVertices  dirty       
+  forza2           SetPredication       clean       
+  gta4             DrawVertices         clean       
+  gta4             DrawVertices         dirty       
+  gta4             DrawIndexedVertices  clean       
+  gta4             DrawIndexedVertices  dirty       
+  gta4             SetPredication       clean       
+  mirrorsedge      DrawVertices         clean       
+  mirrorsedge      DrawVertices         dirty       
+  mirrorsedge      SetPredication       clean       
+  simpsons         DrawVertices         clean       
+  simpsons         DrawVertices         dirty       
+  simpsons         DrawIndexedVertices  clean       
+  simpsons         DrawIndexedVertices  dirty       
+  simpsons         SetPredication       clean       
+FAULT sonic06 default sub_82558E00 SetPredication, the check: write of guest 4000FFFF in the title's memory

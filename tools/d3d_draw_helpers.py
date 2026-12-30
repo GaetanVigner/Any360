@@ -7,7 +7,8 @@ DrawVertices and SetPredication (layer/host/rexglue/include/any360/host/d3d_draw
 
 A function is taken when all of its instructions are those of a shape of SHAPES: the device's offsets by their names in
 the title's d3d_layout.json (an offset of no read field is refused), the predicated-query variant's bit by query_mask,
-the calls by the arguments they are given. Anything else is refused with the reason, and a helper two functions
+the calls by the arguments they are given. Far Cry 3's build flushes the 0x2300 registers after the bool constants, then
+one group more, asked for by a byte `late_of` reads: its draws are bound by DrawIndexedWith and DrawVerticesWith. Anything else is refused with the reason, and a helper two functions
 disagree on too. SHAPES holds the shapes host_d3d_own_draw_tests runs against the natives, nothing else.
 Standard library only, Python 3.8.
 """
@@ -22,7 +23,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_draw_fields  # noqa: E402
 
 SLOTS = ('make_room', 'upload_constants', 'upload_words', 'flush_shaders', 'flush_state', 'flush_misc', 'flush_waits',
-         'list_block')
+         'flush_late', 'list_block')
 # The helpers in the order a draw calls them, `list_block` in the predicated-query variant.
 CALLS = {
     'DrawIndexed': ('upload_constants',) * 2 + ('flush_shaders', 'flush_state') + ('upload_words',) * 4 + ('flush_misc',)
@@ -30,20 +31,28 @@ CALLS = {
     'SetPredication': ('make_room',),
 }
 CALLS['DrawVertices'] = CALLS['DrawIndexed']
+# The same in the build with the late group.
+LATE_CALLS = CALLS['DrawIndexed'][:9] + ('upload_words',) * 2 + (
+    'flush_waits', 'upload_words', 'upload_words', 'flush_late', 'make_room', 'list_block')
+LATE = [r'rldicr (r\d+),r\d+,0,1$', r'cmpldi cr6,r\d+,0$', r'beq cr6,', r'lbz r\d+,(\d+)\(r31\)$', r'rlwinm\. r\d+,r\d+,0,0,24$',
+        r'bne ', r'rlwinm\. r\d+,r\d+,0,25,25$', r'beq ', r'mr r3,r31$', r'bl ']
 SHAPES = {
     'DrawIndexed': {'7dc6684ac982dcf3',   # Crackdown, Forza Motorsport 2
                     '9a5043c72c15e10f',   # The Simpsons Game, GTA IV, Burnout Paradise
-                    'b8c306cc18b96068'},  # Split/Second
+                    'b8c306cc18b96068',   # Split/Second, Call of Duty: Black Ops
+                    '6a0652c3e6172193',   # SvR 2009, Fable II
+                    'dfafa1138155c6b8'},  # Far Cry 3
     'DrawVertices': {'8019c24e96b234c5',   # Crackdown, Forza Motorsport 2
                      '7d0a73503349cefb',   # The Simpsons Game, GTA IV, Burnout Paradise
-                     '0a2d437bee1ec882',   # Mirror's Edge
-                     '442f21a32936facf'},  # Split/Second
+                     '0a2d437bee1ec882',   # Mirror's Edge, Fable II
+                     '442f21a32936facf',   # Split/Second, Call of Duty: Black Ops
+                     'fc9f76882fcdf8b6'},  # Far Cry 3
     'SetPredication': {'89dc72b2711d779e',   # Crackdown, Forza Motorsport 2
                        'b83f4117bae9c3c7',   # Sonic the Hedgehog
                        'd992f4ac5d00066e',   # GTA IV, Burnout Paradise
                        'f9c9d0b7af81dacc',   # The Simpsons Game
-                       'eaa0be1cf80bdde5',   # Mirror's Edge
-                       'a8a181991841ebc3'},  # Split/Second
+                       'eaa0be1cf80bdde5',   # Mirror's Edge, SvR 2009, Fable II
+                       'a8a181991841ebc3'},  # Split/Second, Call of Duty: Black Ops, Far Cry 3
 }
 # The argument each kind's native writes to a register, and that register.
 WRITTEN = {'DrawIndexed': ('r5', 0x2102)}
@@ -111,6 +120,8 @@ def normal(address, asm, kind, names, mask):
     # The predicated-query variant's list block: its descriptor, `addi r3,r31,N`.
     at = list_of(asm, names)
     listed = {at + k: 'LIST+%d' % k for k in (0, 8, 12, 16)} if at else {}
+    if kind != 'SetPredication' and late_of(asm):
+        listed[late_of(asm)] = 'LATE'
     for i, ins in enumerate(asm):
         m = CALL.match(ins)
         if m and i > 1:
@@ -153,6 +164,15 @@ def normal(address, asm, kind, names, mask):
     return out, calls, table
 
 
+def late_of(asm):
+    """The offset of the byte that asks for the late group (its bits 0x80 and 0x40); 0 when the function has none."""
+    for i in range(len(asm) - len(LATE) + 1):
+        found = [re.match(p, s) for p, s in zip(LATE, asm[i:])]
+        if all(found):
+            return int(found[3].group(1))
+    return 0
+
+
 def list_of(asm, names):
     """The offset of the list block's descriptor in the device; 0 when the function has none."""
     at = {int(m.group(1)) for m in (re.match(r'addi r3,r31,(\d+)$', ins) for ins in asm) if m} - set(names)
@@ -180,10 +200,11 @@ def read_one(address, asm, values):
     lines, calls, table = normal(address, asm, kind, names_of(values), values.get('query_mask'))
     if kind in WRITTEN and not argument_read(asm, WRITTEN[kind][0]):
         raise Refused('its %s is not read: the native writes it to register 0x%04X' % WRITTEN[kind])
-    if len(calls) != len(CALLS[kind]):
-        raise Refused('%d calls, not %d' % (len(calls), len(CALLS[kind])))
+    order = LATE_CALLS if kind != 'SetPredication' and late_of(asm) else CALLS[kind]
+    if len(calls) != len(order):
+        raise Refused('%d calls, not %d' % (len(calls), len(order)))
     slots = {}
-    for slot, target in zip(CALLS[kind], calls):
+    for slot, target in zip(order, calls):
         if slots.setdefault(slot, target) != target:
             raise Refused('%s at two addresses: %08X, %08X' % (slot, slots[slot], target))
     if kind != 'SetPredication' and table is None:
@@ -222,10 +243,17 @@ def layout_values(title):
 
 
 def title_bodies(title, folder):
-    """{name: instructions} of the D3D functions of a title's generated folder."""
+    """{name: instructions} of the D3D functions of a title's generated folder, the draws its linker placed apart too."""
     import d3d_layout_map
-    ranges = d3d_layout_map.d3d_range(title)
-    return {n: a for n, a in d3d_layout_map.raw_bodies(title, folder).items() if d3d_layout_map.in_ranges(n, ranges)}
+    ranges, bodies = d3d_layout_map.d3d_range(title), d3d_layout_map.raw_bodies(title, folder)
+    return {n: a for n, a in bodies.items() if d3d_layout_map.in_ranges(n, ranges) or kind_of(a)}
+
+
+def handler_of(kind, late):
+    """The handler that binds a function of `kind`, `late` its late_of."""
+    if kind == 'SetPredication':
+        return 'SetPredicationOrOriginal'
+    return '%sWith<%d>' % (kind, late) if late else kind + 'OrOriginal'
 
 
 def values_of(title):
@@ -267,7 +295,9 @@ def main():
                 continue
             taken, table, refused = read(bodies, values)
             for address, (kind, shape) in taken.items():
-                print('%s sub_%08X: %s (%s)' % (where, address, kind, shape))
+                late = late_of(next(a for n, a in bodies.items() if int(n[-8:], 16) == address))
+                print('%s sub_%08X: %s (%s)  ANY360_D3D_BIND(%08X, %s)' % (
+                    where, address, kind, shape, address, handler_of(kind, late)))
             for address, reason in refused:
                 print('%s sub_%08X: refused: %s' % (where, address, reason))
             for line in lines_for(table):

@@ -1092,6 +1092,45 @@
    ],
    "reference": 12472
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 4 functions",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12121,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 4 functions",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 11841
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_82802938",
+    "sub_82802C80"
+   ],
+   "reference": 2
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
+   "functions": [
+    "sub_8280C280"
+   ],
+   "reference": 10804
+  },
   "query_flags": {
    "value": 10941,
    "evidence": "the byte the segment's close tests and the kick tests and sets",
@@ -1164,15 +1203,6 @@
    ],
    "reference": 64
   },
-  "query_mask": {
-   "value": 1,
-   "evidence": "the tests before the predicated-query bit, in 2 functions",
-   "functions": [
-    "sub_82802938",
-    "sub_82802C80"
-   ],
-   "reference": 2
-  },
   "no_query_mask": {
    "value": 12,
    "evidence": "the tests before the predicated-query bit, in 2 functions",
@@ -1207,33 +1237,6 @@
     "sub_82802938"
    ],
    "reference": 0
-  },
-  "bool_constants[0]": {
-   "value": 10112,
-   "evidence": "the source of the flush's upload of registers 0x4900 on, in 4 functions",
-   "functions": [
-    "sub_82804938",
-    "sub_82804E18",
-    "sub_82805338",
-    "sub_82805728"
-   ],
-   "reference": 9984
-  },
-  "tiling_pending[0]": {
-   "value": 12121,
-   "evidence": "the byte before the ids the draws' query word is taken from, in 1 function",
-   "functions": [
-    "sub_82805728"
-   ],
-   "reference": 11841
-  },
-  "tiling_bins_set": {
-   "value": 10932,
-   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
-   "functions": [
-    "sub_8280C280"
-   ],
-   "reference": 10804
   },
   "blend_extent": {
    "value": 11856,

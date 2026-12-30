@@ -1,0 +1,216 @@
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, no dirty bit|2014|34|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 17|2013|35|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 18|2023|25|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 19|1943|105|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 20|1984|64|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, several of 17-20|5392|240|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, no dirty bit|2022|26|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 17|2020|28|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 18|2021|27|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 19|1931|117|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 20|1989|59|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, several of 17-20|5403|229|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, no dirty bit|2009|39|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 17|2010|38|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 18|2014|34|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 19|1932|116|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 20|1974|74|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, several of 17-20|5379|253|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, no dirty bit|2011|37|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 17|2017|31|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 18|2010|38|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 19|1944|104|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 20|1981|67|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, several of 17-20|5394|238|proven
+RESULT|crackdown|826C6C48|FlushShaders, every state|61430|2058|proven
+  compared: no patch set 6603; copy cached 6511; copy busy 6478; copy to patch, not needed 4751; linked copy path 37087
+  the copy 826C68E0 called by 826C6C48 27961 times, with the link asked for 10583 (byte 8 not 7) and 10579 (at 7); it called the link 826C67A0 10583 times (not 7) and 0 (at 7)
+  826C68E0 run directly, link asked for, byte 8 not 7: 2000 calls, 826C67A0 called 2000 times
+  826C68E0 run directly, link asked for, byte 8 at 7: 2000 calls, 826C67A0 called 0 times
+RESULT|crackdown|826C67A0|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|crackdown|826C67A0|the link alone, called directly, byte 8 at 7|2000|0|1773 different
+RESULT|crackdown|826C6C48|the in-port self-test's case, PM4|8000|0|proven
+  calls that left the model: 0; with another hold word: 0 different
+RESULT|crackdown|826C6C48|the in-port self-test's case, records|8000|0|proven
+  calls that left the model: 0; with another hold word: 0 different
+host_d3d_flush_shaders_tests crackdown check: 0 failing
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, no dirty bit|2014|34|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 17|2013|35|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 18|2023|25|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 19|1943|105|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 20|1984|64|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, several of 17-20|5392|240|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, no dirty bit|2022|26|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 17|2020|28|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 18|2021|27|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 19|1931|117|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 20|1989|59|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, several of 17-20|5403|229|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, no dirty bit|2009|39|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 17|2010|38|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 18|2014|34|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 19|1932|116|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 20|1974|74|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, several of 17-20|5379|253|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, no dirty bit|2011|37|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 17|2017|31|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 18|2010|38|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 19|1944|104|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 20|1981|67|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, several of 17-20|5394|238|proven
+RESULT|forza2|82383A70|FlushShaders, every state|61430|2058|proven
+  compared: no patch set 6603; copy cached 6511; copy busy 6478; copy to patch, not needed 4751; linked copy path 37087
+  the copy 82383718 called by 82383A70 27961 times, with the link asked for 10583 (byte 8 not 7) and 10579 (at 7); it called the link 823835C8 10583 times (not 7) and 10579 (at 7)
+  82383718 run directly, link asked for, byte 8 not 7: 2000 calls, 823835C8 called 2000 times
+  82383718 run directly, link asked for, byte 8 at 7: 2000 calls, 823835C8 called 2000 times
+RESULT|forza2|823835C8|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|forza2|823835C8|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|forza2|82383A70|the in-port self-test's case, PM4|8000|0|proven
+  calls that left the model: 0; with another hold word: 0 different
+RESULT|forza2|82383A70|the in-port self-test's case, records|8000|0|proven
+  calls that left the model: 0; with another hold word: 0 different
+host_d3d_flush_shaders_tests forza2 check: 0 failing
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, no dirty bit|1980|68|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 17|1966|82|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 18|1993|55|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 19|1906|142|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 20|1938|110|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, several of 17-20|5237|395|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, no dirty bit|1979|69|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 17|1989|59|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 18|1985|63|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 19|1909|139|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 20|1929|119|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, several of 17-20|5247|385|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, no dirty bit|1965|83|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 17|1972|76|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 18|1983|65|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 19|1917|131|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 20|1926|122|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, several of 17-20|5230|402|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, no dirty bit|1986|62|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 17|1973|75|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 18|1983|65|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 19|1912|136|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 20|1934|114|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, several of 17-20|5280|352|proven
+RESULT|simpsons|8245FA00|FlushShaders, every state|60119|3369|proven
+  compared: no patch set 6433; copy cached 6347; copy busy 6281; copy to patch, not needed 4718; linked copy path 36340
+  the copy 8245F6B0 called by 8245FA00 27422 times, with the link asked for 10324 (byte 8 not 7) and 10336 (at 7); it called the link 8245F560 10324 times (not 7) and 10336 (at 7)
+  8245F6B0 run directly, link asked for, byte 8 not 7: 2000 calls, 8245F560 called 2000 times
+  8245F6B0 run directly, link asked for, byte 8 at 7: 2000 calls, 8245F560 called 2000 times
+RESULT|simpsons|8245F560|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|simpsons|8245F560|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|simpsons|8245FA00|the in-port self-test's case, PM4|6000|0|proven
+  calls that left the model: 0; with another hold word: 63 different
+RESULT|simpsons|8245FA00|the in-port self-test's case, records|6000|0|proven
+  calls that left the model: 0; with another hold word: 58 different
+host_d3d_flush_shaders_tests simpsons check: 0 failing
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, no dirty bit|1982|66|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 17|1972|76|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 18|1965|83|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 19|1930|118|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 20|1927|121|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, several of 17-20|5267|365|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, no dirty bit|1982|66|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 17|1981|67|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 18|1977|71|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 19|1919|129|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 20|1923|125|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, several of 17-20|5261|371|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 17|1988|60|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 18|1984|64|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 19|1922|126|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 20|1929|119|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, several of 17-20|5269|363|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, no dirty bit|1979|69|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 17|1983|65|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 18|1975|73|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 19|1913|135|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 20|1941|107|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, several of 17-20|5267|365|proven
+RESULT|gta4|829DAD70|FlushShaders, every state|60210|3278|proven
+  compared: no patch set 6507; copy cached 6244; copy busy 6253; copy to patch, not needed 4870; linked copy path 36336
+  the copy 829DAA20 called by 829DAD70 27368 times, with the link asked for 10369 (byte 8 not 7) and 10324 (at 7); it called the link 829DA8D0 10369 times (not 7) and 10324 (at 7)
+  829DAA20 run directly, link asked for, byte 8 not 7: 2000 calls, 829DA8D0 called 2000 times
+  829DAA20 run directly, link asked for, byte 8 at 7: 2000 calls, 829DA8D0 called 2000 times
+RESULT|gta4|829DA8D0|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|gta4|829DA8D0|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|gta4|829DAD70|the in-port self-test's case, PM4|6000|0|proven
+  calls that left the model: 0; with another hold word: 50 different
+RESULT|gta4|829DAD70|the in-port self-test's case, records|6000|0|proven
+  calls that left the model: 0; with another hold word: 42 different
+host_d3d_flush_shaders_tests gta4 check: 0 failing
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, no dirty bit|1982|66|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 17|1972|76|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 18|1965|83|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 19|1930|118|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 20|1931|117|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, several of 17-20|5270|362|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, no dirty bit|1982|66|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 17|1981|67|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 18|1977|71|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 19|1919|129|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 20|1929|119|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, several of 17-20|5268|364|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 17|1988|60|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 18|1984|64|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 19|1922|126|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 20|1932|116|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, several of 17-20|5270|362|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, no dirty bit|1979|69|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 17|1983|65|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 18|1975|73|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 19|1913|135|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 20|1942|106|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, several of 17-20|5266|366|proven
+RESULT|burnoutparadise|88698678|FlushShaders, every state|60234|3254|proven
+  compared: no patch set 6509; copy cached 6247; copy busy 6257; copy to patch, not needed 4877; linked copy path 36344
+  the copy 88698328 called by 88698678 27377 times, with the link asked for 10368 (byte 8 not 7) and 10325 (at 7); it called the link 886981D8 10368 times (not 7) and 10325 (at 7)
+  88698328 run directly, link asked for, byte 8 not 7: 2000 calls, 886981D8 called 2000 times
+  88698328 run directly, link asked for, byte 8 at 7: 2000 calls, 886981D8 called 2000 times
+RESULT|burnoutparadise|886981D8|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|burnoutparadise|886981D8|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|burnoutparadise|88698678|the in-port self-test's case, PM4|6000|0|proven
+  calls that left the model: 0; with another hold word: 50 different
+RESULT|burnoutparadise|88698678|the in-port self-test's case, records|6000|0|proven
+  calls that left the model: 0; with another hold word: 42 different
+host_d3d_flush_shaders_tests burnoutparadise check: 0 failing
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, no dirty bit|1982|66|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 17|1972|76|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 18|1965|83|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 19|1930|118|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 20|1931|117|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, several of 17-20|5270|362|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, no dirty bit|1982|66|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 17|1981|67|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 18|1977|71|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 19|1919|129|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 20|1929|119|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, several of 17-20|5268|364|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 17|1988|60|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 18|1984|64|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 19|1922|126|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 20|1932|116|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, several of 17-20|5270|362|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, no dirty bit|1979|69|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 17|1983|65|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 18|1975|73|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 19|1913|135|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 20|1942|106|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, several of 17-20|5266|366|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders, every state|60234|3254|proven
+  compared: no patch set 6509; copy cached 6247; copy busy 6257; copy to patch, not needed 4877; linked copy path 36344
+  the copy 825C9BD8 called by 825C9F28 27377 times, with the link asked for 10368 (byte 8 not 7) and 10325 (at 7); it called the link 825C9A88 10368 times (not 7) and 10325 (at 7)
+  825C9BD8 run directly, link asked for, byte 8 not 7: 2000 calls, 825C9A88 called 2000 times
+  825C9BD8 run directly, link asked for, byte 8 at 7: 2000 calls, 825C9A88 called 2000 times
+RESULT|burnoutparadise|825C9A88|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|burnoutparadise|825C9A88|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|burnoutparadise|825C9F28|the in-port self-test's case, PM4|6000|0|proven
+  calls that left the model: 0; with another hold word: 50 different
+RESULT|burnoutparadise|825C9F28|the in-port self-test's case, records|6000|0|proven
+  calls that left the model: 0; with another hold word: 42 different
+host_d3d_flush_shaders_tests burnoutparadise/default check: 0 failing

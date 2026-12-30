@@ -1,4 +1,7 @@
 {
+ "0x82732368": ["D3DDevice_BeginTiling", "the predicated tiling bracket opened: rectangles, tile layout, clear values", "nearly the same instructions as crackdown's 0x826BD488"],
+ "0x827328E8": ["D3DDevice_EndTiling", "the bracket closed: the tiles resolved", "nearly the same instructions as crackdown's 0x826BDA38"],
+ "0x827312F8": ["D3DDevice_DrawIndexedVerticesUP", "room through D3DDevice_BeginIndexedVertices, the vertices copied, then the indices, 2 or 4 bytes each; the cursor moved past them", "read in its code"],
  "_comment": "Names of forza2's XDK D3D runtime functions, matched to the named functions of crackdown, codbo by instructions with addresses and numbers masked (tools/d3d_names_map.py): the same instructions, or at least 85% the same with the next closest candidate 10 points behind; a name matched to two functions, or a function to two names, left out. Address -> [name, description, how it was matched].",
  "0x823697D8": [
   "D3DResource_GetType",

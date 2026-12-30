@@ -402,7 +402,7 @@ frame wait.
 Game speed (2026-12-26): a title whose simulation runs in fixed steps keeps to real time at any frame rate. Below its
 rate the next frame runs the steps it is behind, with no slow motion and no interpolation.
 
-- The port keeps one `any360::sys::FixedSteps steps(<the title's steps a second>)` for its simulation, calls
+- The port keeps one `any360::sys::FixedSteps steps(<the title's steps a second>)` for its simulation (59.94: `steps(60000, 1001)`), calls
   `StepsDue(steps)` once a frame and runs the title's step that many times (0 above the rate: the image is drawn again).
 - Only a stall over the cap (`FixedSteps`' second argument, 250 ms) drops game time, and the log says how much. Ordinary
   slow frames never do.

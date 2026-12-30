@@ -1573,6 +1573,31 @@
    ],
    "reference": 4095
   },
+  "query_mask": {
+   "value": 2,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_823716F8",
+    "sub_82371A30"
+   ],
+   "reference": 2
+  },
+  "no_segment_mask": {
+   "value": 64,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_82372ED0"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 4,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_82373078"
+   ],
+   "reference": 4
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 11 functions",
@@ -1612,22 +1637,6 @@
    ],
    "reference": 128
   },
-  "direct_scratch_mask": {
-   "value": 4,
-   "evidence": "the kick's test and set of the query byte, in 1 function",
-   "functions": [
-    "sub_82373078"
-   ],
-   "reference": 4
-  },
-  "no_segment_mask": {
-   "value": 64,
-   "evidence": "the segment's close's test of the query byte, in 1 function",
-   "functions": [
-    "sub_82372ED0"
-   ],
-   "reference": 64
-  },
   "depth_word_mask": {
    "value": 64,
    "evidence": "the depth surface's bit put in the depth byte, in 1 function",
@@ -1643,15 +1652,6 @@
     "sub_8236E780"
    ],
    "reference": 64
-  },
-  "query_mask": {
-   "value": 2,
-   "evidence": "the tests before the predicated-query bit, in 2 functions",
-   "functions": [
-    "sub_823716F8",
-    "sub_82371A30"
-   ],
-   "reference": 2
   },
   "no_query_mask": {
    "value": 8,

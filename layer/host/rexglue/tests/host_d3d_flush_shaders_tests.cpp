@@ -9,7 +9,7 @@
 // States: each set of the dirty bits 17-20, byte 8's low bits at 7 or not, a vertex and a pixel shader or none, no patch
 // set or a copy cached, still read by the GPU or to be patched again, constant lists or none, shaders that match or not,
 // the shader control's event held or not where the title has it.
-// Run: host_d3d_flush_shaders_tests <title> check | control | bench [calls]
+// Run: host_d3d_flush_shaders_tests <title>[/<module>] check | control | bench [calls]
 // check: a line a group, RESULT|title|address|case|compared|declined|verdict; then the copy run directly with the link
 // asked for, and the link run directly against the one FlushShaders holds. control: the native given a wrong field of
 // the device's layout, a wrong bit or another title's form, each in turn: every one must be seen. bench: ns a call of
@@ -418,6 +418,61 @@ void CheckCopy(uint32_t calls) {
   }
 }
 
+// The in-port self-test's case of the title's form (d3d_cases.h ShaderHelper): its inputs on both sides. The title's code
+// runs on the calls the native declines too, as it does in a port: none may leave the model.
+void CheckCase(uint32_t calls) {
+  for (bool records : {false, true}) {
+    Count c;
+    uint32_t escaped = 0, wrong = 0;
+    const D3dFlushShadersModel::Case& k = g_model->cases[records];
+    for (uint32_t i = 0; i < calls; ++i) {
+      for (const Region& r : kRegions)
+        std::memcpy(g_title.Host(r.at), g_pool.data() + 16 * Random(uint32_t((g_pool.size() - r.size) / 16)), r.size);
+      d3d::g_selftest_memory = g_title;
+      Put(kDevice + g_layout.command_cursor, 0xA0200000u);
+      PPCContext native{};
+      Registers(native, 0);
+      k.setup(g_setup, native);
+      CopyToNative();
+      const uint64_t bits = native.r4.u64;
+      const std::vector<uint64_t> kept = Kept(native);
+      g_records = records;
+      dd::g_runtime.constant_list = &TitleConstantList;
+      if (i % 4 == 0 && g_model->wrong[0].what) {
+        PPCContext other = native;
+        const bool took = g_model->wrong[0].native(other, g_native.base, g_native, records);
+        Ctx title{};
+        Registers(title, bits);
+        g_model->flush(title, g_title);
+        if (records) Canonical(g_title), Canonical(g_native);
+        wrong += took && (FirstDifference(false) || title.r3.u64 != other.r3.u64);
+        continue;
+      }
+      d3d::g_selftest_memory = g_native;
+      const bool took = k.native(native, g_native.base);
+      Ctx title{};
+      Registers(title, bits);
+      g_escaped = false;
+      g_model->flush(title, g_title);
+      escaped += g_escaped;
+      if (!took) {
+        ++c.declined;
+        continue;
+      }
+      if (k.normalize) {
+        d3d::g_selftest_memory = g_title, k.normalize(g_setup, native);
+        d3d::g_selftest_memory = g_native, k.normalize(g_setup, native);
+      }
+      ++c.compared;
+      c.different += FirstDifference(false) || title.r3.u64 != native.r3.u64 || Kept(title) != kept || Kept(native) != kept;
+    }
+    Result(g_model->function, std::string("the in-port self-test's case, ") + (records ? "records" : "PM4"), c);
+    std::printf("  calls that left the model: %u; with another hold word: %u different\n", escaped, wrong);
+    CHECK(!g_setup.missing.Any() && !escaped && c.compared > calls / 2 && c.different == 0);
+    CHECK(!g_model->wrong[0].what || wrong > 0);
+  }
+}
+
 // The link itself against the one FlushShaders holds, which tests byte 8: in some titles the copy tests it, not the link.
 void CheckLink(uint32_t calls) {
   for (bool no_link : {false, true}) {
@@ -611,11 +666,11 @@ bool Reserve(Memory& m, const std::vector<uint8_t>& image) {
 int main(int argc, char** argv) {
   const std::string title = argc > 1 ? argv[1] : "", mode = argc > 2 ? argv[2] : "";
   if (mode != "check" && mode != "control" && mode != "bench") {
-    std::printf("host_d3d_flush_shaders_tests <title> check | control | bench [calls]\n");
+    std::printf("host_d3d_flush_shaders_tests <title>[/<module>] check | control | bench [calls]\n");
     return 2;
   }
   for (const D3dFlushShadersModel* m = kD3dFlushShadersModels; m->title; ++m)
-    if (title == m->title) g_model = m;
+    if (title == m->title || title == std::string(m->title) + "/" + m->module) g_model = m;
   std::FILE* file = nullptr;
   if (!g_model || fopen_s(&file, g_model->image, "rb") || !file) {
     std::printf("host_d3d_flush_shaders_tests: no code and image of %s on this machine\n", title.c_str());
@@ -625,7 +680,7 @@ int main(int argc, char** argv) {
   g_layout = any360::xdk::kD3dReferenceLayout;
   bool layout = title == "crackdown";
   for (const TitleLayout& t : kTitleLayouts)
-    if (title == t.title) g_layout = t.layout, layout = true;
+    if (std::string(g_model->title) == t.title) g_layout = t.layout, layout = true;
   std::vector<uint8_t> image(32u << 20);
   image.resize(std::fread(image.data(), 1, image.size(), file));
   std::fclose(file);
@@ -653,6 +708,7 @@ int main(int argc, char** argv) {
     CheckFlush(8);
     CheckCopy(2000);
     CheckLink(2000);
+    CheckCase(8000);
   }
   CHECK(!g_setup.missing.Any());
   std::printf("host_d3d_flush_shaders_tests %s %s: %d failing\n", title.c_str(), mode.c_str(), g_failures);

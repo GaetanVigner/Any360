@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""tools/cpu_tested.py (the "translated" state's rule) and tools/ppc_encodings.py (the naming of a word) on made-up
+inputs, and the database's state against the rule where the reference SDK's sources are on the machine.
+
+  python -I tools/test_cpu_tested.py"""
+import json
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import cpu_tested  # noqa: E402
+import ppc_encodings  # noqa: E402
+
+TABLE = r'''
+#define PPC_OPCODE_PPC 1
+#define PPC_OPCODE_403 0x400
+#define PPC PPC_OPCODE_PPC
+#define PPC403 PPC_OPCODE_403
+#define OP(x) ((((unsigned long)(x)) & 0x3f) << 26)
+#define X(op, xop) (OP (op) | ((((unsigned long)(xop)) & 0x3ff) << 1))
+#define XRC(op, xop, rc) (X ((op), (xop)) | ((rc) & 1))
+#define X_MASK XRC (0x3f, 0x3ff, 1)
+   #define RB_MASK (0x1f << 11)
+#define XRB_MASK (X_MASK | RB_MASK)
+const struct powerpc_opcode powerpc_opcodes[] = {
+{ "mr",      XRC(31,444,0), X_MASK,	PPC,		{ RA, RS, RBS }, PPC_INST_MR },
+{ "or",      XRC(31,444,0), X_MASK,	PPC,		{ RA, RS, RB }, PPC_INST_OR },
+{ "or.",     XRC(31,444,1), X_MASK,	PPC,		{ RA, RS, RB }, PPC_INST_OR },
+{ "old",     X(31,26), XRB_MASK,	PPC403,		{ RA, RS }, PPC_INST_OLD },
+};
+'''
+
+
+class Encodings(unittest.TestCase):
+    def setUp(self):
+        folder = ROOT / 'out' / 'test_cpu_tested'
+        (folder / 'thirdparty' / 'disasm').mkdir(parents=True, exist_ok=True)
+        (folder / 'thirdparty' / 'disasm' / 'ppc-dis.c').write_text(TABLE, encoding='utf-8')
+        self.rows = ppc_encodings.load(folder)
+
+    def name(self, word, processor=1):
+        row = ppc_encodings.find(self.rows, word, processor)
+        return row and row.mnemonic
+
+    def test_rows(self):
+        self.assertEqual([(r.mnemonic, r.opcode, r.mask, r.flags) for r in self.rows[2:]],
+                         [('or.', 0x7C000379, 0xFC0007FF, 1), ('old', 0x7C000034, 0xFC00FFFF, 0x400)])
+
+    def test_first_valid_row_names_the_word(self):
+        self.assertEqual(self.name(0x7C862378), 'mr')
+        self.assertEqual(self.name(0x7C832B78), 'or')
+        self.assertEqual(self.name(0x7C862379), 'or.')
+
+    def test_another_processors_row_names_nothing(self):
+        self.assertIsNone(self.name(0x7C000034))
+        self.assertEqual(self.name(0x7C000034, 0x401), 'old')
+
+    def test_branch_hints(self):
+        plus, minus = ppc_encodings.INVALID['BDP'], ppc_encodings.INVALID['BDM']
+        for bo, is_plus, is_minus in ((12, 0, 0), (14, 0, 1), (15, 1, 0), (24, 0, 1), (25, 1, 0), (16, 0, 0)):
+            self.assertEqual((not plus(bo << 21), not minus(bo << 21)), (bool(is_plus), bool(is_minus)), bo)
+
+
+class Rule(unittest.TestCase):
+    def test_only_checked_cases_count(self):
+        cases = '# add\nadd 7C642A14 4E800020\nimport 20000 xam 1\n@20100 00000001\nunchecked 7C642A15\n'
+        self.assertEqual(cpu_tested.case_words(cases, 'ANY360_CPU_TRANSLATED(&isa::add), x'), {0x7C642A14, 0x4E800020})
+
+    def test_differences(self):
+        self.assertEqual(cpu_tested.differences('# note\na b.: why: so\n'), {'a': 'why: so', 'b.': 'why: so'})
+
+    def test_bench_rows(self):
+        text = '  call   | original |\n  fadd (chain)   |     0.748 |   0.5\n  fneg (independent, kept)  |  0.3 |  0.2\n'
+        self.assertEqual(cpu_tested.BENCH_ROW.findall(text), ['fadd', 'fneg'])
+
+
+class Database(unittest.TestCase):
+    def test_state_is_the_rules(self):
+        config = json.loads((ROOT / 'titles' / 'mirrorsedge' / 'pipeline.json').read_text(encoding='utf-8'))
+        sdk = Path(config['sdk'])
+        if not sdk.exists():
+            self.skipTest(f'no reference SDK sources at {sdk}')
+        rows = json.loads((ROOT / 'db' / 'instructions.json').read_text(encoding='utf-8'))
+        state = {r['id'] for r in rows if r['any360'] == 'translated'}
+        native = {r['id'] for r in rows if r['any360'] == 'native'}
+        self.assertEqual(state, cpu_tested.translated(sdk) - native)
+
+
+if __name__ == '__main__':
+    unittest.main()

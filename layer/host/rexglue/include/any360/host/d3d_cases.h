@@ -1573,10 +1573,11 @@ struct FetchPatch {
   static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = &NoRegisterDiffers;
 };
 
-template <bool kRecords>
+// The shader flush, `kForm` the title's build of it (ShaderHelperWith: the parameters of its FlushShadersWith).
+template <bool kRecords, d3d_draw::detail::FlushForm kForm = d3d_draw::detail::FlushForm{}>
 struct ShaderHelper {
   static bool Native(PPCContext& ctx, uint8_t* base) {
-    return d3d_draw::FlushShaders(ctx, base, SelfTestMemory(), kRecords);
+    return d3d_draw::FlushShaders<kForm>(ctx, base, SelfTestMemory(), kRecords);
   }
   // A constant list at `at`, its values within 0x2100 bytes of the data's base (a title's hook reads them).
   static void List(CallSetup& s, std::mt19937_64& rng, uint32_t at) {
@@ -1691,6 +1692,17 @@ struct ShaderHelper {
         }
       }
     }
+    if constexpr (kForm.tail) {
+      // A shader with 0x10 in its flags stops the title when the hold word is 0.
+      const bool hold = rng() % 2;
+      Put32(s, s.device + kForm.hold, hold ? uint32_t(rng()) | 1 : 0);
+      if (kForm.hold_state) Put32(s, s.device + kForm.hold_state, uint32_t(rng() % 3));
+      if (!hold)
+        for (uint32_t flags : {vs + 872, ps + 40}) Put32(s, flags, Get32(s, flags) & ~0x10u);
+      Put32(s, s.device + l.surfaces, s.scratch + 0x7E00);
+      Put32(s, s.device + l.color_info, uint32_t(rng()));
+      for (uint32_t at : {l.tiling_options, l.query_flags}) s.Host(s.device + at)[0] = uint8_t(rng());
+    }
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = bits;
   }
@@ -1699,6 +1711,9 @@ struct ShaderHelper {
     if constexpr (kRecords) CanonicalCommands(s);
   }
 };
+
+template <bool kRecords, uint32_t kHold, uint32_t kHoldState>
+using ShaderHelperWith = ShaderHelper<kRecords, d3d_draw::detail::FlushForm{true, kHold, kHoldState}>;
 
 // The shaders' literal constants (sub_826C6A50): a list in the scratch (as the shader helper's), its data there.
 template <bool kRecords>

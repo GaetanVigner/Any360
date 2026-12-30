@@ -1,0 +1,11 @@
+Test project F:/Any360/any360-fn-drawbuild/out/sys
+    Start 352: host_d3d_layout_tests
+1/1 Test #352: host_d3d_layout_tests ............   Passed  260.31 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+cpu         = 260.31 sec*proc (1 test)
+parallel    = 260.31 sec*proc (1 test)
+
+Total Test time (real) = 260.42 sec

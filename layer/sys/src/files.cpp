@@ -22,7 +22,8 @@ namespace any360::sys {
 // host_times.cpp
 bool HostFileTimes(const std::filesystem::path& path, uint64_t& creation, uint64_t& access, uint64_t& write);
 bool HostFileStat(const std::filesystem::path& path, uint64_t& creation, uint64_t& access, uint64_t& write, uint64_t& size,
-                  bool& directory);
+                  bool& directory, uint32_t* guest_attributes);
+bool HostFileSetBasic(const std::filesystem::path& path, const uint64_t (&times)[3], uint32_t attributes);
 intptr_t HostFileOpen(const std::filesystem::path& path);
 uint32_t HostFileRead(intptr_t file, uint64_t offset, uint8_t* to, uint32_t length);
 void HostFileClose(intptr_t file);
@@ -34,6 +35,13 @@ constexpr uint32_t kStatusSuccess = 0,
 constexpr uint32_t kGenericRead = 0x80000000, kGenericWrite = 0x40000000, kGenericAll = 0x10000000, kFileWriteData = 0x2,
                    kFileAppendData = 0x4, kDelete = 0x10000;
 constexpr uint32_t kRootDosDevices = 0xFFFFFFFD;
+// The create options FILE_MODE_INFORMATION reports, and those of them FileModeInformation may set.
+constexpr uint32_t kFileSequentialOnly = 0x4, kFileWriteThrough = 0x2, kFileNoIntermediateBuffering = 0x8,
+                   kModeOptions = kFileWriteThrough | kFileSequentialOnly | kFileNoIntermediateBuffering | kFileSynchronousIo |
+                                  kFileDeleteOnClose,
+                   kModeSettable = kFileWriteThrough | kFileSequentialOnly | kFileSynchronousIo;
+// The attributes kept of a set word: read-only, hidden, system, archive; normal and directory say nothing more.
+constexpr uint32_t kAttributesKept = 0x27, kAttributesKnown = kAttributesKept | kAttributeNormal | kAttributeDirectory;
 // A file's allocation size: its size rounded up to the 512-byte sector, as the reference answers (a title may check a
 // save's allocation against its size: Crackdown calls a save rounded to 16 KB corrupt).
 constexpr uint64_t kCluster = 0x200;
@@ -123,14 +131,20 @@ struct Stat {
   uint32_t attributes = 0;
 };
 
+// A file is normal and a directory a directory, but for the attributes a title set.
+uint32_t AttributesOf(bool directory, uint32_t set) {
+  return directory ? kAttributeDirectory | set : set ? set : kAttributeNormal;
+}
+
 Stat StatOf(const std::filesystem::path& path) {
   Stat s;
   std::error_code error;
   uint64_t creation = 0, access = 0, write = 0, size = 0;
+  uint32_t set = 0;
   bool directory = false;
   // One question to the host for all of it (titles ask before every read of a file they take a byte at a time); the
   // three separate ones only where the host has no answer to that one.
-  if (HostFileStat(path, creation, access, write, size, directory)) {
+  if (HostFileStat(path, creation, access, write, size, directory, &set)) {
     s.size = directory ? 0 : size;
   } else {
     directory = std::filesystem::is_directory(path, error);
@@ -142,7 +156,7 @@ Stat StatOf(const std::filesystem::path& path) {
   s.times[1] = access;
   s.times[2] = s.times[3] = write;
   s.allocation = (s.size + kCluster - 1) / kCluster * kCluster;
-  s.attributes = directory ? kAttributeDirectory : kAttributeNormal;
+  s.attributes = AttributesOf(directory, set);
   return s;
 }
 
@@ -153,7 +167,7 @@ Stat StatOf(const FileSystem::HostEntry& e) {
   s.times[1] = e.access;
   s.times[2] = s.times[3] = e.write;
   s.allocation = (s.size + kCluster - 1) / kCluster * kCluster;
-  s.attributes = e.directory ? kAttributeDirectory : kAttributeNormal;
+  s.attributes = AttributesOf(e.directory, e.attributes);
   return s;
 }
 
@@ -541,7 +555,7 @@ std::filesystem::path FileSystem::Resolve(const std::string& guest_path, bool* p
 bool FileSystem::FindIgnoringCase(const std::filesystem::path& directory, const std::string& part, std::string& name) const {
   uint64_t creation = 0, access = 0, write = 0, size = 0;
   bool is_directory = false;
-  if (!HostFileStat(directory, creation, access, write, size, is_directory) || !is_directory) return false;
+  if (!HostFileStat(directory, creation, access, write, size, is_directory, nullptr) || !is_directory) return false;
   const uint64_t changes = changes_.load(std::memory_order_acquire);
   std::lock_guard lock(listings_mutex_);
   Listing& listing = listings_[directory.string()];
@@ -577,12 +591,14 @@ std::filesystem::path FileSystem::Resolve(const std::string& guest_path, bool* p
     const bool last = i + 1 == parts.size();
     std::filesystem::path next = host / part;
     HostEntry here;
-    here.exists = HostFileStat(next, here.creation, here.access, here.write, here.size, here.directory);
+    here.exists = HostFileStat(next, here.creation, here.access, here.write, here.size, here.directory,
+                               last ? &here.attributes : nullptr);
     if (!here.exists) {
       std::string name;
       if (FindIgnoringCase(host, part, name)) {
         next = host / name;
-        here.exists = HostFileStat(next, here.creation, here.access, here.write, here.size, here.directory);
+        here.exists = HostFileStat(next, here.creation, here.access, here.write, here.size, here.directory,
+                               last ? &here.attributes : nullptr);
       }
       if (!here.exists && !last) return {};
     }
@@ -590,7 +606,8 @@ std::filesystem::path FileSystem::Resolve(const std::string& guest_path, bool* p
     host = next;
   }
   if (parts.empty() && entry) {
-    entry->exists = HostFileStat(host, entry->creation, entry->access, entry->write, entry->size, entry->directory);
+    entry->exists = HostFileStat(host, entry->creation, entry->access, entry->write, entry->size, entry->directory,
+                                 &entry->attributes);
   }
   if (parent_exists) *parent_exists = true;
   return host;
@@ -702,6 +719,7 @@ uint32_t FileSystem::OpenPath(Guest g, const std::string& guest, uint32_t access
     file.mount = mount;
     file.raw = true;
     file.asynchronous = (options & kFileSynchronousIo) == 0;
+    file.mode = options & kModeOptions;
     size_t open_now = 0;
     {
       std::lock_guard lock(open_mutex_);
@@ -752,6 +770,7 @@ uint32_t FileSystem::OpenPath(Guest g, const std::string& guest, uint32_t access
   file.directory = exists ? directory : (options & kFileDirectoryFile) != 0 && std::filesystem::is_directory(host, error);
   file.delete_on_close = (options & kFileDeleteOnClose) != 0;
   file.asynchronous = (options & kFileSynchronousIo) == 0;
+  file.mode = options & kModeOptions;
   size_t open_now = 0;
   {
     std::lock_guard lock(open_mutex_);
@@ -1072,11 +1091,42 @@ uint32_t FileSystem::QueryInformation(Guest g, uint32_t handle, uint32_t io_stat
     case kFileNetworkOpenInformation:
       StoreNetworkOpen(g, info, s);
       break;
+    case kFileModeInformation:
+      g.Store32(info, file->mode);
+      break;
     default:
-      break;  // mode and alignment: 0
+      break;  // alignment: 0
   }
   StoreStatus(g, io_status, kStatusSuccess, minimum);
   return kStatusSuccess;
+}
+
+void FileSystem::LogUnapplied(const Open& file, const std::string& what) {
+  if (log_ && log_unapplied_++ < 32) log_("files: set information of " + file.guest + ": " + what);
+}
+
+uint32_t FileSystem::SetBasic(Guest g, const Open& file, uint32_t info) {
+  uint64_t times[3];
+  std::string left;
+  for (uint32_t i = 0; i < 3; ++i) {
+    times[i] = g.Load64(info + 8 * i);
+    if (int64_t(times[i]) < 0) {
+      left += " time " + Hex(uint32_t(times[i] >> 32)) + Hex(uint32_t(times[i]));
+      times[i] = 0;
+    }
+  }
+  if (g.Load64(info + 24)) left += " change time";
+  const uint32_t attributes = g.Load32(info + 32);
+  if (attributes & ~kAttributesKnown) left += " attributes " + Hex(attributes);
+  const bool nothing = !times[0] && !times[1] && !times[2] && !attributes;
+  if (!nothing && file.host.empty()) left += " times and attributes of a device";
+  if (!left.empty()) LogUnapplied(file, "not applied:" + left);
+  if (nothing || file.host.empty()) return kStatusSuccess;
+  if (file.mount->read_only) return kStatusAccessDenied;
+  if (file.directory) changes_.fetch_add(1, std::memory_order_acq_rel);  // the names kept go by the directory's time
+  if (HostFileSetBasic(file.host, times, attributes)) return kStatusSuccess;
+  LogUnapplied(file, "refused by the host (" + file.host.string() + ")");
+  return kStatusAccessDenied;
 }
 
 uint32_t FileSystem::SetInformation(Guest g, uint32_t handle, uint32_t io_status, uint32_t info, uint32_t length, uint32_t info_class) {
@@ -1096,6 +1146,9 @@ uint32_t FileSystem::SetInformation(Guest g, uint32_t handle, uint32_t io_status
   uint32_t status = kStatusSuccess;
   std::error_code error;
   switch (info_class) {
+    case kFileBasicInformation:
+      status = SetBasic(g, *file, info);
+      break;
     case kFilePositionInformation:
       file->position = g.Load64(info);
       break;
@@ -1108,6 +1161,9 @@ uint32_t FileSystem::SetInformation(Guest g, uint32_t handle, uint32_t io_status
     case kFileEndOfFileInformation:
       if (file->mount->read_only) {
         status = kStatusAccessDenied;
+      } else if (info_class == kFileAllocationInformation && g.Load64(info) >= std::filesystem::file_size(file->host, error) &&
+                 !error) {
+        // An allocation that holds the file leaves its end where it is.
       } else {
         HostChanged();
         std::filesystem::resize_file(file->host, g.Load64(info), error);
@@ -1153,8 +1209,18 @@ uint32_t FileSystem::SetInformation(Guest g, uint32_t handle, uint32_t io_status
       }
       break;
     }
+    case kFileModeInformation: {
+      // A synchronous handle stays one, of either kind, and an asynchronous one stays asynchronous.
+      const uint32_t mode = g.Load32(info), kind = mode & kFileSynchronousIo;
+      if ((mode & ~kModeSettable) || kind == kFileSynchronousIo || file->asynchronous != (kind == 0)) {
+        status = kStatusInvalidParameter;
+      } else {
+        file->mode = (file->mode & ~kModeSettable) | mode;
+      }
+      break;
+    }
     default:
-      break;  // basic information and mode: accepted
+      break;
   }
   StoreStatus(g, io_status, status, status ? 0 : minimum);
   return status;

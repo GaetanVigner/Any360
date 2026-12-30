@@ -19,6 +19,7 @@
 // guest blocks, PCR, KTHREAD and KPROCESS.
 //
 //   sys_kernel_bench [repeats] [rows]   (rows: only those whose name holds this text)
+#include <rex/filesystem/devices/host_path_device.h>
 #include <rex/ppc.h>
 #include <rex/runtime.h>
 #include <rex/system/kernel_state.h>
@@ -33,12 +34,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <thread>
 #include <vector>
 
 #include "any360/sys/alloc_meter.h"
 #include "any360/sys/config.h"
 #include "any360/sys/exports.h"
+#include "any360/sys/files.h"
 #include "any360/sys/guest.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/rtl.h"
@@ -57,10 +60,17 @@
   X(RtlTimeFieldsToTime) X(RtlCompareStringN) X(RtlFillMemoryUlong) X(RtlMultiByteToUnicodeN)                         \
   X(RtlUnicodeToMultiByteN) X(RtlUpcaseUnicodeChar) X(RtlComputeCrc32) X(KeQuerySystemTime)  \
   X(KeSetEvent) X(KeResetEvent) X(KeWaitForSingleObject) X(NtCreateEvent) X(NtSetEvent) X(NtClearEvent)             \
-  X(NtPulseEvent) X(NtWaitForSingleObjectEx)
+  X(NtPulseEvent) X(NtWaitForSingleObjectEx) X(NtOpenFile) X(NtSetInformationFile) X(NtQueryInformationFile)          \
+  X(NtQueryFullAttributesFile)
 
 #define REFERENCE(name) extern "C" void __imp__##name(PPCContext& ctx, uint8_t* base);
 KERNEL_CALLS(REFERENCE)
+
+namespace any360::sys {
+bool HostFileStat(const std::filesystem::path& path, uint64_t& creation, uint64_t& access, uint64_t& write, uint64_t& size,
+                  bool& directory, uint32_t* guest_attributes);
+bool HostFileSetBasic(const std::filesystem::path& path, const uint64_t (&times)[3], uint32_t attributes);
+}  // namespace any360::sys
 
 namespace {
 
@@ -202,12 +212,42 @@ void HostSystemTime() { g_sink = uint64_t(std::chrono::system_clock::now().time_
 // Any360), signalled, and a zero time-out at + 0x908.
 uint32_t g_reference_event = 0, g_event = 0;
 
-Row HandleRow(Row row, std::initializer_list<uint32_t> rest) {
+// One file of the host opened on each side on the device "\\Device\\Bench", and its information blocks: a time alone (XAPI's
+// SetFileTime), the normal attributes alone (SetFileAttributes), a hidden file's, a position, a mode.
+uint32_t g_reference_file = 0, g_file = 0;
+std::filesystem::path g_host_file;
+constexpr uint32_t kFileIosb = 0xA00, kFileOut = 0xA10, kFileName = 0xB00, kSetTime = 0xC00, kSetNormal = 0xC40, kSetHidden = 0xC80,
+                   kSetPosition = 0xCC0, kSetMode = 0xCD0;
+constexpr uint64_t kBenchTime = 128539712961234567ull;
+
+void HostSetTime() {
+  const uint64_t times[3] = {0, 0, kBenchTime};
+  g_sink = sys::HostFileSetBasic(g_host_file, times, 0);
+}
+void HostStat() {
+  uint64_t creation, access, write, size;
+  bool directory;
+  g_sink = sys::HostFileStat(g_host_file, creation, access, write, size, directory, nullptr);
+}
+
+Row HandleRow(Row row, std::initializer_list<uint32_t> rest, uint32_t handle = 0, uint32_t reference_handle = 0) {
   row.own_handle = true;
-  row.args[0] = g_event, row.reference_args[0] = g_reference_event;
+  row.args[0] = handle ? handle : g_event, row.reference_args[0] = reference_handle ? reference_handle : g_reference_event;
   uint32_t i = 1;
   for (const uint32_t v : rest) row.args[i] = row.reference_args[i] = v, ++i;
   return row;
+}
+
+uint64_t DirectSet(Guest g, uint32_t, const uint32_t* a) {
+  return sys::Files().SetInformation(g, a[0], a[1], a[2], a[3], a[4]);
+}
+uint64_t DirectQuery(Guest g, uint32_t, const uint32_t* a) {
+  return sys::Files().QueryInformation(g, a[0], a[1], a[2], a[3], a[4]);
+}
+Row FileRow(const char* name, Function reference, Direct direct, uint32_t info, uint32_t length, uint32_t info_class,
+            void (*host)()) {
+  return HandleRow({name, reference, direct, Nothing, {}, W(uint8_t(length / 8), uint8_t(length / 8), 0), kR3, host},
+                   {s.b + kFileIosb, s.b + info, length, info_class}, g_file, g_reference_file);
 }
 
 std::vector<Row> Rows() {
@@ -381,6 +421,17 @@ std::vector<Row> Rows() {
                      [](Guest g, uint32_t, const uint32_t* a) -> uint64_t { return sys::Objects().NtPulseEvent(g, a[0], a[1]); },
                      Nothing, A(), W(3, 1, 1), kR3, nullptr),
                 {0}),
+      FileRow("NtSetInformationFile (basic, a time)", &__imp__NtSetInformationFile, DirectSet, kSetTime, 40, 4, HostSetTime),
+      FileRow("NtSetInformationFile (basic, normal)", &__imp__NtSetInformationFile, DirectSet, kSetNormal, 40, 4, HostStat),
+      FileRow("NtSetInformationFile (position)", &__imp__NtSetInformationFile, DirectSet, kSetPosition, 8, 14, nullptr),
+      FileRow("NtSetInformationFile (mode)", &__imp__NtSetInformationFile, DirectSet, kSetMode, 4, 16, nullptr),
+      FileRow("NtQueryInformationFile (network open)", &__imp__NtQueryInformationFile, DirectQuery, kFileOut, 56, 34, HostStat),
+      FileRow("NtQueryInformationFile (position)", &__imp__NtQueryInformationFile, DirectQuery, kFileOut, 8, 14, nullptr),
+      ROWX(NtQueryFullAttributesFile,
+           [](Guest g, uint32_t, const uint32_t* a) -> uint64_t { return sys::Files().QueryFullAttributes(g, a[0], a[1]); },
+           Nothing, A(s.b + kFileName, s.b + kFileOut), W(0, 0, 0), kR3, HostStat),
+      FileRow("NtSetInformationFile (basic, hidden)", &__imp__NtSetInformationFile, DirectSet, kSetHidden, 40, 4, HostSetTime),
+      FileRow("NtQueryInformationFile (network open, hidden)", &__imp__NtQueryInformationFile, DirectQuery, kFileOut, 56, 34, HostStat),
   };
 }
 
@@ -539,8 +590,36 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     g_reference_event = g.Load32(out), g_event = g.Load32(out + 4);
     g.Store64(s.b + 0x908, 0);
   }
+  {
+    g_host_file = std::filesystem::temp_directory_path() / "any360-sys-kernel-bench" / "files" / "file.bin";
+    std::filesystem::create_directories(g_host_file.parent_path());
+    std::ofstream(g_host_file, std::ios::binary) << "sixteen bytes in";
+    auto device = std::make_unique<rex::filesystem::HostPathDevice>("\\Device\\Bench", g_host_file.parent_path(), false);
+    if (!device->Initialize() || !runtime->file_system()->RegisterDevice(std::move(device))) {
+      std::printf("sys_kernel_bench: the reference has no file device\n");
+    }
+    sys::Files().Mount("\\Device\\Bench", g_host_file.parent_path(), false);
+    const uint32_t at = s.b + kFileName;
+    const std::string name = "\\Device\\Bench\\file.bin";
+    g.Store32(at, 0), g.Store32(at + 4, at + 16), g.Store32(at + 8, 0x40);
+    g.Store16(at + 16, uint16_t(name.size())), g.Store16(at + 18, uint16_t(name.size())), g.Store32(at + 20, at + 32);
+    std::memcpy(base + at + 32, name.data(), name.size());
+    const auto open = [&](Function f, uint32_t out) {
+      ctx.r3.u64 = out, ctx.r4.u64 = 0xC0000000, ctx.r5.u64 = at, ctx.r6.u64 = s.b + kFileIosb, ctx.r7.u64 = 0, ctx.r8.u64 = 0x60;
+      f(ctx, base);
+      if (ctx.r3.u32) std::printf("sys_kernel_bench: the file does not open (%08X)\n", ctx.r3.u32);
+      return g.Load32(out);
+    };
+    g_reference_file = open(&__imp__NtOpenFile, s.b + 0x910);
+    g_file = open(Native("NtOpenFile"), s.b + 0x914);
+    g.Store64(s.b + kSetTime + 16, kBenchTime);
+    g.Store32(s.b + kSetNormal + 32, 0x80);
+    g.Store32(s.b + kSetHidden + 32, 0x82);
+    g.Store64(s.b + kSetPosition, 8);
+    g.Store32(s.b + kSetMode, 0x20);
+  }
   std::vector<Row> rows = Rows();
-  for (Row& row : rows) row.adapter = Native(row.name);
+  for (Row& row : rows) row.adapter = Native(std::string(row.name, std::strcspn(row.name, " ")).c_str());
 
   std::printf("sys_kernel_bench: xboxkrnl calls with the reference kernel running (tool mode, a guest thread), ns a call "
               "(fastest of %u runs of %u calls); original = the reference runtime's __imp__; speed = original / Any360\n",

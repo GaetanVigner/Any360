@@ -199,6 +199,7 @@ const std::vector<Inputs>& AllInputs() {
       INPUTS(state::SegmentEndCase<true>), INPUTS(state::ReplayCase<true>), INPUTS(state::ResolveCase<true>),
       INPUTS(state::GroupHelper<true, false>), INPUTS(state::GroupHelper<true, true>), INPUTS(state::StateHelper<true>),
       INPUTS(state::OcclusionHelper<true>), INPUTS(state::FetchPatch), INPUTS(state::ShaderHelper<true>),
+      INPUTS(state::ShaderHelperWith<true, 13488, 0>), INPUTS(state::ShaderHelperWith<true, 13504, 13512>),
       INPUTS(state::ConstantListCase<true>), INPUTS(state::ReserveInputs), INPUTS(state::VizQueryInputs<false>),
       INPUTS(state::VizQueryInputs<true>), INPUTS(state::ShaderConstantF4Inputs),
       INPUTS(state::BufferAppend)};
@@ -336,7 +337,7 @@ void TestMovedDirty() {
         const bool helper_only = g == 2 || g == any360::xdk::kD3dStageGroup || g == any360::xdk::kD3dClipPlaneGroup;
         CHECK(seen[g] == (helper_only && !helpers ? 0 : bits));
       }
-    } else if (name == "state::ShaderHelper<true>" || name == "state::StateHelper<true>") {
+    } else if (name.rfind("state::ShaderHelper", 0) == 0 || name == "state::StateHelper<true>") {
       CHECK(!Runs(k, l, missing) && missing.moved_dirty);
       CHECK(missing.Names().find("the dirty groups at the reference's places") != std::string::npos);
     }

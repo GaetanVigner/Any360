@@ -5,6 +5,12 @@
 
   bool_constants[0]   the source of the flush's upload of registers 0x4900 on (`li r5,18688`, `lis r4,-256`: 8 words):
                       the bool constants
+  depth_control, mirror_2180, surface_info, mirror_2100, mirror_2280, mirror_2300, poly_offset
+                      the sources of the flush's other uploads, each by its first register and by the bits it takes
+  command_end         the word the draws compare the command cursor with before they ask for room
+  vertex_declaration  the pointer whose words 0 and 24 the indexed draws read: the index buffer
+  surfaces, tiled_surfaces, bin_mask_set   the five pairs SetPredication compares, the first of a pair the one it also
+                      compares with 0, and the word it puts at 0 for no tile, 1 for some
   tiling_pending[0]   the byte before the ids DRAW_INDX's query word is taken from: the word is the id at
                       `ids + the byte at tiling_pending[1]`, bit 8 put in it when that byte is not 0
   tiling_pending[1]   that byte
@@ -28,16 +34,21 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_flag_bits  # noqa: E402
 
 FIELDS = ('bool_constants[0]', 'tiling_pending[0]', 'tiling_pending[1]', 'tiling_flags', 'query_mask', 'tile_bins',
-          'tiling_bins_set')
+          'tiling_bins_set', 'depth_control', 'mirror_2180', 'surface_info', 'mirror_2100', 'mirror_2280', 'mirror_2300',
+          'poly_offset', 'command_end', 'vertex_declaration', 'surfaces', 'tiled_surfaces', 'bin_mask_set')
+# The flush's uploads: the first register, the field its source is, and the shift and last bit that take its dirty bits.
+GROUPS = {8704: ('depth_control', 52, 11), 8576: ('mirror_2180', 47, 4), 8192: ('surface_info', 6, 15),
+          8448: ('mirror_2100', 22, 20), 8832: ('mirror_2280', 9, 20), 8960: ('mirror_2300', 26, 37),
+          9088: ('poly_offset', 18, 7)}
 ENDS = re.compile(r'(?:b\w*|loc_\w+:?)(?: |$)')
 REACH = 24  # instructions between the depth's load and the id's bit 8
 
 
-def uploads(asm):
-    """{offset} of the sources of the uploads of registers 0x4900 on, 8 words."""
+def uploads(asm, register=18688, mask=r'lis r4,-256$'):
+    """{offset} of the sources of the uploads of `register` on (0x4900: 8 words), the dirty bits taken by `mask`."""
     out = set()
     for i, ins in enumerate(asm):
-        if ins != 'li r5,18688':
+        if ins != f'li r5,{register}':
             continue
         first = i
         while first and not ENDS.match(asm[first - 1]):
@@ -49,7 +60,7 @@ def uploads(asm):
             continue
         block = asm[first:last + 1]
         sources = [m for m in (re.match(r'addi r6,(r\d+),(\d+)$', s) for s in block) if m]
-        if len(sources) == 1 and 'lis r4,-256' in block and f'mr r3,{sources[0].group(1)}' in block:
+        if len(sources) == 1 and any(re.match(mask, s) for s in block) and f'mr r3,{sources[0].group(1)}' in block:
             out.add(int(sources[0].group(2)))
     return out
 
@@ -144,16 +155,80 @@ def bins(asm):
     return None
 
 
+def room(asm, cursor):
+    """{offset} of the words compared with the command cursor (at `cursor`) before a call for room on the same device."""
+    out = set()
+    for i, ins in enumerate(asm):
+        m = re.match(r'cmplw cr6,(r\d+),(r\d+)$', ins)
+        if not m or i + 3 >= len(asm) or not asm[i + 1].startswith('ble cr6,') or not asm[i + 3].startswith('bl '):
+            continue
+        device = re.match(r'mr r3,(r\d+)$', asm[i + 2])
+        words = [re.match(r'lwz r\d+,(\d+)\((r\d+)\)$', before(asm, i, r)[1]) for r in m.groups()]
+        if device and all(words) and {w.group(2) for w in words} == {device.group(1)} and int(words[0].group(1)) == cursor:
+            out.add(int(words[1].group(1)))
+    return out
+
+
+def index_buffer(asm):
+    """{offset} of the device's pointers whose words 0 and 24 a draw reads."""
+    out = set()
+    for i, ins in enumerate(asm):
+        m = re.match(r'lwz (r\d+),(\d+)\(r31\)$', ins)
+        if not m:
+            continue
+        end = next((j for j in range(i + 1, len(asm)) if re.match(rf'(?!st|cmp)\w+\.? {m.group(1)},', asm[j])), len(asm))
+        read_at = {k.group(1) for k in (re.match(rf'lwz r\d+,(\d+)\({m.group(1)}\)$', s) for s in asm[i + 1:end + 1]) if k}
+        if read_at == {'0', '24'}:
+            out.add(int(m.group(2)))
+    return out
+
+
+def predication(asm):
+    """(surfaces, tiled_surfaces, bin_mask_set) of a SetPredication; None when a shape is not there."""
+    pairs = []
+    for i, ins in enumerate(asm):
+        m = re.match(r'cmplw cr6,(r\d+),(r\d+)$', ins)
+        if not m or i + 3 >= len(asm) or not asm[i + 1].startswith('beq cr6,') or not asm[i + 3].startswith('bne cr6,'):
+            continue
+        recorded, bound = (re.match(r'lwz r\d+,(\d+)\(r31\)$', before(asm, i, r)[1]) for r in m.groups())
+        if recorded and bound and asm[i + 2] == f'cmplwi cr6,{m.group(2)},0':
+            pairs.append((int(bound.group(1)), int(recorded.group(1))))
+    if len(pairs) != 5 or pairs != [(pairs[0][0] + 4 * k, pairs[0][1] + 4 * k) for k in range(5)]:
+        return None
+    puts = defaultdict(set)
+    for i, ins in enumerate(asm):
+        m = re.match(r'stw (r\d+),(\d+)\((?:r31|r3)\)$', ins)
+        value = m and re.match(r'li r\d+,(-?\d+)$', before(asm, i, m.group(1), len(asm))[1])
+        if m:
+            puts[int(m.group(2))].add(int(value.group(1)) if value else None)
+    sets = [at for at, values in puts.items() if values == {0, 1}]
+    return (*pairs[0], sets[0]) if len(sets) == 1 else None
+
+
 def read(bodies, fields, everywhere=None):
     """{field: (value, evidence, functions)} from a title's D3D functions; `fields`: {field: offset} of its layout;
-    `everywhere`: all the title's functions, for the draws' query word when its linker placed the draws apart."""
+    `everywhere`: all the title's functions, for the draws and SetPredication when its linker placed them apart."""
     draws = {name: found for name, found in ((n, words(a)) for n, a in bodies.items()) if found}
     if not draws:
         draws = {name: found for name, found in ((n, words(a)) for n, a in (everywhere or {}).items()) if found}
+    binned = bodies if any(bins(a) for a in bodies.values()) else everywhere or {}
     found = {field: defaultdict(set) for field in FIELDS}
-    for name, asm in bodies.items():
+    for name, asm in binned.items():
         for field, value in zip(('tile_bins', 'tiling_bins_set'), bins(asm) or ()):
             found[field][value].add(name)
+        for field, value in zip(('surfaces', 'tiled_surfaces', 'bin_mask_set'), bins(asm) and predication(asm) or ()):
+            found[field][value].add(name)
+    for name in draws:
+        asm = (everywhere or bodies).get(name) or bodies[name]
+        for register, (field, shift, last) in GROUPS.items():
+            for value in uploads(asm, register, rf'rldicr r4,r\d+,{shift},{last}$'):
+                found[field][value].add(name)
+        if fields.get('command_cursor') is not None:
+            for value in room(asm, fields['command_cursor']):
+                found['command_end'][value].add(name)
+        for value in index_buffer(asm):
+            found['vertex_declaration'][value].add(name)
+    for name, asm in {**bodies, **{n: (everywhere or bodies).get(n) or bodies[n] for n in draws}}.items():
         for value in uploads(asm):
             found['bool_constants[0]'][value].add(name)
         if fields.get('tiling_pending[1]') is not None:
@@ -172,7 +247,14 @@ def read(bodies, fields, everywhere=None):
             'tiling_flags': "the byte the draws test one bit of beside their query word",
             'query_mask': "the bit the draws test in it beside their query word",
             'tile_bins': "the word SetPredication writes after SET_BIN_MASK_LO's header",
-            'tiling_bins_set': "the other word SetPredication puts its tiles in, the next one 0"}
+            'tiling_bins_set': "the other word SetPredication puts its tiles in, the next one 0",
+            'command_end': 'the word the draws compare the command cursor with before they ask for room',
+            'vertex_declaration': 'the pointer whose words 0 and 24 the indexed draws read',
+            'surfaces': 'the first of the five pairs SetPredication compares, the one it also compares with 0',
+            'tiled_surfaces': 'the first of the five words SetPredication compares the surfaces with',
+            'bin_mask_set': 'the word SetPredication puts at 0 for no tile and at 1 for some'}
+    hows.update({field: "the source of the draws' upload of registers 0x%04X on" % register
+                 for register, (field, _, _) in GROUPS.items()})
     out = {}
     for field, values in found.items():
         if len(values) == 1:

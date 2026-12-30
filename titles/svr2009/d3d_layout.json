@@ -839,6 +839,15 @@
    ],
    "reference": 12472
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 2 functions",
+   "functions": [
+    "sub_825A3E98",
+    "sub_825A4340"
+   ],
+   "reference": 9984
+  },
   "tiling_pending[0]": {
    "value": 12121,
    "evidence": "the byte before the ids the draws' query word is taken from, in 2 functions",
@@ -873,6 +882,51 @@
     "sub_8225E518"
    ],
    "reference": 10804
+  },
+  "mirror_2180": {
+   "value": 10528,
+   "evidence": "the source of the draws' upload of registers 0x2180 on, in 2 functions",
+   "functions": [
+    "sub_825A3E98",
+    "sub_825A4340"
+   ],
+   "reference": 10400
+  },
+  "mirror_2100": {
+   "value": 10444,
+   "evidence": "the source of the draws' upload of registers 0x2100 on, in 2 functions",
+   "functions": [
+    "sub_825A3E98",
+    "sub_825A4340"
+   ],
+   "reference": 10316
+  },
+  "mirror_2280": {
+   "value": 10596,
+   "evidence": "the source of the draws' upload of registers 0x2280 on, in 2 functions",
+   "functions": [
+    "sub_825A3E98",
+    "sub_825A4340"
+   ],
+   "reference": 10468
+  },
+  "mirror_2300": {
+   "value": 10680,
+   "evidence": "the source of the draws' upload of registers 0x2300 on, in 2 functions",
+   "functions": [
+    "sub_825A3E98",
+    "sub_825A4340"
+   ],
+   "reference": 10552
+  },
+  "command_end": {
+   "value": 56,
+   "evidence": "the word the draws compare the command cursor with before they ask for room, in 2 functions",
+   "functions": [
+    "sub_825A3E98",
+    "sub_825A4340"
+   ],
+   "reference": 56
   },
   "query_flags": {
    "value": 10941,
@@ -988,7 +1042,6 @@
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "vertex_fetch_last",
@@ -1006,7 +1059,6 @@
   "target_as_wide",
   "tiling_options",
   "recording_mask",
-  "command_end",
   "begin_end",
   "segment",
   "blend_color",
@@ -1042,10 +1094,6 @@
   "ring_callback",
   "top_round_mask",
   "segment_tag_mask",
-  "mirror_2100",
-  "mirror_2180",
-  "mirror_2280",
-  "mirror_2300",
   "shader_interpolation",
   "pending_range",
   "fence_shift",
@@ -1073,7 +1121,6 @@
   "stream_offset"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "vertex_fetch_last": 1784,
@@ -1091,7 +1138,6 @@
   "target_as_wide": 11748,
   "tiling_options": 10815,
   "recording_mask": 128,
-  "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
   "blend_color": 10336,
@@ -1127,10 +1173,6 @@
   "ring_callback": 21296,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
-  "mirror_2100": 10316,
-  "mirror_2180": 10400,
-  "mirror_2280": 10468,
-  "mirror_2300": 10552,
   "shader_interpolation": 12420,
   "pending_range": 11544,
   "fence_shift": 11196,
@@ -1158,10 +1200,6 @@
   "stream_offset": 1
  },
  "unconfirmed": {
-  "bool_constants[0]": {
-   "value": 10112,
-   "evidence": "segment +128 (fields 1044 and 10240 of the reference)"
-  },
   "bool_constants[1]": {
    "value": 10128,
    "evidence": "segment +128 (fields 1044 and 10240 of the reference)"
@@ -1218,10 +1256,6 @@
    "value": 10943,
    "evidence": "3 of 4 pairings"
   },
-  "command_end": {
-   "value": 56,
-   "evidence": "12 of 14 pairings"
-  },
   "blend_color": {
    "value": 10464,
    "evidence": "segment +128 (fields 10332 and 10416 of the reference)"
@@ -1273,22 +1307,6 @@
   "tiled_recording": {
    "value": 13232,
    "evidence": "3 of 4 pairings"
-  },
-  "mirror_2100": {
-   "value": 10444,
-   "evidence": "segment +128 (fields 10240 and 10332 of the reference)"
-  },
-  "mirror_2180": {
-   "value": 10528,
-   "evidence": "segment +128 (fields 10332 and 10416 of the reference)"
-  },
-  "mirror_2280": {
-   "value": 10596,
-   "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
-  },
-  "mirror_2300": {
-   "value": 10680,
-   "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
   },
   "shader_interpolation": {
    "value": 12700,

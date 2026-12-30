@@ -4,6 +4,8 @@
 # SSE4.1, as the titles' recompiled code is.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(ANY360_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+file(GLOB CPU_TRANSLATOR CONFIGURE_DEPENDS ${ANY360_ROOT}/tools/ppc/*.py)
+set(ANY360_CPU_TRANSLATOR ${ANY360_ROOT}/tools/ppc_translate.py ${CPU_TRANSLATOR} CACHE INTERNAL "")
 set(CPU_GENERATED ${CMAKE_CURRENT_BINARY_DIR}/generated)
 file(MAKE_DIRECTORY ${CPU_GENERATED})
 
@@ -11,7 +13,7 @@ add_custom_command(
   OUTPUT ${CPU_GENERATED}/cpu_isa_cases.h
   COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/ppc_translate.py --cases ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
           --namespace any360::cpu::translated::isa --out ${CPU_GENERATED}/cpu_isa_cases.h
-  DEPENDS ${ANY360_ROOT}/tools/ppc_translate.py ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
+  DEPENDS ${ANY360_CPU_TRANSLATOR} ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
   VERBATIM)
 
 set(CPU_TEST_OPTIONS -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-parameter)
@@ -48,7 +50,7 @@ if(ANY360_REFERENCE_SDK)
     OUTPUT ${SCALAR_OUTPUTS} ${CPU_GENERATED}/cpu_scalar_reference.h ${CPU_GENERATED}/cpu_scalar_translated.h
            ${CPU_GENERATED}/cpu_scalar_translated_fma.h ${CPU_GENERATED}/cpu_scalar_floor.h
     COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/scalar_bench.py --out ${CPU_GENERATED}
-    DEPENDS ${ANY360_ROOT}/tools/scalar_bench.py ${ANY360_ROOT}/tools/ppc_translate.py
+    DEPENDS ${ANY360_ROOT}/tools/scalar_bench.py ${ANY360_CPU_TRANSLATOR}
     VERBATIM)
   add_library(cpu_scalar_tables STATIC ${SCALAR_OUTPUTS})
   target_include_directories(cpu_scalar_tables PUBLIC ${CPU_GENERATED} tests)
@@ -90,7 +92,7 @@ add_custom_command(
   OUTPUT ${CPU_GENERATED}/cpu_reservation_locked.h
   COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/ppc_translate.py --cases ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
           --keep-global-lock --namespace any360::cpu::translated::isa_locked --out ${CPU_GENERATED}/cpu_reservation_locked.h
-  DEPENDS ${ANY360_ROOT}/tools/ppc_translate.py ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
+  DEPENDS ${ANY360_CPU_TRANSLATOR} ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
   VERBATIM)
 add_executable(cpu_reservation_bench tests/cpu_reservation_bench.cpp ${CPU_GENERATED}/cpu_isa_cases.h
                ${CPU_GENERATED}/cpu_reservation_locked.h)
@@ -127,7 +129,7 @@ function(any360_cpu_bind target)
     OUTPUT ${dir}/any360_cpu_bind.cpp ${dir}/any360_cpu_bound.h
     COMMAND ${ANY360_CPU_PYTHON} -I ${ANY360_CPU_TOOLS}/ppc_bind.py --title ${BIND_TITLE} --list ${BIND_LIST}
             --pch ${BIND_PCH} --out ${dir}
-    DEPENDS ${BIND_LIST} ${ANY360_CPU_TOOLS}/ppc_bind.py ${ANY360_CPU_TOOLS}/ppc_translate.py
+    DEPENDS ${BIND_LIST} ${ANY360_CPU_TOOLS}/ppc_bind.py ${ANY360_CPU_TRANSLATOR}
     VERBATIM)
   target_sources(${target} PRIVATE ${dir}/any360_cpu_bind.cpp)
   target_include_directories(${target} PRIVATE ${dir})
@@ -176,7 +178,7 @@ foreach(title ${ANY360_CPU_E2E_TITLES})
     add_custom_command(
       OUTPUT ${CPU_E2E_HEADERS}
       COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/cpu_e2e.py --title ${title} --count 300 --shards ${CPU_E2E_SHARDS} --out ${out}
-      DEPENDS ${ANY360_ROOT}/tools/cpu_e2e.py ${ANY360_ROOT}/tools/ppc_translate.py ${ANY360_ROOT}/tools/ppc_model.py
+      DEPENDS ${ANY360_ROOT}/tools/cpu_e2e.py ${ANY360_CPU_TRANSLATOR} ${ANY360_ROOT}/tools/ppc_model.py
               ${CPU_E2E_PIPELINE} ${CPU_E2E_FUNCTIONS} ${CPU_E2E_IMAGE} ${CPU_E2E_XEX} ${ANY360_ROOT}/db/system_calls.json
       VERBATIM)
     foreach(kind cpu_e2e_tests cpu_e2e_bench)

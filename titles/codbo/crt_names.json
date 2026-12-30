@@ -1,4 +1,6 @@
 {
+  "0x825FB3A0": ["setjmp", "the caller's f14-f31, r13-r31, its return address and CR put in the buffer (r3), the vector registers after them; a hook of the runtime first when one is set; 0"],
+  "0x825FB7A0": ["longjmp", "(buffer, value): a runtime call with the saved return address and stack, then the registers, CR and stack put back and a return to setjmp's caller with the value, 1 for 0; another path when the buffer's word at +312 is not 0"],
   "0x824CFDD8": ["GetLastError", "a branch to GetLastError; the same instructions as Forza Motorsport 2 0x8240E3D0 and the same callees; a second copy"],
   "0x824DD5D0": ["SetLastError", "a branch to SetLastError; the same instructions as Forza Motorsport 2 0x824117C8 and the same callees; a second copy"],
   "0x824DDB38": ["SetLastError from an NTSTATUS", "RtlNtStatusToDosError of r3, kept as the last error of the thread (unless a DPC runs), returned; named after what it does; the same instructions as Forza Motorsport 2 0x824117E8 and the same callees; a second copy"],

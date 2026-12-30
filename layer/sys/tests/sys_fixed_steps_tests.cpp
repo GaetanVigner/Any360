@@ -55,6 +55,16 @@ void Tests() {
     for (int i = 1; i <= 100; ++i) run += steps.Due(kOrigin + ms(3000) + ms(10) * i);
     CHECK(run == 60 && steps.LastDropped() == Duration(0) && steps.totals().dropped == 165);
   }
+  {  // 59.94 steps a second: 60000 in 1001 seconds exactly, where 60 a second would run 60 more.
+    FixedSteps steps(60000, 1001);
+    int64_t run = steps.Due(kOrigin) - 1;
+    for (int i = 1; i <= 1001 * 40; ++i) run += steps.Due(kOrigin + ms(25) * i);
+    CHECK(run == 60000 && steps.totals().most == 2 && steps.totals().dropped == 0);
+    CHECK(steps.Due(kOrigin + std::chrono::seconds(1001) + ms(1000)) == 14);  // 59 due, 250 ms run
+    CHECK(steps.LastDropped() == Duration(45 * int64_t(1'001'000'000'000) / 60000));
+    FixedSteps whole(60, 1);
+    CHECK(whole.Due(kOrigin) == 1 && whole.Due(kOrigin + ms(1000)) == 15);
+  }
   {  // Restart: the time of a load is not the game's.
     FixedSteps steps(30);
     steps.Due(kOrigin);

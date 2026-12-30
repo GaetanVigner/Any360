@@ -26,7 +26,8 @@
   "total": 1842,
   "used_by_titles": 400,
   "native": 0,
-  "reference": 497,
+  "translated": 10,
+  "reference": 487,
   "by_family": {
    "VMX / VMX128": {
     "reference": 197,
@@ -42,7 +43,8 @@
    },
    "floating point": {
     "missing": 51,
-    "reference": 52
+    "translated": 10,
+    "reference": 42
    },
    "integer": {
     "missing": 551,

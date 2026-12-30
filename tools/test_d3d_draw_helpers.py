@@ -20,6 +20,13 @@ QUERY = ['addi r21,r31,801', 'lbz r10,850(r31)', 'subfic r5,r10,0', 'subfe r5,r5
 BINS = ['mflr r12', 'mr r31,r3', 'cmplwi cr6,r4,0', 'li r9,0', 'bne cr6,0x82000100', 'stw r8,900(r31)', 'stw r4,900(r31)',
         'stw r9,904(r31)', 'stw r4,60(r31)', 'stw r9,64(r31)', 'bl 0x82000300', 'lis r11,-16384', 'ori r11,r11,24576',
         'stwu r11,4(r3)', 'lwz r11,900(r31)', 'stwu r11,4(r3)', 'blr']
+ROOM = ['lwz r3,48(r31)', 'lwz r11,56(r31)', 'cmplw cr6,r3,r11', 'ble cr6,0x82000100', 'mr r3,r31', 'bl 0x82000300']
+BUFFER = ['lwz r11,900(r31)', 'lwz r10,24(r11)', 'lwz r11,0(r11)', 'blr']
+PAIRS = [s for k in range(5) for s in (
+    'lwz r10,%d(r31)' % (700 + 4 * k), 'lwz r11,%d(r31)' % (600 + 4 * k), 'cmplw cr6,r10,r11', 'beq cr6,0x82000100',
+    'cmplwi cr6,r11,0', 'bne cr6,0x82000104')]
+LATE = ['rldicr r11,r28,0,1', 'cmpldi cr6,r11,0', 'beq cr6,0x82000100', 'lbz r11,11072(r31)', 'rlwinm. r11,r11,0,0,24',
+        'bne 0x82000100', 'rlwinm. r11,r11,0,25,25', 'beq 0x82000104', 'mr r3,r31', 'bl 0x82000400']
 
 
 def swap(asm, old, new):
@@ -33,6 +40,39 @@ class Fields(unittest.TestCase):
         for old, new in (('lis r4,-256', 'lis r4,-1'), ('mr r3,r31', 'mr r3,r30'), ('li r5,18688', 'li r5,18432'),
                          ('bl 0x82000200', 'blr')):
             self.assertEqual(fields.uploads(swap(UPLOAD, old, new)), set(), new)
+
+    def test_uploads_by_group(self):
+        for register, (_, shift, last) in fields.GROUPS.items():
+            asm = swap(swap(UPLOAD, 'li r5,18688', 'li r5,%d' % register), 'lis r4,-256', 'rldicr r4,r29,%d,%d' % (shift, last))
+            mask = r'rldicr r4,r\d+,%d,%d$' % (shift, last)
+            self.assertEqual(fields.uploads(asm, register, mask), {700})
+            self.assertEqual(fields.uploads(asm, register, mask.replace('%d$' % last, '%d$' % (last + 1))), set())
+            self.assertEqual(fields.uploads(asm, register + 1, mask), set())
+
+    def test_room(self):
+        self.assertEqual(fields.room(ROOM, 48), {56})
+        self.assertEqual(fields.room(ROOM, 52), set())
+        for old, new in (('mr r3,r31', 'mr r3,r30'), ('ble cr6,0x82000100', 'bge cr6,0x82000100'),
+                         ('lwz r11,56(r31)', 'lwz r11,56(r30)')):
+            self.assertEqual(fields.room(swap(ROOM, old, new), 48), set(), new)
+
+    def test_index_buffer(self):
+        self.assertEqual(fields.index_buffer(BUFFER), {900})
+        self.assertEqual(fields.index_buffer(swap(BUFFER, 'lwz r10,24(r11)', 'lwz r10,28(r11)')), set())
+
+    def test_predication(self):
+        puts = ['li r9,0', 'stw r9,800(r31)', 'li r8,1', 'stw r8,800(r31)', 'stw r9,804(r31)']
+        self.assertEqual(fields.predication(PAIRS + puts), (600, 700, 800))
+        self.assertIsNone(fields.predication(PAIRS[6:] + puts))
+        self.assertIsNone(fields.predication(swap(PAIRS, 'lwz r11,604(r31)', 'lwz r11,608(r31)') + puts))
+        self.assertIsNone(fields.predication(PAIRS + swap(puts, 'li r8,1', 'li r8,2')))
+
+    def test_late_group(self):
+        self.assertEqual(helpers.late_of(LATE), 11072)
+        for i in range(len(LATE)):
+            self.assertEqual(helpers.late_of(LATE[:i] + ['nop'] + LATE[i + 1:]), 0, LATE[i])
+        self.assertEqual(helpers.handler_of('DrawIndexed', 11072), 'DrawIndexedWith<11072>')
+        self.assertEqual(helpers.handler_of('DrawVertices', 0), 'DrawVerticesOrOriginal')
 
     def test_ids(self):
         self.assertEqual(fields.ids(QUERY, 850), {801})
@@ -98,6 +138,30 @@ class Arguments(unittest.TestCase):
         self.assertIn('its r5 is not read: the native writes it to register 0x2102', [why for _, why in refused])
 
 
+class OpenedTitles(unittest.TestCase):
+    # The functions taken in the titles whose draws' fields were read later, and the byte of the late group.
+    WANTED = {'codbo': ({0x824A40C8: 'DrawIndexed', 0x824A3CD8: 'DrawVertices', 0x824BDB70: 'SetPredication'}, 0),
+              'svr2009': ({0x825A4340: 'DrawIndexed', 0x8225E518: 'SetPredication'}, 0),
+              'farcry3': ({0x8366AC90: 'DrawIndexed', 0x8366A878: 'DrawVertices', 0x836697E0: 'SetPredication'}, 11072),
+              'fable2': ({0x8221E0F0: 'DrawIndexed', 0x8221C518: 'DrawVertices', 0x822655B0: 'SetPredication'}, 0),
+              'nfsmw': ({}, 0)}
+
+    def test_titles(self):
+        ran = 0
+        for title, (wanted, late) in self.WANTED.items():
+            for generated in folders(title):
+                ran += 1
+                bodies = helpers.title_bodies(title, generated.name)
+                taken, got, _ = helpers.read(bodies, helpers.values_of(title))
+                self.assertEqual({a: kind for a, (kind, _) in taken.items()}, wanted, title)
+                self.assertEqual('flush_late' in got, bool(late), title)
+                for name, asm in bodies.items():
+                    if wanted.get(int(name[-8:], 16), 'SetPredication') != 'SetPredication':
+                        self.assertEqual(helpers.late_of(asm), late, name)
+        if not ran:
+            self.skipTest('no generated code of these titles on this machine')
+
+
 class Titles(unittest.TestCase):
     # (functions by kind, make_room, flush_shaders, the primitive table), as read by hand in the draws' code.
     WANTED = {
@@ -115,7 +179,7 @@ class Titles(unittest.TestCase):
                 taken, got, _ = helpers.read(bodies, values)
                 self.assertEqual({kind: a for a, (kind, _) in taken.items()}, wanted)
                 self.assertEqual((got['make_room'], got['flush_shaders'], got['primitive_table']), (room, shaders, table))
-                self.assertEqual(set(got), set(helpers.SLOTS) | {'primitive_table'})
+                self.assertEqual(set(got), set(helpers.SLOTS) - {'flush_late'} | {'primitive_table'})
                 self.assertEqual(len(helpers.lines_for(got)), 9)
                 read = fields.read(bodies, values)
                 for field in fields.FIELDS:

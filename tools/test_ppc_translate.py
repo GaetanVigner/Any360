@@ -85,7 +85,7 @@ def main():
     image, sizes = image_of({a: section})
     fence = 'std::atomic_thread_fence(std::memory_order_seq_cst);'
     for keep in (False, True):
-        t.KEEP_GLOBAL_LOCK = keep
+        t.flow.KEEP_GLOBAL_LOCK = keep
         order = []
         t.translate_tree(image, sizes, a, set(), order, False)
         body = chr(10).join(order[0][1]) if order else ''
@@ -96,7 +96,7 @@ def main():
             check('ANY360_CPU_GLOBAL_LOCK_STATE()' in body and fence not in body and 'GLOBAL_LOCK()' not in body,
                   'a reservation section: no lock, no fence')
             check(body.count('ctx.msr =') == 2, 'a reservation section: both mtmsrd still update the msr')
-    t.KEEP_GLOBAL_LOCK = False
+    t.flow.KEEP_GLOBAL_LOCK = False
     # A function with no .pdata length whose only instruction branches (b) to an import thunk: the thunk's words are
     # not its body, the branch is a tail call to the import.
     thunk = a + 0x10

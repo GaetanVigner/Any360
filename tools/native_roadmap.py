@@ -36,6 +36,8 @@ DB = ROOT / 'db'
 TITLES = ROOT / 'titles'
 
 NOT_NATIVE_INSTRUCTION = {'handled': 'reference', 'missing': 'missing'}
+TRANSLATED = 'translated, tested and benched (not run in a title)'
+DECODED = ', decoded by the translator'
 CALL = re.compile(r'\bsub_([0-9A-F]{8})\(')
 TEXTURE = re.compile(r'^feature: (?:ps|vs) texture format (\d+) .* x(\d+)$')
 RESOLVE_FORMAT = re.compile(r'^feature: resolve source \d+ msaa \d+ dest format (\d+) .* x(\d+)$')
@@ -144,8 +146,10 @@ def areas():
             continue
         uses = sum(i['titles'].values())
         state = NOT_NATIVE_INSTRUCTION[i['reference']]
-        if ppc_translate.COVERED.fullmatch(i['mnemonic']):
-            state += ', translated (not bound)'
+        if i['any360'] == 'translated':
+            state = TRANSLATED
+        elif ppc_translate.COVERED.fullmatch(i['mnemonic']):
+            state += DECODED
         units.append({'id': i['mnemonic'], 'family': i['family'], 'state': state,
                       'uses': uses, 'source': 'static occurrences' if uses else 'unused', 'titles': i['titles']})
     out.append(('CPU instructions', units))
@@ -426,11 +430,12 @@ def write(result, tracked=None):
         unused = [u for u in units if not u['uses']]
         md += ['', f'## {name}', '', f'{len(units)} not native, {len(used)} used by a known title. Owner: {OWNERS[name]}.',
                '']
-        translated = [u for u in used if u['state'].endswith('translated (not bound)')]
+        translated = [u for u in used if u['state'] == TRANSLATED or u['state'].endswith(DECODED)]
         if translated:
             share = sum(u['uses'] for u in translated) / sum(u['uses'] for u in used)
             md += [f'Any360\'s translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes {len(translated)} of them '
-                   f'(state `translated`), {100 * share:.1f}% of the occurrences. A function is translated only when '
+                   f'({100 * share:.1f}% of the occurrences); {sum(1 for u in translated if u["state"] == TRANSLATED)} are in the state '
+                   '`translated`: unit-tested, benched, no known difference from the console (`tools/cpu_tested.py`). A function is translated only when '
                    'all its instructions and callees are, a smaller share of the titles\' code (CPU.md gives it by '
                    'title). No title runs translated code yet, so none is native.', '']
         if used:

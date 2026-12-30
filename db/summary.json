@@ -254,7 +254,8 @@
   "total": 1842,
   "used": 400,
   "any360": {
-   "todo": 1842
+   "todo": 1832,
+   "translated": 10
   },
   "reference": {
    "missing": 1345,

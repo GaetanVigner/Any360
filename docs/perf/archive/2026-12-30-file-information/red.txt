@@ -1,0 +1,78 @@
+BUILD EXIT 0
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:200: Set(f, {0, 0, 0, 0, word | kAttributeNormal}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:201: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:202: Set(f, {0, 0, 0, 0, word}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:204: Set(f, {0, 0, 0, 0, 0}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:207: Set(f, {now.creation, now.access, now.write, 0, 0x23}) == 0 && ByHandle(f) == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:210: ByPath("cache:\\", "times.bin") == now
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:214: after.write != now.write && after.attributes == 0x23 && after.creation == now.creation
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:231: ByHandle(f).write == kWritten && ByHandle(other).write == kWritten
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:236: ByPath("cache:\\", "open.bin").write == kWritten
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:238: ByPath("cache:\\", "open.bin").write == kWritten
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:252: ByPath("cache:\\", "to.bin") == set
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:266: ByHandle(f) == folder
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:268: ByPath("cache:\\", "folder") == folder
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:280: Set(f, {kCreated, 0, kWritten, 0, 0x81}) == 0xC0000022 && g.Load32(kIosb) == 0xC0000022 && g.Load32(kIosb + 4) == 0
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:289: g_log.size() == 1
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:290: Set(f, {0, 0, 0, kWritten + 1, 0}) == 0 && ByHandle(f) == now && g_log.size() == 2
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:291: Set(f, {0, 0, 0, 0, 0x3180}) == 0 && ByHandle(f) == now && g_log.size() == 3
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:295: Set(f, {0, 0, kWritten, 0, 0}) == 0 && g_log.size() == 1
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:317: Mode(f) == 0x22
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:318: SetMode(f, 0x14) == 0 && g.Load32(kIosb + 4) == 4 && Mode(f) == 0x14
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:320: SetMode(f, bad) == kStatusInvalidParameter && g.Load32(kIosb + 4) == 0 && Mode(f) == 0x14
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:320: SetMode(f, bad) == kStatusInvalidParameter && g.Load32(kIosb + 4) == 0 && Mode(f) == 0x14
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:320: SetMode(f, bad) == kStatusInvalidParameter && g.Load32(kIosb + 4) == 0 && Mode(f) == 0x14
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:320: SetMode(f, bad) == kStatusInvalidParameter && g.Load32(kIosb + 4) == 0 && Mode(f) == 0x14
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:320: SetMode(f, bad) == kStatusInvalidParameter && g.Load32(kIosb + 4) == 0 && Mode(f) == 0x14
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:320: SetMode(f, bad) == kStatusInvalidParameter && g.Load32(kIosb + 4) == 0 && Mode(f) == 0x14
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:329: allocate(0x10000) == 0 && fs::file_size(host) == 10
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:336: Mode(f) == 0x8
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_file_information_tests.cpp:337: SetMode(f, 0x20) == kStatusInvalidParameter && SetMode(f, 0x4) == 0 && Mode(f) == 0xC
+sys_file_information_tests: 81 failures
+TEST sys_file_information_tests EXIT 1
+sys_adapter_tests: NtYieldExecution beside a spinner on its processor: 0 of 100 yielded
+sys_adapter_tests: a 20 ms yield streak, pacing off: 34146 calls, longest 30 us
+sys_adapter_tests: a 20 ms yield streak, pacing on: 3421 calls, longest 1275 us
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:840: status == (folder_path ? on_folder : on_file) && G().Load32(kOut + 8) == status
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:840: status == (folder_path ? on_folder : on_file) && G().Load32(kOut + 8) == status
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:840: status == (folder_path ? on_folder : on_file) && G().Load32(kOut + 8) == status
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:840: status == (folder_path ? on_folder : on_file) && G().Load32(kOut + 8) == status
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:840: status == (folder_path ? on_folder : on_file) && G().Load32(kOut + 8) == status
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:845: Call("NtOpenFile", {kOut, 0x80000000, kData + 0x350, kOut + 8, 7, 0x20}) == 0
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:847: Call("NtCancelIoFile", {file}) == 0
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:848: Call("NtClose", {file}) == 0 && Call("NtCancelIoFile", {file}) == 0xC0000008
+sys_adapter_tests: 8 failure(s)
+TEST sys_adapter_tests EXIT 1
+FREE 39.6 GB
+
+

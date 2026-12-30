@@ -1558,6 +1558,27 @@
    ],
    "reference": 12472
   },
+  "tiling_pending[0]": {
+   "value": 12113,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 6 functions",
+   "functions": [
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78",
+    "sub_8244D360"
+   ],
+   "reference": 11841
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_8243D230",
+    "sub_8243D598",
+    "sub_8243D870"
+   ],
+   "reference": 2
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 18 functions",
@@ -1614,16 +1635,6 @@
    ],
    "reference": 64
   },
-  "query_mask": {
-   "value": 1,
-   "evidence": "the tests before the predicated-query bit, in 3 functions",
-   "functions": [
-    "sub_8243D230",
-    "sub_8243D598",
-    "sub_8243D870"
-   ],
-   "reference": 2
-  },
   "no_query_mask": {
    "value": 12,
    "evidence": "the tests before the predicated-query bit, in 3 functions",
@@ -1662,17 +1673,6 @@
     "sub_8243D870"
    ],
    "reference": 0
-  },
-  "tiling_pending[0]": {
-   "value": 12113,
-   "evidence": "the byte before the ids the draws' query word is taken from, in 4 functions",
-   "functions": [
-    "sub_8244CF78",
-    "sub_8244D360",
-    "sub_8244D7B8",
-    "sub_8244DC30"
-   ],
-   "reference": 11841
   },
   "shader_interpolation": {
    "value": 12692,
@@ -1829,8 +1829,6 @@
   "sub_8244C970": "e77c95ebf4da5a96",
   "sub_8244CF78": "c55b203d7f1e759d",
   "sub_8244D360": "50ad5752b598595c",
-  "sub_8244D7B8": "6f28ecc4629bb5b8",
-  "sub_8244DC30": "2c7373eb93552cc2",
   "sub_8244EEA8": "aab85046d693f14f",
   "sub_8244EF78": "40da4f5ea8226ee0",
   "sub_8244FEA8": "083d84fa6020621c",

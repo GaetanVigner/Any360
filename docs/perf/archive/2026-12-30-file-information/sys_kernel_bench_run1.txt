@@ -1,0 +1,38 @@
+sys_kernel_bench: xboxkrnl calls with the reference kernel running (tool mode, a guest thread), ns a call (fastest of 9 runs of 20000 calls); original = the reference runtime's __imp__; speed = original / Any360
+host: cycle 0.214 ns (4.67 GHz), locked compare-and-swap 1.74 ns
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  NtSetInformationFile (basic, a time)     |       33.6 |    54920.4       0.0    0.00 |      0.0x
+  NtSetInformationFile (basic, normal)     |       27.8 |     6373.3       0.0    0.00 |      0.0x
+  NtSetInformationFile (position)          |       23.8 |       19.1       0.0    0.00 |      1.2x
+  NtSetInformationFile (mode)              |       17.5 |       16.9       0.0    0.00 |      1.0x
+  NtQueryInformationFile (network open)    |     5857.1 |     6183.4       0.0    0.00 |      0.9x
+  NtQueryInformationFile (position)        |       26.4 |       17.4       0.0    0.00 |      1.5x
+  NtQueryFullAttributesFile                |     1816.5 |     5913.8     646.0    7.00 |      0.3x
+  NtSetInformationFile (basic, hidden)     |       23.1 |   139687.3     208.0    1.00 |      0.0x
+  NtQueryInformationFile (network open, hidden) |     7322.1 |   108761.4     208.0    1.00 |      0.1x
+
+bounds: bound = max(floor, essential accesses at the issue rates or the work's own chain in cycles, locked RMWs x 1.74 ns, the host operation it needs timed bare); % of bound = bound / measured; ceiling = original / bound (the most any implementation gains here)
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  NtSetInformationFile (basic, a time)     | abi    |  54920.37 |     2.79 | 54200.42 | 54200.42 |        99% |     0.0x |    0.0x | limit
+  NtSetInformationFile (basic, a time)     | direct |  57401.82 |     2.44 | 54200.42 | 54200.42 |        94% |     0.0x |    0.0x | limit
+  NtSetInformationFile (basic, normal)     | abi    |   6373.32 |     2.50 |  5317.62 |  5317.62 |        83% |     0.0x |    0.0x | limit
+  NtSetInformationFile (basic, normal)     | direct |   5388.72 |     2.74 |  5317.62 |  5317.62 |        99% |     0.0x |    0.0x | limit
+  NtSetInformationFile (position)          | abi    |     19.11 |     2.48 |     0.14 |     2.48 |        13% |     9.6x |    1.2x | open
+  NtSetInformationFile (position)          | direct |     16.46 |     2.48 |     0.14 |     2.48 |        15% |     9.6x |    1.4x | open
+  NtSetInformationFile (mode)              | abi    |     16.88 |     2.48 |     0.00 |     2.48 |        15% |     7.1x |    1.0x | open
+  NtSetInformationFile (mode)              | direct |     15.96 |     2.47 |     0.00 |     2.47 |        15% |     7.1x |    1.1x | open
+  NtQueryInformationFile (network open)    | abi    |   6183.38 |     2.64 |  5465.27 |  5465.27 |        88% |     1.1x |    0.9x | limit
+  NtQueryInformationFile (network open)    | direct |   6137.15 |     2.79 |  5465.27 |  5465.27 |        89% |     1.1x |    1.0x | limit
+  NtQueryInformationFile (position)        | abi    |     17.41 |     2.48 |     0.14 |     2.48 |        14% |    10.6x |    1.5x | open
+  NtQueryInformationFile (position)        | direct |     16.00 |     2.48 |     0.14 |     2.48 |        15% |    10.7x |    1.6x | open
+  NtQueryFullAttributesFile                | abi    |   5913.77 |     2.92 |  5626.32 |  5626.32 |        95% |     0.3x |    0.3x | limit
+  NtQueryFullAttributesFile                | direct |   6200.47 |     2.46 |  5626.32 |  5626.32 |        91% |     0.3x |    0.3x | limit
+  NtSetInformationFile (basic, hidden)     | abi    | 139687.27 |     1.85 | 69420.68 | 69420.68 |        50% |     0.0x |    0.0x | open
+  NtSetInformationFile (basic, hidden)     | direct | 141717.42 |     1.82 | 69420.68 | 69420.68 |        49% |     0.0x |    0.0x | open
+  NtQueryInformationFile (network open, hidden) | abi    | 108761.37 |     2.48 |  6483.09 |  6483.09 |         6% |     1.1x |    0.1x | open
+  NtQueryInformationFile (network open, hidden) | direct |  90309.51 |     1.80 |  6483.09 |  6483.09 |         7% |     1.1x |    0.1x | open
+sys_kernel_bench: 9 calls, 0 answering differently
+EXIT 0
+--- freeze
+16:22:17 6 s: 0 stops of all three processors, 0 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 

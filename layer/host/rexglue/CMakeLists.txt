@@ -647,7 +647,7 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
         add_custom_command(TARGET host_d3d_own_draw_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_d3d_own_draw_tests>")
     endforeach()
-    foreach(_t burnoutparadise crackdown forza2 gta4 mirrorsedge simpsons sonic06 splitsecond)
+    foreach(_t burnoutparadise codbo crackdown fable2 farcry3 forza2 gta4 mirrorsedge simpsons sonic06 splitsecond svr2009)
       add_test(NAME host_d3d_own_draw_${_t}_tests COMMAND host_d3d_own_draw_tests ${_t})
       any360_cpu_tests(host_d3d_own_draw_${_t}_tests)
       any360_parallel_tests(host_d3d_own_draw_${_t}_tests)
@@ -688,6 +688,7 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
         COMMAND ${CMAKE_COMMAND} -E touch "${_flush_models_out}/d3d_flush_shaders_models.h"
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_flush_shaders_models.py"
                 "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_flush_shaders.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/own_code_checks.py"
                 "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_link_shaders.py"
                 "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_draw_helpers.py"
                 "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_map.py"
@@ -706,9 +707,10 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
         add_custom_command(TARGET host_d3d_flush_shaders_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_d3d_flush_shaders_tests>")
       endforeach()
-      foreach(_t burnoutparadise crackdown forza2 gta4 simpsons)
+      foreach(_t burnoutparadise burnoutparadise_default crackdown forza2 gta4 simpsons)
+        string(REPLACE "_" "/" _module ${_t})
         foreach(_mode check control)
-          add_test(NAME host_d3d_flush_shaders_${_t}_${_mode} COMMAND host_d3d_flush_shaders_tests ${_t} ${_mode})
+          add_test(NAME host_d3d_flush_shaders_${_t}_${_mode} COMMAND host_d3d_flush_shaders_tests ${_module} ${_mode})
           any360_cpu_tests(host_d3d_flush_shaders_${_t}_${_mode})
           any360_parallel_tests(host_d3d_flush_shaders_${_t}_${_mode})
           set_tests_properties(host_d3d_flush_shaders_${_t}_${_mode} PROPERTIES SKIP_RETURN_CODE 77)
