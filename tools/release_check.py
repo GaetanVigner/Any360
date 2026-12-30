@@ -454,7 +454,7 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
             soft.append(f'{name}: no game exe {exe or "(no Windows executable in the catalog)"}')
         elif info.get('title_image') is True:
             hard.append(f"{name}: {info['exe']} carries the game's title image, official artwork from the disc "
-                        '(build without -DANY360_TITLE_ICON=ON)')
+                        '(build without -DANY360_EMBED_TITLE_ICON=ON)')
         elif info.get('title_image') is None:
             soft.append(f"{name}: {info['exe']} not compared with the game's title image (no bundle icons/title.png: "
                         'extract it from the disc, or pass --title-icon)')

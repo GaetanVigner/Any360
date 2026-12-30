@@ -1,4 +1,4 @@
-# Off by default (-DANY360_TITLE_ICON=ON to switch it on, for a build of your own only): the title image is the
+# Off by default (-DANY360_EMBED_TITLE_ICON=ON to switch it on, for a build of your own only): the title image is the
 # publisher's artwork, read from your disc, and never goes into a package (tools/release_check.py refuses an exe that
 # carries it). Without it the window still shows the game's icon: any360::sys sets it at run time from the title
 # bundle the launcher extracted from the disc, or from the XEX (window_titles.h).
@@ -23,7 +23,7 @@
 include_guard(GLOBAL)
 
 set(ANY360_TITLE_ICON_TOOLS "${CMAKE_CURRENT_LIST_DIR}/../tools" CACHE INTERNAL "tools/title_icon.py's folder")
-option(ANY360_TITLE_ICON "Embed the title image from your own disc as the Windows executable's icon (never in a package)" OFF)
+option(ANY360_EMBED_TITLE_ICON "Embed the title image from your own disc as the Windows executable's icon (never in a package)" OFF)
 set(ANY360_TITLE_XEX "" CACHE FILEPATH "The title's XEX for its icon (default: its *_manifest.toml entrypoint)")
 set(ANY360_TITLE_ICON_PNG "" CACHE FILEPATH "A PNG for the title's icon instead of the XEX title image")
 
@@ -99,7 +99,7 @@ endfunction()
 
 # Deferred to the end of the title's top-level CMakeLists, when its executable links any360_host_rexglue.
 function(_any360_title_icon_scan)
-  if(NOT ANY360_TITLE_ICON)
+  if(NOT ANY360_EMBED_TITLE_ICON)
     return()
   endif()
   get_property(targets DIRECTORY "${CMAKE_SOURCE_DIR}" PROPERTY BUILDSYSTEM_TARGETS)

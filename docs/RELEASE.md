@@ -42,7 +42,7 @@ image extracted from a disc or an executable are the publisher's. The game's ico
 - the window and the taskbar: Any360 sets it from the window's creation, from the bundle's `icons/title.png` above the
   executable (or the PNG `ANY360_WINDOW_ICON` names), else from the image an earlier run kept, else from the XEX once
   it is loaded (`any360::sys::TitleBundleIconPath`, `window_titles.h`);
-- the exes carry no title image: `cmake/any360_title_icon.cmake` is off by default (`-DANY360_TITLE_ICON=ON` only for
+- the exes carry no title image: `cmake/any360_title_icon.cmake` is off by default (`-DANY360_EMBED_TITLE_ICON=ON` only for
   a build of your own), and Any360Catalog's standalone micro-launcher keeps the launcher's own icon;
 - the Flatpak's desktop entry shows the stock icon (`tools/title_flatpak.py --icon` needs `--private`, a bundle for
   your own machine, named `-private.flatpak`);
