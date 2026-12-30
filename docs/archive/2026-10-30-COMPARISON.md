@@ -1,7 +1,9 @@
 # Crackdown and The Simpsons Game: what each needs from Any360
 
-Generated numbers: [coverage/crackdown.md](coverage/crackdown.md), [coverage/simpsons.md](coverage/simpsons.md),
-[coverage/COMPARISON-crackdown-vs-simpsons.md](coverage/COMPARISON-crackdown-vs-simpsons.md) (2026-10-30). Crackdown
+> Archived 2026-12-30: a snapshot of two titles on 2026-10-30 (103 / 27 natives then). Current counts: docs/progress.html, docs/coverage/<title>.md.
+
+Generated numbers: [coverage/crackdown.md](../coverage/crackdown.md), [coverage/simpsons.md](../coverage/simpsons.md),
+[coverage/COMPARISON-crackdown-vs-simpsons.md](2026-10-30-COMPARISON-crackdown-vs-simpsons.md) (2026-10-30). Crackdown
 measured on its `generated/default` (ReXGlue v0.10.0 codegen with the port's codegen patches) against the port's
 patched v0.10.0 SDK tree; The Simpsons Game on the generated code committed in its repository (ReXGlue v0.8.0, vendored
 fork) against that fork, at commit `4ff637bc`.

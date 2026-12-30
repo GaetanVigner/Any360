@@ -319,5 +319,5 @@
   "_unlock_fhandle",
   "__pioinfo[fh >> 5] + 44 * (fh & 31): RtlLeaveCriticalSection on its lock at +12"
  ],
- "_comment": "Names of Crackdown's C runtime functions (0x82AB5268-0x82AD6708, titles/crackdown/modules.json) that db/xdk.json does not name, as read in their code (the PowerPC in the generated sources' comments). Address -> [name, what it does]. Ranked list with call sites: docs/perf/crt-unnamed-crackdown.md."
+ "_comment": "Names of Crackdown's C runtime functions (0x82AB5268-0x82AD6708, titles/crackdown/modules.json) that db/xdk.json does not name, as read in their code (the PowerPC in the generated sources' comments). Address -> [name, what it does]. Ranked list with call sites: titles/crackdown/CRT_UNNAMED.md."
 }

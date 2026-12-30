@@ -191,24 +191,6 @@ instruction mix (so that what matters first comes first) and tracks its own game
 - *Native* render pass: validated against the emulated image at its resolve, then shown from the native renderer.
 - *Component done*: in this repository, buildable, used by at least one title from here rather than from a copy.
 
-## 5. Crackdown → The Simpsons Game: what the comparison says
-
-Full tables: [COMPARISON-crackdown-vs-simpsons.md](coverage/COMPARISON-crackdown-vs-simpsons.md), narrative:
-[COMPARISON.md](COMPARISON.md).
-
-- **Kernel**: 225 imports in common. The 92 only Simpsons uses are mostly implemented in ReXGlue already: 14 `XMA*`
-  kernel context calls (its engine drives the XMA decoder itself; Crackdown goes through XAudio), `XamContent*`,
-  `ExAllocatePool*`, APCs, scatter reads. Its 47 stubs are Xbox Live, 13 dashboard dialogs and
-  `VdQuery/SetSystemCommandBuffer`, the one GPU-side stub. For `any360::sys` this means: XMA decoding and content
-  packages are stage 1 work on the Simpsons side first; the offline-path answers are shared.
-- **CPU**: 326 mnemonics in common, 15 only Crackdown, 12 only Simpsons (saturating integer VMX: `vaddshs`, `vaddsws`,
-  `vsubsws`, `vpkshus`, `vpkuwus`, `lvewx`), all with builders. Stage 2 decompiles that code into plain C++ anyway;
-  until then, sandbox goldens for the saturating builders.
-- **Size**: 81,874 functions against 41,219: twice the decompilation work, the same libraries to recognise (both 2007
-  titles: XDK of the same era, Havok in Crackdown, EA's own engine in the Simpsons).
-- **GPU**: unmeasured until the census runs on the Simpsons build; its documentation of the command stream (memory
-  records after the packet that reads them, tiled resolve destinations, 20e4 depth) matches what Crackdown measured.
-
 ## 6. Repository layout (target)
 
 ```text
@@ -226,13 +208,3 @@ any360/
   cmake/           any360_title                                                                         (planned)
 ```
 
-## 7. First milestones
-
-| # | Milestone | Done when |
-|---|---|---|
-| L1 | Skeleton, design, coverage of both titles, progress page | done (2026-10-30) |
-| L2 | Stage 0 moved: baseline, patch series by area, build scripts; Crackdown builds from Any360's copy | Crackdown's `patches/rexglue-sdk/` reduced to game-only patches (none expected). Started 2026-12-18: the codegen series and its shared SDK ([SDK.md](SDK.md)); the runtime patches are still Crackdown's |
-| L3 | Stage 1 graphics: `hle_frame_abi.h`, `hle_records.h`, `pm4_decode.h`, the record walker with XDK roles abstracted, the native pass pipeline, in `src/gfx` | Crackdown's capture and native shadow atlas run from `any360::gfx` |
-| L4 | XDK binding by signature for the Crackdown and Simpsons builds | both titles' D3D entry points resolved by hash; Simpsons records flowing |
-| L5 | Stage 1 system: `any360::sys` for the ~60 threading and ~40 file imports first, A/B against rexruntime | Crackdown boots to the city with those imports native |
-| L6 | Stage 2 pipeline: REA symbol recovery and library recognition on both images, sandbox for non-leaf functions, first module decompiled and verified | progress page shows verified functions per module for both titles |

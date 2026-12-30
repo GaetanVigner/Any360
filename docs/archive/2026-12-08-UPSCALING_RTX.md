@@ -1,5 +1,7 @@
 # Upscaling and ray tracing for any360::gfx (study, 2026-12-08)
 
+> Archived 2026-12-30: a study. U0 (FSR 1) is on main since (`any360_upscale`, `any360_fsr_sharpness`, docs/GFX.md "FSR 1 at present"); U1 (fractional per-surface scale) and U2 (temporal) were not started. Its N100 30 FPS goal predates the frame-rate targets in CLAUDE.md.
+
 This is a study only. Nothing in the renderer changed for it. It answers two questions:
 
 1. Which upscalers (FSR, XeSS, DLSS, spatial ones) can any360::gfx use? What does each need from the renderer, and
@@ -7,7 +9,7 @@ This is a study only. Nothing in the renderer changed for it. It answers two que
 2. Could there be an "RTX Remix for Xbox 360": path tracing and asset replacement driven by the guest's draw
    stream? What would it take, and could NVIDIA's Remix runtime be reused or only its idea?
 
-Sources: [GFX.md](GFX.md) and `layer/gfx/src/vulkan/renderer.cpp` as of 0.1.590 (8c1e068), and the vendors'
+Sources: [GFX.md](../GFX.md) and `layer/gfx/src/vulkan/renderer.cpp` as of 0.1.590 (8c1e068), and the vendors'
 current public pages, read on 2026-12-08 (listed at the end). Hardware facts about the N100 come from `vulkaninfo`,
 run inside the `any360-test` container on the owner's NAS (Mesa 25.2.8, ANV, "Intel(R) Graphics (ADL-N)").
 
@@ -394,5 +396,5 @@ per-surface render scale that the 30 FPS N100 goal actually depends on.
   device itself.
 - Not from fetched pages (from general knowledge, to re-check before acting on them): the DLSS column of the inputs
   table, Remix's internals (bridge, ReSTIR, neural radiance cache, OMM), the licence cells marked *.
-- Any360: [GFX.md](GFX.md), `layer/gfx/src/vulkan/renderer.cpp` (`VulkanRenderer` constructor, `Swap`,
+- Any360: [GFX.md](../GFX.md), `layer/gfx/src/vulkan/renderer.cpp` (`VulkanRenderer` constructor, `Swap`,
   `GammaPass`, `RecordFrameBlit`, the `scale_` sites).
