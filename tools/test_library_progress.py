@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/library_progress.py and the library tracking it reads: the proof rule on made-up perf rows, the categories of
 the library and middleware ranges' names (every range of every title has one, and no two ranges of a title overlap),
-and the database kept consistent (every native in layer/sys/native.json has its record in db/xdk_seed.json, every perf alias a seed record names exists in docs/perf/functions.json, and
+the natives a title is ready to bind, and the database kept consistent (every native in layer/sys/native.json has its record in db/xdk_seed.json, every perf alias a seed record names exists in docs/perf/functions.json, and
 db/platform_functions.json's library counts are the snapshot's, not typed). Exits 1 on a failure.
 
   python -I tools/test_library_progress.py
@@ -283,7 +283,70 @@ def test_unproven():
           == {'CrtA': False, 'CrtB': True}, 'both CRT handler macros give their checked flag')
 
 
+def made_up_native(name, address, proven_in=(), state='to_prove', slower_in=(), wrong_for=(), speeds=(), bind=True):
+    return {'native': name, 'state': state, 'known_in': {'t': address} if address else {'other': '0x82000000'},
+            'proven_in': list(proven_in), 'slower_in': list(slower_in), 'wrong_for': list(wrong_for),
+            'proofs': [{'title': 't', 'speed': s, 'version': v, 'date': '2026-01-01'} for v, s in speeds],
+            **({'bind': ['ANY360_XDK_BIND(<address>, X)']} if bind else {'in': ['parent']})}
+
+
+def test_ready_natives():
+    import inventory
+    natives = [
+        made_up_native('unbound proven', '0x82001000', proven_in=['t'], state='proven'),
+        made_up_native('unbound to prove', '0x82001010', proven_in=['other'], state='proven'),
+        made_up_native('faster since', '0x82001020', speeds=[('0.1.9', 0.5), ('0.1.10', 2.0)]),
+        made_up_native('bound', '0x82001030'),
+        made_up_native('waiting for its check', '0x82001040'),
+        made_up_native('slower by a finding', '0x82001050', slower_in=['t']),
+        made_up_native('slower by its latest proof', '0x82001060', speeds=[('0.1.9', 2.0), ('0.1.10', 0.9)]),
+        made_up_native('wrong there', '0x82001070', wrong_for=['t']),
+        made_up_native('title code', '0x82001080', state='title_code'),
+        made_up_native('covered', '0x82001090'),
+        made_up_native('pacing', '0x820010A0'),
+        made_up_native('not worth', '0x820010B0'),
+        made_up_native('unknown address', None),
+        made_up_native('in the game range', '0x82009000'),
+        made_up_native('in a middleware', '0x82005000'),
+        made_up_native('no bind line', '0x820010C0', bind=False),
+    ]
+    at = lambda a: {'address': a, 'category': 'CRT', 'name': '', 'handler': ''}  # noqa: E731
+    snapshot = {'titles': {'t': {'date': 'd', 'repo': 'r', 'counts': {}, 'bound': [at('0x82001030')],
+                                 'pending': [at('0x82001040')]}}}
+    stored = {'categories': [], 'titles': {'t': {
+        'counts': {}, 'ready': ['bound'], 'covered': ['covered'],
+        'pacing': {'owner': 'o', 'functions': ['pacing']}, 'not_worth': [{'name': 'not worth', 'why': 'w'}]}}}
+    written = []
+
+    class Platform:
+        def write_text(self, text, encoding):
+            written.append(text)
+    real = lp.load, lp.PLATFORM, inventory.load_modules
+    lp.PLATFORM = Platform()
+    lp.load = lambda path, default=None: (stored if path is lp.PLATFORM else
+                                          {'natives': natives} if path.name == 'natives.json' else default)
+    inventory.load_modules = lambda title: [(0x82001000, 0x82002000, 'C runtime (CRT)', 'library'),
+                                            (0x82005000, 0x82006000, 'Havok Physics', 'middleware')]
+    try:
+        lp.write_platform({}, snapshot)
+        lp.write_platform({'t': {}}, snapshot)
+    finally:
+        lp.load, lp.PLATFORM, inventory.load_modules = real
+    title = json.loads(written[-1])['titles']['t']
+    check(title['ready'] == [{'name': 'faster since', 'address': '0x82001020', 'proven': False},
+                             {'name': 'unbound proven', 'address': '0x82001000', 'proven': True},
+                             {'name': 'unbound to prove', 'address': '0x82001010', 'proven': False}],
+          f'ready: what the title can bind and does not, with its proof there: {title["ready"]}')
+    check(title.get('ready_left_out') == {'no_address': 1, 'not_recorded': 2, 'slower': 2, 'wrong': 1},
+          f'what is left out, by reason: {title.get("ready_left_out")}')
+    import native_roadmap
+    line = native_roadmap.ready_line('t', title)
+    check(line.startswith('- **t** (3). Proven (1): unbound proven. To prove (2): faster since, unbound to prove.'),
+          f'the roadmap says what needs a verify run: {line}')
+
+
 def main():
+    test_ready_natives()
     test_proof_rule()
     test_categories()
     test_modules_disjoint()

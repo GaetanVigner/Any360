@@ -1,0 +1,39 @@
+strncat onto 0 bytes             0 | before     7.03 after     7.03 ns (median), 1.000x | p99     8.59     9.38
+strncat onto 0 bytes             4 | before     9.38 after     8.59 ns (median), 1.091x | p99    10.94    10.16
+strncat onto 0 bytes            16 | before    16.41 after    14.06 ns (median), 1.167x | p99    17.19    14.84
+strncat onto 0 bytes            31 | before    24.22 after    21.88 ns (median), 1.107x | p99    37.50    32.81
+strncat onto 0 bytes            64 | before    39.06 after    36.72 ns (median), 1.064x | p99    54.69    48.44
+strncat onto 0 bytes           256 | before    59.38 after    57.03 ns (median), 1.041x | p99    79.69    72.66
+strncat onto 0 bytes          2048 | before   178.91 after   175.78 ns (median), 1.018x | p99   258.59   221.88
+strncat onto 12 bytes            0 | before    11.72 after     9.38 ns (median), 1.250x | p99    14.06    13.28
+strncat onto 12 bytes            4 | before    14.06 after    11.72 ns (median), 1.200x | p99    23.44    19.53
+strncat onto 12 bytes           16 | before    30.47 after    26.56 ns (median), 1.147x | p99    41.41    35.16
+strncat onto 12 bytes           31 | before    29.69 after    25.00 ns (median), 1.188x | p99    62.50    59.38
+strncat onto 12 bytes           64 | before    48.44 after    44.53 ns (median), 1.088x | p99    68.75    64.84
+strncat onto 12 bytes          256 | before    81.25 after    74.22 ns (median), 1.095x | p99   100.78    93.75
+strncat onto 12 bytes         2048 | before   215.62 after   211.72 ns (median), 1.018x | p99   270.31   262.50
+strncat onto 60 bytes            0 | before    30.47 after    26.56 ns (median), 1.147x | p99    45.31    42.19
+strncat onto 60 bytes            4 | before    32.03 after    28.12 ns (median), 1.139x | p99    50.78    49.22
+strncat onto 60 bytes           16 | before    35.16 after    32.03 ns (median), 1.098x | p99    58.59    45.31
+strncat onto 60 bytes           31 | before    39.84 after    35.94 ns (median), 1.109x | p99    46.09    46.88
+strncat onto 60 bytes           64 | before    40.62 after    37.50 ns (median), 1.083x | p99    62.50    62.50
+strncat onto 60 bytes          256 | before    72.66 after    68.75 ns (median), 1.057x | p99   110.16   103.12
+strncat onto 60 bytes         2048 | before   281.25 after   275.78 ns (median), 1.020x | p99   334.38   325.00
+wcslen                           0 | before     0.78 after     0.78 ns (median), 1.000x | p99     1.56     1.56
+wcscmp                           0 | before     2.34 after     2.34 ns (median), 1.000x | p99     3.12     3.12
+_wcsicmp                         0 | before     4.69 after     4.69 ns (median), 1.000x | p99     7.03     7.03
+wcslen                           4 | before     3.12 after     3.12 ns (median), 1.000x | p99     3.12     3.12
+wcscmp                           4 | before     5.47 after     5.47 ns (median), 1.000x | p99     7.81     7.81
+_wcsicmp                         4 | before     7.81 after     8.59 ns (median), 0.909x | p99    11.72    10.94
+wcslen                           9 | before     6.25 after     6.25 ns (median), 1.000x | p99     6.25     6.25
+wcscmp                           9 | before    13.28 after    13.28 ns (median), 1.000x | p99    14.06    14.06
+_wcsicmp                         9 | before    10.94 after    10.94 ns (median), 1.000x | p99    17.19    17.19
+wcslen                          20 | before     6.25 after     6.25 ns (median), 1.000x | p99     8.59     8.59
+wcscmp                          20 | before    14.06 after    13.28 ns (median), 1.059x | p99    21.09    18.75
+_wcsicmp                        20 | before    11.72 after    11.72 ns (median), 1.000x | p99    12.50    12.50
+wcslen                          64 | before     7.81 after     7.81 ns (median), 1.000x | p99    14.06    12.50
+wcscmp                          64 | before    17.19 after    17.19 ns (median), 1.000x | p99    27.34    19.53
+_wcsicmp                        64 | before    18.75 after    18.75 ns (median), 1.000x | p99    20.31    23.44
+wcslen                        1000 | before    59.38 after    59.38 ns (median), 1.000x | p99    87.50    86.72
+wcscmp                        1000 | before   100.00 after    99.22 ns (median), 1.008x | p99   150.00   146.09
+_wcsicmp                      1000 | before    57.03 after    57.03 ns (median), 1.000x | p99    76.56    84.38

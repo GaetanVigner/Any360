@@ -1,0 +1,22 @@
+crackdown 826C6C48, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                           261.9    164.1    339.1   1900.0
+  no dirty bit           native                          207.8    135.9    284.4   1590.6
+  no dirty bit           the least work                   40.7     25.0     34.4    440.6
+  no dirty bit           the clock and the registers      32.5     18.8     26.6    304.7
+  LEAST|crackdown|826C6C48|no dirty bit|read 10 words, 6 loads|written 9 words, 2 stores, 32 bytes of PM4|1.81 ns|title 145.3 ns, at most 80.4x|native 117.2 ns, 64.9 times the least
+  shader control         title                           228.2    185.9    304.7   1246.9
+  shader control         native                          190.7    140.6    242.2   1243.8
+  shader control         the least work                   29.8     23.4     32.8    137.5
+  shader control         the clock and the registers      22.6     18.8     25.0    156.2
+  LEAST|crackdown|826C6C48|shader control|read 10 words, 7 loads|written 16 words, 5 stores, 52 bytes of PM4|4.54 ns|title 167.2 ns, at most 36.8x|native 121.9 ns, 26.8 times the least
+  both shaders           title                           329.7    279.7    440.6   1117.2
+  both shaders           native                          312.2    248.4    415.6    970.3
+  both shaders           the least work                   33.2     29.7     37.5    156.2
+  both shaders           the clock and the registers      22.7     18.8     26.6    118.8
+  LEAST|crackdown|826C6C48|both shaders|read 35 words, 12 loads|written 44 words, 9 stores, 152 bytes of PM4|4.98 ns|title 260.9 ns, at most 52.4x|native 229.7 ns, 46.1 times the least
+  both shaders, linked   title                           966.1    798.4   1375.0   5309.4
+  both shaders, linked   native                          557.8    434.4    757.8   2548.4
+  both shaders, linked   the least work                   49.3     34.4     45.3    246.9
+  both shaders, linked   the clock and the registers      23.8     18.8     25.0    120.3
+  LEAST|crackdown|826C6C48|both shaders, linked|read 98 words, 25 loads|written 93 words, 16 stores, 332 bytes of PM4|5.47 ns|title 779.7 ns, at most 142.6x|native 415.6 ns, 76.0 times the least
+host_d3d_flush_shaders_tests crackdown bench: 0 failing

@@ -1276,6 +1276,143 @@ void GprSave() {
   }
 }
 
+// Runs `call` and says whether it touched a page nothing may touch (elsewhere than on Windows the test stops there).
+template <class Call>
+[[gnu::noinline]] void Run(Call& call) { call(); }
+template <class Call>
+bool Faults(Call call) {
+#if defined(_WIN32)
+  __try {
+    Run(call);
+  } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
+    return true;
+  }
+#else
+  Run(call);
+#endif
+  return false;
+}
+
+// A call whose string starts in the GPU's register window, or runs into it, is declined before a byte of the window
+// is touched: the window here is pages nothing may touch, below it one page of memory.
+void RegisterWindowUntouched() {
+  constexpr uint32_t kWindow = 0x7F000000, kPage = 4096, kLow = 0x10000, kLowBytes = 0x10000;
+  constexpr size_t kSize = 0x80000000u;
+#if defined(_WIN32)
+  auto* pages = static_cast<uint8_t*>(VirtualAlloc(nullptr, kSize, MEM_RESERVE, PAGE_NOACCESS));
+  CHECK(pages && VirtualAlloc(pages + kLow, kLowBytes, MEM_COMMIT, PAGE_READWRITE) &&
+        VirtualAlloc(pages + kWindow - kPage, kPage, MEM_COMMIT, PAGE_READWRITE));
+#else
+  auto* pages = static_cast<uint8_t*>(
+      mmap(nullptr, kSize, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0));
+  CHECK(pages != MAP_FAILED && mprotect(pages + kLow, kLowBytes, PROT_READ | PROT_WRITE) == 0 &&
+        mprotect(pages + kWindow - kPage, kPage, PROT_READ | PROT_WRITE) == 0);
+#endif
+  Memory m{};
+  m.base = pages;
+  uint8_t* const below = pages + kWindow - kPage;
+  uint8_t* const low = pages + kLow;
+  CHECK(Faults([&] { *static_cast<volatile uint8_t*>(pages + kWindow); }));
+  // In low memory: a long string of 'A' at kText, an empty one at kEmpty, room at kRoom, the C locale at kPointer.
+  constexpr uint32_t kText = kLow + 0x100, kEmpty = kLow + 0x1000, kRoom = kLow + 0x2000, kPointer = kLow + 0x4000;
+  constexpr uint32_t kInfo = kLow + 0x4100, kTable = kLow + 0x5000, kOwnStack = kLow + 0x8000;
+  std::memset(low + 0x100, 'A', 1000);
+  const auto put32 = [&](uint32_t at, uint32_t v) {
+    for (int i = 0; i < 4; ++i) pages[at + i] = uint8_t(v >> (24 - 8 * i));
+  };
+  put32(kPointer, kInfo), put32(kInfo + 172, 1), put32(kInfo + 200, kTable);
+  std::memcpy(pages + kTable, CLocaleClasses().data(), 512);
+
+  std::vector<uint8_t> low_before, below_before;
+  const auto keep = [&] { low_before.assign(low, low + kLowBytes), below_before.assign(below, below + kPage); };
+  const auto kept = [&] {
+    return !std::memcmp(low, low_before.data(), kLowBytes) && !std::memcmp(below, below_before.data(), kPage);
+  };
+  uint32_t at = 0;
+  const char* name = "";
+  const auto declined = [&](const char* called, auto call) {
+    name = called;
+    keep();
+    bool taken = true;
+    const bool touched = Faults([&] { taken = call(); });
+    CHECK(!touched && !taken && kept());
+    if (touched || taken) std::printf("  %s at %08X: %s\n", name, at, touched ? "touched the window" : "taken");
+  };
+  const auto refused = [&](uint32_t string, uint8_t fill) {
+    at = string;
+    uint64_t r3 = 0;
+    if (fill == '1') {
+      declined("strtol", [&] { return xdk::CrtStrtol(m, kPointer, string, 0, 2, 1, kOwnStack, r3); });
+      declined("strtoi64", [&] { return xdk::CrtStrtoi64(m, kPointer, string, 0, 0, 0, kOwnStack, r3); });
+      return;
+    }
+    declined("strncat, destination", [&] { return xdk::CrtStrncat(m, string, kText, 5); });
+    declined("strncat, destination and nothing to add", [&] { return xdk::CrtStrncat(m, string, kEmpty, 5); });
+    declined("strncat, destination and a count of 0", [&] { return xdk::CrtStrncat(m, string, kText, 0); });
+    declined("strncat, source", [&] { return xdk::CrtStrncat(m, kEmpty, string, 0xFFFFFFFF); });
+    declined("strncat, source after a long destination", [&] { return xdk::CrtStrncat(m, kText, string, 5000); });
+    declined("strncat, both", [&] { return xdk::CrtStrncat(m, string, string, 5000); });
+    declined("strlen", [&] { return xdk::CrtStrlen(m, string, r3); });
+    declined("strchr", [&] { return xdk::CrtStrchr(m, string, 'B', r3); });
+    declined("strrchr", [&] { return xdk::CrtStrrchr(m, string, 'A', r3); });
+    declined("strcmp, left", [&] { return xdk::CrtStrcmp(m, string, kText, r3); });
+    declined("strcmp, right", [&] { return xdk::CrtStrcmp(m, kText, string, r3); });
+    declined("strncmp, left", [&] { return xdk::CrtStrncmp(m, string, kText, 5000, r3); });
+    declined("strncmp, right", [&] { return xdk::CrtStrncmp(m, kText, string, 5000, r3); });
+    declined("_stricmp, left", [&] { return xdk::CrtStricmp(m, string, kText, r3); });
+    declined("_stricmp, right", [&] { return xdk::CrtStricmp(m, kText, string, r3); });
+    declined("strstr, string", [&] { return xdk::CrtStrstr(m, string, kText, r3); });
+    declined("strstr, needle", [&] { return xdk::CrtStrstr(m, kText, string, r3); });
+    declined("strncpy, destination", [&] { return xdk::CrtStrncpy(m, string, kText, 5000); });
+    declined("strncpy, source", [&] { return xdk::CrtStrncpy(m, kRoom, string, 5000); });
+    declined("wcslen", [&] { return xdk::CrtWcslen(m, string, r3); });
+    declined("wcschr", [&] { return xdk::CrtWcschr(m, string, 'B', r3); });
+    declined("wcscmp, left", [&] { return xdk::CrtWcscmp(m, string, kText, r3); });
+    declined("wcscmp, right", [&] { return xdk::CrtWcscmp(m, kText, string, r3); });
+    declined("_wcsicmp, left", [&] { return xdk::CrtWcsicmp(m, string, kText, r3); });
+    declined("_wcsicmp, right", [&] { return xdk::CrtWcsicmp(m, kText, string, r3); });
+    declined("wcsstr, string", [&] { return xdk::CrtWcsstr(m, string, kText, r3); });
+    declined("wcsstr, needle", [&] { return xdk::CrtWcsstr(m, kText, string, r3); });
+    declined("wcscpy, source", [&] { return xdk::CrtWcscpy(m, kRoom, string); });
+    declined("wcscpy, destination", [&] { return xdk::CrtWcscpy(m, string, kText); });
+    declined("wcsncpy, source", [&] { return xdk::CrtWcsncpy(m, kRoom, string, 5000); });
+    declined("wcsncpy, destination", [&] { return xdk::CrtWcsncpy(m, string, kText, 5000); });
+  };
+  for (uint32_t length = 0; length <= 300; length += length < 140 ? 1 : 13) {
+    for (uint8_t fill : {uint8_t('A'), uint8_t('1')}) {
+      std::memset(below, fill, kPage);
+      refused(kWindow - length, fill);
+    }
+  }
+  std::memset(below, 'A', kPage);
+  for (uint32_t string : {kWindow + 1, 0x7FC80000u, 0x7FEA1940u, 0x7FFFFFF0u, 0x7FFFFFFFu}) {
+    for (uint8_t fill : {uint8_t('A'), uint8_t('1')}) refused(string, fill);
+  }
+  // Strings whose terminator is the last byte below the window are taken, and so is a source of `count` bytes there.
+  for (uint32_t length = 0; length <= 100; ++length) {
+    std::memset(below, 'A', kPage);
+    const uint32_t string = kWindow - 1 - length;
+    uint64_t r3 = 0;
+    bool taken = false;
+    low[kRoom - kLow] = 0;
+    CHECK(!Faults([&] { taken = xdk::CrtStrncat(m, kRoom, string, length + 1); }) && taken);
+    CHECK(!std::memcmp(pages + kRoom, pages + string, length + 1) && pages[kRoom + length + 1] == 0);
+    below[kPage - 1] = 0;
+    low[kRoom - kLow] = 0;
+    CHECK(!Faults([&] { taken = xdk::CrtStrncat(m, kRoom, string, 0xFFFFFFFF); }) && taken);
+    CHECK(!std::memcmp(pages + kRoom, pages + string, length + 1));
+    keep();
+    CHECK(!Faults([&] { taken = xdk::CrtStrncat(m, string, kEmpty, 9); }) && taken && kept());
+    CHECK(!Faults([&] { taken = xdk::CrtStrncat(m, string, kText, 1); }) && !taken && kept());
+    CHECK(!Faults([&] { taken = xdk::CrtStrlen(m, string, r3); }) && taken && r3 == length);
+  }
+#if defined(_WIN32)
+  VirtualFree(pages, 0, MEM_RELEASE);
+#else
+  munmap(pages, kSize);
+#endif
+}
+
 int main() {
   GprSave();
   Predicates();
@@ -1299,5 +1436,6 @@ int main() {
   SavedRegister();
   for (uint32_t seed = 1; seed <= 4; ++seed) Random(seed, 100000);
   PhysicalView();
+  RegisterWindowUntouched();
   return xdk_test::Finish("xdk_crt_tests");
 }

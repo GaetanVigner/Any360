@@ -33,6 +33,12 @@ def images_of(title, modules):
     return [(p, base, p.stat().st_size) for p, base in out if p.exists() and base]
 
 
+# The functions the flush is made of: (its build's name or its place in the link's calls, Any360's native of it).
+PIECES = (('control', 'D3D_UpdateShaderControl'), ('list', 'D3D_LoadShaderLiterals'), ('cache', 'D3D_PatchedShaderCache'),
+          ('patch', 'D3D_PatchVertexFetches'), ('copy', 'D3D_CopyPatchedShader'), ('link', 'D3D_LinkShaders'),
+          (0, 'D3D_EmptyShaderExports'), (1, 'D3D_RemapShaderExports'))
+
+
 def calls_of(asm):
     return [int(m.group(1), 16) for m in map(flush.CALL.match, asm[2:]) if m]
 
@@ -67,8 +73,11 @@ def main():
             if build['tail']:
                 outside.append(calls_of(functions[build['function']])[1])
             name = '%s_%s' % (title, generated.name)
-            for part, root, others in (('flush', build['function'], [build['copy'], build['link']]),
-                                       ('copy', build['copy'], [build['link']]), ('link', build['link'], [])):
+            linked = [a for a in calls_of(functions[build['link']])]
+            pieces = [(native, linked[of] if isinstance(of, int) else build[of]) for of, native in PIECES]
+            parts = [('flush', build['function']), ('whole', build['function'])] + [('%08X' % a, a) for _, a in pieces]
+            for part, root in parts:
+                others = [a for _, a in pieces if a != root and part != 'whole']
                 command = [sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py')]
                 for a in sorted(set(outside + others)):
                     command += ['--external', '%08X' % a]
@@ -89,11 +98,12 @@ def main():
             case = 'any360::host::rexglue::d3d::state::ShaderHelper<%s, any360::host::rexglue::d3d_draw::detail::FlushForm{%s}>'
             cases = ', '.join('{&%s::Setup, &%s::Native, &%s::Normalize}' % ((case % (records, right),) * 3)
                               for records in ('false', 'true'))
+            listed = ',\n      '.join('{"%s", 0x%08Xu, %s%08X::sub_%08X}' % (native, a, space, a, a) for native, a in pieces)
             rows.append('    {"%s", "%s", "%s", 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu,\n'
-                        '     %sflush::sub_%08X, %sflush::sub_%08X, %scopy::sub_%08X, %slink::sub_%08X,\n'
+                        '     %sflush::sub_%08X, %swhole::sub_%08X,\n     {%s},\n'
                         '     %du, %s, %s, %du, %du, 0x%08Xu, 0x%08Xu,\n     &%s,\n     {%s},\n     {%s}},' % (
                             title, generated.name, path.as_posix(), base, build['function'], build['copy'], build['link'],
-                            space, build['function'], space, build['list'], space, build['copy'], space, build['link'],
+                            space, build['function'], space, build['function'], listed,
                             build['link_first'], 'true' if tests_byte else 'false', tail, build['hold'],
                             build['hold_state'], build['swizzles'], build['sizes'], form % right,
                             cases, ',\n      '.join('{%s, &%s}' % ('"%s"' % n if n else 'nullptr', form % f) for n, f in wrong)))
@@ -104,7 +114,8 @@ def main():
         'struct D3dFlushShadersModel {',
         '  const char* title;', '  const char* module;', '  const char* image;',
         '  uint32_t image_base, function, copy_function, link_function;',
-        '  D3dFlushModelCall flush, list, copy, link;',
+        '  D3dFlushModelCall flush, whole;  // whole: the pieces called straight, for the bench', '  struct Piece {  // a function the flush is made of',
+        '    const char* native;', '    uint32_t function;', '    D3dFlushModelCall run;', '  } pieces[8];',
         '  uint32_t link_first;', '  bool copy_tests_byte;  // the copy, not the link, tests byte 8 of the part',
         '  bool tail;', '  uint32_t hold, hold_state, swizzles, sizes;', '  D3dFlushNative native;',
         '  struct Case {  // the in-port self-test\'s, as PM4 and as records',

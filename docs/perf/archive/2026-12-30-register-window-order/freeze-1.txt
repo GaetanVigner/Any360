@@ -1,0 +1,2 @@
+18:07:53 6 s: 0 stops of all three processors, 0 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 

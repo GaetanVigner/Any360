@@ -1,0 +1,22 @@
+forza2 82383A70, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                           175.8    150.0    220.3    664.1
+  no dirty bit           native                          145.2    123.4    185.9    623.4
+  no dirty bit           the least work                   26.7     23.4     31.2    142.2
+  no dirty bit           the clock and the registers      27.4     18.8     26.6    200.0
+  LEAST|forza2|82383A70|no dirty bit|read 10 words, 6 loads|written 9 words, 2 stores, 32 bytes of PM4|1.81 ns|title 131.2 ns, at most 72.6x|native 104.7 ns, 57.9 times the least
+  shader control         title                           203.6    181.2    214.1    673.4
+  shader control         native                          146.9    137.5    170.3    453.1
+  shader control         the least work                   26.4     23.4     31.2    104.7
+  shader control         the clock and the registers      20.3     18.8     25.0     34.4
+  LEAST|forza2|82383A70|shader control|read 10 words, 7 loads|written 16 words, 5 stores, 52 bytes of PM4|4.69 ns|title 162.5 ns, at most 34.7x|native 118.8 ns, 25.3 times the least
+  both shaders           title                           348.1    279.7    482.8   1260.9
+  both shaders           native                          308.6    256.2    437.5   1103.1
+  both shaders           the least work                   34.9     29.7     37.5    170.3
+  both shaders           the clock and the registers      24.2     18.8     26.6    162.5
+  LEAST|forza2|82383A70|both shaders|read 35 words, 12 loads|written 44 words, 9 stores, 152 bytes of PM4|5.08 ns|title 260.9 ns, at most 51.4x|native 237.5 ns, 46.8 times the least
+  both shaders, linked   title                          3093.7    951.6   6087.5  40132.8
+  both shaders, linked   native                         1743.1    509.4   3314.1  19660.9
+  both shaders, linked   the least work                   91.1     37.5     51.6   1104.7
+  both shaders, linked   the clock and the registers      82.3     18.8     26.6    506.2
+  LEAST|forza2|82383A70|both shaders, linked|read 98 words, 25 loads|written 93 words, 16 stores, 332 bytes of PM4|6.74 ns|title 932.8 ns, at most 138.4x|native 490.6 ns, 72.8 times the least
+host_d3d_flush_shaders_tests forza2 bench: 0 failing

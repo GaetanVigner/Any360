@@ -74,7 +74,7 @@ class TitleCode(unittest.TestCase):
         title_code = {r['name'] for r in xdk_rows() if r['any360'] == 'title_code'}
         platform = json.loads((ROOT / 'db' / 'platform_functions.json').read_text(encoding='utf-8'))
         for title, t in platform['titles'].items():
-            self.assertFalse(title_code & set(t.get('ready', [])), title)
+            self.assertFalse(title_code & {e['name'] for e in t.get('ready', [])}, title)
 
 if __name__ == '__main__':
     unittest.main()

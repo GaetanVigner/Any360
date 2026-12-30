@@ -60,7 +60,12 @@ ABOUT = ("Xbox platform functions each title imports or links (system calls, XDK
          "db/library_progress.json (total: the title's functions in its library ranges; ported: bound to a native of "
          "Any360 in the title's port; counted / repo: the day and the title repository's commit read), the system "
          "calls by hand. proofs: the ported functions by their proof in docs/perf/functions.json (100x, limit, open, "
-         "unmeasured; the rule in tools/library_progress.py). ready = native in Any360, not bound in that title yet; "
+         "unmeasured; the rule in tools/library_progress.py). ready = native in Any360 with a bind line, its address "
+         "known in the title, not bound there, not measured slower or found wrong there (made by "
+         "tools/library_progress.py from db/natives.json and the snapshot; proven: a proof in that title on the "
+         "native's code as it is, else a verify run is needed); ready_left_out = the natives not listed, by reason "
+         "(no_address: not linked or not recognised yet; not_recorded: an address outside the platform library ranges, "
+         "whose binds the snapshot does not hold); "
          "covered = native in Any360 inside a parent the title binds natively (run only when that parent declines), "
          "counted apart; pacing = native, held back while the owner of frame pacing (owner) works on it; not_worth = "
          "native, checked, measured without a gain (why: the measure and its archive), bound in no title; estimated = "
@@ -496,9 +501,60 @@ def join(snapshot, seed):
     return out
 
 
-def title_code_names():
-    """The db/xdk.json functions whose binding runs the title's own code in every title (any360 "title_code")."""
-    return {r['name'] for r in load(DB / 'xdk.json', []) if r.get('any360') == 'title_code'}
+def version_key(version):
+    return tuple(int(x) for x in version.split('.')) if re.fullmatch(r'[\d.]+', version) else ()
+
+
+def measured_slower(native, title):
+    """An open finding says so, or the latest proof in the title that timed it found it under 1x the title's code."""
+    if title in native['slower_in']:
+        return True
+    timed = [p for p in native['proofs'] if p['title'] == title and 'speed' in p]
+    return bool(timed) and max(timed, key=lambda p: (version_key(p['version']), p['date']))['speed'] < 1
+
+
+def apart_names(stored):
+    """The names a title's covered, pacing and not_worth lists count apart."""
+    return (set(stored.get('covered', [])) | set(stored.get('pacing', {}).get('functions', []))
+            | {e['name'] for e in stored.get('not_worth', [])})
+
+
+def ready_natives(title, natives, port, stored, recorded):
+    """([{name, address, proven}], {reason: count}) of the natives (db/natives.json) a title can bind and does not.
+    port: its snapshot entry; stored: its db/platform_functions.json entry; recorded(address): the snapshot holds a
+    bind at that address when the port has one."""
+    held = {int(b['address'], 16) for b in port['bound'] + port.get('pending', [])}
+    apart = apart_names(stored)
+    ready, left = [], Counter()
+    for n in natives:
+        if not n.get('bind') or n['state'] == 'title_code' or n['native'] in apart:
+            continue
+        if title not in n['known_in']:
+            left['no_address'] += 1
+            continue
+        address = int(n['known_in'][title], 16)
+        if address in held:
+            continue
+        if title in n['wrong_for']:
+            left['wrong'] += 1
+        elif measured_slower(n, title):
+            left['slower'] += 1
+        elif not recorded(address):
+            left['not_recorded'] += 1
+        else:
+            ready.append({'name': n['native'], 'address': f'0x{address:08X}', 'proven': title in n['proven_in']})
+    return sorted(ready, key=lambda e: e['name']), dict(sorted(left.items()))
+
+
+def platform_range(title):
+    """recorded(address) of ready_natives: refresh_title keeps the binds in the platform library ranges alone."""
+    import inventory
+    modules = inventory.load_modules(title)
+
+    def recorded(address):
+        module, kind = inventory.module_of(address, modules)
+        return kind in ('library', 'middleware') and category_of(module, kind) in CATEGORIES
+    return recorded
 
 
 def write_platform(joined, snapshot):
@@ -506,10 +562,7 @@ def write_platform(joined, snapshot):
     data = load(PLATFORM)
     data['date'] = max(t['date'] for t in snapshot['titles'].values())
     data['about'] = ABOUT
-    title_code = title_code_names()
-    for t in data['titles'].values():
-        if 'ready' in t:
-            t['ready'] = [n for n in t['ready'] if n not in title_code]
+    natives = load(DB / 'natives.json')['natives']
     for title, cats in joined.items():
         t = data['titles'].setdefault(title, {'estimated': False, 'counts': {}})
         counts = t['counts']
@@ -518,6 +571,7 @@ def write_platform(joined, snapshot):
         t['proofs'] = {cat: {p: c[p] for p in PROOFS if c[p]} for cat, c in cats.items() if c['bound']}
         t['middleware'] = snapshot['titles'][title].get('middleware', {})
         s = snapshot['titles'][title]
+        t['ready'], t['ready_left_out'] = ready_natives(title, natives, s, t, platform_range(title))
         t['waiting_for_check'] = {cat: c['pending'] for cat, c in s['counts'].items() if c.get('pending')}
         for key in ('optional_build', 'unproven'):
             t.pop(key, None)

@@ -13,7 +13,8 @@
 // what the draws' gate was before, D3dReferenceBits, on the title's layout.
 // Run: host_d3d_own_draw_tests [<title>]: 77 (skipped) when no generated code of it is on this machine, a failure when
 // it is and no function of it was read. --bench [<title>] [calls]: a call of the title's code and of the native, the stand-ins
-// doing nothing: average, median, 10% and 1% lows over batches of 64.
+// doing nothing: average, median, 10% and 1% lows over batches of 64; the least work of that call (d3d_least_work.h);
+// SetPredication again with the batches of the title, the native and the title a second time one after the other.
 #include <algorithm>
 #include <bit>
 #include <cctype>
@@ -39,6 +40,7 @@
 #include <rex/cvar.h>
 
 #include "any360/host/d3d_cases.h"
+#include "d3d_least_work.h"
 #include "any360/xdk/ppc_model.h"
 
 namespace {
@@ -418,7 +420,8 @@ const D3dDrawModel* g_running = nullptr;
 const char* volatile g_phase = "";
 LONG CALLBACK OnFault(EXCEPTION_POINTERS* e) {
   const EXCEPTION_RECORD& r = *e->ExceptionRecord;
-  if (r.ExceptionCode != EXCEPTION_ACCESS_VIOLATION || r.NumberParameters < 2 || !g_running) return EXCEPTION_CONTINUE_SEARCH;
+  if (r.ExceptionCode != EXCEPTION_ACCESS_VIOLATION || r.NumberParameters < 2 || !g_running || least_work::g_searching)
+    return EXCEPTION_CONTINUE_SEARCH;
   const uint64_t at = r.ExceptionInformation[1], title = at - reinterpret_cast<uintptr_t>(g_title.memory.base),
                  native = at - reinterpret_cast<uintptr_t>(g_native.memory.base);
   const bool on_title = title < 0x100000000ull;
@@ -426,6 +429,28 @@ LONG CALLBACK OnFault(EXCEPTION_POINTERS* e) {
               g_running->function, NameOf(g_running->kind), static_cast<const char*>(g_phase), r.ExceptionInformation[0] ? "write" : "read",
               (unsigned long long)(on_title ? title : native), on_title ? "title's" : native < 0x100000000ull ? "native's" : "host's");
   return EXCEPTION_CONTINUE_SEARCH;
+}
+// Batches of the title, the native and the title again, one after the other, so that an interrupt falls on any of the
+// three: what the title's 1% low differs by from its own second run is the machine's, not the function's.
+template <class Own, class Fast>
+void Turns(const D3dDrawModel& m, uint32_t cursor, const D3dLayout& l, Own&& own, Fast&& fast) {
+  constexpr int kBatch = 64, kBatches = 20000;
+  std::vector<double> times[3];
+  const auto batch = [&](int k, const Memory& memory, auto&& call) {
+    dd::detail::Set32(memory.Host(kDevice + l.command_cursor), cursor);
+    const auto from = std::chrono::steady_clock::now();
+    for (int i = 0; i < kBatch; ++i) call();
+    times[k].push_back(std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - from).count() / kBatch);
+  };
+  for (int b = 0; b < kBatches; ++b) batch(0, g_title.memory, own), batch(1, g_native.memory, fast), batch(2, g_title.memory, own);
+  static constexpr const char* kNames[] = {"title", "native", "title again"};
+  for (int k = 0; k < 3; ++k) {
+    const Stats s = StatsOf(times[k]);
+    const auto late = std::count_if(times[k].begin(), times[k].end(), [&](double t) { return (t - s.median) * kBatch > 500; });
+    std::printf("  TURNS|%s|%08X|%-11s|%6.2f %6.2f %6.2f %6.2f ns|%lld of %d batches more than 500 ns late|worst %.0f ns late\n", m.title,
+                m.function, kNames[k], s.average, s.median, s.low10, s.low1, (long long)late, kBatches,
+                (*std::max_element(times[k].begin(), times[k].end()) - s.median) * kBatch);
+  }
 }
 void Bench(const D3dDrawModel& m, const D3dLayout& l, int calls) {
   constexpr int kBatch = 64;
@@ -453,7 +478,26 @@ void Bench(const D3dDrawModel& m, const D3dLayout& l, int calls) {
       }
       return StatsOf(out);
     };
+    if (m.kind != DrawKind::kSetPredication) {
+      for (uint32_t group : {l.float_dirty[0], l.state_dirty, l.fetch_dirty, l.constant_dirty})
+        Put64(kDevice + group, dirty ? 0x0101010101010101ull : 0);
+      Put64(kDevice + l.float_dirty[1], 0);
+    }
     CopyToNative();
+    static Arguments least_arguments;
+    least_arguments = a;
+    const uint32_t escaped = g_escaped;
+    const least_work::Work work = least_work::Find(
+        g_title.memory, {{kDevice, kDeviceSize, true}, {kScratch, kScratchSize, true}, {kStackLow, kStackSize, false}}, kCommands,
+        kScratch + kScratchSize, [](void*) {
+          Ctx c{};
+          Registers(c, least_arguments);
+          g_model->run(c, g_title.memory);
+          return c.r3.u64;
+        }, nullptr);
+    g_escaped = escaped;
+    const least_work::Program least(g_title.memory, work);
+    CHECK(work.steady && least.Ready());
     Ctx title{};
     PPCContext native{};
     const auto own = [&] { Registers(title, a), m.run(title, g_title.memory); };
@@ -463,6 +507,16 @@ void Bench(const D3dDrawModel& m, const D3dLayout& l, int calls) {
     std::printf("  %-16s %-20s %-11s | original %7.1f %7.1f %7.1f %7.1f | Any360 %7.1f %7.1f %7.1f %7.1f | %6.2fx\n", m.title,
                 NameOf(m.kind), dirty ? "dirty" : "clean", o.average, o.median, o.low10, o.low1, n.average, n.median, n.low10,
                 n.low1, o.median / n.median);
+    if (work.steady && least.Ready()) {
+      const double alone = least.Fastest();
+      std::printf("  LEAST|%s|%08X|%s, %s|read %zu words, %zu loads|written %zu words, %zu stores, %u bytes of PM4|%.2f ns|title "
+                  "%.1f ns, at most %.1fx|native %.1f ns, %.1f times the least\n",
+                  m.title, m.function, NameOf(m.kind), dirty ? "dirty" : "clean", work.read.size(), work.loads.size(),
+                  work.written.size(), work.stores.size(), work.commands, alone, o.median, o.median / alone, n.median, n.median / alone);
+      CopyToNative();
+      std::memcpy(g_title.memory.Host(kDevice), g_native.memory.Host(kDevice), kDeviceSize);
+    }
+    if (m.kind == DrawKind::kSetPredication) Turns(m, cursor, l, own, fast);
     if (m.kind == DrawKind::kSetPredication) break;
   }
   g_idle = false;

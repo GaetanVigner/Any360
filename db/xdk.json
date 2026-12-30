@@ -644,7 +644,7 @@
  {
   "name": "qsort",
   "library": "CRT",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "tdu": "0x82642A48",
    "crackdown": "0x82AB6A20",
@@ -4966,7 +4966,7 @@
  {
   "name": "QueryPerformanceCounter",
   "library": "XAPI",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "tdu": "0x82692D38",
    "svr2009": "0x8224C778",
@@ -5593,7 +5593,7 @@
  {
   "name": "zlib 1.2.3 inflate_fast",
   "library": "zlib",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "crackdown": "0x826AB8D0",
    "fable2": "0x82B59D28",

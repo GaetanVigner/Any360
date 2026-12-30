@@ -27,6 +27,7 @@ struct ModuleNativesTest {
   // The module's own mftb (what its recompiled code calls), and the frequency KeQueryPerformanceFrequency tells it.
   uint64_t (*mftb)();
   uint32_t (*frequency)();
+  any360::host::rexglue::GuestFunction inflate_fast;
 };
 
 inline constexpr uint32_t kTestArena = 0x40000000u, kTestArenaSize = 0x20000u;

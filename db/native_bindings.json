@@ -302,19 +302,19 @@
   {"native": "XAudio mix ramp", "bind": ["ANY360_XDK_BIND_XAUDIO_MIX_RAMP(<address>, <kA or kB>, <kFused or kSplit>)"], "generator": "python -I tools/xaudio_bindings.py <title>"},
   {"native": "XAudio reverb", "bind": ["ANY360_XDK_BIND(<address>, XAudioReverb)"], "generator": "python -I tools/xaudio_bindings.py <title>", "variants": "Crackdown's own; a title binds XAudio I3DL2 reverb's line instead"},
   {"native": "XAudio XMA submit", "bind": ["ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(<address>, <kNone, kFlushLocals or kSpills>)"], "generator": "python -I tools/xaudio_bindings.py <title>"},
+  {"native": "qsort", "bind": ["ANY360_XDK_BIND(<address>, CrtQsortNative)"], "generator": "any360_bind_xdk_crt(<target> <generated folder>)", "settings": ["any360_xdk_unchecked"]},
+  {"native": "QueryPerformanceCounter", "bind": ["ANY360_XDK_BIND(<address>, XapiQueryPerformanceCounter)", "ANY360_XDK_BIND(<address>, XapiQueryPerformanceCounterOnce)"], "variants": "Once: the build that does not read again after a low half of 0; the generator picks it", "generator": "any360_bind_xdk_crt(<target> <generated folder>)", "settings": ["any360_xdk_unchecked"]},
   {"native": "XMemCpy", "bind": ["ANY360_XDK_BIND_WITH(<address>, XMemCpy, <byte step address>)"]},
   {"native": "XMemDecompressStream", "bind": ["ANY360_XDK_BIND(<address>, XMemDecompressStream)"], "settings": ["any360_xdk_unchecked"]},
   {"native": "XMemSet", "bind": ["ANY360_XDK_BIND_WITH(<address>, XMemSet, <vector step address>)"]},
-  {"native": "zlib inflate_fast", "bind": ["ANY360_XDK_BIND(<address>, ZlibInflateFast)"]}
+  {"native": "zlib inflate_fast", "bind": ["ANY360_XDK_BIND(<address>, ZlibInflateFast)"]},
+  {"native": "zlib 1.2.3 inflate_fast", "bind": ["ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(<address>, <messages and build fields>)"]}
  ],
  "handlers_without_entry": [
   {"handler": "D3dEndVertices", "why": "slower than the title's code (0.60 to 0.67x): D3DDevice_EndVertices stays to do"},
   {"handler": "XMemCreateDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"},
   {"handler": "XMemResetDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"},
   {"handler": "XMemDestroyDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"},
-  {"handler": "CrtQsortNative", "why": "written 2026-12-25, not built nor run: qsort stays to do"},
-  {"handler": "XapiPerformanceCounter", "why": "the two QueryPerformanceCounter handlers' template"},
-  {"handler": "XapiQueryPerformanceCounter", "why": "written 2026-12-25, not built nor run: QueryPerformanceCounter stays to do"},
-  {"handler": "XapiQueryPerformanceCounterOnce", "why": "written 2026-12-25, not built nor run: QueryPerformanceCounter stays to do"}
+  {"handler": "XapiPerformanceCounter", "why": "the two QueryPerformanceCounter handlers' template"}
  ]
 }

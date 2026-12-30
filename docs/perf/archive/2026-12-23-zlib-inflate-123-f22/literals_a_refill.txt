@@ -1,0 +1,158 @@
+=== real, 1 literals, round 1
+
+under 4 KB, one call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  with Any360's: 2.037 ns a byte in inflate_fast, 10.258 outside it, 142 calls, 2868 ns a call
+  original                           12.064  (     13863)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.980  (     11468)   1.21x  0 B in 0.0 allocations a stream
+under 4 KB, 4 KB of input a call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  original                           12.033  (     13827)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.841  (     11309)   1.22x  0 B in 0.0 allocations a stream
+  original                           29.697  (     34125)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     27.482  (     31579)   1.08x  0 B in 0.0 allocations a stream
+4 to 64 KB, one call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  with Any360's: 2.696 ns a byte in inflate_fast, 0.615 outside it, 125 calls, 32335 ns a call
+  original                            4.447  (    102597)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.123  (     48977)   2.09x  0 B in 0.0 allocations a stream
+4 to 64 KB, 4 KB of input a call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  original                            4.642  (    107091)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.232  (     51482)   2.08x  0 B in 0.0 allocations a stream
+  original                           19.672  (    453805)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     20.220  (    466440)   0.97x  0 B in 0.0 allocations a stream
+64 KB and more, one call: 31 streams, 8946773 bytes, ns a byte (ns a stream)
+  with Any360's: 1.629 ns a byte in inflate_fast, 0.241 outside it, 207 calls, 70411 ns a call
+  original                            4.334  (   1250742)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      1.745  (    503494)   2.48x  0 B in 0.0 allocations a stream
+64 KB and more, 4 KB of input a call: 9 streams, 3901090 bytes, ns a byte (ns a stream)
+  original                            5.620  (   2435811)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.425  (   1051311)   2.32x  0 B in 0.0 allocations a stream
+=== real, 3 literals, round 1
+under 4 KB, one call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  with Any360's: 1.528 ns a byte in inflate_fast, 8.108 outside it, 142 calls, 2151 ns a call
+  original                           12.355  (     14197)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     10.043  (     11541)   1.23x  0 B in 0.0 allocations a stream
+under 4 KB, 4 KB of input a call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  original                           12.266  (     14095)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.908  (     11385)   1.24x  0 B in 0.0 allocations a stream
+  original                           27.598  (     31713)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     27.536  (     31642)   1.00x  0 B in 0.0 allocations a stream
+4 to 64 KB, one call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  with Any360's: 1.481 ns a byte in inflate_fast, 0.607 outside it, 125 calls, 17771 ns a call
+  original                            4.720  (    108892)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.126  (     49051)   2.22x  0 B in 0.0 allocations a stream
+4 to 64 KB, 4 KB of input a call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  original                            4.605  (    106237)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.224  (     51300)   2.07x  0 B in 0.0 allocations a stream
+  original                           19.853  (    457978)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     20.776  (    479262)   0.96x  0 B in 0.0 allocations a stream
+64 KB and more, one call: 31 streams, 8946773 bytes, ns a byte (ns a stream)
+  with Any360's: 1.496 ns a byte in inflate_fast, 0.223 outside it, 207 calls, 64674 ns a call
+  original                            4.450  (   1284155)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      1.749  (    504694)   2.54x  0 B in 0.0 allocations a stream
+64 KB and more, 4 KB of input a call: 9 streams, 3901090 bytes, ns a byte (ns a stream)
+  original                            5.536  (   2399778)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.509  (   1087333)   2.21x  0 B in 0.0 allocations a stream
+=== real, 2 literals, round 1
+under 4 KB, one call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  with Any360's: 1.431 ns a byte in inflate_fast, 8.081 outside it, 142 calls, 2015 ns a call
+  original                           12.020  (     13813)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.759  (     11214)   1.23x  0 B in 0.0 allocations a stream
+under 4 KB, 4 KB of input a call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  original                           11.959  (     13742)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.782  (     11240)   1.22x  0 B in 0.0 allocations a stream
+  original                           28.965  (     33284)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     27.734  (     31869)   1.04x  0 B in 0.0 allocations a stream
+4 to 64 KB, one call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  with Any360's: 1.410 ns a byte in inflate_fast, 0.642 outside it, 125 calls, 16911 ns a call
+  original                            4.487  (    103502)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.069  (     47718)   2.17x  0 B in 0.0 allocations a stream
+4 to 64 KB, 4 KB of input a call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  original                            4.768  (    109986)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.133  (     49211)   2.24x  0 B in 0.0 allocations a stream
+  original                           21.981  (    507074)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     19.916  (    459438)   1.10x  0 B in 0.0 allocations a stream
+64 KB and more, one call: 31 streams, 8946773 bytes, ns a byte (ns a stream)
+  with Any360's: 1.435 ns a byte in inflate_fast, 0.230 outside it, 207 calls, 62016 ns a call
+  original                            4.362  (   1259016)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      1.642  (    473887)   2.66x  0 B in 0.0 allocations a stream
+64 KB and more, 4 KB of input a call: 9 streams, 3901090 bytes, ns a byte (ns a stream)
+  original                            5.599  (   2427022)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.216  (    960667)   2.53x  0 B in 0.0 allocations a stream
+=== real, 1 literals, round 2
+under 4 KB, one call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  with Any360's: 1.553 ns a byte in inflate_fast, 8.355 outside it, 142 calls, 2187 ns a call
+  original                           12.681  (     14572)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.967  (     11453)   1.27x  0 B in 0.0 allocations a stream
+under 4 KB, 4 KB of input a call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  original                           12.447  (     14303)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     10.499  (     12064)   1.19x  0 B in 0.0 allocations a stream
+  original                           28.521  (     32774)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     28.780  (     33072)   0.99x  0 B in 0.0 allocations a stream
+4 to 64 KB, one call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  with Any360's: 1.512 ns a byte in inflate_fast, 0.609 outside it, 125 calls, 18132 ns a call
+  original                            4.666  (    107635)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.149  (     49571)   2.17x  0 B in 0.0 allocations a stream
+4 to 64 KB, 4 KB of input a call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  original                            4.647  (    107198)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.237  (     51595)   2.08x  0 B in 0.0 allocations a stream
+  original                           20.515  (    473249)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     20.418  (    471008)   1.00x  0 B in 0.0 allocations a stream
+64 KB and more, one call: 31 streams, 8946773 bytes, ns a byte (ns a stream)
+  with Any360's: 1.593 ns a byte in inflate_fast, 0.225 outside it, 207 calls, 68865 ns a call
+  original                            4.376  (   1263032)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      1.826  (    527019)   2.40x  0 B in 0.0 allocations a stream
+64 KB and more, 4 KB of input a call: 9 streams, 3901090 bytes, ns a byte (ns a stream)
+  original                            6.161  (   2670422)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.755  (   1194344)   2.24x  0 B in 0.0 allocations a stream
+=== real, 3 literals, round 2
+under 4 KB, one call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  with Any360's: 1.539 ns a byte in inflate_fast, 8.128 outside it, 142 calls, 2166 ns a call
+  original                           12.183  (     13999)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.923  (     11403)   1.23x  0 B in 0.0 allocations a stream
+under 4 KB, 4 KB of input a call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  original                           12.393  (     14241)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.949  (     11433)   1.25x  0 B in 0.0 allocations a stream
+  original                           27.595  (     31710)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     27.817  (     31964)   0.99x  0 B in 0.0 allocations a stream
+4 to 64 KB, one call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  with Any360's: 1.470 ns a byte in inflate_fast, 0.616 outside it, 125 calls, 17632 ns a call
+  original                            4.521  (    104285)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.115  (     48797)   2.14x  0 B in 0.0 allocations a stream
+4 to 64 KB, 4 KB of input a call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  original                            5.014  (    115674)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.226  (     51357)   2.25x  0 B in 0.0 allocations a stream
+  original                           21.768  (    502168)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     21.534  (    496763)   1.01x  0 B in 0.0 allocations a stream
+64 KB and more, one call: 31 streams, 8946773 bytes, ns a byte (ns a stream)
+  with Any360's: 1.609 ns a byte in inflate_fast, 0.226 outside it, 207 calls, 69549 ns a call
+  original                            4.629  (   1335916)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      1.881  (    542781)   2.46x  0 B in 0.0 allocations a stream
+64 KB and more, 4 KB of input a call: 9 streams, 3901090 bytes, ns a byte (ns a stream)
+  original                            5.714  (   2476600)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.416  (   1047111)   2.37x  0 B in 0.0 allocations a stream
+=== real, 2 literals, round 2
+under 4 KB, one call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  with Any360's: 4.029 ns a byte in inflate_fast, 12.708 outside it, 142 calls, 5674 ns a call
+  original                           12.377  (     14222)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     10.765  (     12371)   1.15x  0 B in 0.0 allocations a stream
+under 4 KB, 4 KB of input a call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  original                           17.450  (     20052)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     13.623  (     15654)   1.28x  0 B in 0.0 allocations a stream
+  original                           30.168  (     34667)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     30.030  (     34508)   1.00x  0 B in 0.0 allocations a stream
+4 to 64 KB, one call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  with Any360's: 1.613 ns a byte in inflate_fast, 0.830 outside it, 125 calls, 19353 ns a call
+  original                            5.289  (    122005)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.401  (     55395)   2.20x  0 B in 0.0 allocations a stream
+4 to 64 KB, 4 KB of input a call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  original                            4.684  (    108060)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.524  (     58229)   1.86x  0 B in 0.0 allocations a stream
+  original                           21.863  (    504343)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     20.814  (    480138)   1.05x  0 B in 0.0 allocations a stream
+64 KB and more, one call: 31 streams, 8946773 bytes, ns a byte (ns a stream)
+  with Any360's: 1.463 ns a byte in inflate_fast, 0.246 outside it, 207 calls, 63214 ns a call
+  original                            4.939  (   1425326)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      1.770  (    510797)   2.79x  0 B in 0.0 allocations a stream
+64 KB and more, 4 KB of input a call: 9 streams, 3901090 bytes, ns a byte (ns a stream)
+  original                            5.818  (   2521722)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.347  (   1017267)   2.48x  0 B in 0.0 allocations a stream
+=== DONE

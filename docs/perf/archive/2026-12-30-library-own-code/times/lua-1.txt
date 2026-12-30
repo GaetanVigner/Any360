@@ -1,0 +1,5 @@
+xdk_lua_gc_bench: forza2 824BB158, whole collections, 15 runs, ns an object, median
+   objects     bytes |    title   native      x |    least  bound x | allocated
+      1000    129984 |   115.20    54.80   2.10 |     1.10   104.73 | 456 B
+     10000   1305808 |   140.79    77.68   1.81 |     1.54    91.42 | 456 B
+    100000  13351856 |   158.50    89.48   1.77 |     4.99    31.78 | 456 B

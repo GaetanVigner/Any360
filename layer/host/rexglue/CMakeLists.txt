@@ -388,8 +388,10 @@ if(WIN32)
     # XAudio's XMA submit and I3DL2 process in verify mode: the XMA registers through the runtime's MMIO handler and a
     # stand-in decoder that moves a kicked context on, the process's lock through stand-in imports and its call of the
     # reverb's frame seen by the frame's binding. XMemDecompressStream's group through its bindings, the title's code a
-    # stand-in on a stream of its own.
-    foreach(_test host_xdk_xaudio_xma_verify_tests host_xdk_xaudio_process_verify_tests host_xdk_xmem_tests)
+    # stand-in on a stream of its own. zlib 1.2.3's inflate_fast in native and verify mode, the model as the title's own
+    # code.
+    foreach(_test host_xdk_xaudio_xma_verify_tests host_xdk_xaudio_process_verify_tests host_xdk_xmem_tests
+                  host_xdk_zlib_123_verify_tests)
         add_executable(${_test} tests/${_test}.cpp)
         target_link_libraries(${_test} PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                               "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
@@ -400,6 +402,7 @@ if(WIN32)
                                "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:${_test}>")
         endforeach()
     endforeach()
+    target_include_directories(host_xdk_zlib_123_verify_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/tests)
     # The smallest C runtime natives through the bound function a title calls against their own code, and the bench
     # mode's two sides, compiled as the titles compile their code; the test runs it short (the same results, checked).
     add_executable(host_xdk_bind_bench tests/host_xdk_bind_bench.cpp)
@@ -657,7 +660,7 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
     add_test(NAME host_d3d_own_draw_bench_runs COMMAND host_d3d_own_draw_tests --bench 2560)
     any360_cpu_tests(host_d3d_own_draw_bench_runs)
     any360_parallel_tests(host_d3d_own_draw_bench_runs)
-    set_tests_properties(host_d3d_own_draw_bench_runs PROPERTIES SKIP_RETURN_CODE 77)
+    set_tests_properties(host_d3d_own_draw_bench_runs PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     endif()
     add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
     target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
@@ -715,6 +718,10 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
           any360_parallel_tests(host_d3d_flush_shaders_${_t}_${_mode})
           set_tests_properties(host_d3d_flush_shaders_${_t}_${_mode} PROPERTIES SKIP_RETURN_CODE 77)
         endforeach()
+        add_test(NAME host_d3d_flush_shaders_${_t}_bench_runs COMMAND host_d3d_flush_shaders_tests ${_module} bench 2560)
+        any360_cpu_tests(host_d3d_flush_shaders_${_t}_bench_runs)
+        any360_parallel_tests(host_d3d_flush_shaders_${_t}_bench_runs)
+        set_tests_properties(host_d3d_flush_shaders_${_t}_bench_runs PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
       endforeach()
     endif()
     foreach(_d3d_ref_title crackdown fable2 sonic06 tdu simpsons gta4 forza2 burnoutparadise mirrorsedge codbo svr2009

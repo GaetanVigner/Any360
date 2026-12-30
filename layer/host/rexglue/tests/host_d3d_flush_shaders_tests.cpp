@@ -13,7 +13,7 @@
 // check: a line a group, RESULT|title|address|case|compared|declined|verdict; then the copy run directly with the link
 // asked for, and the link run directly against the one FlushShaders holds. control: the native given a wrong field of
 // the device's layout, a wrong bit or another title's form, each in turn: every one must be seen. bench: ns a call of
-// the title's code and of the native, by state. 77 without the title's code and image on this machine.
+// the title's code and of the native, by state, and the least work of that call (d3d_least_work.h). 77 without the title's code and image on this machine.
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -23,6 +23,7 @@
 #include <iterator>
 #include <random>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #ifndef NOMINMAX
@@ -34,10 +35,14 @@
 #include <windows.h>
 
 #include "any360/host/d3d_cases.h"
+#include "d3d_least_work.h"
 
 namespace {
 bool g_escaped = false;
-inline void Escape() { g_escaped = true; }
+inline void Escape() {
+  g_escaped = true;
+  least_work::Leave();
+}
 }  // namespace
 #define ANY360_CPU_TRAP(ctx, base, type) Escape()
 #define ANY360_CPU_CALL_INDIRECT(ctx, base, target) Escape()
@@ -115,16 +120,20 @@ struct Calls {
 } g_calls;
 bool NoLink(const Memory& m, uint32_t part) { return (m.Host(part + 8)[0] & 7) == 7; }
 
+constexpr size_t kPieces = std::size(D3dFlushShadersModel{}.pieces);
+uint32_t g_ran[kPieces] = {};  // the pieces the title's code called since the last flush began
+const D3dFlushShadersModel::Piece& PieceOf(std::string_view native) {
+  return *std::find_if(std::begin(g_model->pieces), std::end(g_model->pieces), [&](const auto& p) { return native == p.native; });
+}
+
 void Callee(Ctx& ctx, const Memory& base, uint32_t address) {
   if (address == g_model->copy_function) {
     ++g_calls.copies;
     if (ctx.r4.u32) ++g_calls.copies_to_link[NoLink(base, ctx.r8.u32)];
-    return g_model->copy(ctx, base);
   }
-  if (address == g_model->link_function) {
-    ++g_calls.links[NoLink(base, g_model->link_first == 4 ? ctx.r4.u32 : ctx.r3.u32)];
-    return g_model->link(ctx, base);
-  }
+  if (address == g_model->link_function) ++g_calls.links[NoLink(base, g_model->link_first == 4 ? ctx.r4.u32 : ctx.r3.u32)];
+  for (size_t i = 0; i < kPieces; ++i)
+    if (address == g_model->pieces[i].function) return ++g_ran[i], g_model->pieces[i].run(ctx, base);
   Escape();
   ctx.r3.u64 = kCommands;
 }
@@ -133,7 +142,7 @@ void Callee(Ctx& ctx, const Memory& base, uint32_t address) {
 void TitleConstantList(PPCContext& ctx, uint8_t*) {
   Ctx c{};
   c.r1.u64 = ctx.r1.u64, c.r3.u64 = ctx.r3.u64, c.r4.u64 = ctx.r4.u64, c.r5.u64 = ctx.r5.u64;
-  g_model->list(c, g_native);
+  PieceOf("D3D_LoadShaderLiterals").run(c, g_native);
   ctx.r3.u64 = c.r3.u64;
 }
 bool g_records = false;
@@ -298,6 +307,7 @@ Outcome Call(State& s, bool records, const D3dLayout& layout, D3dFlushNative flu
   Ctx title{};
   Registers(title, bits);
   g_escaped = false;
+  std::fill(std::begin(g_ran), std::end(g_ran), 0u);
   g_model->flush(title, g_title);
   if (records) Canonical(g_title), Canonical(g_native);
   now.at = FirstDifference(false), now.title_r3 = title.r3.u64;
@@ -339,6 +349,7 @@ uint32_t GroupOf(uint32_t dirty) {
 
 void CheckFlush(uint32_t rounds) {
   Count all;
+  Count pieces[kPieces];  // calls of each, in the flushes compared
   uint32_t shown = 0, paths[4][2] = {};  // calls compared by the patch set's state, through the linked copy or not
   for (bool records : {false, true}) {
     for (bool no_link : {false, true}) {
@@ -356,6 +367,7 @@ void CheckFlush(uint32_t rounds) {
               return;
             }
             ++c.compared, ++paths[s.patch][s.link_path];
+            for (size_t i = 0; i < kPieces; ++i) (o == Outcome::kSame ? pieces[i].compared : pieces[i].different) += g_ran[i];
             if (o == Outcome::kSame) return;
             ++c.different;
             if (shown++ < 12)
@@ -376,6 +388,10 @@ void CheckFlush(uint32_t rounds) {
     }
   }
   Result(g_model->function, "FlushShaders, every state", all);
+  for (size_t i = 0; i < kPieces; ++i) {
+    Result(g_model->pieces[i].function, std::string(g_model->pieces[i].native) + ", its calls in the flushes compared", pieces[i]);
+    CHECK(pieces[i].compared > 0);
+  }
   g_failures += int(all.different);
   std::printf("  compared: no patch set %u; copy cached %u; copy busy %u; copy to patch, not needed %u; linked copy path %u\n",
               paths[0][0], paths[1][0], paths[2][0], paths[3][0], paths[0][1] + paths[1][1] + paths[2][1] + paths[3][1]);
@@ -410,7 +426,7 @@ void CheckCopy(uint32_t calls) {
       Registers(c, 1);
       c.r5.u64 = kVs, c.r6.u64 = kWord, c.r7.u64 = kPatch, c.r8.u64 = kVs + (which ? 0xA00 : 0x500) + 872;
       c.r9.u64 = s.pixel ? kPixelPart : 0, c.r10.u64 = which;
-      g_model->copy(c, g_title);
+      PieceOf("D3D_CopyPatchedShader").run(c, g_title);
     }
     std::printf("  %08X run directly, link asked for, byte 8 %s: %u calls, %08X called %llu times\n",
                 g_model->copy_function, no_link ? "at 7" : "not 7", calls, g_model->link_function, (unsigned long long)(g_calls.links[0] + g_calls.links[1]));
@@ -473,6 +489,58 @@ void CheckCase(uint32_t calls) {
   }
 }
 
+// The natives a title can bind alone, or its self-test runs: D3D_LoadShaderLiterals, as PM4 and as records, and
+// D3D_PatchVertexFetches. The control: another input on the native's side.
+void CheckAlone(uint32_t calls) {
+  const auto one = [&](const char* native, const char* how, bool records, auto&& setup, auto&& call) {
+    const auto& piece = PieceOf(native);
+    Count c;
+    uint32_t wrong = 0;
+    g_escaped = false;
+    for (uint32_t i = 0; i < calls; ++i) {
+      State s = LinkState(false);
+      s.lists = true;
+      Setup(s);
+      PPCContext mine{};
+      Registers(mine, 0);
+      setup(mine);
+      const std::vector<uint64_t> kept = Kept(mine);
+      Ctx title{};
+      Registers(title, 0);
+      title.r3.u64 = mine.r3.u64, title.r4.u64 = mine.r4.u64, title.r5.u64 = mine.r5.u64, title.r6.u64 = mine.r6.u64;
+      title.r7.u64 = mine.r7.u64;
+      const bool control = i % 8 == 0;
+      if (control && std::string_view(native) == "D3D_PatchVertexFetches") mine.r7.u64 ^= 1;
+      else if (control) mine.r5.u64 += 4;
+      CopyToNative();
+      if (!call(mine)) {
+        c.declined += !control;
+        continue;
+      }
+      piece.run(title, g_title);
+      if (records) Canonical(g_title), Canonical(g_native);
+      const bool differs = FirstDifference(false) != 0 || Kept(title) != kept || Kept(mine) != kept;
+      if (control) {
+        wrong += differs;
+        continue;
+      }
+      ++c.compared, c.different += differs;
+    }
+    Result(piece.function, std::string(native) + ", called directly" + how, c);
+    std::printf("  control: another data base or copy: %u different\n", wrong);
+    CHECK(!g_escaped && c.compared > calls / 2 && c.different == 0 && wrong > 0);
+  };
+  for (bool records : {false, true})
+    one("D3D_LoadShaderLiterals", records ? ", records" : ", PM4", records,
+        [&](PPCContext& c) {
+          const bool pixel = Random(2);
+          c.r4.u64 = pixel ? kPs + 40 : kVs + 872, c.r5.u64 = kLiterals;
+        },
+        [&](PPCContext& c) { return dd::ConstantList(c, g_native, records); });
+  one("D3D_PatchVertexFetches", "", false, [&](PPCContext& c) { d3d::state::FetchPatch::Setup(g_setup, c); },
+      [&](PPCContext& c) { return dd::PatchVertexFetches(c, g_native); });
+}
+
 // The link itself against the one FlushShaders holds, which tests byte 8: in some titles the copy tests it, not the link.
 void CheckLink(uint32_t calls) {
   for (bool no_link : {false, true}) {
@@ -489,7 +557,7 @@ void CheckLink(uint32_t calls) {
       title.r3.u64 = kDevice;
       (device ? title.r4 : title.r3).u64 = part, (device ? title.r5 : title.r4).u64 = kCommands;
       (device ? title.r6 : title.r5).u64 = kWord, (device ? title.r7 : title.r6).u64 = pixel;
-      g_model->link(title, g_title);
+      PieceOf("D3D_LinkShaders").run(title, g_title);
       uint32_t program = dd::detail::At32(g_native.Host(kWord));
       if (!dd::detail::LinkShaders(g_native, part, kCommands, 0x1000, pixel, program, false)) {
         ++c.declined;
@@ -511,7 +579,7 @@ bool g_give_pages = false;
 uint32_t g_pages = 0;
 LONG CALLBACK OnFault(EXCEPTION_POINTERS* e) {
   const EXCEPTION_RECORD& r = *e->ExceptionRecord;
-  if (r.ExceptionCode != EXCEPTION_ACCESS_VIOLATION || r.NumberParameters < 2) return EXCEPTION_CONTINUE_SEARCH;
+  if (r.ExceptionCode != EXCEPTION_ACCESS_VIOLATION || r.NumberParameters < 2 || least_work::g_searching) return EXCEPTION_CONTINUE_SEARCH;
   const uint64_t offset = r.ExceptionInformation[1] - reinterpret_cast<uintptr_t>(g_native.base);
   if (offset >= 0x100000000ull || !g_give_pages || g_pages >= 0x20000) {
     std::printf("FAILED fault (%s): native's address %llX, title's %llX\n", r.ExceptionInformation[0] ? "write" : "read",
@@ -612,40 +680,64 @@ void Bench(int calls) {
     }
     CHECK(found);
     if (!found) continue;
-    const auto run = [&](const Memory& m, auto&& call) {
-      std::vector<double> out;
-      for (int done = 0; done < calls; done += kBatch) {
-        double spent = 0;
-        for (int i = 0; i < kBatch; ++i) {
-          std::memcpy(m.Host(kDevice), before.data(), kDeviceSize), std::memcpy(m.Host(kScratch), scratch.data(), 0x8000);
-          const auto from = std::chrono::steady_clock::now();
-          call();
-          spent += std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - from).count();
-        }
-        out.push_back(spent / kBatch);
+    CopyToNative();
+    static uint64_t least_bits;
+    least_bits = bits;
+    const least_work::Work work = least_work::Find(
+        g_title, {{kDevice, kDeviceSize, true}, {kScratch, kScratchUsed, true}, {kCode, kCodeSize, true}, {kStackLow, kStackSize, false}},
+        kCommands, kScratch + kScratchUsed, [](void*) {
+          Ctx c{};
+          Registers(c, least_bits);
+          g_model->whole(c, g_title);
+          return c.r3.u64;
+        }, nullptr);
+    const least_work::Program least(g_title, work);
+    CHECK(work.steady && least.Ready());
+    if (!work.steady || !least.Ready()) continue;
+    // A batch of each side in turn, so that a change of the processor's speed falls on all of them.
+    std::vector<double> times[4];
+    const auto batch = [&](int side, const Memory& m, auto&& call) {
+      double spent = 0;
+      for (int i = 0; i < kBatch; ++i) {
+        std::memcpy(m.Host(kDevice), before.data(), kDeviceSize), std::memcpy(m.Host(kScratch), scratch.data(), 0x8000);
+        const auto from = std::chrono::steady_clock::now();
+        call();
+        spent += std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - from).count();
       }
+      times[side].push_back(spent / kBatch);
+    };
+    for (int done = 0; done < calls; done += kBatch) {
+      batch(0, g_title, [&] {
+        Ctx c{};
+        Registers(c, bits);
+        g_model->whole(c, g_title);
+      });
+      batch(1, g_native, [&] {
+        PPCContext c{};
+        Registers(c, bits);
+        g_model->native(c, g_native.base, g_native, false);
+      });
+      batch(2, g_title, [&] { least(); });
+      batch(3, g_native, [&] {
+        PPCContext c{};
+        Registers(c, bits);
+      });
+    }
+    const auto stats = [](std::vector<double>& out) {
       std::sort(out.begin(), out.end());
       double sum = 0;
       for (double v : out) sum += v;
       return std::vector<double>{sum / double(out.size()), out[out.size() / 2], out[out.size() * 9 / 10], out[out.size() * 99 / 100]};
     };
-    const std::vector<double> own = run(g_title, [&] {
-      Ctx c{};
-      Registers(c, bits);
-      g_model->flush(c, g_title);
-    });
-    const std::vector<double> fast = run(g_native, [&] {
-      PPCContext c{};
-      Registers(c, bits);
-      g_model->native(c, g_native.base, g_native, false);
-    });
-    const std::vector<double> clock = run(g_native, [&] {
-      PPCContext c{};
-      Registers(c, bits);
-    });
-    const std::pair<const char*, const std::vector<double>*> sides[] = {{"title", &own}, {"native", &fast}, {"the clock and the registers", &clock}};
+    const std::vector<double> own = stats(times[0]), fast = stats(times[1]), least_there = stats(times[2]), clock = stats(times[3]);
+    const std::pair<const char*, const std::vector<double>*> sides[] = {{"title", &own}, {"native", &fast}, {"the least work", &least_there}, {"the clock and the registers", &clock}};
     for (const auto& [side, v] : sides)
       std::printf("  %-22s %-28s %8.1f %8.1f %8.1f %8.1f\n", n.name, side, (*v)[0], (*v)[1], (*v)[2], (*v)[3]);
+    const double alone = least.Fastest(), title = own[1] - clock[1], native = fast[1] - clock[1];
+    std::printf("  LEAST|%s|%08X|%s|read %zu words, %zu loads|written %zu words, %zu stores, %u bytes of PM4|%.2f ns|title %.1f ns, "
+                "at most %.1fx|native %.1f ns, %.1f times the least\n",
+                g_model->title, g_model->function, n.name, work.read.size(), work.loads.size(), work.written.size(),
+                work.stores.size(), work.commands, alone, title, title / alone, native, native / alone);
   }
 }
 
@@ -709,6 +801,7 @@ int main(int argc, char** argv) {
     CheckCopy(2000);
     CheckLink(2000);
     CheckCase(8000);
+    CheckAlone(20000);
   }
   CHECK(!g_setup.missing.Any());
   std::printf("host_d3d_flush_shaders_tests %s %s: %d failing\n", title.c_str(), mode.c_str(), g_failures);

@@ -349,6 +349,27 @@ def tracked_section(batches, shares):
     return md
 
 
+LEFT_OUT = (('no_address', 'with no address known in the title (not linked, or not recognised yet)'),
+            ('not_recorded', 'outside its platform library ranges (binds there are not recorded)'),
+            ('wrong', 'wrong for it'), ('slower', 'measured slower there'))
+
+
+def ready_line(name, title):
+    """A title's ready natives by proof state, what is left out of them, and its note."""
+    ready = title.get('ready', [])
+    line = f'- **{name}** ({len(ready)}).'
+    for label, proven in (('Proven', True), ('To prove', False)):
+        listed = [e['name'] for e in ready if e['proven'] is proven]
+        if listed:
+            line += f' {label} ({len(listed)}): {", ".join(listed)}.'
+    left = title.get('ready_left_out', {})
+    if left:
+        line += ' Not listed: ' + '; '.join(f'{left[k]} {what}' for k, what in LEFT_OUT if left.get(k)) + '.'
+    if title.get('note'):
+        line += ' ' + title['note']
+    return line
+
+
 def platform_functions_section():
     """The Xbox platform functions of each title, ported and remaining by category (db/platform_functions.json)."""
     data = load(DB / 'platform_functions.json')
@@ -373,13 +394,12 @@ def platform_functions_section():
         md += middleware
     md += ['', 'System calls are done on every title; the XDK libraries the titles link (D3D runtime first, then the '
            'CRT, XAPI and audio) are what remains. Cheapest next steps: functions Any360 already has native but a '
-           'title does not bind yet, each bound after its in-game check (docs/NATIVE_FUNCTIONS.md):', '']
+           'title does not bind yet, each bound after its in-game check (docs/NATIVE_FUNCTIONS.md). Made by '
+           '`tools/library_progress.py` from `db/natives.json` and the binds read on the day above, so a bind a port '
+           'made since still shows. **proven**: a proof in that title on the native\'s code as it is; **to prove**: '
+           'it needs a verify run there.', '']
     for n in names:
-        ready = titles[n].get('ready', [])
-        line = f'- {n} ({len(ready)}): ' + (', '.join(ready) if ready else 'none') + '.'
-        if titles[n].get('note'):
-            line += ' ' + titles[n]['note']
-        md.append(line)
+        md.append(ready_line(n, titles[n]))
     md += ['', 'Counted apart from "ready" and from what remains:', '',
            '- **covered**: native in Any360 inside a parent the title binds natively (its helpers, done by the parent '
            'itself); the function\'s own code runs only when that parent declines a call. Nothing to bind.',

@@ -1,0 +1,160 @@
+ns a call: average, median, 10% low, 1% low over batches of 64; 200000 calls
+  crackdown        DrawVertices         clean       | original    51.8    40.6    64.1    65.6 | Any360    20.6    17.2    31.2    32.8 |   2.36x
+  LEAST|crackdown|826B9C08|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|2.29 ns|title 40.6 ns, at most 17.7x|native 17.2 ns, 7.5 times the least
+  crackdown        DrawVertices         dirty       | original    84.0    78.1   107.8   121.9 | Any360    61.6    65.6    70.3    85.9 |   1.19x
+  LEAST|crackdown|826B9C08|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.44 ns|title 78.1 ns, at most 17.6x|native 65.6 ns, 14.8 times the least
+  crackdown        DrawIndexedVertices  clean       | original    67.4    73.4    75.0    76.6 | Any360    38.4    37.5    39.1    40.6 |   1.96x
+  LEAST|crackdown|826B9FF8|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.10 ns|title 73.4 ns, at most 35.0x|native 37.5 ns, 17.9 times the least
+  crackdown        DrawIndexedVertices  dirty       | original    89.5    82.8   135.9   143.8 | Any360    83.0    87.5    89.1    89.1 |   0.95x
+  LEAST|crackdown|826B9FF8|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.64 ns|title 82.8 ns, at most 17.9x|native 87.5 ns, 18.9 times the least
+  crackdown        SetPredication       clean       | original    24.7    25.0    25.0    25.0 | Any360    16.2    15.6    17.2    17.2 |   1.60x
+  LEAST|crackdown|826BD300|SetPredication, clean|read 1 words, 1 loads|written 8 words, 4 stores, 8 bytes of PM4|2.54 ns|title 25.0 ns, at most 9.8x|native 15.6 ns, 6.2 times the least
+  TURNS|crackdown|826BD300|title      | 24.21  25.00  26.56  26.56 ns|59 of 20000 batches more than 500 ns late|worst 25500 ns late
+  TURNS|crackdown|826BD300|native     | 14.80  15.62  15.62  17.19 ns|43 of 20000 batches more than 500 ns late|worst 10900 ns late
+  TURNS|crackdown|826BD300|title again| 24.28  25.00  26.56  26.56 ns|56 of 20000 batches more than 500 ns late|worst 12500 ns late
+  burnoutparadise  DrawVertices         clean       | original    61.6    60.9    62.5    67.2 | Any360    37.7    37.5    39.1    39.1 |   1.62x
+  LEAST|burnoutparadise|825BBC58|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|2.00 ns|title 60.9 ns, at most 30.4x|native 37.5 ns, 18.7 times the least
+  burnoutparadise  DrawVertices         dirty       | original   113.5   120.3   121.9   131.2 | Any360    74.2    78.1    78.1    81.2 |   1.54x
+  LEAST|burnoutparadise|825BBC58|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.69 ns|title 120.3 ns, at most 25.7x|native 78.1 ns, 16.7 times the least
+  burnoutparadise  DrawIndexedVertices  clean       | original    65.9    70.3    71.9    73.4 | Any360    41.7    42.2    43.8    43.8 |   1.67x
+  LEAST|burnoutparadise|825BC040|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.20 ns|title 70.3 ns, at most 32.0x|native 42.2 ns, 19.2 times the least
+  burnoutparadise  DrawIndexedVertices  dirty       | original   133.9   139.1   142.2   162.5 | Any360    67.4    68.8    82.8    85.9 |   2.02x
+  LEAST|burnoutparadise|825BC040|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.35 ns|title 139.1 ns, at most 32.0x|native 68.8 ns, 15.8 times the least
+  burnoutparadise  SetPredication       clean       | original    26.3    23.4    25.0    26.6 | Any360    19.8    18.8    20.3    20.3 |   1.25x
+  LEAST|burnoutparadise|825C3860|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|3.76 ns|title 23.4 ns, at most 6.2x|native 18.8 ns, 5.0 times the least
+  TURNS|burnoutparadise|825C3860|title      | 24.84  25.00  25.00  26.56 ns|53 of 20000 batches more than 500 ns late|worst 12600 ns late
+  TURNS|burnoutparadise|825C3860|native     | 18.90  18.75  20.31  20.31 ns|34 of 20000 batches more than 500 ns late|worst 9900 ns late
+  TURNS|burnoutparadise|825C3860|title again| 24.95  25.00  26.56  26.56 ns|49 of 20000 batches more than 500 ns late|worst 37400 ns late
+  burnoutparadise  DrawVertices         clean       | original    58.6    62.5    62.5    64.1 | Any360    32.7    37.5    37.5    39.1 |   1.67x
+  LEAST|burnoutparadise|8868C0A8|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|1.95 ns|title 62.5 ns, at most 32.0x|native 37.5 ns, 19.2 times the least
+  burnoutparadise  DrawVertices         dirty       | original    97.3    79.7   125.0   139.1 | Any360    69.7    78.1    82.8    84.4 |   1.02x
+  LEAST|burnoutparadise|8868C0A8|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.64 ns|title 79.7 ns, at most 17.2x|native 78.1 ns, 16.8 times the least
+  burnoutparadise  DrawIndexedVertices  clean       | original    60.4    70.3    71.9    71.9 | Any360    24.1    20.3    35.9    39.1 |   3.46x
+  LEAST|burnoutparadise|8868C490|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|1.86 ns|title 70.3 ns, at most 37.9x|native 20.3 ns, 10.9 times the least
+  burnoutparadise  DrawIndexedVertices  dirty       | original   130.2   131.2   135.9   176.6 | Any360    69.0    73.4    84.4    87.5 |   1.79x
+  LEAST|burnoutparadise|8868C490|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.44 ns|title 131.2 ns, at most 29.5x|native 73.4 ns, 16.5 times the least
+  burnoutparadise  SetPredication       clean       | original    13.0    12.5    14.1    14.1 | Any360     9.5     9.4    10.9    10.9 |   1.33x
+  LEAST|burnoutparadise|88691BD0|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|2.59 ns|title 12.5 ns, at most 4.8x|native 9.4 ns, 3.6 times the least
+  TURNS|burnoutparadise|88691BD0|title      | 19.89  23.44  25.00  28.12 ns|46 of 20000 batches more than 500 ns late|worst 428100 ns late
+  TURNS|burnoutparadise|88691BD0|native     | 14.69  17.19  18.75  20.31 ns|37 of 20000 batches more than 500 ns late|worst 56400 ns late
+  TURNS|burnoutparadise|88691BD0|title again| 20.26  23.44  25.00  28.12 ns|49 of 20000 batches more than 500 ns late|worst 457800 ns late
+  codbo            DrawVertices         clean       | original    56.8    54.7    54.7    56.2 | Any360    31.8    34.4    39.1    40.6 |   1.59x
+  LEAST|codbo|824A3CD8|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|2.10 ns|title 54.7 ns, at most 26.0x|native 34.4 ns, 16.4 times the least
+  codbo            DrawVertices         dirty       | original    98.0    85.9   120.3   120.3 | Any360    65.2    71.9    82.8    85.9 |   1.20x
+  LEAST|codbo|824A3CD8|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.64 ns|title 85.9 ns, at most 18.5x|native 71.9 ns, 15.5 times the least
+  codbo            DrawIndexedVertices  clean       | original    57.2    60.9    64.1    71.9 | Any360    35.5    37.5    39.1    50.0 |   1.62x
+  LEAST|codbo|824A40C8|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.25 ns|title 60.9 ns, at most 27.1x|native 37.5 ns, 16.7 times the least
+  codbo            DrawIndexedVertices  dirty       | original   130.5   132.8   134.4   165.6 | Any360    83.0    85.9    89.1   104.7 |   1.55x
+  LEAST|codbo|824A40C8|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.64 ns|title 132.8 ns, at most 28.6x|native 85.9 ns, 18.5 times the least
+  codbo            SetPredication       clean       | original    21.5    23.4    23.4    23.4 | Any360    10.7     9.4    17.2    20.3 |   2.50x
+  LEAST|codbo|824BDB70|SetPredication, clean|read 1 words, 1 loads|written 8 words, 4 stores, 8 bytes of PM4|2.29 ns|title 23.4 ns, at most 10.2x|native 9.4 ns, 4.1 times the least
+  TURNS|codbo|824BDB70|title      | 21.88  23.44  25.00  26.56 ns|118 of 20000 batches more than 500 ns late|worst 13700 ns late
+  TURNS|codbo|824BDB70|native     | 17.14  18.75  18.75  20.31 ns|72 of 20000 batches more than 500 ns late|worst 37700 ns late
+  TURNS|codbo|824BDB70|title again| 22.37  23.44  25.00  26.56 ns|132 of 20000 batches more than 500 ns late|worst 419500 ns late
+  fable2           DrawVertices         clean       | original    44.7    40.6    54.7    54.7 | Any360    22.2    18.8    32.8    35.9 |   2.17x
+  LEAST|fable2|8221C518|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|1.61 ns|title 40.6 ns, at most 25.2x|native 18.8 ns, 11.6 times the least
+  fable2           DrawVertices         dirty       | original   108.9   118.8   120.3   143.8 | Any360    72.7    73.4    81.2    98.4 |   1.62x
+  LEAST|fable2|8221C518|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.30 ns|title 118.8 ns, at most 27.6x|native 73.4 ns, 17.1 times the least
+  fable2           DrawIndexedVertices  clean       | original    52.1    45.3    65.6    68.8 | Any360    21.2    20.3    21.9    32.8 |   2.23x
+  LEAST|fable2|8221E0F0|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.25 ns|title 45.3 ns, at most 20.2x|native 20.3 ns, 9.0 times the least
+  fable2           DrawIndexedVertices  dirty       | original   131.5   131.2   131.2   159.4 | Any360    77.8    84.4    84.4    85.9 |   1.56x
+  LEAST|fable2|8221E0F0|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.69 ns|title 131.2 ns, at most 28.0x|native 84.4 ns, 18.0 times the least
+  fable2           SetPredication       clean       | original    24.9    25.0    25.0    25.0 | Any360    22.2    21.9    23.4    25.0 |   1.14x
+  LEAST|fable2|822655B0|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|2.69 ns|title 25.0 ns, at most 9.3x|native 21.9 ns, 8.1 times the least
+  TURNS|fable2|822655B0|title      | 18.57  15.62  29.69  31.25 ns|3597 of 20000 batches more than 500 ns late|worst 365400 ns late
+  TURNS|fable2|822655B0|native     | 12.26  10.94  20.31  21.88 ns|3182 of 20000 batches more than 500 ns late|worst 61100 ns late
+  TURNS|fable2|822655B0|title again| 17.67  15.62  29.69  31.25 ns|3606 of 20000 batches more than 500 ns late|worst 17900 ns late
+  farcry3          SetPredication       clean       | original    23.1    23.4    23.4    23.4 | Any360    19.2    18.8    20.3    23.4 |   1.25x
+  LEAST|farcry3|836697E0|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|2.64 ns|title 23.4 ns, at most 8.9x|native 18.8 ns, 7.1 times the least
+  TURNS|farcry3|836697E0|title      | 23.45  23.44  25.00  25.00 ns|65 of 20000 batches more than 500 ns late|worst 23400 ns late
+  TURNS|farcry3|836697E0|native     | 18.36  18.75  18.75  20.31 ns|54 of 20000 batches more than 500 ns late|worst 33700 ns late
+  TURNS|farcry3|836697E0|title again| 23.68  23.44  25.00  25.00 ns|74 of 20000 batches more than 500 ns late|worst 51200 ns late
+  farcry3          DrawVertices         clean       | original    45.5    40.6    54.7    54.7 | Any360    18.8    18.8    18.8    18.8 |   2.17x
+  LEAST|farcry3|8366A878|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|2.00 ns|title 40.6 ns, at most 20.3x|native 18.8 ns, 9.4 times the least
+  farcry3          DrawVertices         dirty       | original   102.2    89.1   118.8   125.0 | Any360    49.5    46.9    46.9    79.7 |   1.90x
+  LEAST|farcry3|8366A878|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.44 ns|title 89.1 ns, at most 20.0x|native 46.9 ns, 10.5 times the least
+  farcry3          DrawIndexedVertices  clean       | original    58.8    64.1    68.8    92.2 | Any360    24.7    20.3    39.1    40.6 |   3.15x
+  LEAST|farcry3|8366AC90|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.20 ns|title 64.1 ns, at most 29.2x|native 20.3 ns, 9.2 times the least
+  farcry3          DrawIndexedVertices  dirty       | original    95.3    85.9   125.0   129.7 | Any360    57.5    48.4    82.8   115.6 |   1.77x
+  LEAST|farcry3|8366AC90|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.30 ns|title 85.9 ns, at most 20.0x|native 48.4 ns, 11.3 times the least
+  forza2           DrawVertices         clean       | original    44.4    40.6    57.8    60.9 | Any360    32.6    34.4    35.9    37.5 |   1.18x
+  LEAST|forza2|827313B0|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|1.61 ns|title 40.6 ns, at most 25.2x|native 34.4 ns, 21.3 times the least
+  forza2           DrawVertices         dirty       | original   111.7   123.4   128.1   160.9 | Any360    66.4    73.4    85.9   114.1 |   1.68x
+  LEAST|forza2|827313B0|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.59 ns|title 123.4 ns, at most 26.9x|native 73.4 ns, 16.0 times the least
+  forza2           DrawIndexedVertices  clean       | original    70.5    70.3    71.9    71.9 | Any360    41.8    42.2    42.2    43.8 |   1.67x
+  LEAST|forza2|827317A0|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.20 ns|title 70.3 ns, at most 32.0x|native 42.2 ns, 19.2 times the least
+  forza2           DrawIndexedVertices  dirty       | original   132.6   132.8   134.4   156.2 | Any360    83.7    82.8    84.4    85.9 |   1.60x
+  LEAST|forza2|827317A0|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.54 ns|title 132.8 ns, at most 29.2x|native 82.8 ns, 18.2 times the least
+  forza2           SetPredication       clean       | original    13.7    14.1    14.1    21.9 | Any360    10.1     9.4    10.9    10.9 |   1.50x
+  LEAST|forza2|827321E0|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|2.29 ns|title 14.1 ns, at most 6.1x|native 9.4 ns, 4.1 times the least
+  TURNS|forza2|827321E0|title      | 18.29  14.06  25.00  26.56 ns|7678 of 20000 batches more than 500 ns late|worst 35500 ns late
+  TURNS|forza2|827321E0|native     | 13.62   9.38  18.75  20.31 ns|7867 of 20000 batches more than 500 ns late|worst 14000 ns late
+  TURNS|forza2|827321E0|title again| 18.45  14.06  25.00  26.56 ns|7819 of 20000 batches more than 500 ns late|worst 24700 ns late
+  gta4             DrawVertices         clean       | original    41.9    40.6    42.2    57.8 | Any360    28.5    18.8    37.5    39.1 |   2.17x
+  LEAST|gta4|829CCB10|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|1.95 ns|title 40.6 ns, at most 20.8x|native 18.8 ns, 9.6 times the least
+  gta4             DrawVertices         dirty       | original   115.0   125.0   131.2   135.9 | Any360    78.8    81.2    82.8    87.5 |   1.54x
+  LEAST|gta4|829CCB10|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.25 ns|title 125.0 ns, at most 29.4x|native 81.2 ns, 19.1 times the least
+  gta4             DrawIndexedVertices  clean       | original    73.5    73.4    75.0    76.6 | Any360    23.1    20.3    31.2    40.6 |   3.62x
+  LEAST|gta4|829CCEF8|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|1.81 ns|title 73.4 ns, at most 40.6x|native 20.3 ns, 11.2 times the least
+  gta4             DrawIndexedVertices  dirty       | original   117.7   131.2   146.9   148.4 | Any360    53.5    48.4    73.4    84.4 |   2.71x
+  LEAST|gta4|829CCEF8|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.54 ns|title 131.2 ns, at most 28.9x|native 48.4 ns, 10.7 times the least
+  gta4             SetPredication       clean       | original    13.2    12.5    14.1    14.1 | Any360    15.5    18.8    20.3    20.3 |   0.67x
+  LEAST|gta4|829CD350|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|2.54 ns|title 12.5 ns, at most 4.9x|native 18.8 ns, 7.4 times the least
+  TURNS|gta4|829CD350|title      | 20.65  21.88  25.00  26.56 ns|50 of 20000 batches more than 500 ns late|worst 16300 ns late
+  TURNS|gta4|829CD350|native     | 15.74  17.19  18.75  20.31 ns|42 of 20000 batches more than 500 ns late|worst 15100 ns late
+  TURNS|gta4|829CD350|title again| 20.73  21.88  25.00  26.56 ns|52 of 20000 batches more than 500 ns late|worst 18400 ns late
+  mirrorsedge      DrawVertices         clean       | original    56.0    56.2    56.2    85.9 | Any360    33.1    35.9    37.5    40.6 |   1.57x
+  LEAST|mirrorsedge|82805338|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|2.00 ns|title 56.2 ns, at most 28.1x|native 35.9 ns, 18.0 times the least
+  mirrorsedge      DrawVertices         dirty       | original    86.0    75.0   112.5   120.3 | Any360    57.7    59.4    75.0    79.7 |   1.26x
+  LEAST|mirrorsedge|82805338|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.54 ns|title 75.0 ns, at most 16.5x|native 59.4 ns, 13.1 times the least
+  mirrorsedge      SetPredication       clean       | original    13.2    12.5    14.1    14.1 | Any360     9.6     9.4    10.9    10.9 |   1.33x
+  LEAST|mirrorsedge|8280C280|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|2.59 ns|title 12.5 ns, at most 4.8x|native 9.4 ns, 3.6 times the least
+  TURNS|mirrorsedge|8280C280|title      | 22.60  25.00  25.00  26.56 ns|88 of 20000 batches more than 500 ns late|worst 13000 ns late
+  TURNS|mirrorsedge|8280C280|native     | 17.21  18.75  20.31  20.31 ns|70 of 20000 batches more than 500 ns late|worst 13600 ns late
+  TURNS|mirrorsedge|8280C280|title again| 22.64  25.00  26.56  26.56 ns|88 of 20000 batches more than 500 ns late|worst 12700 ns late
+  simpsons         DrawVertices         clean       | original    61.0    60.9    62.5    64.1 | Any360    30.3    35.9    37.5    42.2 |   1.70x
+  LEAST|simpsons|8244CF78|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|1.61 ns|title 60.9 ns, at most 37.8x|native 35.9 ns, 22.3 times the least
+  simpsons         DrawVertices         dirty       | original   120.9   123.4   125.0   156.2 | Any360    79.5    79.7    79.7    81.2 |   1.55x
+  LEAST|simpsons|8244CF78|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.64 ns|title 123.4 ns, at most 26.6x|native 79.7 ns, 17.2 times the least
+  simpsons         DrawIndexedVertices  clean       | original    72.2    71.9    73.4    75.0 | Any360    41.3    40.6    42.2    42.2 |   1.77x
+  LEAST|simpsons|8244D360|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.15 ns|title 71.9 ns, at most 33.5x|native 40.6 ns, 18.9 times the least
+  simpsons         DrawIndexedVertices  dirty       | original   134.9   134.4   135.9   150.0 | Any360    77.9    81.2    82.8    92.2 |   1.65x
+  LEAST|simpsons|8244D360|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.39 ns|title 134.4 ns, at most 30.6x|native 81.2 ns, 18.5 times the least
+  simpsons         SetPredication       clean       | original    23.9    23.4    25.0    25.0 | Any360    19.6    18.8    20.3    20.3 |   1.25x
+  LEAST|simpsons|82467450|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|2.29 ns|title 23.4 ns, at most 10.2x|native 18.8 ns, 8.2 times the least
+  TURNS|simpsons|82467450|title      | 21.62  25.00  28.12  28.12 ns|41 of 20000 batches more than 500 ns late|worst 11600 ns late
+  TURNS|simpsons|82467450|native     | 16.33  18.75  20.31  21.88 ns|36 of 20000 batches more than 500 ns late|worst 13000 ns late
+  TURNS|simpsons|82467450|title again| 21.70  25.00  28.12  28.12 ns|47 of 20000 batches more than 500 ns late|worst 11300 ns late
+  sonic06          SetPredication       clean       | original    25.4    25.0    26.6    26.6 | Any360    20.0    20.3    20.3    20.3 |   1.23x
+  LEAST|sonic06|82558E00|SetPredication, clean|read 1 words, 1 loads|written 8 words, 4 stores, 8 bytes of PM4|2.54 ns|title 25.0 ns, at most 9.8x|native 20.3 ns, 8.0 times the least
+  TURNS|sonic06|82558E00|title      | 22.94  25.00  26.56  29.69 ns|70 of 20000 batches more than 500 ns late|worst 12700 ns late
+  TURNS|sonic06|82558E00|native     | 17.01  18.75  20.31  23.44 ns|53 of 20000 batches more than 500 ns late|worst 7100 ns late
+  TURNS|sonic06|82558E00|title again| 23.02  25.00  26.56  31.25 ns|71 of 20000 batches more than 500 ns late|worst 10300 ns late
+  splitsecond      SetPredication       clean       | original    22.9    23.4    23.4    23.4 | Any360    15.9    18.8    20.3    20.3 |   1.25x
+  LEAST|splitsecond|980591F8|SetPredication, clean|read 1 words, 1 loads|written 8 words, 4 stores, 8 bytes of PM4|2.59 ns|title 23.4 ns, at most 9.1x|native 18.8 ns, 7.2 times the least
+  TURNS|splitsecond|980591F8|title      | 14.98  12.50  23.44  25.00 ns|4611 of 20000 batches more than 500 ns late|worst 14300 ns late
+  TURNS|splitsecond|980591F8|native     | 11.21   9.38  18.75  18.75 ns|3657 of 20000 batches more than 500 ns late|worst 3700 ns late
+  TURNS|splitsecond|980591F8|title again| 15.01  12.50  23.44  25.00 ns|4605 of 20000 batches more than 500 ns late|worst 7300 ns late
+  splitsecond      SetPredication       clean       | original    23.2    23.4    23.4    25.0 | Any360    19.3    18.8    20.3    20.3 |   1.25x
+  LEAST|splitsecond|888D7510|SetPredication, clean|read 1 words, 1 loads|written 9 words, 4 stores, 8 bytes of PM4|2.59 ns|title 23.4 ns, at most 9.1x|native 18.8 ns, 7.2 times the least
+  TURNS|splitsecond|888D7510|title      | 23.62  23.44  25.00  25.00 ns|37 of 20000 batches more than 500 ns late|worst 24500 ns late
+  TURNS|splitsecond|888D7510|native     | 18.36  18.75  20.31  20.31 ns|33 of 20000 batches more than 500 ns late|worst 10100 ns late
+  TURNS|splitsecond|888D7510|title again| 23.99  25.00  25.00  26.56 ns|34 of 20000 batches more than 500 ns late|worst 402800 ns late
+  splitsecond      DrawVertices         clean       | original    50.6    51.6    54.7    78.1 | Any360    26.6    18.8    37.5    53.1 |   2.75x
+  LEAST|splitsecond|888E4A18|DrawVertices, clean|read 4 words, 4 loads|written 6 words, 2 stores, 20 bytes of PM4|1.90 ns|title 51.6 ns, at most 27.1x|native 18.8 ns, 9.8 times the least
+  splitsecond      DrawVertices         dirty       | original   119.9   120.3   120.3   123.4 | Any360    78.6    81.2    84.4   104.7 |   1.48x
+  LEAST|splitsecond|888E4A18|DrawVertices, dirty|read 4 words, 4 loads|written 14 words, 3 stores, 20 bytes of PM4|4.59 ns|title 120.3 ns, at most 26.2x|native 81.2 ns, 17.7 times the least
+  splitsecond      DrawIndexedVertices  clean       | original    69.4    68.8    70.3    78.1 | Any360    41.3    40.6    42.2    42.2 |   1.69x
+  LEAST|splitsecond|888E4E08|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.20 ns|title 68.8 ns, at most 31.3x|native 40.6 ns, 18.5 times the least
+  splitsecond      DrawIndexedVertices  dirty       | original   134.2   132.8   137.5   167.2 | Any360    86.2    85.9    87.5    89.1 |   1.55x
+  LEAST|splitsecond|888E4E08|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.64 ns|title 132.8 ns, at most 28.6x|native 85.9 ns, 18.5 times the least
+  svr2009          SetPredication       clean       | original    27.3    26.6    28.1    28.1 | Any360    22.5    21.9    23.4    23.4 |   1.21x
+  LEAST|svr2009|8225E518|SetPredication, clean|read 2 words, 2 loads|written 8 words, 4 stores, 8 bytes of PM4|2.29 ns|title 26.6 ns, at most 11.6x|native 21.9 ns, 9.5 times the least
+  TURNS|svr2009|8225E518|title      | 26.22  29.69  32.81  37.50 ns|198 of 20000 batches more than 500 ns late|worst 13200 ns late
+  TURNS|svr2009|8225E518|native     | 24.87  29.69  31.25  32.81 ns|172 of 20000 batches more than 500 ns late|worst 17000 ns late
+  TURNS|svr2009|8225E518|title again| 26.51  29.69  34.38  39.06 ns|200 of 20000 batches more than 500 ns late|worst 42300 ns late
+  svr2009          DrawIndexedVertices  clean       | original    65.5    68.8    70.3    75.0 | Any360    41.6    42.2    42.2    42.2 |   1.63x
+  LEAST|svr2009|825A4340|DrawIndexedVertices, clean|read 7 words, 6 loads|written 8 words, 2 stores, 28 bytes of PM4|2.29 ns|title 68.8 ns, at most 30.0x|native 42.2 ns, 18.4 times the least
+  svr2009          DrawIndexedVertices  dirty       | original   131.7   134.4   134.4   137.5 | Any360    81.5    87.5    89.1    90.6 |   1.54x
+  LEAST|svr2009|825A4340|DrawIndexedVertices, dirty|read 7 words, 6 loads|written 16 words, 3 stores, 28 bytes of PM4|4.54 ns|title 134.4 ns, at most 29.6x|native 87.5 ns, 19.3 times the least
+host_d3d_own_draw_tests: 36 functions, 0 failing

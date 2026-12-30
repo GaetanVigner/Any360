@@ -1,0 +1,544 @@
+RESULT|burnoutparadise|8256A7A8|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|burnoutparadise|825A8CB0|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|burnoutparadise|825A8ED0|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|burnoutparadise|825A9170|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|burnoutparadise|825A9820|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|burnoutparadise|825A9F58|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|burnoutparadise|825AA120|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|burnoutparadise|825ACD08|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|burnoutparadise|825AD0E0|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|burnoutparadise|825AD148|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|burnoutparadise|827A3898|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|burnoutparadise|827A3C50|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|burnoutparadise|827A3C78|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|burnoutparadise|827A3ED8|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|burnoutparadise|827A3FC8|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|burnoutparadise|827A4180|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|burnoutparadise|827A4310|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|burnoutparadise|8860F868|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|burnoutparadise|88677680|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|burnoutparadise|886778A0|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|burnoutparadise|88677DA0|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|burnoutparadise|88677EB8|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|burnoutparadise|88677FD8|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|burnoutparadise|88678990|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|burnoutparadise|8867B378|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|burnoutparadise|8867B4F8|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|burnoutparadise|8867B868|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|burnoutparadise|886825B0|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|burnoutparadise|88873268|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|burnoutparadise|88873620|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|burnoutparadise|88873880|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|burnoutparadise|88873970|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|burnoutparadise|88873BB0|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|burnoutparadise|88873CB8|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|splitsecond|92007E48|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|splitsecond|92007E50|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|splitsecond|9200A9E8|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|splitsecond|9200AB28|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|splitsecond|9200AB80|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|splitsecond|9200AB88|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|splitsecond|980D6C20|Sleep|6000|0 different|0 failed calls|control, SleepEx: 5273 different
+RESULT|splitsecond|980D6F90|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|splitsecond|980D7360|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|splitsecond|980D7580|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|splitsecond|980D78E8|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|splitsecond|980D79C0|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|splitsecond|980D79F8|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|splitsecond|980D7A88|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|splitsecond|980D7AC8|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|splitsecond|980D7B80|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|splitsecond|980D7BD8|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|splitsecond|980DC260|SleepEx|6000|0 different|0 failed calls|control, SwitchToThread: 6000 different
+RESULT|splitsecond|980DC308|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|splitsecond|980DC360|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|splitsecond|980DC450|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|splitsecond|980DC5A0|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|splitsecond|888FA720|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|splitsecond|888FAA60|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|splitsecond|888FAB50|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|splitsecond|888FAC08|Sleep|6000|0 different|0 failed calls|control, SleepEx: 5273 different
+RESULT|splitsecond|888FADA8|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|splitsecond|888FB0E8|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|splitsecond|888FB188|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|splitsecond|888FB3B8|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|splitsecond|888FC1A8|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|splitsecond|888FC908|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|splitsecond|888FCA80|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|splitsecond|888FCAF8|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|splitsecond|888FCB38|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|splitsecond|888FD3B0|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|splitsecond|888FD550|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|splitsecond|88901298|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|splitsecond|889015E0|SleepEx|6000|0 different|0 failed calls|control, SwitchToThread: 6000 different
+RESULT|splitsecond|88901670|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|splitsecond|88D77120|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|farcry3|82343140|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|farcry3|82346C00|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|farcry3|82346C08|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|farcry3|82346CC8|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|farcry3|82346D20|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|farcry3|823ED928|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|farcry3|8362B380|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|farcry3|8362B468|PulseEvent|6000|0 different|2670 failed calls|control, ReleaseSemaphore: 6000 different
+RESULT|farcry3|8362B540|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|farcry3|8362B630|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|farcry3|8362B670|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|farcry3|8362B6A8|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|farcry3|8362B6B8|SleepEx|6000|0 different|0 failed calls|control, SwitchToThread: 6000 different
+RESULT|farcry3|8362B748|Sleep|6000|0 different|0 failed calls|control, SleepEx: 5273 different
+RESULT|farcry3|8362B820|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|farcry3|8362D5B8|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|farcry3|8362D7D8|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|farcry3|83634D38|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|farcry3|83B72F48|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|farcry3|83B74FE0|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|farcry3|83D5A270|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|farcry3|83DF25D8|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|codbo|824CF3E0|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|codbo|824CF600|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|codbo|824CF7E8|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|codbo|824CF870|Sleep|6000|0 different|0 failed calls|control, SleepEx: 5273 different
+RESULT|codbo|824CFF48|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|codbo|824CFF58|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|codbo|824D08B8|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|codbo|824D08F8|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|codbo|824D0930|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|codbo|824D09D0|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|codbo|824D4450|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|codbo|824DB6F0|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|codbo|824DB808|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|codbo|824DB848|PulseEvent|6000|0 different|2670 failed calls|control, ReleaseSemaphore: 6000 different
+RESULT|codbo|824DB920|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|codbo|824DD5F0|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|codbo|824DD8A8|SleepEx|6000|0 different|0 failed calls|control, SwitchToThread: 6000 different
+RESULT|codbo|824DDB38|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|codbo|824DE0B8|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|simpsons|82339798|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|simpsons|82431890|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|simpsons|82431F08|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|simpsons|82432C68|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|simpsons|82432FA8|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|simpsons|82432FF0|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|simpsons|82433708|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|simpsons|824337A8|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|simpsons|82433908|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|simpsons|82433B98|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|simpsons|82434EC0|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|simpsons|82434F90|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|simpsons|82A423D0|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|simpsons|82B75720|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|simpsons|82B75948|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|simpsons|82B762A0|PulseEvent|6000|0 different|2670 failed calls|control, ReleaseSemaphore: 6000 different
+RESULT|simpsons|82B763F8|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|simpsons|82B76660|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|simpsons|82B76B98|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|farcry3|82417CD0|LzmaDec_DecodeReal, whole streams|2400|0 declined|0 different|0 refused as bad data
+RESULT|farcry3|82417CD0|LzmaDec_DecodeReal, streams with the end marker|600|0 declined|0 different|0 refused as bad data
+RESULT|farcry3|82417CD0|LzmaDec_DecodeReal, stopped at a limit|3000|0 declined|0 different|0 refused as bad data
+RESULT|farcry3|82417CD0|LzmaDec_DecodeReal, input cut|3000|0 declined|0 different|0 refused as bad data
+RESULT|farcry3|82417CD0|LzmaDec_DecodeReal, input corrupted|3000|0 declined|0 different|2733 refused as bad data
+RESULT|farcry3|82417CD0|LzmaDec_DecodeReal, states at random|20000|0 declined|0 different|11772 refused as bad data
+RESULT|forza2|8240C018|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|forza2|8240C028|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|forza2|8240C0C8|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|forza2|8240C348|CloseHandle|6000|0 different|2670 failed calls|control, WaitForSingleObject: 6000 different
+RESULT|forza2|8240C4F8|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|forza2|8240C618|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|forza2|8240C650|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|forza2|8240C8C8|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|forza2|8240CB80|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|forza2|8240CC98|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|forza2|8240D918|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|forza2|8240DAA8|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|forza2|824117E8|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|forza2|824119E0|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|forza2|82411A48|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|forza2|824613E0|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|forza2|82673C08|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|forza2|82803560|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|fable2|8218D9A8|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|fable2|82196C58|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|fable2|8221EE38|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|fable2|822C9380|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|fable2|822D74A0|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|fable2|82CBB620|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|fable2|82CBC160|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|fable2|82CBC440|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|fable2|82CBC490|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|fable2|82CBC4B8|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|fable2|82CBC6B0|Sleep|6000|0 different|0 failed calls|control, SleepEx: 5273 different
+RESULT|fable2|82CBCF80|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|fable2|82CBD098|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|fable2|82CC06F0|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|fable2|82CC1C18|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|fable2|82CC1C38|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|fable2|82CC2028|SleepEx|6000|0 different|0 failed calls|control, SwitchToThread: 6000 different
+RESULT|fable2|83004F30|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|svr2009|8224BC00|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|svr2009|8224BC40|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|svr2009|8224BC78|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|svr2009|8224BC80|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|svr2009|8224BD20|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|svr2009|8224C390|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|svr2009|8224CA08|Sleep|6000|0 different|0 failed calls|control, SleepEx: 5273 different
+RESULT|svr2009|8224CFF0|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|svr2009|8224D050|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|svr2009|8224E338|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|svr2009|8224E648|SleepEx|6000|0 different|0 failed calls|control, SwitchToThread: 6000 different
+RESULT|svr2009|82592E48|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|svr2009|82593078|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|svr2009|825933D8|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|svr2009|82593400|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|svr2009|826B8658|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|svr2009|82756E18|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|svr2009|82756F08|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|mirrorsedge|829F9490|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|mirrorsedge|829F9BB0|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|mirrorsedge|829F9E80|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|mirrorsedge|829FA0F0|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|mirrorsedge|829FAE78|Sleep|6000|0 different|0 failed calls|control, SleepEx: 5273 different
+RESULT|mirrorsedge|829FAED0|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|mirrorsedge|829FAEF8|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|mirrorsedge|829FB180|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|mirrorsedge|829FB4D0|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|mirrorsedge|829FB5A0|PulseEvent|6000|0 different|2670 failed calls|control, ReleaseSemaphore: 6000 different
+RESULT|mirrorsedge|829FB698|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|mirrorsedge|829FB6D8|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|mirrorsedge|82A01290|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|mirrorsedge|82A01840|SleepEx|6000|0 different|0 failed calls|control, SwitchToThread: 6000 different
+RESULT|mirrorsedge|82A018E0|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|mirrorsedge|82A01958|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|mirrorsedge|82B5EA48|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|nfsmw|8262CD98|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|nfsmw|8262D470|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|nfsmw|8262E3F0|CloseHandle|6000|0 different|2670 failed calls|control, WaitForSingleObject: 6000 different
+RESULT|nfsmw|8262EA20|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|nfsmw|8262EA30|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|nfsmw|8262ECB8|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|nfsmw|82630138|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|nfsmw|82634468|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|nfsmw|826BE308|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|nfsmw|8284E120|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|nfsmw|8284E280|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|nfsmw|8284E320|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|nfsmw|8284E508|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|nfsmw|8284EC40|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|nfsmw|8284ECC8|SwitchToThread|6000|0 different|0 failed calls|control, GetCurrentThreadId: 6000 different
+RESULT|nfsmw|8289DDE0|PulseEvent|6000|0 different|2670 failed calls|control, ReleaseSemaphore: 6000 different
+RESULT|nfsmw|8289DF38|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|gta4|827DAE20|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|gta4|829735C0|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|gta4|829A1640|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|gta4|829A1900|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|gta4|829A21E0|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|gta4|829A2290|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|gta4|829A2380|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|gta4|829A2388|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|gta4|829A23C8|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|gta4|829A2540|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|gta4|829A2810|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|gta4|829A2820|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|gta4|829A4648|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|gta4|829A4670|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|gta4|829A8050|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|gta4|829A9268|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|gta4|829A9738|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|crackdown|82742480|CloseHandle|6000|0 different|2670 failed calls|control, WaitForSingleObject: 6000 different
+RESULT|crackdown|82742550|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|crackdown|82743390|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|crackdown|82743B20|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|crackdown|82743C10|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|crackdown|82743D38|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|crackdown|82743D70|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|crackdown|82743DB0|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|crackdown|82744570|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|crackdown|82744760|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|crackdown|82744B50|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|crackdown|82745A68|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|crackdown|82745F90|XCancelOverlapped|6000|0 different|0 failed calls|control, SetLastNtError: 6000 different
+RESULT|crackdown|82746010|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|crackdown|827461A0|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|crackdown|827461A8|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|sonic06|82537280|CloseHandle|6000|0 different|2670 failed calls|control, WaitForSingleObject: 6000 different
+RESULT|sonic06|82537700|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|sonic06|82537D60|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|sonic06|82537DC0|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|sonic06|825385B0|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|sonic06|825386B8|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|sonic06|826FC3B8|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|sonic06|826FCCF8|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|sonic06|826FD140|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|sonic06|826FD750|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|sonic06|82915720|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|tdu|8264EC00|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|tdu|82693190|XGetOverlappedExtendedError|6000|0 different|0 failed calls|control, XPhysicalFree: 6000 different
+RESULT|tdu|82693850|XUserCheckPrivilege|6000|0 different|0 failed calls|control, SetEvent: 6000 different
+RESULT|tdu|82693E98|XUserGetXUID|6000|0 different|0 failed calls|control, XUserCheckPrivilege: 6000 different
+RESULT|tdu|82693FC0|CloseHandle|6000|0 different|2670 failed calls|control, WaitForSingleObject: 6000 different
+RESULT|tdu|82694728|XPhysicalFree|6000|0 different|0 failed calls|control, XCancelOverlapped: 6000 different
+RESULT|tdu|82695238|WaitForSingleObject|6000|0 different|2670 failed calls|control, WaitForSingleObjectEx: 3179 different
+RESULT|tdu|826952C0|PulseEvent|6000|0 different|2670 failed calls|control, ReleaseSemaphore: 6000 different
+RESULT|tdu|82695418|ReleaseSemaphore|6000|0 different|2670 failed calls|control, ReleaseMutex: 6000 different
+RESULT|tdu|826955F8|GetCurrentThreadId|6000|0 different|0 failed calls|control, XGetOverlappedExtendedError: 6000 different
+RESULT|tdu|82695BE0|CreateEventA|6000|0 different|2699 failed calls|control, XUserGetXUID: 6000 different
+RESULT|tdu|82696EA8|ReleaseMutex|6000|0 different|2670 failed calls|control, CloseHandle: 6000 different
+RESULT|tdu|82696F70|SetEvent|6000|0 different|2670 failed calls|control, ResetEvent: 6000 different
+RESULT|tdu|82697030|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|tdu|826970D8|ResetEvent|6000|0 different|2670 failed calls|control, PulseEvent: 6000 different
+RESULT|tdu|8269CAE8|SetLastNtError|6000|0 different|6000 failed calls|control, CreateEventA: 6000 different
+RESULT|tdu|8269CD10|WaitForSingleObjectEx|6000|0 different|2801 failed calls|control, Sleep: 6000 different
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, no dirty bit|1982|66|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 17|1972|76|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 18|1965|83|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 19|1930|118|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 20|1931|117|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, several of 17-20|5270|362|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, no dirty bit|1982|66|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 17|1981|67|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 18|1977|71|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 19|1919|129|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 20|1929|119|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, several of 17-20|5268|364|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 17|1988|60|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 18|1984|64|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 19|1922|126|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 20|1932|116|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, several of 17-20|5270|362|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, no dirty bit|1979|69|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 17|1983|65|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 18|1975|73|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 19|1913|135|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 20|1942|106|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, several of 17-20|5266|366|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders, every state|60234|3254|proven
+RESULT|burnoutparadise|825C8858|D3D_UpdateShaderControl, its calls in the flushes compared|21359|0|proven
+RESULT|burnoutparadise|825C9D38|D3D_LoadShaderLiterals, its calls in the flushes compared|47216|0|proven
+RESULT|burnoutparadise|825C9DE8|D3D_PatchedShaderCache, its calls in the flushes compared|3119|0|proven
+RESULT|burnoutparadise|825C92F0|D3D_PatchVertexFetches, its calls in the flushes compared|27377|0|proven
+RESULT|burnoutparadise|825C9BD8|D3D_CopyPatchedShader, its calls in the flushes compared|27377|0|proven
+RESULT|burnoutparadise|825C9A88|D3D_LinkShaders, its calls in the flushes compared|20693|0|proven
+RESULT|burnoutparadise|825C9900|D3D_EmptyShaderExports, its calls in the flushes compared|30318|0|proven
+RESULT|burnoutparadise|825C99D0|D3D_RemapShaderExports, its calls in the flushes compared|6798|0|proven
+RESULT|burnoutparadise|825C9A88|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|burnoutparadise|825C9A88|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|burnoutparadise|825C9F28|the in-port self-test's case, PM4|6000|0|proven
+RESULT|burnoutparadise|825C9F28|the in-port self-test's case, records|6000|0|proven
+RESULT|burnoutparadise|825C9D38|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+RESULT|burnoutparadise|825C9D38|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+RESULT|burnoutparadise|825C92F0|D3D_PatchVertexFetches, called directly|17500|0|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, no dirty bit|1982|66|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 17|1972|76|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 18|1965|83|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 19|1930|118|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 20|1927|121|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, several of 17-20|5267|365|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, no dirty bit|1982|66|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 17|1981|67|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 18|1977|71|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 19|1919|129|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 20|1923|125|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, several of 17-20|5261|371|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 17|1988|60|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 18|1984|64|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 19|1922|126|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 20|1929|119|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, several of 17-20|5269|363|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, no dirty bit|1979|69|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 17|1983|65|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 18|1975|73|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 19|1913|135|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 20|1941|107|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, several of 17-20|5267|365|proven
+RESULT|gta4|829DAD70|FlushShaders, every state|60210|3278|proven
+RESULT|gta4|829D96A0|D3D_UpdateShaderControl, its calls in the flushes compared|21354|0|proven
+RESULT|gta4|829DAB80|D3D_LoadShaderLiterals, its calls in the flushes compared|47168|0|proven
+RESULT|gta4|829DAC30|D3D_PatchedShaderCache, its calls in the flushes compared|3113|0|proven
+RESULT|gta4|829DA138|D3D_PatchVertexFetches, its calls in the flushes compared|27368|0|proven
+RESULT|gta4|829DAA20|D3D_CopyPatchedShader, its calls in the flushes compared|27368|0|proven
+RESULT|gta4|829DA8D0|D3D_LinkShaders, its calls in the flushes compared|20693|0|proven
+RESULT|gta4|829DA748|D3D_EmptyShaderExports, its calls in the flushes compared|30340|0|proven
+RESULT|gta4|829DA818|D3D_RemapShaderExports, its calls in the flushes compared|6818|0|proven
+RESULT|gta4|829DA8D0|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|gta4|829DA8D0|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|gta4|829DAD70|the in-port self-test's case, PM4|6000|0|proven
+RESULT|gta4|829DAD70|the in-port self-test's case, records|6000|0|proven
+RESULT|gta4|829DAB80|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+RESULT|gta4|829DAB80|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+RESULT|gta4|829DA138|D3D_PatchVertexFetches, called directly|17500|0|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, no dirty bit|1982|66|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 17|1972|76|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 18|1965|83|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 19|1930|118|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 20|1931|117|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, several of 17-20|5270|362|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, no dirty bit|1982|66|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 17|1981|67|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 18|1977|71|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 19|1919|129|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 20|1929|119|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, several of 17-20|5268|364|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 17|1988|60|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 18|1984|64|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 19|1922|126|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 20|1932|116|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, several of 17-20|5270|362|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, no dirty bit|1979|69|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 17|1983|65|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 18|1975|73|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 19|1913|135|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 20|1942|106|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, several of 17-20|5266|366|proven
+RESULT|burnoutparadise|88698678|FlushShaders, every state|60234|3254|proven
+RESULT|burnoutparadise|88696FA8|D3D_UpdateShaderControl, its calls in the flushes compared|21359|0|proven
+RESULT|burnoutparadise|88698488|D3D_LoadShaderLiterals, its calls in the flushes compared|47216|0|proven
+RESULT|burnoutparadise|88698538|D3D_PatchedShaderCache, its calls in the flushes compared|3119|0|proven
+RESULT|burnoutparadise|88697A40|D3D_PatchVertexFetches, its calls in the flushes compared|27377|0|proven
+RESULT|burnoutparadise|88698328|D3D_CopyPatchedShader, its calls in the flushes compared|27377|0|proven
+RESULT|burnoutparadise|886981D8|D3D_LinkShaders, its calls in the flushes compared|20693|0|proven
+RESULT|burnoutparadise|88698050|D3D_EmptyShaderExports, its calls in the flushes compared|30318|0|proven
+RESULT|burnoutparadise|88698120|D3D_RemapShaderExports, its calls in the flushes compared|6798|0|proven
+RESULT|burnoutparadise|886981D8|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|burnoutparadise|886981D8|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|burnoutparadise|88698678|the in-port self-test's case, PM4|6000|0|proven
+RESULT|burnoutparadise|88698678|the in-port self-test's case, records|6000|0|proven
+RESULT|burnoutparadise|88698488|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+RESULT|burnoutparadise|88698488|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+RESULT|burnoutparadise|88697A40|D3D_PatchVertexFetches, called directly|17500|0|proven
+zlib xdk_zlib_123_builds_tests_farcry3_83C391B8 farcry3: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, no dirty bit|1980|68|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 17|1966|82|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 18|1993|55|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 19|1906|142|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 20|1938|110|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, several of 17-20|5237|395|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, no dirty bit|1979|69|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 17|1989|59|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 18|1985|63|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 19|1909|139|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 20|1929|119|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, several of 17-20|5247|385|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, no dirty bit|1965|83|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 17|1972|76|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 18|1983|65|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 19|1917|131|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 20|1926|122|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, several of 17-20|5230|402|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, no dirty bit|1986|62|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 17|1973|75|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 18|1983|65|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 19|1912|136|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 20|1934|114|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, several of 17-20|5280|352|proven
+RESULT|simpsons|8245FA00|FlushShaders, every state|60119|3369|proven
+RESULT|simpsons|8245E330|D3D_UpdateShaderControl, its calls in the flushes compared|21299|0|proven
+RESULT|simpsons|8245F810|D3D_LoadShaderLiterals, its calls in the flushes compared|47249|0|proven
+RESULT|simpsons|8245F8C0|D3D_PatchedShaderCache, its calls in the flushes compared|3278|0|proven
+RESULT|simpsons|8245EDC8|D3D_PatchVertexFetches, its calls in the flushes compared|27422|0|proven
+RESULT|simpsons|8245F6B0|D3D_CopyPatchedShader, its calls in the flushes compared|27422|0|proven
+RESULT|simpsons|8245F560|D3D_LinkShaders, its calls in the flushes compared|20660|0|proven
+RESULT|simpsons|8245F3D8|D3D_EmptyShaderExports, its calls in the flushes compared|30643|0|proven
+RESULT|simpsons|8245F4A8|D3D_RemapShaderExports, its calls in the flushes compared|6876|0|proven
+RESULT|simpsons|8245F560|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|simpsons|8245F560|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|simpsons|8245FA00|the in-port self-test's case, PM4|6000|0|proven
+RESULT|simpsons|8245FA00|the in-port self-test's case, records|6000|0|proven
+RESULT|simpsons|8245F810|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+RESULT|simpsons|8245F810|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+RESULT|simpsons|8245EDC8|D3D_PatchVertexFetches, called directly|17500|0|proven
+zlib xdk_zlib_123_builds_tests_gta4_828087F0 gta4: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_mirrorsedge_827FDF40 mirrorsedge: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_fable2_82B59D28 fable2: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_farcry3_8368ABE8 farcry3: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, no dirty bit|2014|34|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 17|2013|35|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 18|2023|25|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 19|1943|105|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 20|1984|64|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, several of 17-20|5392|240|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, no dirty bit|2022|26|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 17|2020|28|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 18|2021|27|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 19|1931|117|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 20|1989|59|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, several of 17-20|5403|229|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, no dirty bit|2009|39|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 17|2010|38|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 18|2014|34|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 19|1932|116|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 20|1974|74|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, several of 17-20|5379|253|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, no dirty bit|2011|37|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 17|2017|31|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 18|2010|38|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 19|1944|104|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 20|1981|67|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, several of 17-20|5394|238|proven
+RESULT|forza2|82383A70|FlushShaders, every state|61430|2058|proven
+RESULT|forza2|823823A8|D3D_UpdateShaderControl, its calls in the flushes compared|21804|0|proven
+RESULT|forza2|82383878|D3D_LoadShaderLiterals, its calls in the flushes compared|48558|0|proven
+RESULT|forza2|82383928|D3D_PatchedShaderCache, its calls in the flushes compared|3319|0|proven
+RESULT|forza2|82382E38|D3D_PatchVertexFetches, its calls in the flushes compared|27961|0|proven
+RESULT|forza2|82383718|D3D_CopyPatchedShader, its calls in the flushes compared|27961|0|proven
+RESULT|forza2|823835C8|D3D_LinkShaders, its calls in the flushes compared|21162|0|proven
+RESULT|forza2|82383440|D3D_EmptyShaderExports, its calls in the flushes compared|30972|0|proven
+RESULT|forza2|82383510|D3D_RemapShaderExports, its calls in the flushes compared|7150|0|proven
+RESULT|forza2|823835C8|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|forza2|823835C8|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|forza2|82383A70|the in-port self-test's case, PM4|8000|0|proven
+RESULT|forza2|82383A70|the in-port self-test's case, records|8000|0|proven
+RESULT|forza2|82383878|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+RESULT|forza2|82383878|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+RESULT|forza2|82382E38|D3D_PatchVertexFetches, called directly|17500|0|proven
+zlib xdk_zlib_123_builds_tests_crackdown_826AB8D0 crackdown: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_sonic06_826DD850 sonic06: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_splitsecond_8888A498 splitsecond: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_tdu_8260C7A0 tdu: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_forza2_82802458 forza2: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_splitsecond_88D9F778 splitsecond: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+zlib xdk_zlib_123_builds_tests_svr2009_8246EE60 svr2009: inflate_fast: 2993 calls alone, 24688 inside inflate() (0 declined); 260 streams in 143055 calls of inflate()
+RESULT|forza2|824BB158|luaC_step, whole collections|1500 heaps, 27667 steps (by the state they begin in: 1500 23421 1690 768 288)|45947 calls left to the title|1500 collections ended|12322 steps with a weak table|0 different
+RESULT|forza2|824BB158|luaC_step, from the middle|1500 heaps, 16216 steps (by the state they begin in: 297 10054 3821 1334 710)|58030 calls left to the title|1500 collections ended|4375 steps with a weak table|0 different
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, no dirty bit|2014|34|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 17|2013|35|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 18|2023|25|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 19|1943|105|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 20|1984|64|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, several of 17-20|5392|240|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, no dirty bit|2022|26|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 17|2020|28|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 18|2021|27|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 19|1931|117|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 20|1989|59|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, several of 17-20|5403|229|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, no dirty bit|2009|39|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 17|2010|38|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 18|2014|34|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 19|1932|116|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 20|1974|74|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, several of 17-20|5379|253|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, no dirty bit|2011|37|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 17|2017|31|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 18|2010|38|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 19|1944|104|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 20|1981|67|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, several of 17-20|5394|238|proven
+RESULT|crackdown|826C6C48|FlushShaders, every state|61430|2058|proven
+RESULT|crackdown|826C5580|D3D_UpdateShaderControl, its calls in the flushes compared|21804|0|proven
+RESULT|crackdown|826C6A50|D3D_LoadShaderLiterals, its calls in the flushes compared|48558|0|proven
+RESULT|crackdown|826C6B00|D3D_PatchedShaderCache, its calls in the flushes compared|3319|0|proven
+RESULT|crackdown|826C6010|D3D_PatchVertexFetches, its calls in the flushes compared|27961|0|proven
+RESULT|crackdown|826C68E0|D3D_CopyPatchedShader, its calls in the flushes compared|27961|0|proven
+RESULT|crackdown|826C67A0|D3D_LinkShaders, its calls in the flushes compared|10583|0|proven
+RESULT|crackdown|826C6618|D3D_EmptyShaderExports, its calls in the flushes compared|30972|0|proven
+RESULT|crackdown|826C66E8|D3D_RemapShaderExports, its calls in the flushes compared|7150|0|proven
+RESULT|crackdown|826C67A0|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|crackdown|826C67A0|the link alone, called directly, byte 8 at 7|2000|0|1773 different
+RESULT|crackdown|826C6C48|the in-port self-test's case, PM4|8000|0|proven
+RESULT|crackdown|826C6C48|the in-port self-test's case, records|8000|0|proven
+RESULT|crackdown|826C6A50|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+RESULT|crackdown|826C6A50|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+RESULT|crackdown|826C6010|D3D_PatchVertexFetches, called directly|17500|0|proven

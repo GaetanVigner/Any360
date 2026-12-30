@@ -113,7 +113,7 @@ def code_kinds():
     for m in MACRO.finditer(natives + '\n' + draw + '\n' + engines):
         if '_BIND' in m.group(1):
             macros[m.group(1)] = len(split_args(m.group(2)))
-            h = re.search(r'rexglue::xdk::(XAudio\w+)\(', m.group(3))
+            h = re.search(r'rexglue::xdk::((?:XAudio|Zlib)\w+)\(', m.group(3))
             if h:
                 named[m.group(1)] = h.group(1)
     handlers = {h for text in (natives, FIBERS_H.read_text(encoding='utf-8')) for h in HANDLER.findall(text)

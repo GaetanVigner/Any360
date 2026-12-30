@@ -1,0 +1,22 @@
+gta4 829DAD70, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                           120.3    101.6    160.9    218.8
+  no dirty bit           native                           99.5     89.1    131.2    176.6
+  no dirty bit           the least work                   21.5     20.3     29.7     42.2
+  no dirty bit           the clock and the registers      23.5     18.8     25.0     34.4
+  LEAST|gta4|829DAD70|no dirty bit|read 12 words, 6 loads|written 9 words, 2 stores, 32 bytes of PM4|1.81 ns|title 82.8 ns, at most 45.8x|native 70.3 ns, 38.9 times the least
+  shader control         title                           147.1    120.3    203.1    228.1
+  shader control         native                          116.8     98.4    157.8    179.7
+  shader control         the least work                   22.1     21.9     29.7     37.5
+  shader control         the clock and the registers      18.8     18.8     23.4     31.2
+  LEAST|gta4|829DAD70|shader control|read 18 words, 10 loads|written 22 words, 4 stores, 84 bytes of PM4|2.34 ns|title 101.6 ns, at most 43.3x|native 79.7 ns, 34.0 times the least
+  both shaders           title                           326.6    362.5    385.9    410.9
+  both shaders           native                          265.4    295.3    310.9    351.6
+  both shaders           the least work                   32.4     32.8     37.5     46.9
+  both shaders           the clock and the registers      19.5     18.8     25.0     32.8
+  LEAST|gta4|829DAD70|both shaders|read 67 words, 20 loads|written 65 words, 14 stores, 212 bytes of PM4|6.64 ns|title 343.8 ns, at most 51.8x|native 276.6 ns, 41.6 times the least
+  both shaders, linked   title                          1014.5   1085.9   1121.9   1248.4
+  both shaders, linked   native                          679.5    725.0    754.7    853.1
+  both shaders, linked   the least work                   34.9     34.4     40.6     51.6
+  both shaders, linked   the clock and the registers      19.9     20.3     25.0     32.8
+  LEAST|gta4|829DAD70|both shaders, linked|read 91 words, 27 loads|written 91 words, 16 stores, 324 bytes of PM4|6.59 ns|title 1065.6 ns, at most 161.7x|native 704.7 ns, 106.9 times the least
+host_d3d_flush_shaders_tests gta4 bench: 0 failing

@@ -19391,29 +19391,6 @@
 "owner":"the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository",
 "units":[
 {
-"id":"QueryPerformanceCounter",
-"family":"XAPI",
-"state":"missing",
-"uses":5957.1,
-"source":"calls a second (profile)",
-"titles":{
-"tdu":58,
-"svr2009":26,
-"codbo":18,
-"fable2":135,
-"farcry3":18,
-"mirrorsedge":166,
-"splitsecond":16,
-"burnoutparadise":44,
-"crackdown":165,
-"forza2":13,
-"gta4":7,
-"nfsmw":38,
-"simpsons":49,
-"sonic06":18
-}
-},
-{
 "id":"WaitForSingleObject",
 "family":"XAPI",
 "state":"missing",
@@ -19583,26 +19560,6 @@
 "splitsecond":35,
 "svr2009":34,
 "tdu":39
-}
-},
-{
-"id":"qsort",
-"family":"CRT",
-"state":"missing",
-"uses":245,
-"source":"static call sites",
-"titles":{
-"tdu":13,
-"crackdown":23,
-"sonic06":20,
-"burnoutparadise":29,
-"forza2":4,
-"gta4":26,
-"simpsons":47,
-"fable2":24,
-"mirrorsedge":19,
-"svr2009":22,
-"splitsecond":18
 }
 },
 {
@@ -20101,25 +20058,6 @@
 "source":"static call sites",
 "titles":{
 "fable2":10
-}
-},
-{
-"id":"zlib 1.2.3 inflate_fast",
-"family":"zlib",
-"state":"missing",
-"uses":10,
-"source":"static call sites",
-"titles":{
-"crackdown":1,
-"fable2":1,
-"farcry3":1,
-"forza2":1,
-"gta4":1,
-"mirrorsedge":1,
-"sonic06":1,
-"splitsecond":1,
-"tdu":1,
-"svr2009":1
 }
 },
 {

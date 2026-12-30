@@ -1,0 +1,6 @@
+xdk_lzma_decode_bench: farcry3 82417CD0, 9 runs
+      bytes    packed bits/B | title ns/B    native      x |     chain bound x | allocated
+       4096      1647   3.58 |    14.941     9.888   1.51 |     3.589    4.16 | 0 B  default_image.bin
+      65536     22572   3.36 |    21.037     9.984   2.11 |     3.358    6.26 | 0 B  default_image.bin
+    1048576    355450   3.37 |    23.050     9.372   2.46 |     3.416    6.75 | 0 B  default_image.bin
+    4194304   1488519   3.49 |    26.258     9.257   2.84 |     3.587    7.32 | 0 B  default_image.bin

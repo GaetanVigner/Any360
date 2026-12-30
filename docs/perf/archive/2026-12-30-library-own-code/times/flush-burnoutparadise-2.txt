@@ -1,0 +1,22 @@
+burnoutparadise 88698678, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                           142.2    151.6    162.5    195.3
+  no dirty bit           native                          111.5    117.2    128.1    156.2
+  no dirty bit           the least work                   23.0     23.4     29.7     35.9
+  no dirty bit           the clock and the registers      19.8     20.3     25.0     31.2
+  LEAST|burnoutparadise|88698678|no dirty bit|read 12 words, 6 loads|written 9 words, 2 stores, 32 bytes of PM4|2.05 ns|title 131.2 ns, at most 64.0x|native 96.9 ns, 47.2 times the least
+  shader control         title                           165.5    185.9    207.8    228.1
+  shader control         native                          132.2    139.1    162.5    181.2
+  shader control         the least work                   23.9     23.4     31.2     39.1
+  shader control         the clock and the registers      19.3     18.8     25.0     32.8
+  LEAST|burnoutparadise|88698678|shader control|read 18 words, 10 loads|written 19 words, 4 stores, 72 bytes of PM4|2.69 ns|title 167.2 ns, at most 62.3x|native 120.3 ns, 44.8 times the least
+  both shaders           title                           329.3    365.6    382.8    417.2
+  both shaders           native                          266.5    293.8    306.2    346.9
+  both shaders           the least work                   32.5     32.8     39.1     46.9
+  both shaders           the clock and the registers      19.6     18.8     25.0     31.2
+  LEAST|burnoutparadise|88698678|both shaders|read 67 words, 20 loads|written 65 words, 14 stores, 212 bytes of PM4|7.32 ns|title 346.9 ns, at most 47.4x|native 275.0 ns, 37.5 times the least
+  both shaders, linked   title                           957.2   1078.1   1114.1   1293.8
+  both shaders, linked   native                          641.4    718.8    743.8    860.9
+  both shaders, linked   the least work                   34.0     34.4     40.6     48.4
+  both shaders, linked   the clock and the registers      19.6     18.8     25.0     31.2
+  LEAST|burnoutparadise|88698678|both shaders, linked|read 91 words, 27 loads|written 91 words, 16 stores, 324 bytes of PM4|8.98 ns|title 1059.4 ns, at most 117.9x|native 700.0 ns, 77.9 times the least
+host_d3d_flush_shaders_tests burnoutparadise bench: 0 failing

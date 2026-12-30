@@ -35,7 +35,7 @@ const bool g_layout_set = [] {
   extern "C" void __imp__sub_##address(PPCContext& __restrict, uint8_t*) { ++g_original_calls; }
 OWN(88000200) OWN(88000300) OWN(88000400) OWN(88000500) OWN(88000600) OWN(88000800) OWN(88000900)
 OWN(88000A00) OWN(88000B00) OWN(88000C00) OWN(88000D00) OWN(88000E00) OWN(88000F00) OWN(88001000)
-OWN(88001100)
+OWN(88001100) OWN(88001400)
 // memset's: the fill, but 0xAA for 0xAB (a difference for the verify mode to find).
 extern "C" void __imp__sub_88000100(PPCContext& __restrict ctx, uint8_t* base) {
   ++g_original_calls;
@@ -63,6 +63,7 @@ ANY360_D3D_BIND(88000500, ResourceAddRefOrOriginal)
 ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(88000600, kSpills)
 ANY360_XDK_BIND(88000700, D3dGpuWaitStep)
 ANY360_XDK_BIND(88000800, XapiSetLastError)
+ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(88001400, 0x40000100, 0x40000200, 0x40000300)
 // Bound for the link: XAudio's other forms, the fibers', a draw and the resolve (most of module_host.inc).
 ANY360_XDK_BIND_XAUDIO_MIX(88000900, 0x40000100, 0x40000200, kSplit)
 ANY360_XDK_BIND_XAUDIO_I3DL2(88000A00, kB, kSplit)
@@ -141,6 +142,6 @@ extern "C" ANY360_MODULE_IMPORTS_EXPORT const ModuleNativesTest* test_module_nat
         PPCContext ctx{};
         __imp__KeQueryPerformanceFrequency(ctx, nullptr);
         return ctx.r3.u32;
-      }};
+      }, &sub_88001400};
   return &test;
 }

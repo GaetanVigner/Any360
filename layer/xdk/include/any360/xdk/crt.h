@@ -705,7 +705,7 @@ namespace detail {
 #if ANY360_XDK_CRT_SSE2
     at = string + SkipBlocks(bytes, bytes, at - string, span, [&](uint32_t i) { return ZeroElements(Block(bytes + i)); });
 #endif
-    if (IsRegisterWindow(at)) return false;
+    if (PlainSpan(at) < 2) return false;
     const uint8_t* p = memory.Host(at);
     if (!(p[0] | p[1])) break;
     at += 2;
@@ -1005,8 +1005,9 @@ namespace detail {
     end = dest + uint32_t(zero - memory.Host(dest));
     if (end - dest >= 0x01000000u) return false;
   } else {
-    for (; *memory.Host(end); ++end) {
+    for (;; ++end) {
       if (IsRegisterWindow(end) || end - dest >= 0x01000000u) return false;
+      if (!*memory.Host(end)) break;
     }
   }
   const uint32_t limit = count < 0x01000000u ? count : 0x01000000u, source_span = PlainSpan(source);
@@ -1024,23 +1025,29 @@ namespace detail {
   }
   if (length >= 0x01000000u) return false;
   write = {end, length + 1};
-  return AreApart(end, source, write.size) && ArePlain(end, source, write.size);
+  return AreApart(end, source, write.size) &&
+         (ArePlain(end, source, write.size) ||
+          (length == count && IsPlainMemory(end, write.size) && IsPlainMemory(source, length)));
+}
+// Whether one of the bytes from `address` to `address` + kScalarHead is in the register window.
+inline bool HeadMeetsRegisterWindow(uint32_t address) {
+  return address - (0x7F000000u - kScalarHead) < 0x01000000u + kScalarHead;
 }
 }  // namespace detail
 // strncat: after the destination's terminator, the source's bytes up to its terminator, `count` at most, then a
 // terminator. Declines strings that reach the register window, a destination string of 16 MB or more, a written
 // range that overlaps the source and ranges that are not plain memory.
 [[gnu::always_inline]] inline bool CrtStrncatPlan(const Memory& memory, uint32_t dest, uint32_t source, uint32_t count, Range& write) {
+  if (detail::HeadMeetsRegisterWindow(dest) || detail::HeadMeetsRegisterWindow(source)) [[unlikely]]
+    return detail::StrncatPlanBlocks(memory, uint64_t(dest) << 32 | source, count, write);
   uint32_t end = dest;
   for (; *memory.Host(end); ++end) {
-    if (IsRegisterWindow(end)) return false;
     if (end - dest == detail::kScalarHead) {
       return detail::StrncatPlanBlocks(memory, uint64_t(dest) << 32 | source, count, write);
     }
   }
   uint32_t length = 0;
   for (; length < count; ++length) {
-    if (IsRegisterWindow(source + length)) return false;
     if (!*memory.Host(source + length)) break;
     if (length == detail::kScalarHead) {
       return detail::StrncatPlanBlocks(memory, uint64_t(dest) << 32 | source, count, write);
@@ -1076,7 +1083,7 @@ namespace detail {
       return (~Mask(_mm_cmpeq_epi16(x, y)) | ZeroElements(x)) & 0xFFFFu;
     });
 #endif
-    if (IsRegisterWindow(left + i) || IsRegisterWindow(right + i)) return false;
+    if (PlainSpan(left + i) < 2 || PlainSpan(right + i) < 2) return false;
     const uint8_t* p = memory.Host(left + i);
     const uint8_t* q = memory.Host(right + i);
     const uint32_t x = uint32_t(p[0]) << 8 | p[1], y = uint32_t(q[0]) << 8 | q[1];
@@ -1207,7 +1214,7 @@ template <bool kWide>
       WcsicmpRun(a, b, i, limit);
     }
 #endif
-    if (IsRegisterWindow(left + i) || IsRegisterWindow(right + i)) return false;
+    if (PlainSpan(left + i) < 2 || PlainSpan(right + i) < 2) return false;
     const uint8_t* p = memory.Host(left + i);
     const uint8_t* q = memory.Host(right + i);
     const uint32_t x = LowerElement(uint32_t(p[0]) << 8 | p[1]), y = LowerElement(uint32_t(q[0]) << 8 | q[1]);

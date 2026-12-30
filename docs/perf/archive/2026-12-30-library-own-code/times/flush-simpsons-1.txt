@@ -1,0 +1,22 @@
+simpsons 8245FA00, ns a call: average, median, 10% low, 1% low over batches of 64; 100000 calls
+  no dirty bit           title                           282.4    170.3    325.0   2668.8
+  no dirty bit           native                          253.6    142.2    285.9   2251.6
+  no dirty bit           the least work                   37.7     26.6     35.9    365.6
+  no dirty bit           the clock and the registers      25.2     18.8     26.6    140.6
+  LEAST|simpsons|8245FA00|no dirty bit|read 14 words, 7 loads|written 12 words, 3 stores, 44 bytes of PM4|1.81 ns|title 151.6 ns, at most 83.9x|native 123.4 ns, 68.3 times the least
+  shader control         title                           228.5    203.1    300.0    745.3
+  shader control         native                          187.5    164.1    231.2    718.8
+  shader control         the least work                   30.1     26.6     32.8    145.3
+  shader control         the clock and the registers      23.7     20.3     26.6    164.1
+  LEAST|simpsons|8245FA00|shader control|read 15 words, 8 loads|written 20 words, 6 stores, 64 bytes of PM4|5.52 ns|title 182.8 ns, at most 33.1x|native 143.8 ns, 26.1 times the least
+  both shaders           title                           371.4    329.7    496.9   1315.6
+  both shaders           native                          332.6    295.3    453.1   1048.4
+  both shaders           the least work                   35.0     31.2     39.1    176.6
+  both shaders           the clock and the registers      22.9     18.8     26.6    160.9
+  LEAST|simpsons|8245FA00|both shaders|read 44 words, 15 loads|written 60 words, 12 stores, 212 bytes of PM4|5.91 ns|title 310.9 ns, at most 52.6x|native 276.6 ns, 46.8 times the least
+  both shaders, linked   title                          3377.4   3118.8   4370.3   9656.2
+  both shaders, linked   native                         2330.4   2043.8   2903.1   7535.9
+  both shaders, linked   the least work                   47.4     37.5     46.9    320.3
+  both shaders, linked   the clock and the registers      22.2     18.8     26.6    142.2
+  LEAST|simpsons|8245FA00|both shaders, linked|read 118 words, 31 loads|written 72 words, 15 stores, 240 bytes of PM4|7.32 ns|title 3100.0 ns, at most 423.3x|native 2025.0 ns, 276.5 times the least
+host_d3d_flush_shaders_tests simpsons bench: 0 failing

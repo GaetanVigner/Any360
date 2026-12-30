@@ -1,0 +1,18 @@
+xdk_xapi_kernel_bench: crackdown, 25 runs
+                                        | title ns native ns      x | call alone  bound x | allocated
+  CloseHandle                  82742480 |     7.37     3.01   2.45 |       1.82     4.04 | 0 B
+  XPhysicalFree                82742550 |     2.04     2.23   0.91 |       1.56     1.31 | 0 B
+  WaitForSingleObject          82743390 |    11.54     3.69   3.13 |       1.22     9.47 | 0 B
+  ReleaseSemaphore             82743B20 |     7.26     2.81   2.58 |       1.81     4.01 | 0 B
+  CreateEventA                 82743C10 |     9.27     5.30   1.75 |       1.16     7.98 | 0 B
+  ResetEvent                   82743D38 |     7.54     3.84   1.96 |       2.03     3.72 | 0 B
+  ReleaseMutex                 82743D70 |     7.25     3.30   2.20 |       1.58     4.59 | 0 B
+  SetEvent                     82743DB0 |     7.22     3.80   1.90 |       1.80     4.01 | 0 B
+  XGetOverlappedExtendedError  82744570 |     2.62     3.26   0.81 |       1.47     1.78 | 0 B
+  XUserCheckPrivilege          82744760 |     9.77     4.92   1.99 |       1.30     7.51 | 0 B
+  XUserGetXUID                 82744B50 |     7.13     3.04   2.34 |       1.23     5.82 | 0 B
+  GetCurrentThreadId           82745A68 |     2.02     2.22   0.91 |       1.58     1.28 | 0 B
+  XCancelOverlapped            82745F90 |     7.17     3.46   2.07 |       1.24     5.79 | 0 B
+  SetLastNtError               82746010 |     7.21     3.27   2.20 |       1.82     3.96 | 0 B
+  SetLastNtError               827461A0 |     7.22     3.27   2.21 |       1.31     5.50 | 0 B
+  WaitForSingleObjectEx        827461A8 |    11.58     4.07   2.84 |       1.84     6.30 | 0 B

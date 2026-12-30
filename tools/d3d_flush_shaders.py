@@ -208,6 +208,7 @@ def read_build(address, functions, names, learn=None):
     if (build['no_link_byte'] or 8, build['counts'], build['outputs']) != (8, 20, 9):
         raise Refused('sub_%08X: a link of another form' % found['link'])
     return {'function': address, 'tail': tail, 'hold': roles.get('hold', 0), 'hold_state': roles.get('hold_state', 0),
+            'control': found['control'], 'cache': found['cache'], 'patch': found['patch'],
             'list': found['list'], 'copy': found['copy'], 'link': found['link'], 'link_first': build['first'],
             'masks': MASKS[digest(['flush'] + normal(address, functions[address], names)[0])], 'swizzles': tables[0], 'sizes': tables[1], 'fields': {f: roles[f] for f in FIELDS if f in roles}}
 
