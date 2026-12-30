@@ -1,8 +1,11 @@
 # Input bindings and glyphs (plan)
 
-Status (2026-11-23): plan decided (section 8); being built from phase 1 (the bindings file and `InputMapper`,
-section 2). Revised 2026-11-23: two binding layers (the title's controller, and per title its actions), the title's
-own remap replaced by Any360's (C7), the launcher as the one place bindings are kept (C9).
+Status (2026-12-30): built: the bindings file and `InputMapper`, the families and glyph sets, the per-player query
+(`PlayerGlyph`, `PlayerGlyphGeneration`, players.h), one-player mode (`SetDefaultOnePlayer`), glyph pages (mechanism A)
+and declared prompts (mechanism C, `ANY360_PROMPT_BIND`). Not built yet: phase 0 (`InputQueue` has no `Push`), token
+rewriting (B) and font glyph records (E). The plan (2026-11-23, section 8): two binding layers (the title's controller,
+and per title its actions), the title's own remap replaced by Any360's (C7), the launcher as the one place bindings are
+kept (C9).
 
 **The goal:** a player rebinds in Any360Launcher and the game shows the right glyphs. No input a title reads stays
 hard-wired to a physical control, and a title's own remap is replaced by Any360's.
@@ -34,7 +37,7 @@ reading and adapting that code makes its prompts follow the bindings. So:
 
 - **Generic = the port.** What Any360 provides (sections 1 to 3, the mechanisms of section 4) *and* the adaptation of
   each title's prompt code to use it: a title adapter, written once per title when it is ported, that interprets how
-  the original picks a glyph and redirects that choice to `GlyphFor`. Every ported title gets one; the adapter is part
+  the original picks a glyph and redirects that choice to `PlayerGlyph`. Every ported title gets one; the adapter is part
   of the port, like the import binding table.
 - **Fine-tuning = closer to a remaster.** Done later, per title, on top of a working port: new or higher-resolution art
   for a title's own glyphs, upscaled textures, text fonts, the title's action names in the launcher ("A: Jump").
@@ -315,6 +318,8 @@ keyboard and mouse.
 
 ### The query
 
+The plan's form (2026-11-23); what was built, and the names to use, follow the block.
+
 ```cpp
 namespace any360::sys {
 struct Glyph {
@@ -346,7 +351,7 @@ rendered by `tools/make_glyphs.py`, keyed by `PadControl` names): `xbox360`, `xb
 `switch`, `steam_controller`, `steam_deck` and `keyboard_mouse`.
 
 Unit tests: family from (type, vendor, product, label) on a table of known pads; active device with drift, jitter and
-a two-device hand-over; `GlyphFor` over swap, multi-bind, hot-plug, unplug, and the pad -> keyboard -> DualSense sequence (glyphs follow
+a two-device hand-over; `PlayerGlyph` over swap, multi-bind, hot-plug, unplug, and the pad -> keyboard -> DualSense sequence (glyphs follow
 after the debounce, bindings at once); every family's set has every control it
 claims (index validated against the atlas size).
 
@@ -357,16 +362,16 @@ in its localized strings that its text code turns into one of those. Any360 neve
 draws, file reads and, once natively bound, the XDK's functions.
 
 So each title gets a **title adapter**, written when the title is ported (section "Generic, per title, and
-fine-tuning"): it reads how the original picks a prompt glyph and redirects that choice to `GlyphFor`. The adapter is
+fine-tuning"): it reads how the original picks a prompt glyph and redirects that choice to `PlayerGlyph`. The adapter is
 small and declarative where it can be (tables of codepoints, tokens, texture hashes, a function's address) and code
 where it must be. Any360 provides the mechanisms adapters are built from, each generic and unit-tested once:
 
 | | How | Generic part (Any360) | Per-title part (the adapter) | Covers |
 |---|---|---|---|---|
-| **A. Texture region substitution** | when the texture cache uploads a guest texture whose content hash is known, the region holding a prompt glyph is replaced in the **host** image by the glyph the query answers; guest memory is never written | `any360::gfx` texture cache: hash at upload (it already untiles and uploads on change), region overwrite, re-upload when `GlyphGeneration` moves | `titles/<title>/glyphs.json`: texture hash, rectangle, logical control (found once with a capture tool) | glyph textures, atlases, bitmap fonts whose button characters sit in a font page |
+| **A. Texture region substitution** | when the texture cache uploads a guest texture whose content hash is known, the region holding a prompt glyph is replaced in the **host** image by the glyph the query answers; guest memory is never written | `any360::gfx` texture cache: hash at upload (it already untiles and uploads on change), region overwrite, re-upload when `PlayerGlyphGeneration` moves | `titles/<title>/glyphs.json`: texture hash, rectangle, logical control (found once with a capture tool) | glyph textures, atlases, bitmap fonts whose button characters sit in a font page |
 | **B. String token rewrite** | when a title's localized text reaches it through a file read, button tokens are rewritten to the bound control's token | `any360::sys` file layer: a read overlay applied to named files | the token syntax and the files | titles whose prompts are tokens in text (CoD-style) |
 | **C. Declared prompt function** | the title's repository names the function that draws "button N" (address or signature); a native wrapper maps N through the inverse binding before calling it | the wrapper and the declaration format, in the binding tables | the function's address/signature and its argument | any title, exactly, once that function is found (stage 2) |
-| **D. Mod hook** | a title or mod asks `GlyphFor` itself and draws | the API above | the title's own code | native ports, stage 3 |
+| **D. Mod hook** | a title or mod asks `PlayerGlyph` itself and draws | the API above | the title's own code | native ports, stage 3 |
 
 What gets swapped differs by where the title gets the glyph:
 
@@ -508,8 +513,8 @@ What this changes in the plan:
 - **Crackdown's overlay is the first title adapter.** It already does what an adapter does: its font's pad glyph
   records redirected per binding (swap) and their art replaced (family). The redirection becomes the generic mechanism
   **E** in Any360; what stays in Crackdown's repository is its adapter (the font object's address, the record layout,
-  codepoint U+0190 + n -> logical control), now asking `GlyphFor` instead of the `keybind_*` cvars, which the bindings
-  file replaces. Records are rewritten when `GlyphGeneration` moves, not every frame.
+  codepoint U+0190 + n -> logical control), now asking `PlayerGlyph` instead of the `keybind_*` cvars, which the bindings
+  file replaces. Records are rewritten when `PlayerGlyphGeneration` moves, not every frame.
 - **Two layers, kept apart.** *Which* position a prompt names (the swap) and *how* that position looks (the family)
   are two steps: swap through tokens, glyph records, a Flash variable or a declared function; art through the texture
   region of section 4 A keyed by position and family. Texture substitution alone can do both where each button has
@@ -522,7 +527,7 @@ What this changes in the plan:
 
 **E. Font glyph record redirection** (added from Crackdown): the title's repository declares where its button font's
 glyph table lives (the font object, the offset of the character map and records, the record's rectangle fields) and
-which codepoint is which logical control; Any360 rewrites the rectangles when `GlyphGeneration` moves (not every frame,
+which codepoint is which logical control; Any360 rewrites the rectangles when `PlayerGlyphGeneration` moves (not every frame,
 as the Crackdown overlay does today), and its glyph set provides the replacement page. Generic code, per-title data;
 unit-tested on a synthetic font table in guest memory.
 
@@ -559,7 +564,7 @@ Each block gets its unit tests before it is used in game, and is turned on only 
 | 1a | The bindings file and `InputMapper` (section 2), layer 1 on the controller the host reports (the `gamepad` profile, every source a pad has), `--any360_input_bindings` | parser and mapper tests (every target and source kind, swap, trigger as button, button as axis, stick direction, invert, identity, bad entries); A/B swap felt in a menu of two titles; cost a sample measured |
 | 1b | Keyboard/mouse profile, per-device profiles (needs phase 0's per-device states) | tests green; the runtime's `keybind_*` replaced only after the keyboard profile is checked in game |
 | 2 | Automatic families and active device (section 3), per-family profiles chosen per event (section 2) | detection table tests; in game, with no setting: Xbox, PlayStation, Switch pad and the Steam Deck detected, hot-plug, pad -> keyboard -> DualSense mid-game with bindings and glyphs following |
-| 3 | Glyph sets and `GlyphFor` (section 3) | sets complete for every family; query tests; the launcher draws from the same sets |
+| 3 | Glyph sets and `PlayerGlyph` (section 3) | sets complete for every family; query tests; the launcher draws from the same sets |
 | 4 | Launcher controls module (section 6) | module tests; a swap made in the launcher reaches the game's input |
 | 5 | Mechanism E (font glyph records) and the first title adapter, Crackdown's (its overlay on the Any360 API) | E's tests on a synthetic font table; Crackdown's pad prompts follow a swap and a device change, side by side captures; cost measured |
 | 6 | The other adapters, each bringing the mechanism it needs: Simpsons (B, tokens; `buttons.ffn`), TDU (A, clip bitmaps; `/:WhatButton`), CoD (its binds, C7), Mirror's Edge (its prompts; its UE3 bindings), Crackdown's XUI images, Far Cry 3 (C, declared prompt functions: built 2026-12-23) | each test bench's pad prompts follow the bindings and the device |
@@ -614,4 +619,4 @@ Each block gets its unit tests before it is used in game, and is turned on only 
   binding for both: context-aware bindings are out of scope until a title needs them.
 - Titles that draw prompts through vector UI (Scaleform) render glyphs from their own SWF bitmaps or fonts: A still
   applies if those end up as textures; if they are vector shapes, only C reaches them.
-- XAM's own UI (message boxes, the guide) is drawn by Any360's host and uses `GlyphFor` directly.
+- XAM's own UI (message boxes, the guide) is drawn by Any360's host and uses `PlayerGlyph` directly.

@@ -1,13 +1,13 @@
 # Running a title on any360::sys: the full switch
 
-The goal (decided 2026-11-02, confirmed 2026-11-05): a recompiled title runs its whole kernel on any360::sys â€”
-threads, objects, memory, files, XAM, audio â€” with ReXGlue left as the oracle and as the loader. Today only the graphics
-calls are bound (`layer/host/rexglue`, `ANY360_REXGLUE_GRAPHICS_EXPORTS`). This is the plan to get the rest there,
-first on Crackdown (`crackdown-any360-test`), one subsystem at a time, each tested in game before the next.
+The goal (decided 2026-11-02, confirmed 2026-11-05): a recompiled title runs its whole kernel on any360::sys -
+threads, objects, memory, files, XAM, audio - with ReXGlue left as the oracle and as the loader. Steps 0 to 10 are done (the
+state of each step: [below](#state-of-each-step)); this was the plan to get there, first on Crackdown
+(`crackdown-any360-sys`), one subsystem at a time, each tested in game before the next.
 
 ## What exists
 
-- **602 system calls and variables** in `layer/sys/ppc/exports.cpp` (`kExports`, `kVariables`), every call the
+- **The system calls and variables** (874 native of 2,947 in `db/system_calls.json` on 2026-12-30) in `layer/sys/ppc/exports.cpp` (`kExports`, `kVariables`), every call the
   reference implements, each checked by scenario tests and, where the reference can be compared, by
   `sys_io_tests` / `sys_runtime_tests`.
 - **The override mechanism**: the executable defines `__imp__<name>`, which the linker prefers to the runtime
@@ -34,7 +34,7 @@ first on Crackdown (`crackdown-any360-test`), one subsystem at a time, each test
 4. **Files the runtime mounted.** The binder mounts the same host directories on Any360's file system (`game:` on the
    title's files, the cache partition, the content root for saves) before the first file call.
 5. **XMA decoding.** any360::sys keeps the XMA contexts; decoding them is an `XmaBackend`'s job, which does not exist
-   yet. Until one does, audio stays on ReXGlue (`XAudio*`, `XMA*` keep the runtime's exports) â€” the one group the
+   yet. Until one does, audio stays on ReXGlue (`XAudio*`, `XMA*` keep the runtime's exports) - the one group the
    switch leaves behind on purpose.
 
 ## Steps
@@ -284,7 +284,7 @@ calls: `XAudioRegisterRenderDriverClient`, `XAudioGetVoiceCategoryVolumeChangeMa
 
 - **The decoder is any360::sys's** (`any360_sys_xma`, `xma.h`): an `XmaBackend` running the XMA hardware's context
   machinery (packets, frames spanning packets, loops, the output ring the title reads), ported from Xenia's XmaContext
-  (BSD), each frame decoded by FFmpeg's xmaframes decoder â€” Any360's own build of the ReXGlue SDK's FFmpeg
+  (BSD), each frame decoded by FFmpeg's xmaframes decoder - Any360's own build of the ReXGlue SDK's FFmpeg
   (`layer/sys/third_party/ffmpeg`, with its x86 assembly; every title links it, never an SDK's own copy). A separate
   target, so the core needs no FFmpeg.
   `xma_tests` checks the machinery; decoding itself is checked in game (no stream ships with the repository).

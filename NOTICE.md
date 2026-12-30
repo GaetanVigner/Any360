@@ -9,10 +9,20 @@ so that patches to the SDK and code derived from it can be carried here and offe
 
 [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), copyright Tom Clay and contributors, BSD 3-Clause License, is
 itself derived in part from [Xenia](https://github.com/xenia-project/xenia) (BSD license). The SDK patch series this
-repository will carry modifies ReXGlue source files and keeps their license headers; ReXGlue is not vendored here, it
-is pinned by version, commit and archive hash (`sdk/baseline.env`).
+repository carries (`sdk/rexglue-sdk/patches`, `base`, `runtime-linux`, `install`) modifies ReXGlue source files and
+keeps their license headers; ReXGlue is not vendored here, it is pinned by version, commit and archive hash
+(`sdk/rexglue-sdk/baseline.env`).
 
-## Crackdown and The Simpsons Game ports
+## Vendored third-party code
+
+Each folder carries its own NOTICE.md with its license and what was changed:
+
+- `layer/sys/third_party/ffmpeg`: FFmpeg's XMA decoding, **LGPL-2.1 or later** (`COPYING.LGPLv2.1`), not BSD;
+- `layer/gfx/third_party/xenos_shader`: the Xenos microcode to SPIR-V translator from the ReXGlue SDK (Xenia's, BSD 3-Clause);
+- `layer/gfx/third_party/fsr1`: AMD FidelityFX Super Resolution 1 (MIT);
+- `layer/gfx/third_party/glslang`, `fmt`, `vulkan-headers`: see their NOTICE.md.
+
+## The Crackdown and The Simpsons Game ports
 
 The layer was extracted from the Crackdown port (GPL-2.0 repository, upstream saulob/crackdown-xbox360-recompiled);
 the parts carried here are the author's own SDK patches, host code and tools, relicensed by their author under BSD
@@ -26,8 +36,8 @@ GPL-3.0) is measured by the tools and cited in the documents; no code from it is
 The repository never contains data or binaries of any Xbox 360 title: no executable bytes, no disassembly, no assets, no
 recompiled output. Reports contain counts, guest addresses, hashes, kernel export names and PowerPC instruction
 mnemonics only. A title's reconstructed source (stage 2 of the design) lives in that title's own repository, under
-the rules decompilation projects follow: no assets, no original binaries, the player's own copy of the game required. The XDK D3D runtime binding (planned) stores hashes of normalised function bytes and role names, not
-the bytes. Anyone running the tools does so against their own copy of a game they own.
+the rules decompilation projects follow: no assets, no original binaries, the player's own copy of the game required. The XDK library recognition and the D3D runtime binding (`titles/<title>/d3d_names.json`,
+`d3d_layout.json`) store addresses, hashes of normalised function bytes and role names, never the bytes. Anyone running the tools does so against their own copy of a game they own.
 
 ## Trademarks
 

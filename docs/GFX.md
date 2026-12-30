@@ -28,7 +28,8 @@ portable C++23 with no dependency on a graphics API. The renderer behind it is V
 
 `layer/sys/CMakeLists.txt` adds this directory, and `layer/sys/test.ps1` runs the gfx tests with the other tests.
 The translated shaders run on the NVIDIA (RTX 5070 Ti) and AMD (Radeon integrated) Windows drivers with identical
-pixels; RADV on the Steam Deck is still to run.
+pixels, and with RADV on a Steam Deck OLED (docs/perf/archive/2026-12-22-deck-me-settings,
+2026-12-22-deck-structured-jumps).
 
 ## The command processor
 

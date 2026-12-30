@@ -156,11 +156,9 @@ Taking each of these needs a test against the ISA models first.
 
 - Crackdown `0052-vrsqrtefp-bit-exact-estimate`: `vrsqrtefp` gives the hardware's estimate instead of an exact
   `1/sqrt`. It also patches the `pch_h.inja` template, which is embedded in `rexglue.exe`.
-- Crackdown `0095-fused-vector-multiply-add`: `vmaddfp` / `vnmsubfp` (and the 128 forms) round once, and
-  `vmsum3fp128` / `vmsum4fp128` sum in double and round once. It also patches `pch_h.inja`, and it is adapted from
-  Unowa001's crackdown-recomp (BSD 3-Clause), whose notice has to come with it.
 
-Split/Second's series has the same three codegen patches as Crackdown (0005, 0052, 0095), byte for byte.
+Crackdown's `0095-fused-vector-multiply-add` is in the series as `0004-fused-vector-multiply-add`. Split/Second's
+series has the same three codegen patches as Crackdown (0005, 0052, 0095), byte for byte.
 
 ## Checked and not needed
 

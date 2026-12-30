@@ -94,8 +94,9 @@ compiled before its draw), `--report-seconds S`, `--json FILE`, `--check FILE`, 
 
 ## Tests
 
-`any360_bench --frames 240 --check bench/expected/<scene>.txt` runs in `layer\sys\test.ps1` for each scene (`city.txt`,
-`msaa2.txt`, `msaa4.txt`, `stream.txt`, `jobs.txt`), and each scene again under the Vulkan validation layer on each GPU given (0 validation
+`any360_bench --frames 240 --check bench/expected/<scene>.txt` runs in `layer\sys\test.ps1` for each scene it lists (city,
+msaa2, msaa4, stream, jobs, xma, hdr, hdr16, records, memexport, exports, exports-stream and gpu; the v2 scenes kernel,
+xdk and load have expected files but are not in the suite yet), and each scene again under the Vulkan validation layer on each GPU given (0 validation
 messages). The msaa scene also checks that the title read every occlusion query; the stream scene, that no read, wait, completion, decompression or attribute/open/close call failed, that every frame made its four reads and its LZX texture, that every byte the title received (after decompression) hashes as expected, and that the streamed textures were uploaded again; the jobs scene, that every job of every frame was done, its results the same as computed
 again without the job system (they depend only on the frame and the job, not on which worker ran it or when), and
 that the periodic timer expired. It checks that every frame was swapped and no draw failed,

@@ -32,10 +32,10 @@ its files are in `titles/<title>/pipeline.json` (nothing of the game enters this
 | verify | `python pipeline/any360.py <title> verify` | runs the title's sandbox golden tests (`verify_command`): each bound function on recorded inputs against the recompiled original |
 | status | `python pipeline/any360.py <title> status` | the counts per module (the title's own progress; `tools/build_db.py` + `tools/progress_page.py` draw the global page) |
 
-The binding mechanism is the one the Crackdown port uses today: `CRACKDOWN_BIND(address, handler)` makes the
-generated `sub_address` jump to `handler(ctx, base, original)`; the handler can call the original, so a function is
-bound first (no behaviour change), then its decompiled body replaces the call, then the golden test proves them equal.
-Any360's `ANY360_BIND` (planned, `src/any360/bind.h`) is the same macro without the title's name.
+A bind makes the generated `sub_address` jump to a handler that can call the original, so a function is bound first
+(no behaviour change), then its decompiled body replaces the call, then the golden test proves them equal. Any360's
+natives are bound with `ANY360_XDK_BIND` / `ANY360_D3D_BIND` (`layer/host/rexglue/include/any360/host/`); a port binds
+the functions it rewrites in its title's own code with `ANY360_TITLE_BIND` (`any360/host/title_natives.h`).
 
 ## Any360's natives in a new port
 
@@ -99,13 +99,15 @@ files no native and no title build is compiled from (`TITLE_FILES`: the names, t
 
 ## Which functions first
 
+Migration work is ordered by measured calls ([ROADMAP.md](ROADMAP.md), CLAUDE.md "Doing the work"). Inside a title's
+own code:
+
 1. **Library ranges** are not decompiled: the XDK D3D runtime becomes `any360::gfx`, the CRT the host CRT, Havok a
    shared decompiled copy. Recognising them by signature (hash of normalised bytes → role) is what makes this
    reusable across titles.
 2. **Leaf functions with goldens** (math, string, container helpers): cheapest to decompile and verify, and they are
    the dependencies of everything else.
-3. **The functions the port already binds** (Crackdown: 103, frame pacing, physics steps, render passes, audio;
-   Simpsons: 27, clock, ring waits, outlines): their handlers exist, their decompiled bodies document what the hook
+3. **The functions the port already binds**: their handlers exist, their decompiled bodies document what the hook
    changed.
 4. **Modules by call-graph closure**: a subsystem whose functions only call each other and the libraries (the
    inventory's instruction counts weight the treemap; the call graph from Ghidra gives the closure).

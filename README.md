@@ -8,8 +8,8 @@ ARM64 and WebAssembly from the player's own copy of the game data, the way the p
 [awesome-decomp-games](https://submitgame.github.io/awesome-decomp-games/) do. What one title needed is reused by
 the next: Any360 lists every function of the platform a port must provide, and how much of it is native.
 
-Started from the [Crackdown port](https://github.com/GaetanVigner/CrackdownRewrite) (ReXGlue v0.10.0), where 608 of
-the game's functions now run as native code; four more titles have followed it onto Any360 (below).
+Started from the [Crackdown port](https://github.com/GaetanVigner/CrackdownRewrite) (ReXGlue v0.10.0); thirteen more titles have
+followed it onto Any360 (`titles/`), five of them shown below.
 
 ## Games running on Any360
 
@@ -70,8 +70,9 @@ call: [docs/perf/FUNCTIONS.md](docs/perf/FUNCTIONS.md).
 
 ## License
 
-BSD 3-Clause ([LICENSE](LICENSE)). ReXGlue, which stage 0 patches and links, is BSD 3-Clause too; see
-[NOTICE.md](NOTICE.md) for what the repository may and may not contain.
+BSD 3-Clause ([LICENSE](LICENSE)). ReXGlue, which stage 0 patches and links, is BSD 3-Clause too; the vendored FFmpeg
+XMA decoder is LGPL-2.1. See [NOTICE.md](NOTICE.md) for the third-party code and for what the repository may and may
+not contain. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Thanks to the contributors
 

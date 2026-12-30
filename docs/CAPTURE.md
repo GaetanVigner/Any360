@@ -77,8 +77,9 @@ writer.Close();                                                                 
 
 ### In ReXGlue (the reference)
 
-To capture under a title's ReXGlue build, the title's repository patches the SDK's `src/graphics/command_processor.cpp`.
-For Crackdown, that repository is CrackdownRewrite, alongside its existing `gpu_draw_trace` cvars.
+Any360's base patch `sdk/rexglue-sdk/base/0130-any360-frame-capture.patch` adds the writer to the SDK's
+`src/graphics/command_processor.cpp` (cvar `gpu_any360_capture`) for every title built on the shared SDK; a title on
+`any360::gfx` captures with `any360_gpu_capture` / `any360_gpu_capture_kicks`.
 
 | Point | Where in the SDK | Call |
 |---|---|---|

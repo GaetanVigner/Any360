@@ -12,10 +12,10 @@ recompilation gives a running game on day one: that running game is Any360's sca
 native replacement is checked against. The goal is a game that no longer links the ReXGlue runtime, the GPU emulation
 or the generated PowerPC-context code at all.
 
-Started from the [Crackdown port](https://github.com/GaetanVigner/CrackdownRewrite) (ReXGlue v0.10.0, 120 SDK
-patches, a native Vulkan renderer in progress, 103 functions already replaced by hand-written C++); the next title is
-[The Simpsons Game](https://github.com/GaetanVigner/TheSimpsonsGameRewrite). This document says what the path is,
-what Any360 holds, what each game's repository holds, and how progress is counted.
+Started from the [Crackdown port](https://github.com/GaetanVigner/CrackdownRewrite) (ReXGlue v0.10.0); fourteen titles
+are on Any360 now (`titles/`). This document says what the path is, what Any360 holds, what each game's repository
+holds, and how progress is counted. Where each title and each function stands: the [progress page](progress.html),
+[ROADMAP.md](ROADMAP.md) and [NATIVES.md](NATIVES.md).
 
 Rules that do not change: Any360 holds no game data (no executables, assets, ISOs, extracted files) and no recompiled
 output. The reconstructed source of a title lives in that title's own repository, as decompilation projects do; Any360
@@ -35,8 +35,8 @@ stage 3  portable native codebase    no PPC context, no 4 GB guest memory, data 
                                      every target the platform layer supports, WebAssembly included
 ```
 
-Each stage is measurable per title, and the stages overlap: Crackdown is at stage 1 for the GPU (one render pass
-native, 29 to go), at stage 2 for 103 functions, and at stage 0 for everything else.
+Each stage is measurable per title, and the stages overlap: a title runs on stage 1 for its system calls and graphics
+while its own code is still the recompiled one.
 
 ### Stage 0: the static recomp as scaffold and oracle
 
@@ -74,19 +74,17 @@ implements them once, portably, in Any360:
 The coverage reports list each import with its state; stage 1 is done for a title when its import table resolves
 to `any360::sys` and the binary no longer links `rexruntime`.
 
-The GPU is the larger half. The title's XDK D3D runtime writes PM4; Any360 turns the title's draws into **draw
-records** (`DrawRecord`: pass, shaders, immutable shared state blocks, index source) and renders them natively with
-Vulkan: host render targets per surface instead of EDRAM emulation, one pass instead of per-tile replays, the Xenos
-microcode translated to SPIR-V once and cached, textures untiled at load. Two record sources exist and both are kept:
-game-side hooks on the XDK draw functions (Crackdown: exact for 99.9% of GPU draws, the shadow atlas drawn natively and
-validated), or a decode of the PM4 stream (the Simpsons plan). At stage 3 the XDK D3D runtime itself is decompiled and
-its calls become `any360::gfx` calls directly; the records are then the renderer's internal format, no PM4 anywhere.
+The GPU is the larger half. `any360::gfx` ([GFX.md](GFX.md)) reads the title's command stream in its own command
+processor and renders it with Vulkan: host render targets per surface instead of EDRAM emulation, the Xenos microcode
+translated to SPIR-V once and cached, textures untiled at load. The current direction ([D3D.md](D3D.md)) replaces each
+title's XDK D3D runtime with native code that writes no PM4 at all (draw records, `layer/xdk/include/any360/xdk/d3d_records.h`,
+submitted directly), toward a native Vulkan renderer whose primary target is small hardware (Steam Deck class).
 
 ### Stage 2: decompilation, function by function
 
 The reconstructed source replaces the generated code one function at a time, through the same hook mechanism the
-Crackdown port uses today (`CRACKDOWN_BIND(address, handler)`: the generated `sub_X` jumps to the C++ handler, which
-can still call the original). The workflow, run with REA (reverse-engineer-anything) on the decrypted XEX image:
+ports use (`ANY360_XDK_BIND` / `ANY360_D3D_BIND` for Any360's natives, the port's own bind macro for its own code:
+the generated `sub_X` jumps to the C++ handler, which can still call the original). The workflow, run with REA (reverse-engineer-anything) on the decrypted XEX image:
 
 1. **Structure first**: functions (ReXGlue's analysis plus `find-missing-functions.py` for pointer-only targets),
    vtables and RTTI class names (the Crackdown image has them: the engine's classes, Havok, XAudio, the XDK), the
@@ -102,8 +100,7 @@ can still call the original). The workflow, run with REA (reverse-engineer-anyth
    it to functions that call others (the callees still recompiled) and to recorded memory snapshots.
 4. **Count**: functions decompiled and verified / total, per module (progress page).
 
-This is what the 103 Crackdown bindings already are, done by hand for frame pacing, physics step fixes, audio and the
-renderer hooks; stage 2 makes it systematic and tool-driven.
+The pipeline that does this is [PIPELINE.md](PIPELINE.md) (`pipeline/any360.py`).
 
 ### Stage 3: the portable codebase
 
@@ -116,7 +113,7 @@ Android, WebAssembly.
 
 ## 2. What Any360 holds, what a game's repository holds
 
-| | Any360 (this repository) | A title's repository (CrackdownRewrite, TheSimpsonsGameRewrite) |
+| | Any360 (this repository) | A title's repository (CrackdownRewrite and the other ports) |
 |---|---|---|
 | stage 0 | the pinned ReXGlue baseline and SDK patch series; the build scripts; the coverage and census tools | the game manifest, the generated code (local, never committed), the title's own patches |
 | stage 1 | `any360::sys` (portable kernel / XAM semantics), `any360::gfx` (records, PM4 decoder, native renderer), the frame ABI, platform layer | the import binding table, render pass names and hooks, settings, launcher, achievements data |
@@ -124,36 +121,15 @@ Android, WebAssembly.
 | stage 3 | the platform layer, asset converters' framework | the title's asset converters and build targets |
 | always | progress page, per-title reports (counts, names, addresses, hashes) | the game-specific code |
 
-What moves from the Crackdown repository first, because it is already generic: the SDK patch series, `hle_frame_abi.h`,
-`hle_records.h`, `pm4_decode.h`, the record walker with its XDK roles abstracted, `guest_sandbox.h` and the golden
-format, the patch guard tests, `find-missing-functions.py`, the crash mapping recipe. The XDK D3D runtime is bound by
-**signature** (a hash of the normalised function bytes → role), as the Simpsons project does, so the renderer hooks and
-the stage 2 library recognition are the same code for every title built with the same XDK; the table holds hashes and
-roles, never bytes.
-
 ## 3. How a title uses Any360
 
-A title's repository depends on Any360 as a CMake package (FetchContent or submodule, pinned to a tag) and declares
-what it is at:
-
-```cmake
-include(FetchContent)
-FetchContent_Declare(any360 GIT_REPOSITORY https://github.com/GaetanVigner/Any360 GIT_TAG v0.1.0)
-FetchContent_MakeAvailable(any360)
-any360_title(crackdown
-    MANIFEST crackdown_manifest.toml          # stage 0: ReXGlue codegen, pinned SDK + Any360 series
-    XDK_BINDINGS generated/default            # signature-resolved XDK roles for this build of the game
-    SYSTEM any360::sys                        # stage 1: native system layer instead of rexruntime
-    GRAPHICS any360::gfx                      # stage 1: native renderer instead of rexgpu-xenos
-    DECOMP src/decomp                         # stage 2: reconstructed source bound over the generated code
-    GOLDENS tests/golden)
-```
-
-Each option can stay on the ReXGlue side while the native one is built (`SYSTEM rexruntime`, `GRAPHICS rexgpu-xenos`)
-so that A/B comparisons against the oracle remain possible until a title reaches stage 3. The Simpsons recomp would
-first move from its vendored v0.8.0 fork to the pinned baseline plus the series (its kernel export set is the same,
-nothing in its instruction or import profile differs in a way that matters, section 5), then take `any360::gfx` with
-PM4 decode as its record source.
+A title's repository builds against an Any360 checkout it is given (`<TITLE>_ANY360_DIR`, for example
+`SIMPSONS_ANY360_DIR`), always at `origin/main` (CLAUDE.md, "Repository and sessions"). Any360 describes the title in
+`titles/<title>/`: `pipeline.json` (image, generated code, port sources, for [PIPELINE.md](PIPELINE.md)), `modules.json`
+(library ranges), `d3d_names.json` / `crt_names.json` and `d3d_layout.json` (what its builds of the XDK hold), and
+`own_code.json` (rows proven against its own code). The title binds Any360's natives with `ANY360_XDK_BIND` /
+`ANY360_D3D_BIND` and switches its system calls group by group ([SYS_BINDING.md](SYS_BINDING.md)); each switch
+can be turned off at run time, so A/B comparisons against the reference stay possible.
 
 ## 4. Measuring
 
@@ -165,11 +141,11 @@ native port must handle first, the `Vd*` imports, instruction families, mnemonic
 functions and how many the port replaces natively. `--compare` writes what only one title needs. At stage 1 the same
 tool reports the state against `any360::sys` instead of the ReXGlue runtime.
 
-### 4.2 At run time: the GPU census (planned)
+### 4.2 At run time: the GPU census
 
 PM4 opcodes, shader instruction families, render target and texture formats, MSAA, EDRAM aliasing, predicated tiling,
 occlusion queries, memexport: collected by the stage 0 scaffold (Crackdown patches 0107 `gpu_frame_stats`, 0108/0113
-draw trace) into `coverage/gpu-<title>.json`, shown on the progress page as emulated / native per feature.
+draw trace) into `db/gpu.json` and `db/gpu_usage.json`, shown on the progress page as emulated / native per feature.
 
 ### 4.3 Counting rules
 
@@ -191,20 +167,26 @@ instruction mix (so that what matters first comes first) and tracks its own game
 - *Native* render pass: validated against the emulated image at its resolve, then shown from the native renderer.
 - *Component done*: in this repository, buildable, used by at least one title from here rather than from a copy.
 
-## 6. Repository layout (target)
+## 5. Repository layout
+
+The full index of the repository, its database and its tools: [REPOSITORY.md](REPOSITORY.md).
 
 ```text
 any360/
-  README.md  LICENSE  NOTICE.md
-  docs/            DESIGN.md, COMPARISON.md, progress.html / .svg / .json, coverage/<title>.{md,json}
-  layer/           status.json (components by stage, with states)
-  sdk/             stage 0: rexglue-sdk/baseline.env, rexglue-sdk/patches/NNNN-*.patch, build-rexglue.ps1 (started: codegen)
-  src/sys/         stage 1: any360::sys, the portable kernel / XAM semantics                            (planned)
-  src/gfx/         stage 1: hle_frame_abi.h, hle_records.h, pm4_decode.h, record walker, Vulkan renderer (planned)
-  src/platform/    stage 3: SDL3 window / input / audio, file system, build targets                      (planned)
-  decomp/          stage 2: REA pipeline (symbol recovery, library signatures, decompile + bind + golden) (planned)
-  tests/           guest_sandbox.h, pm4 decode tests, ABI equality test, patch guards                   (planned)
-  tools/           coverage.py, patch_inventory.py, progress_page.py; census, crash map, missing functions
-  cmake/           any360_title                                                                         (planned)
+  README.md  LICENSE  NOTICE.md  CONTRIBUTING.md  CLAUDE.md  VERSION
+  docs/            design, rules and generated pages (progress, ROADMAP, NATIVES, perf/FUNCTIONS); archive/ for retired notes
+  db/              the database: system calls, instructions, XDK functions, GPU units, natives, proofs (build_db.py)
+  layer/sys/       stage 1: any360::sys, the portable kernel / XAM semantics, and the test suite (test.ps1)
+  layer/gfx/       stage 1: any360::gfx, the command processor and the Vulkan renderer
+  layer/cpu/       Any360's PowerPC translator (CPU.md)
+  layer/xdk/       native XDK library functions (CRT, XAPI, XAudio, D3D, zlib, libpng): models, natives, tests, benches
+  layer/engines/   studios' shared engine code, keyed by engine and version
+  layer/host/      the glue a ReXGlue-built title links (binds, self-tests, settings)
+  bench/           any360_bench, Any360's own benchmark title (BENCH.md)
+  pipeline/        stage 2: the REA / Ghidra pipeline (PIPELINE.md)
+  sdk/             stage 0: rexglue-sdk/baseline.env and the patch series (SDK.md)
+  titles/<title>/  per-title data: pipeline.json, modules.json, names, layouts, own_code.json
+  tools/           build_db.py, progress_page.py, push.py, perf_index.py and the other tools
+  cmake/           shared CMake helpers (test classes, title icons)
+  packaging/       docker-stream (the N100 container)
 ```
-

@@ -36,8 +36,9 @@ recorded command buffers replayed by `sub_826C3750` (INDIRECT_BUFFER), not from 
 
 **The device stays in guest memory, in the runtime's layout.** Title code reads and writes it directly (the XDK's
 inline D3D functions compile into the game), so the native functions keep it exactly as the original ones do: the
-register mirror, the dirty masks, the resources' headers. A title's layout is a table (`titles/<title>/d3d.json`:
-the functions by name and address, the device's offsets), the code that uses it is Any360's and the same for every
+register mirror, the dirty masks, the resources' headers. A title's layout is a table (`titles/<title>/d3d_names.json`
+for the functions by name and address, `titles/<title>/d3d_layout.json` for the device's offsets; Crackdown's is
+`titles/crackdown/d3d.json`), the code that uses it is Any360's and the same for every
 title.
 
 **Three kinds of replacement, each checked its own way:**
