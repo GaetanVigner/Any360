@@ -1,0 +1,126 @@
+  control: vertex_shader moved by 8:        1511 of 2186 calls different, 1910 declined
+  control: pixel_shader moved by 8:         2991 of 3734 calls different, 362 declined
+  control: index_buffer moved by 8:         1433 of 3654 calls different, 442 declined
+  control: stream_stride moved by 8:        2107 of 3809 calls different, 287 declined
+  control: shader_stream_stride moved by 8: 2271 of 3954 calls different, 142 declined
+  control: tiling_flags moved by 8:         1805 of 3836 calls different, 260 declined
+  control: shader_flags moved by 8:         2577 of 3996 calls different, 100 declined
+  control: depth_flags moved by 8:          2838 of 3942 calls different, 154 declined
+  control: depth_control moved by 8:        3265 of 3917 calls different, 179 declined
+  control: color_control moved by 8:        97 of 3945 calls different, 151 declined
+  control: depth_word moved by 8:           1846 of 3942 calls different, 154 declined
+  control: blend_flags moved by 8:          752 of 3959 calls different, 137 declined
+  control: mirror_2180 moved by 8:          3215 of 3943 calls different, 153 declined
+  control: shader_interpolation moved by 8: 1786 of 3945 calls different, 151 declined
+  control: tile_bins moved by 8:            1830 of 3949 calls different, 147 declined
+  control: resource_fence moved by 8:       128 of 3946 calls different, 150 declined
+  control: gpu_done_frame moved by 8:       69 of 4000 calls different, 96 declined
+  control: shader_flag_mask another bit:    2362 of 3993 calls different, 103 declined
+  control: depth_word_mask another bit:     484 of 3942 calls different, 154 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests crackdown control: 0 failing
+  control: vertex_shader moved by 8:        1511 of 2186 calls different, 1910 declined
+  control: pixel_shader moved by 8:         2990 of 3734 calls different, 362 declined
+  control: index_buffer moved by 8:         1434 of 3655 calls different, 441 declined
+  control: stream_stride moved by 8:        2107 of 3809 calls different, 287 declined
+  control: shader_stream_stride moved by 8: 2271 of 3954 calls different, 142 declined
+  control: tiling_flags moved by 8:         1805 of 3836 calls different, 260 declined
+  control: shader_flags moved by 8:         2577 of 3996 calls different, 100 declined
+  control: depth_flags moved by 8:          2838 of 3942 calls different, 154 declined
+  control: depth_control moved by 8:        3265 of 3917 calls different, 179 declined
+  control: color_control moved by 8:        97 of 3945 calls different, 151 declined
+  control: depth_word moved by 8:           1846 of 3942 calls different, 154 declined
+  control: blend_flags moved by 8:          752 of 3959 calls different, 137 declined
+  control: mirror_2180 moved by 8:          3215 of 3943 calls different, 153 declined
+  control: shader_interpolation moved by 8: 1786 of 3945 calls different, 151 declined
+  control: tile_bins moved by 8:            1830 of 3949 calls different, 147 declined
+  control: resource_fence moved by 8:       128 of 3946 calls different, 150 declined
+  control: gpu_done_frame moved by 8:       69 of 4000 calls different, 96 declined
+  control: shader_flag_mask another bit:    2362 of 3993 calls different, 103 declined
+  control: depth_word_mask another bit:     484 of 3942 calls different, 154 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests forza2 control: 0 failing
+  control: vertex_shader moved by 8:        1432 of 2098 calls different, 1998 declined
+  control: pixel_shader moved by 8:         2991 of 3688 calls different, 408 declined
+  control: index_buffer moved by 8:         1462 of 3547 calls different, 549 declined
+  control: stream_stride moved by 8:        2045 of 3738 calls different, 358 declined
+  control: shader_stream_stride moved by 8: 2210 of 3852 calls different, 244 declined
+  control: tiling_flags moved by 8:         1734 of 3763 calls different, 333 declined
+  control: shader_flags moved by 8:         2320 of 3904 calls different, 192 declined
+  control: depth_flags moved by 8:          2801 of 3869 calls different, 227 declined
+  control: depth_control moved by 8:        3198 of 3840 calls different, 256 declined
+  control: color_control moved by 8:        94 of 3866 calls different, 230 declined
+  control: depth_word moved by 8:           1800 of 3846 calls different, 250 declined
+  control: blend_flags moved by 8:          730 of 3865 calls different, 231 declined
+  control: mirror_2180 moved by 8:          3112 of 3861 calls different, 235 declined
+  control: shader_interpolation moved by 8: 1821 of 3878 calls different, 218 declined
+  control: tile_bins moved by 8:            1805 of 3873 calls different, 223 declined
+  control: resource_fence moved by 8:       769 of 3849 calls different, 247 declined
+  control: gpu_done_frame moved by 8:       65 of 3919 calls different, 177 declined
+  control: shader_flag_mask another bit:    2276 of 3911 calls different, 185 declined
+  control: depth_word_mask another bit:     517 of 3853 calls different, 243 declined
+  control: query_flags moved by 8:          518 of 3854 calls different, 242 declined
+  control: tiling_options moved by 8:       1235 of 3854 calls different, 242 declined
+  control: color_info moved by 8:           1720 of 3869 calls different, 227 declined
+  control: surfaces moved by 8:             259 of 3866 calls different, 230 declined
+  control: target_format_mask another bit:  1238 of 3844 calls different, 252 declined
+  control: another form, hold:              177 of 3939 calls different, 157 declined
+  control: another form, hold_state:        137 of 3864 calls different, 232 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests simpsons control: 0 failing
+  control: vertex_shader moved by 8:        1428 of 2076 calls different, 2020 declined
+  control: pixel_shader moved by 8:         2961 of 3700 calls different, 396 declined
+  control: index_buffer moved by 8:         1418 of 3577 calls different, 519 declined
+  control: stream_stride moved by 8:        2077 of 3714 calls different, 382 declined
+  control: shader_stream_stride moved by 8: 2237 of 3874 calls different, 222 declined
+  control: tiling_flags moved by 8:         1823 of 3747 calls different, 349 declined
+  control: shader_flags moved by 8:         2295 of 3899 calls different, 197 declined
+  control: depth_flags moved by 8:          2772 of 3876 calls different, 220 declined
+  control: depth_control moved by 8:        3184 of 3831 calls different, 265 declined
+  control: color_control moved by 8:        92 of 3846 calls different, 250 declined
+  control: depth_word moved by 8:           1839 of 3867 calls different, 229 declined
+  control: blend_flags moved by 8:          744 of 3870 calls different, 226 declined
+  control: mirror_2180 moved by 8:          3131 of 3865 calls different, 231 declined
+  control: shader_interpolation moved by 8: 1810 of 3854 calls different, 242 declined
+  control: tile_bins moved by 8:            1816 of 3882 calls different, 214 declined
+  control: resource_fence moved by 8:       766 of 3842 calls different, 254 declined
+  control: gpu_done_frame moved by 8:       58 of 3917 calls different, 179 declined
+  control: shader_flag_mask another bit:    2288 of 3903 calls different, 193 declined
+  control: depth_word_mask another bit:     460 of 3818 calls different, 278 declined
+  control: query_flags moved by 8:          374 of 3882 calls different, 214 declined
+  control: tiling_options moved by 8:       1160 of 3865 calls different, 231 declined
+  control: color_info moved by 8:           1699 of 3864 calls different, 232 declined
+  control: surfaces moved by 8:             270 of 3887 calls different, 209 declined
+  control: target_format_mask another bit:  1260 of 3876 calls different, 220 declined
+  control: another form, hold:              179 of 3919 calls different, 177 declined
+  control: another form, hold_state:        47 of 3843 calls different, 253 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests gta4 control: 0 failing
+  control: vertex_shader moved by 8:        1432 of 2080 calls different, 2016 declined
+  control: pixel_shader moved by 8:         2964 of 3704 calls different, 392 declined
+  control: index_buffer moved by 8:         1413 of 3573 calls different, 523 declined
+  control: stream_stride moved by 8:        2074 of 3711 calls different, 385 declined
+  control: shader_stream_stride moved by 8: 2233 of 3869 calls different, 227 declined
+  control: tiling_flags moved by 8:         1821 of 3743 calls different, 353 declined
+  control: shader_flags moved by 8:         2293 of 3895 calls different, 201 declined
+  control: depth_flags moved by 8:          2777 of 3881 calls different, 215 declined
+  control: depth_control moved by 8:        3183 of 3831 calls different, 265 declined
+  control: color_control moved by 8:        91 of 3848 calls different, 248 declined
+  control: depth_word moved by 8:           1837 of 3866 calls different, 230 declined
+  control: blend_flags moved by 8:          758 of 3867 calls different, 229 declined
+  control: mirror_2180 moved by 8:          3126 of 3860 calls different, 236 declined
+  control: shader_interpolation moved by 8: 1810 of 3853 calls different, 243 declined
+  control: tile_bins moved by 8:            1815 of 3880 calls different, 216 declined
+  control: resource_fence moved by 8:       765 of 3845 calls different, 251 declined
+  control: gpu_done_frame moved by 8:       58 of 3917 calls different, 179 declined
+  control: shader_flag_mask another bit:    2288 of 3903 calls different, 193 declined
+  control: depth_word_mask another bit:     463 of 3823 calls different, 273 declined
+  control: query_flags moved by 8:          390 of 3883 calls different, 213 declined
+  control: tiling_options moved by 8:       1163 of 3866 calls different, 230 declined
+  control: color_info moved by 8:           1672 of 3859 calls different, 237 declined
+  control: surfaces moved by 8:             272 of 3886 calls different, 210 declined
+  control: target_format_mask another bit:  1214 of 3876 calls different, 220 declined
+  control: another form, hold:              167 of 3924 calls different, 172 declined
+  control: another form, hold_state:        55 of 3844 calls different, 252 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests burnoutparadise control: 0 failing

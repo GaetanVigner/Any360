@@ -386,16 +386,31 @@ own rate, one setting for every title. Any360 cannot lift a limit a title keeps 
 frame wait.
 
 - Once the title runs at the right speed at any rate, the port calls `SetDefaultFrameRate(<the title's original rate>)`
-  before `StartSystemFromSettings`, and its frame wait keeps to `FrameRate()`, read each frame (0: no wait).
-- A title whose loop waits for the vertical blank: `SetDefaultFrameRate(<its rate>, <blanks a frame>)` before
-  `StartGraphics`, nothing else to wire. The player's rate then sets the blanks' rate (`0`: 1000 frames a second);
-  `--any360_gpu_vblank_hz` goes over it. Only when neither the game's speed nor its videos count the blanks
-  (`SetVblankHz(60)` while a video plays, `SetVblankHz(0)` after).
+  before `StartSystemFromSettings`, lets its device present without the vertical blank, and calls `WaitForFrame()` once
+  a frame after its present: it keeps to `FrameRate()`, and a late frame or no limit waits for nothing.
+- A title that cannot present without waiting for the vertical blank: `SetDefaultFrameRate(<its rate>, <blanks a
+  frame>)` before `StartGraphics`, nothing else to wire. It costs frames below the limit, as a frame that misses its
+  blank waits for a later one (Fable II, drawing 40 frames a second: 24 with a limit of 60). The player's rate then
+  sets the blanks' rate (`0`: 1000 frames a second); `--any360_gpu_vblank_hz` goes over it. Only when neither the
+  game's speed nor its videos count the blanks (`SetVblankHz(60)` while a video plays, `SetVblankHz(0)` after).
 - A port with an older setting of its own passes that setting's value to `SetDefaultFrameRate`: the old name then still
   works, and `any360_frame_rate` goes over it.
 - The log gives the limit in force, or says that the setting changes nothing in a title that declares none.
 - The launcher's catalog entry of such a title lists the feature `frameRate`; without it the launcher greys the choice out.
 - A shown window with vsync is still held to the display's rate.
+
+Game speed (2026-12-26): a title whose simulation runs in fixed steps keeps to real time at any frame rate. Below its
+rate the next frame runs the steps it is behind, with no slow motion and no interpolation.
+
+- The port keeps one `any360::sys::FixedSteps steps(<the title's steps a second>)` for its simulation, calls
+  `StepsDue(steps)` once a frame and runs the title's step that many times (0 above the rate: the image is drawn again).
+- Only a stall over the cap (`FixedSteps`' second argument, 250 ms) drops game time, and the log says how much. Ordinary
+  slow frames never do.
+- `steps.Restart()` when a load, a pause or a video ends: that time is not the game's.
+- A step reads its input and plays its sounds once, as on the console: what the title does once an image stays out of it.
+- A step must cost less than its own length: a simulation slower than real time cannot catch up, and drops time at
+  every frame. `steps.totals()` counts the steps caught up, the stalls and the steps dropped.
+- `WaitForFrame` spaces the images only: it changes nothing in the game's time.
 
 Recorded runs (2026-11-24), for A/B measures on a player's route without the player: `--any360_input_record=<file>`
 records the first controller as the title receives it (buttons, triggers, sticks: every change the 1 kHz sampler

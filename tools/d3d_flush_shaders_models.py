@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Writes the reference models of the titles' own shader flush (their recompiled code, through tools/ppc_model.py) for
+host_d3d_flush_shaders_tests: a flush, a copy and a link model a module on this machine that has the build and whose
+image is here too (titles/<title>/pipeline.json's `generated` and `image`), and d3d_flush_shaders_models.h listing them
+with what tools/d3d_flush_shaders.py read of each. Nothing of a title is kept in the repository: the headers go to the
+build folder.
+
+Usage: d3d_flush_shaders_models.py <out folder> [<title> ...]   (no title: every title with a D3D layout)
+Standard library only, Python 3.8.
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import d3d_draw_helpers  # noqa: E402
+import d3d_flush_shaders as flush  # noqa: E402
+from d3d_texture_models import folders  # noqa: E402
+
+
+def image_of(title):
+    """(path, base, size) of the title's image, None when it is not here."""
+    pipeline = json.loads((ROOT / 'titles' / title / 'pipeline.json').read_text(encoding='utf-8'))
+    path = Path(pipeline['image']) if pipeline.get('image') else None
+    return (path, int(pipeline['image_base'], 16), path.stat().st_size) if path and path.exists() else None
+
+
+def calls_of(asm):
+    return [int(m.group(1), 16) for m in map(flush.CALL.match, asm[2:]) if m]
+
+
+def main():
+    out = Path(sys.argv[1])
+    titles = sys.argv[2:] or ['crackdown'] + sorted(p.parent.name for p in (ROOT / 'titles').glob('*/d3d_layout.json'))
+    out.mkdir(parents=True, exist_ok=True)
+    rows, includes, here = [], [], []
+    for title in titles:
+        found, image = folders(title), None
+        if found:
+            image = image_of(title)
+            values = d3d_draw_helpers.values_of(title)
+        for generated in found if image else ():
+            bodies = d3d_draw_helpers.title_bodies(title, generated.name)
+            build, refused = flush.recognise(bodies, values)
+            for address, reason in refused:
+                print('d3d_flush_shaders_models: %s %s sub_%08X left out: %s' % (title, generated.name, address, reason))
+            if not build:
+                continue
+            path, base, size = image
+            if not all(base <= a < base + size - 64 for a in (build['function'], build['swizzles'], build['sizes'])):
+                print('d3d_flush_shaders_models: %s %s left out: not the module of the title\'s image' % (title, generated.name))
+                continue
+            here.append(title)
+            functions = {int(n[-8:], 16): a for n, a in bodies.items()}
+            slots = calls_of(functions[build['copy']])
+            reserve, room = slots[0], calls_of(functions[build['list']])[0]
+            outside = [room] + [a for a in calls_of(functions.get(reserve, [])) if a != room]
+            if build['tail']:
+                outside.append(calls_of(functions[build['function']])[1])
+            name = '%s_%s' % (title, generated.name)
+            for part, root, others in (('flush', build['function'], [build['copy'], build['link']]),
+                                       ('copy', build['copy'], [build['link']]), ('link', build['link'], [])):
+                command = [sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py')]
+                for a in sorted(set(outside + others)):
+                    command += ['--external', '%08X' % a]
+                header = 'd3d_flush_shaders_%s_%s.h' % (name, part)
+                subprocess.run(command + [str(generated), 'd3d_flush_%s_%s' % (name, part), str(out / header),
+                                          '%08X' % root], check=True)
+                includes.append('#include "%s"' % header)
+            tests_byte = any(re.match(r'lbz r\d+,8\(r\d+\)$', s) for s in functions[build['copy']])
+            space = '&any360::xdk::reference::d3d_flush_%s_' % name
+            form = 'any360::host::rexglue::d3d_draw::FlushShaders<any360::host::rexglue::d3d_draw::detail::FlushForm{%s}>'
+            tail = 'true' if build['tail'] else 'false'
+            right, wrong = '%s, %d, %d' % (tail, build['hold'], build['hold_state']), []
+            if build['tail']:
+                wrong.append(('hold', 'true, %d, %d' % (build['hold'] + 64, build['hold_state'])))
+                wrong.append(('hold_state', 'true, %d, %d' % (build['hold'], build['hold_state'] + 64 if build['hold_state']
+                                                          else build['hold'] + 8)))
+            wrong += [(None, right)] * (2 - len(wrong))
+            rows.append('    {"%s", "%s", "%s", 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu,\n'
+                        '     %sflush::sub_%08X, %sflush::sub_%08X, %scopy::sub_%08X, %slink::sub_%08X,\n'
+                        '     %du, %s, %s, %du, %du, 0x%08Xu, 0x%08Xu,\n     &%s,\n     {%s}},' % (
+                            title, generated.name, path.as_posix(), base, build['function'], build['copy'], build['link'],
+                            space, build['function'], space, build['list'], space, build['copy'], space, build['link'],
+                            build['link_first'], 'true' if tests_byte else 'false', tail, build['hold'],
+                            build['hold_state'], build['swizzles'], build['sizes'], form % right,
+                            ',\n      '.join('{%s, &%s}' % ('"%s"' % n if n else 'nullptr', form % f) for n, f in wrong)))
+    lines = ['// Generated by tools/d3d_flush_shaders_models.py: the titles\' shader flush as their recompiled code runs it',
+             '// (any360/xdk/ppc_model.h). Do not edit.', '#pragma once', ''] + includes + [
+        '', 'using D3dFlushNative = bool (*)(PPCContext&, uint8_t*, const any360::xdk::Memory&, bool);',
+        'using D3dFlushModelCall = void (*)(any360::xdk::ppc_model::Ctx&, const any360::xdk::Memory&);',
+        'struct D3dFlushShadersModel {',
+        '  const char* title;', '  const char* module;', '  const char* image;',
+        '  uint32_t image_base, function, copy_function, link_function;',
+        '  D3dFlushModelCall flush, list, copy, link;',
+        '  uint32_t link_first;', '  bool copy_tests_byte;  // the copy, not the link, tests byte 8 of the part',
+        '  bool tail;', '  uint32_t hold, hold_state, swizzles, sizes;', '  D3dFlushNative native;',
+        '  struct Wrong {', '    const char* what;', '    D3dFlushNative native;', '  } wrong[2];', '};',
+        'inline const D3dFlushShadersModel kD3dFlushShadersModels[] = {'] + rows + ['    {},', '};']
+    text = '\n'.join(lines) + '\n'
+    target = out / 'd3d_flush_shaders_models.h'
+    if not target.exists() or target.read_text(encoding='utf-8') != text:
+        target.write_text(text, encoding='utf-8')
+    print('d3d_flush_shaders_models: %d functions (%s)' % (len(rows), ', '.join(here)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

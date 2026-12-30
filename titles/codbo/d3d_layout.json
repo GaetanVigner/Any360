@@ -858,6 +858,62 @@
    ],
    "reference": 12472
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 6 functions",
+   "functions": [
+    "sub_824A3720",
+    "sub_824A3CD8",
+    "sub_824A40C8",
+    "sub_824AED20"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12297,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 3 functions",
+   "functions": [
+    "sub_824A3720",
+    "sub_824A3CD8",
+    "sub_824A40C8"
+   ],
+   "reference": 11841
+  },
+  "tiling_pending[1]": {
+   "value": 12363,
+   "evidence": "the byte that says which id the draws' query word is taken from, in 3 functions",
+   "functions": [
+    "sub_824A3720",
+    "sub_824A3CD8",
+    "sub_824A40C8"
+   ],
+   "reference": 11907
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_824AA900",
+    "sub_824AAC50"
+   ],
+   "reference": 2
+  },
+  "tile_bins": {
+   "value": 12884,
+   "evidence": "the word SetPredication writes after SET_BIN_MASK_LO's header, in 1 function",
+   "functions": [
+    "sub_824BDB70"
+   ],
+   "reference": 12428
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
+   "functions": [
+    "sub_824BDB70"
+   ],
+   "reference": 10804
+  },
   "query_flags": {
    "value": 10941,
    "evidence": "the byte the segment's close tests and the kick tests and sets",
@@ -938,6 +994,41 @@
    ],
    "reference": 64
   },
+  "no_query_mask": {
+   "value": 12,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_824AA900",
+    "sub_824AAC50"
+   ],
+   "reference": 8
+  },
+  "query_options_mask": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_824AA900",
+    "sub_824AAC50"
+   ],
+   "reference": 64
+  },
+  "query_pending": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_824AA900",
+    "sub_824AAC50"
+   ],
+   "reference": 2
+  },
+  "target_format_mask": {
+   "value": 8,
+   "evidence": "the options' bit set for a target's format, in 1 function",
+   "functions": [
+    "sub_824AA900"
+   ],
+   "reference": 0
+  },
   "blend_extent": {
    "value": 12032,
    "reference": 11576,
@@ -945,7 +1036,6 @@
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
@@ -963,13 +1053,6 @@
   "color_mask_set",
   "target_as_wide",
   "tiling_options",
-  "tiling_pending[0]",
-  "tiling_pending[1]",
-  "query_mask",
-  "no_query_mask",
-  "query_options_mask",
-  "query_pending",
-  "target_format_mask",
   "command_end",
   "begin_end",
   "segment",
@@ -986,7 +1069,6 @@
   "scissor_enable",
   "tile_count",
   "tile_offsets",
-  "tile_bins",
   "sample_control",
   "surface_viewport",
   "surface_scissor",
@@ -1020,7 +1102,6 @@
   "mark_write",
   "ring_base",
   "ring_wrap",
-  "tiling_bins_set",
   "tile_values",
   "tiling_hiz_height",
   "tiling_begin_flags",
@@ -1038,7 +1119,6 @@
   "stream_offset"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
@@ -1056,13 +1136,6 @@
   "color_mask_set": 11580,
   "target_as_wide": 11748,
   "tiling_options": 10815,
-  "tiling_pending[0]": 11841,
-  "tiling_pending[1]": 11907,
-  "query_mask": 2,
-  "no_query_mask": 8,
-  "query_options_mask": 64,
-  "query_pending": 2,
-  "target_format_mask": 0,
   "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
@@ -1079,7 +1152,6 @@
   "scissor_enable": 11576,
   "tile_count": 12468,
   "tile_offsets": 12712,
-  "tile_bins": 12428,
   "sample_control": 10556,
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
@@ -1113,7 +1185,6 @@
   "mark_write": 21280,
   "ring_base": 14520,
   "ring_wrap": 14524,
-  "tiling_bins_set": 10804,
   "tile_values": 12832,
   "tiling_hiz_height": 12896,
   "tiling_begin_flags": 12908,
@@ -1163,14 +1234,6 @@
    "value": 12204,
    "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
   },
-  "tiling_pending[0]": {
-   "value": 12297,
-   "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
-  },
-  "tiling_pending[1]": {
-   "value": 12363,
-   "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
-  },
   "command_end": {
    "value": 56,
    "evidence": "6 of 9 pairings"
@@ -1198,10 +1261,6 @@
   "tile_offsets": {
    "value": 13168,
    "evidence": "segment +456 (fields 12464 and 12900 of the reference)"
-  },
-  "tile_bins": {
-   "value": 12884,
-   "evidence": "segment +456 (fields 12416 and 12448 of the reference)"
   },
   "sample_control": {
    "value": 10684,
@@ -1246,10 +1305,6 @@
   "ring_wrap": {
    "value": 15112,
    "evidence": "segment +588 (fields 14456 and 14540 of the reference)"
-  },
-  "tiling_bins_set": {
-   "value": 10932,
-   "evidence": "segment +128 (fields 10784 and 10812 of the reference)"
   },
   "tile_values": {
    "value": 13288,
@@ -1344,6 +1399,7 @@
   "sub_824B4730": "24cd2cf79d1c8ac7",
   "sub_824B7540": "f73bb2415c89a7a2",
   "sub_824B7D78": "d2aca0fa1be7acfd",
+  "sub_824BDB70": "f039ed0ec6558b6b",
   "sub_824BFB58": "9e4110bb017c02f3",
   "sub_824C0780": "51bf246591c8b943"
  }

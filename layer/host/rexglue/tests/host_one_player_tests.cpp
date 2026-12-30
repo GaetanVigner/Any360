@@ -149,6 +149,17 @@ void FrameRateTests() {
   CHECK(FrameRateDeclared() && FrameRate() == 0);
   SetDefaultFrameRate(kMaxFrameRate + 1);
   CHECK(FrameRate() == kMaxFrameRate);
+  // The wait follows the setting, read at each frame.
+  SetDefaultFrameRate(0);
+  CHECK(WaitForFrame() == 0 && WaitForFrame() == 0);
+  rex::cvar::SetFlagByName("any360_frame_rate", "50");
+  WaitForFrame();
+  CHECK(WaitForFrame() > 0);
+  any360::sys::FixedSteps steps(60);
+  CHECK(StepsDue(steps) == 1 && steps.totals().frames == 1);
+  rex::cvar::SetFlagByName("any360_frame_rate", "0");
+  CHECK(WaitForFrame() == 0);
+  rex::cvar::SetFlagByName("any360_frame_rate", "-1");
 }
 
 }  // namespace

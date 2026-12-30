@@ -169,8 +169,7 @@ inline void SetCursor(uint8_t* d, uint32_t cursor, int line) {
 }  // namespace detail
 
 // The device's dirty groups as the draws flush them, at the reference's places (the callers decline a runtime that keeps
-// a group elsewhere: D3dReferenceBits): each group's
-// 64-bit dirty word zeroed after its uploads.
+// a group elsewhere: D3dReferenceDirty): each group's 64-bit dirty word zeroed after its uploads.
 inline void FlushDirtyState(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, uint32_t device) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
   using namespace detail;
@@ -213,15 +212,42 @@ inline void FlushDirtyState(PPCContext& ctx, uint8_t* base, const any360::xdk::M
 }
 
 namespace detail {
+// A flag byte's bit the title's layout gives.
+inline bool BitRead(uint32_t mask) { return mask != 0 && mask != any360::xdk::kD3dUnread; }
+// What the draws read of a title's own layout: the dirty groups at the reference's places, the flush's fields, the
+// packet's, the predicated-query variant's bit.
+inline bool DrawLayoutRead(const any360::xdk::D3dLayout& l) {
+  if (l.variant == 0) return true;
+  return any360::xdk::D3dReferenceDirty(l) && BitRead(l.query_mask) &&
+         any360::xdk::detail::LayoutHas<any360::xdk::D3dDirty{}>(
+             l, l.float_dirty[0], l.float_dirty[1], l.float_constant_base[0], l.float_constant_base[1], l.state_dirty,
+             l.fetch_dirty, l.constant_dirty, l.state_busy, l.depth_word, l.depth_control, l.mirror_2180, l.surface_info,
+             l.mirror_2100, l.mirror_2280, l.mirror_2300, l.poly_offset, l.bool_constants[0], l.command_cursor,
+             l.command_end, l.command_limit, l.tiling_flags, l.tiling_pending[0], l.tiling_pending[1]);
+}
+// What SetPredication reads: the query's options and pending bytes only where the title's test has them
+// (query_options_mask 0: no option; query_pending: how many bytes).
+inline bool PredicationLayoutRead(const any360::xdk::D3dLayout& l) {
+  using any360::xdk::kD3dUnread;
+  if (l.variant == 0) return true;
+  return BitRead(l.tiled_mask) && BitRead(l.tiled_match_mask) && BitRead(l.query_mask) && BitRead(l.no_query_mask) &&
+         l.query_options_mask != kD3dUnread && l.query_pending <= 2 &&
+         (l.query_options_mask == 0 || l.tiling_options != kD3dUnread) &&
+         (l.query_pending < 1 || l.tiling_pending[1] != kD3dUnread) &&
+         (l.query_pending < 2 || l.tiling_pending[0] != kD3dUnread) &&
+         any360::xdk::detail::LayoutHas<any360::xdk::D3dDirty{}>(l, l.tiling_flags, l.bin_mask_set, l.surfaces, l.tiled_surfaces,
+                                                                l.tile_bins, l.tiling_bins_set, l.command_cursor,
+                                                                l.command_end, l.command_limit);
+}
 // What both draws decline before writing anything: memory, the occlusion-query variant, the helpers (diagnostic), a
 // split the primitive table cannot give.
 inline bool DrawAccepted(const any360::xdk::Memory& m, uint32_t device, uint64_t primitive, uint32_t count,
                          uint32_t& split_at) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
   const Runtime& rt = g_runtime;
-  if (!rt.make_room || !any360::xdk::D3dReferenceBits(l) || !any360::xdk::IsPlainMemory(device, l.device_bytes)) return false;
+  if (!rt.make_room || !DrawLayoutRead(l) || !any360::xdk::IsPlainMemory(device, l.device_bytes)) return false;
   const uint8_t* d = m.Host(device);
-  if (d[l.tiling_flags] & 0x02) return false;
+  if (d[l.tiling_flags] & l.query_mask) return false;
   if (!DrawHelpers()) {
     const uint64_t state = At64(d + l.state_dirty), other = At64(d + l.fetch_dirty), misc = At64(d + l.constant_dirty);
     if ((uint32_t(state) & 0x001E0000u) || (At64(d + l.state_busy) & state) || uint32_t(other) || (misc & 0x007E000000000000ull))
@@ -258,7 +284,7 @@ inline bool DrawIndexed(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
   const uint64_t primitive = ctx.r4.u64;
   const uint32_t vgt = ctx.r5.u32, caller_r1 = ctx.r1.u32;
   uint32_t first = ctx.r6.u32, count = ctx.r7.u32, split_at = 0;
-  if (!DrawAccepted(m, device, primitive, count, split_at)) return false;
+  if (l.vertex_declaration == any360::xdk::kD3dUnread || !DrawAccepted(m, device, primitive, count, split_at)) return false;
   uint8_t* d = m.Host(device);
   const uint32_t declaration = At32(d + l.vertex_declaration);
   if (!declaration || !any360::xdk::IsPlainMemory(declaration, 28)) return false;
@@ -373,7 +399,7 @@ inline uint8_t SetBeginStride(uint8_t* d, uint32_t stride) {
 }
 inline bool BeginAccepted(const any360::xdk::Memory& m, uint32_t device) {
   uint32_t split_at;
-  return g_runtime.allocate && DrawAccepted(m, device, 0, 0, split_at);
+  return g_runtime.allocate && any360::xdk::D3dReferenceBits(xdk::g_d3d_layout) && DrawAccepted(m, device, 0, 0, split_at);
 }
 }  // namespace detail
 
@@ -482,7 +508,7 @@ inline bool BeginIndexedVertices(PPCContext& ctx, uint8_t* base, const any360::x
 
 // SetPredication: r3 device, r4 the tiles (bits) the next commands run for, 0 for all. The runtime keeps it (+12428:
 // the mask written, -1 for all; +12436 set when a mask is; +10804; +12432 and +10808 cleared) and, with no mask, sets
-// flag 0x02 of +10812 (the draws' predicated-query variant) when its tiling conditions hold; then writes the bin mask
+// tiling_flags' query_mask (the draws' predicated-query variant) when its tiling conditions hold; then writes the bin mask
 // (SET_BIN_MASK_LO, or Any360's bins record).
 inline bool SetPredication(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, bool records) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
@@ -490,28 +516,16 @@ inline bool SetPredication(PPCContext& ctx, uint8_t* base, const any360::xdk::Me
   namespace record = any360::xdk::record;
   const Runtime& rt = g_runtime;
   const uint32_t device = ctx.r3.u32, tiles = ctx.r4.u32;
-  if (!rt.make_room || !any360::xdk::D3dReferenceBits(l) || !any360::xdk::IsPlainMemory(device, l.device_bytes)) return false;
+  if (!rt.make_room || !PredicationLayoutRead(l) || !any360::xdk::IsPlainMemory(device, l.device_bytes)) return false;
   uint8_t* d = m.Host(device);
   if (tiles == 0) {
-    const uint8_t flags = d[l.tiling_flags];
     Set32(d + l.bin_mask_set, 0);
-    bool tiled = false;
-    if (flags & 0x10) {
-      tiled = true;
-    } else if (flags & 0x20) {
-      tiled = true;
-      for (uint32_t k = 0; k < 5 && tiled; ++k) {
-        const uint32_t bound = At32(d + l.surfaces + 4 * k);
-        tiled = At32(d + l.tiled_surfaces + 4 * k) == bound || bound == 0;
-      }
-    }
-    const bool query = tiled && !(flags & 0x08) && ((d[l.tiling_options] & 0x40) || (d[l.tiling_pending[0]] == 0 && d[l.tiling_pending[1]] == 0));
     Set32(d + l.tile_bins, 0xFFFFFFFFu);
-    d[l.tiling_flags] = uint8_t((flags & ~0x02) | (query ? 0x02 : 0));
+    any360::xdk::detail::SetTilingQuery(d, l);
   } else {
     Set32(d + l.tile_bins, tiles);
     Set32(d + l.bin_mask_set, 1);
-    d[l.tiling_flags] &= 0xFD;
+    d[l.tiling_flags] &= uint8_t(~l.query_mask);
   }
   const uint32_t limit = RoomLimit(d, records);
   uint32_t cursor = At32(d + l.command_cursor);
@@ -985,15 +999,27 @@ inline void WriteConstantList(const any360::xdk::Memory& m, uint32_t part, uint3
     out.ConstantLoad(GpuAddress(At32(e + 4) + base, 0x1FFFFFFFu), first << 2, dwords);
   }
 }
+// The builds of D3D's shader flush (FlushShaders), as tools/d3d_flush_shaders.py reads them in the title's code. `tail`: the build of Simpsons, GTA IV and Burnout Paradise: three flags at other bits, the
+// colour's info written with the interpolation, a loaded copy's frame written at its load. `hold`, `hold_state` (with
+// `tail`): device words of its shader control's event: `hold` set, register 0x5C8 instead of the event (hold_state 0:
+// no such word), or no event and its flag kept unless `hold_state` is 1.
+struct FlushForm {
+  bool tail = false;
+  uint32_t hold = 0, hold_state = 0;
+};
+
 // sub_826C5580 (the shader helper's bit 17): bit 0 of the device's +10432 from +10814 and +10420, bit 1 from the
 // pixel shader's and +11572's, +10420's modes; when bit 1 is on and +10813's bit 3 was, an EVENT_WRITE 15 (bit 3
 // cleared); else bit 3 set for the modes that need it.
+template <FlushForm kForm = FlushForm{}>
 inline void UpdateShaderControl(const any360::xdk::Memory& m, uint8_t* d, Out& out) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
+  uint8_t& pending = d[kForm.tail ? l.query_flags : l.shader_flags];
+  constexpr uint8_t kPending = kForm.tail ? 4 : 8;
   uint32_t pixel_bit = 0;
   if (const uint32_t ps = At32(d + l.pixel_shader)) pixel_bit = (At32(m.Host(ps + At32(m.Host(ps + 64)) + 48)) >> 27) & 1;
   const uint32_t control = At32(d + l.blend_flags) >> 20, state = At32(d + l.depth_control), shifted = state >> 1;
-  const uint32_t word = (At32(d + l.depth_word) & ~1u) | ((uint32_t(d[l.depth_flags]) >> 6) & shifted & 1);
+  const uint32_t word = (At32(d + l.depth_word) & ~1u) | (uint32_t((d[l.depth_flags] & l.depth_word_mask) != 0) & shifted & 1);
   Set32(d + l.depth_word, word);
   uint32_t bit;
   if (!(control & 2)) {
@@ -1010,10 +1036,18 @@ inline void UpdateShaderControl(const any360::xdk::Memory& m, uint8_t* d, Out& o
   const uint32_t now = (At32(d + l.depth_word) & ~2u) | (bit << 1);
   Set32(d + l.depth_word, now);
   if (now & 2) {
-    if (d[l.shader_flags] & 8) d[l.shader_flags] &= 0xF7, out.Event(0x46, {15});
+    if (!(pending & kPending)) return;
+    const bool held = kForm.tail && At32(d + kForm.hold);
+    if (held && kForm.hold_state && At32(d + kForm.hold_state) != 1) return;
+    pending &= uint8_t(~kPending);
+    if (held && !kForm.hold_state) {
+      out.Registers(0x5C8, {0x20000});
+    } else {
+      out.Event(0x46, {15});
+    }
   } else if ((shifted & 1) && (state & 4)) {
     const uint32_t mode = (state >> 4) & 7;
-    if (mode == 7 || mode == 5 || ((now & 0x10) ? (mode == 1 || mode == 3) : (mode == 4 || mode == 6))) d[l.shader_flags] |= 8;
+    if (mode == 7 || mode == 5 || ((now & 0x10) ? (mode == 1 || mode == 3) : (mode == 4 || mode == 6))) pending |= kPending;
   }
 }
 }  // namespace detail
@@ -1067,9 +1101,10 @@ inline PatchCache CheckPatchCache(const any360::xdk::Memory& m, const uint8_t* d
   return kPatch;
 }
 // Its hit: the copy marked used this frame, the device's patched state (+11552) the state it was made for.
+template <FlushForm kForm = FlushForm{}>
 inline void UsePatchedCopy(const any360::xdk::Memory& m, uint8_t* d, uint32_t vs, uint32_t which) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
-  Set32(m.Host(vs + which * 416 + 64), At32(d + l.resource_fence));
+  if (!kForm.tail) Set32(m.Host(vs + which * 416 + 64), At32(d + l.resource_fence));
   std::memcpy(d + l.shader_stream_stride, d + l.stream_stride, 16);
 }
 }  // namespace detail
@@ -1376,12 +1411,32 @@ inline bool LinkShaders(PPCContext& ctx, const any360::xdk::Memory& m) {
 // from the runtime's link path (+10812 bit 7), when the cursor would need room, or when the shaders' memory is not
 // plain. The vertex shader's outputs differing from the pixel shader's inputs (or +10813 bit 0): a copy into the
 // command buffer, linked (detail::LinkShaders) then patched.
+// Simpsons', GTA IV's and Burnout Paradise's build (detail::FlushForm's `tail`), sub_8245FA00 in Simpsons, on the
+// title's own offsets and bits: also declined when it would report a shader (its flags' 0x10) with `hold` clear. With
+// the options' target_format_mask, a new interpolation mode sets bit 56 and COLOR_INFO's mirror: the format's bits 16-19
+// off without a pixel shader, the bound target's (+28) with one; tiled, register 0x2001 for bit 56 and, for the tiles'
+// interpolation, the mirror with the same bits off when its mode is 5.
+template <detail::FlushForm kForm = detail::FlushForm{}>
 inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, bool records) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
   using namespace detail;
   using any360::xdk::IsPlainMemory;
+  constexpr uint8_t kProgramBit = kForm.tail ? 0x08 : 0x10, kOddBit = kForm.tail ? 0x40 : 0x80;
+  constexpr uint64_t kColorBit = uint64_t(1) << 56;
+  constexpr uint32_t kFormatBits = 0x000F0000u;
   const uint32_t device = ctx.r3.u32;
-  if (!g_runtime.constant_list || !any360::xdk::D3dReferenceBits(l) || !IsPlainMemory(device, l.device_bytes)) return false;
+  if (!g_runtime.constant_list || !IsPlainMemory(device, l.device_bytes)) return false;
+  if constexpr (kForm.tail) {
+    if (!any360::xdk::detail::LayoutHas<any360::xdk::D3dDirty{}>(
+            l, l.device_bytes, l.command_cursor, l.command_limit, l.command_end, l.vertex_shader, l.pixel_shader, l.index_buffer,
+            l.stream_stride, l.shader_stream_stride, l.tiling_flags, l.tiling_options, l.shader_flags, l.depth_flags,
+            l.query_flags, l.depth_control, l.color_control, l.color_info, l.surfaces, l.depth_word, l.blend_flags, l.mirror_2180,
+            l.shader_interpolation, l.tile_bins, l.resource_fence, l.gpu_done_frame, l.shader_flag_mask, l.depth_word_mask,
+            l.target_format_mask))
+      return false;
+  } else if (!any360::xdk::D3dReferenceBits(l)) {
+    return false;
+  }
   uint8_t* d = m.Host(device);
   const auto R = [&](uint32_t a) { return At32(m.Host(a)); };
   const uint32_t cursor = At32(d + l.command_cursor), limit = RoomLimit(d, records);
@@ -1398,16 +1453,23 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   uint32_t copy_from = 0, copy_dwords = 0;
   if (vs) {
     if (!IsPlainMemory(vs, 912)) return false;
+    if (kForm.tail && !At32(d + kForm.hold) && ((R(vs + 872) & 0x10) || (ps && (R(ps + 40) & 0x10)))) return false;
     const uint32_t first = vs + R(vs + 896), second = vs + R(vs + 904);
     if (!IsPlainMemory(first + 872, 32) || !IsPlainMemory(second + 872, 32)) return false;
     part = (!ps && (R(vs + 872) & 0x20)) ? second + 872 : first + 872;
     uint64_t will = bits | ((bits & 0x20000) ? 0x100 : 0);
     const uint32_t mode = At32(d + (l.depth_control + 4 * 8)) & 7;
     if (!ps && mode != 5) will |= 0x80008;
-    if (ps && (will & 0x100000) && mode != 4) will |= 0x80008;
+    if (ps && (will & 0x100000) && mode != 4) {
+      will |= 0x80008;
+      if (kForm.tail && (d[l.tiling_options] & l.target_format_mask)) {
+        const uint32_t target = At32(d + l.surfaces);
+        if (!target || !IsPlainMemory(target + 28, 4)) return false;
+      }
+    }
     const uint32_t mismatch =
         ps ? (R(ps + R(ps + 64) + 40 + 20) ^ R(part + 20)) & 0x7FFFFu : R(part + 20) & 0x1Fu;
-    const bool linked = (d[l.shader_flags] & 1) || mismatch;
+    const bool linked = (d[l.shader_flags] & l.shader_flag_mask) || mismatch;
     if (linked && (will & 0x180000)) {
       // sub_826C68E0 with the link (when they differ): the copy, its link, its fetches patched.
       linked_copy = true, link = mismatch != 0;
@@ -1465,7 +1527,7 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     if (pixel_entries < 0 || vertex_entries < 0) return false;
     entries = pixel_entries + vertex_entries;
   }
-  const uint32_t most = 4 * (64 + 5 * uint32_t(entries) + (copied || linked_copy ? copy_dwords + 5 : 0));
+  const uint32_t most = 4 * ((kForm.tail ? 80 : 64) + 5 * uint32_t(entries) + (copied || linked_copy ? copy_dwords + 5 : 0));
   if (uint64_t(cursor) + most > std::min(limit, At32(d + l.command_limit)) || !IsPlainMemory(cursor + 4, most)) return false;
 
   Out out{m, cursor, records};
@@ -1474,30 +1536,37 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     Call(ctx, base, g_runtime.constant_list, device, part, data);
     out.cursor = At32(d + l.command_cursor);
   };
-  if (bits & 0x20000) UpdateShaderControl(m, d, out), bits |= 0x100;
+  if (bits & 0x20000) UpdateShaderControl<kForm>(m, d, out), bits |= 0x100;
   if (!vs) {
     detail::SetCursor(d, out.cursor, __LINE__);
     ctx.r3.u64 = bits;
     return true;
   }
   constexpr uint32_t kNone = ~0u;
-  uint32_t vertex_control = kNone, vertex_load = kNone, odd_load = kNone;
+  uint32_t vertex_control = kNone, vertex_load = kNone, odd_load = kNone, tiles_color = kNone;
+  const bool formats = kForm.tail && (d[l.tiling_options] & l.target_format_mask);
   uint32_t pixel_part = 0, pixel_program = 0, pixel_extra = 0;
   if (!ps) {
     const uint32_t v = At32(d + (l.depth_control + 4 * 8));
-    if ((v & 7) != 5) Set32(d + (l.depth_control + 4 * 8), (v & ~7u) | 5), bits |= 0x80008;
+    if ((v & 7) != 5) {
+      Set32(d + (l.depth_control + 4 * 8), (v & ~7u) | 5), bits |= 0x80008;
+      if (formats) bits |= kColorBit, Set32(d + l.color_info, At32(d + l.color_info) & ~kFormatBits);
+    }
   } else {
     const uint32_t ps_body = ps + R(ps + 64);
     pixel_part = ps_body + 40;
     pixel_program = R(pixel_part + 8), pixel_extra = R(pixel_part + 12);
-    if ((pixel_program & 0x70000000u) > 0x10000000u) d[l.depth_flags] |= 0x10;
+    if ((pixel_program & 0x70000000u) > 0x10000000u) d[l.depth_flags] |= kProgramBit;
     if (bits & 0x100000) {
       constant_list(ps + 40, R(ps + 24));
       bits |= 0x4000;
       out.ShaderLoad(GpuAddress(R(ps_body + 40) + R(ps + 24), 0x1FFFFFFEu) | 1, R(ps_body + 44) >> 2, false);
       Set32(d + (l.mirror_2180 + 8), R(pixel_part + 24));
       const uint32_t v = At32(d + (l.depth_control + 4 * 8));
-      if ((v & 7) != 4) bits |= 0x80008, Set32(d + (l.depth_control + 4 * 8), (v & ~7u) | 4);
+      if ((v & 7) != 4) {
+        bits |= 0x80008, Set32(d + (l.depth_control + 4 * 8), (v & ~7u) | 4);
+        if (formats) bits |= kColorBit, Set32(d + l.color_info, R(At32(d + l.surfaces) + 28));
+      }
     }
   }
   const uint32_t mismatch = ps ? (R(pixel_part + 20) ^ R(part + 20)) & 0x7FFFFu : R(part + 20) & 0x1Fu;
@@ -1512,34 +1581,37 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
       five = !(At32(d + l.color_control) & 8) && !(f & 0x10) && !(f & 0x20);
     }
     if (five) interpolation = (interpolation & ~7u) | 5;
-    if (interpolation != At32(d + l.shader_interpolation) || (bits & 8)) bits |= 8, Set32(d + l.shader_interpolation, interpolation), vertex_control = interpolation;
+    if (interpolation != At32(d + l.shader_interpolation) || (bits & 8)) {
+      bits |= 8, Set32(d + l.shader_interpolation, interpolation), vertex_control = interpolation;
+      if (formats) tiles_color = At32(d + l.color_info) & ((interpolation & 7) == 5 ? ~kFormatBits : ~0u);
+    }
   }
-  if (!((d[l.shader_flags] & 1) || mismatch) && (bits & 0x80000)) {
+  if (!((d[l.shader_flags] & l.shader_flag_mask) || mismatch) && (bits & 0x80000)) {
     constant_list(vs + 872, R(vs + 32));
-    d[l.depth_flags] &= 0x7F;
+    d[l.depth_flags] &= uint8_t(~kOddBit);
     vertex_load = (R(vs + 872) & 0x20) && !ps ? 1 : 0;
     if (patched) {
-      UsePatchedCopy(m, d, vs, vertex_load);
-      if (odd_patched) UsePatchedCopy(m, d, vs, 1), odd_load = 1, d[l.depth_flags] |= 0x80;
+      UsePatchedCopy<kForm>(m, d, vs, vertex_load);
+      if (odd_patched) UsePatchedCopy<kForm>(m, d, vs, 1), odd_load = 1, d[l.depth_flags] |= kOddBit;
     } else if (copied) {
       // sub_826C68E0: the copy loaded from the command buffer, not from the shader (no IM_LOAD of it after).
       const uint32_t which = vertex_load;
       vertex_load = kNone;
       out.Invalidate(0x100);
       out.Shader(0, copy_from, copy_dwords);
-      d[l.shader_flags] &= 0xFE;
+      d[l.shader_flags] &= uint8_t(~l.shader_flag_mask);
       VertexFetches fetches;
       ComputeVertexFetches(m, vs, At32(d + l.index_buffer), device + l.stream_stride, which, ctx.r1.u32 - 1040, fetches);
       WriteVertexFetches(m, out.cursor - 4 * copy_dwords + 4, fetches);
       std::memcpy(d + l.shader_stream_stride, d + l.stream_stride, 16);
-      if (odd_patched) UsePatchedCopy(m, d, vs, 1), odd_load = 1, d[l.depth_flags] |= 0x80;
+      if (odd_patched) UsePatchedCopy<kForm>(m, d, vs, 1), odd_load = 1, d[l.depth_flags] |= kOddBit;
     } else if (((interpolation ^ before) & 7) && (R(vs + 872) & 0x20)) {
-      odd_load = 1, d[l.depth_flags] |= 0x80;
+      odd_load = 1, d[l.depth_flags] |= kOddBit;
     }
   } else if (linked_copy) {
     // sub_826C68E0 with the link: the vertex shader's literals, its copy into the command buffer, linked to the pixel
     // shader (the program word's interpolators), its fetches patched.
-    d[l.depth_flags] &= 0x7F;
+    d[l.depth_flags] &= uint8_t(~kOddBit);
     constant_list(vs + 872, R(vs + 32));
     const uint32_t which = (!ps && (R(vs + 872) & 0x20)) ? 1 : 0;
     out.Invalidate(0x100);
@@ -1547,7 +1619,7 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     const uint32_t code = out.cursor - 4 * copy_dwords + 4;
     if (link && (m.Host(part + 8)[0] & 7) != 7)
       LinkShaders(m, part, code, 4 * copy_dwords, pixel_part, vertex_program, true);
-    d[l.shader_flags] = uint8_t((d[l.shader_flags] & 0xFE) | (link ? 1 : 0));
+    d[l.shader_flags] = uint8_t((d[l.shader_flags] & ~l.shader_flag_mask) | (link ? l.shader_flag_mask : 0));
     VertexFetches fetches;
     ComputeVertexFetches(m, vs, At32(d + l.index_buffer), device + l.stream_stride, which, ctx.r1.u32 - 1040, fetches);
     WriteVertexFetches(m, code, fetches);
@@ -1557,7 +1629,7 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   if (bits & 0x180000) {
     bits |= 0x18000;
     Set32(d + (l.mirror_2180 + 4), vertex_extra | pixel_extra), Set32(d + l.mirror_2180, vertex_program | pixel_program);
-    if (d[l.depth_flags] & 0x80) {
+    if (d[l.depth_flags] & kOddBit) {
       const uint32_t second = vs + R(vs + 904);
       program = R(second + 880) | pixel_program, program_extra = R(second + 884) | pixel_extra;
     }
@@ -1565,11 +1637,14 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   const auto load = [&](uint32_t which, bool predicated) {
     const uint32_t entry = vs + R(vs + 896 + 8 * which);
     out.ShaderLoad(GpuAddress(R(entry + 872) + R(vs + 32), 0x1FFFFFFFu), R(entry + 876) >> 2, predicated);
+    if (kForm.tail) Set32(m.Host(vs + which * 416 + 64), At32(d + l.resource_fence));
   };
   if (d[l.tiling_flags] & 0x40) {
     out.Bins(0, 0x15555555u), out.Bins(1, 0);
     if (bits & 8) out.Registers(0x2208, {At32(d + (l.depth_control + 4 * 8))}), bits &= ~uint64_t(8);
     if (vertex_control != kNone) out.ContextConstant(0x208, vertex_control);
+    if (kForm.tail && (bits & kColorBit)) bits &= ~kColorBit, out.Registers(0x2001, {At32(d + l.color_info)});
+    if (tiles_color != kNone) out.ContextConstant(0x001, tiles_color);
     if (bits & 0x10000) bits &= ~uint64_t(0x18000), out.Registers(0x2180, {At32(d + l.mirror_2180), At32(d + (l.mirror_2180 + 4))});
     if (program != kNone) out.ContextConstants(0x180, {program, program_extra});
     if (odd_load != kNone) {
@@ -1589,6 +1664,15 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
 inline void FlushShadersOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && FlushShaders(ctx, base, m, DrawRecords())) return;
+  original(ctx, base);
+}
+// The build of Simpsons, GTA IV and Burnout Paradise, the parameters as tools/d3d_flush_shaders.py prints them
+// (detail::FlushForm).
+template <uint32_t kHold, uint32_t kHoldState>
+inline void FlushShadersWith(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  constexpr detail::FlushForm kForm{true, kHold, kHoldState};
+  if (m.base == base && NativeDraws() && FlushShaders<kForm>(ctx, base, m, DrawRecords())) return;
   original(ctx, base);
 }
 

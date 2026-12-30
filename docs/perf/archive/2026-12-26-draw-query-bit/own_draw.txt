@@ -1,0 +1,156 @@
+crackdown default sub_826B9C08 DrawVertices
+RESULT|crackdown|826B9C08|DrawVertices, PM4|20000|0|proven
+RESULT|crackdown|826B9C08|DrawVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x02) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x01 in its place: 499 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) takes this title
+crackdown default sub_826B9FF8 DrawIndexedVertices
+RESULT|crackdown|826B9FF8|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|crackdown|826B9FF8|DrawIndexedVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x02) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x01 in its place: 473 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) takes this title
+crackdown default sub_826BD300 SetPredication
+RESULT|crackdown|826BD300|SetPredication, PM4|20000|0|proven
+RESULT|crackdown|826BD300|SetPredication, records|20000|0|proven
+  control: the bit 0x01 in its place: 1503 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) takes this title
+host_d3d_own_draw_tests: 3 functions, 0 failing
+exit 0
+forza2 default sub_827313B0 DrawVertices
+RESULT|forza2|827313B0|DrawVertices, PM4|20000|0|proven
+RESULT|forza2|827313B0|DrawVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x02) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x01 in its place: 499 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) takes this title
+forza2 default sub_827317A0 DrawIndexedVertices
+RESULT|forza2|827317A0|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|forza2|827317A0|DrawIndexedVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x02) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x01 in its place: 473 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) takes this title
+forza2 default sub_827321E0 SetPredication
+RESULT|forza2|827321E0|SetPredication, PM4|20000|0|proven
+RESULT|forza2|827321E0|SetPredication, records|20000|0|proven
+  control: the bit 0x01 in its place: 1503 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) takes this title
+host_d3d_own_draw_tests: 3 functions, 0 failing
+exit 0
+simpsons default sub_8244CF78 DrawVertices
+RESULT|simpsons|8244CF78|DrawVertices, PM4|20000|0|proven
+RESULT|simpsons|8244CF78|DrawVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+simpsons default sub_8244D360 DrawIndexedVertices
+RESULT|simpsons|8244D360|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|simpsons|8244D360|DrawIndexedVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 497 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+simpsons default sub_82467450 SetPredication
+RESULT|simpsons|82467450|SetPredication, PM4|20000|0|proven
+RESULT|simpsons|82467450|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+host_d3d_own_draw_tests: 3 functions, 0 failing
+exit 0
+gta4 default sub_829CCB10 DrawVertices
+RESULT|gta4|829CCB10|DrawVertices, PM4|20000|0|proven
+RESULT|gta4|829CCB10|DrawVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+gta4 default sub_829CCEF8 DrawIndexedVertices
+RESULT|gta4|829CCEF8|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|gta4|829CCEF8|DrawIndexedVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 497 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+gta4 default sub_829CD350 SetPredication
+RESULT|gta4|829CD350|SetPredication, PM4|20000|0|proven
+RESULT|gta4|829CD350|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+host_d3d_own_draw_tests: 3 functions, 0 failing
+exit 0
+burnoutparadise default sub_825BBC58 DrawVertices
+RESULT|burnoutparadise|825BBC58|DrawVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|825BBC58|DrawVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+burnoutparadise default sub_825BC040 DrawIndexedVertices
+RESULT|burnoutparadise|825BC040|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|825BC040|DrawIndexedVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 497 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+burnoutparadise default sub_825C3860 SetPredication
+RESULT|burnoutparadise|825C3860|SetPredication, PM4|20000|0|proven
+RESULT|burnoutparadise|825C3860|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+burnoutparadise burnoutupdate sub_8868C0A8 DrawVertices
+RESULT|burnoutparadise|8868C0A8|DrawVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|8868C0A8|DrawVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 504 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+burnoutparadise burnoutupdate sub_8868C490 DrawIndexedVertices
+RESULT|burnoutparadise|8868C490|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|8868C490|DrawIndexedVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 520 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+burnoutparadise burnoutupdate sub_88691BD0 SetPredication
+RESULT|burnoutparadise|88691BD0|SetPredication, PM4|20000|0|proven
+RESULT|burnoutparadise|88691BD0|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+host_d3d_own_draw_tests: 6 functions, 0 failing
+exit 0
+splitsecond skipper sub_980591F8 SetPredication
+RESULT|splitsecond|980591F8|SetPredication, PM4|20000|0|proven
+RESULT|splitsecond|980591F8|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1495 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+splitsecond splitsecond1 sub_888D7510 SetPredication
+RESULT|splitsecond|888D7510|SetPredication, PM4|20000|0|proven
+RESULT|splitsecond|888D7510|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1480 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+splitsecond splitsecond1 sub_888E4A18 DrawVertices
+RESULT|splitsecond|888E4A18|DrawVertices, PM4|20000|0|proven
+RESULT|splitsecond|888E4A18|DrawVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 476 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+splitsecond splitsecond1 sub_888E4E08 DrawIndexedVertices
+RESULT|splitsecond|888E4E08|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|splitsecond|888E4E08|DrawIndexedVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 500 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+host_d3d_own_draw_tests: 4 functions, 0 failing
+exit 0
+mirrorsedge default sub_82805338 DrawVertices
+RESULT|mirrorsedge|82805338|DrawVertices, PM4|20000|0|proven
+RESULT|mirrorsedge|82805338|DrawVertices, records|20000|0|proven
+  the predicated-query variant's bit (0x01) set: 2000 of 2000 calls declined, nothing written; the title's code asked for its list block in 2000
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+mirrorsedge default sub_8280C280 SetPredication
+RESULT|mirrorsedge|8280C280|SetPredication, PM4|20000|0|proven
+RESULT|mirrorsedge|8280C280|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1476 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+host_d3d_own_draw_tests: 2 functions, 0 failing
+exit 0
+sonic06 default sub_82558E00 SetPredication
+RESULT|sonic06|82558E00|SetPredication, PM4|20000|0|proven
+RESULT|sonic06|82558E00|SetPredication, records|20000|0|proven
+  control: the bit 0x01 in its place: 1491 of 2000 calls different
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+host_d3d_own_draw_tests: 1 functions, 0 failing
+exit 0

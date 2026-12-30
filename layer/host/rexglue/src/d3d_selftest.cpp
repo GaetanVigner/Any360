@@ -390,6 +390,7 @@ void FirstDevice(const PPCContext& ctx, uint8_t* base, uint32_t device) {
     if (!Start(run, ctx, base, device)) Finish(run.report);
     // From here every call is a slice (g_device_calls_left stays 0).
   }
+  RunOnThread(run.seed, ctx);
   // A slice of at most any360_d3d_selftest_slice_ms, then the frame's time for the title.
   const double ns = NsPerTick();
   const uint64_t now = Ticks();

@@ -1332,6 +1332,22 @@
    ],
    "reference": 4095
   },
+  "no_segment_mask": {
+   "value": 64,
+   "evidence": "the segment's close's test of the query byte, in 1 function",
+   "functions": [
+    "sub_8253DEC0"
+   ],
+   "reference": 64
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "the kick's test and set of the query byte, in 1 function",
+   "functions": [
+    "sub_8253E060"
+   ],
+   "reference": 4
+  },
   "tiled_mask": {
    "value": 16,
    "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 13 functions",
@@ -1370,22 +1386,6 @@
     "sub_8253E060"
    ],
    "reference": 128
-  },
-  "direct_scratch_mask": {
-   "value": 2,
-   "evidence": "the kick's test and set of the query byte, in 1 function",
-   "functions": [
-    "sub_8253E060"
-   ],
-   "reference": 4
-  },
-  "no_segment_mask": {
-   "value": 64,
-   "evidence": "the segment's close's test of the query byte, in 1 function",
-   "functions": [
-    "sub_8253DEC0"
-   ],
-   "reference": 64
   },
   "depth_word_mask": {
    "value": 32,
@@ -1448,6 +1448,14 @@
    ],
    "reference": 0
   },
+  "bool_constants[0]": {
+   "value": 9984,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 1 function",
+   "functions": [
+    "sub_8253C188"
+   ],
+   "reference": 9984
+  },
   "blend_extent": {
    "value": 11584,
    "reference": 11576,
@@ -1455,7 +1463,6 @@
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "int_constants[0]",
   "fetch_dirty",
   "stencil_enable_set",
@@ -1493,7 +1500,6 @@
   "state_busy"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "int_constants[0]": 10016,
   "fetch_dirty": 24,
   "stencil_enable_set": 11600,
@@ -1531,10 +1537,6 @@
   "state_busy": 40
  },
  "unconfirmed": {
-  "bool_constants[0]": {
-   "value": 9984,
-   "evidence": "segment +0 (fields 9572 and 10240 of the reference)"
-  },
   "int_constants[0]": {
    "value": 10016,
    "evidence": "segment +0 (fields 9572 and 10240 of the reference)"

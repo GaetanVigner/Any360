@@ -455,6 +455,47 @@
    ],
    "reference": 52
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 2 functions",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A89B0"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12233,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 6 functions",
+   "functions": [
+    "sub_825930E0",
+    "sub_82593408",
+    "sub_82593818",
+    "sub_82593A58"
+   ],
+   "reference": 11841
+  },
+  "tiling_pending[1]": {
+   "value": 12299,
+   "evidence": "the byte that says which id the draws' query word is taken from, in 6 functions",
+   "functions": [
+    "sub_825930E0",
+    "sub_82593408",
+    "sub_82593818",
+    "sub_82593A58"
+   ],
+   "reference": 11907
+  },
+  "query_mask": {
+   "value": 4,
+   "evidence": "the bit the draws test in it beside their query word, in 3 functions",
+   "functions": [
+    "sub_825930E0",
+    "sub_82593818",
+    "sub_82593CA8"
+   ],
+   "reference": 2
+  },
   "no_segment_mask": {
    "value": 128,
    "evidence": "the segment's close's test of the query byte, in 1 function",
@@ -487,7 +528,6 @@
   "target_blend[1]",
   "target_blend[2]",
   "target_blend[3]",
-  "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
@@ -522,12 +562,9 @@
   "target_as_wide",
   "bin_mask_set",
   "tiling_options",
-  "tiling_pending[0]",
-  "tiling_pending[1]",
   "tiling_hiz_pitch",
   "tiled_mask",
   "tiled_match_mask",
-  "query_mask",
   "no_query_mask",
   "query_options_mask",
   "query_pending",
@@ -626,7 +663,6 @@
   "target_blend[1]": 10456,
   "target_blend[2]": 10460,
   "target_blend[3]": 10464,
-  "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
@@ -661,12 +697,9 @@
   "target_as_wide": 11748,
   "bin_mask_set": 12436,
   "tiling_options": 10815,
-  "tiling_pending[0]": 11841,
-  "tiling_pending[1]": 11907,
   "tiling_hiz_pitch": 12892,
   "tiled_mask": 16,
   "tiled_match_mask": 32,
-  "query_mask": 2,
   "no_query_mask": 8,
   "query_options_mask": 64,
   "query_pending": 2,
@@ -846,6 +879,11 @@
   "sub_8258D070": "ae12fa451b066056",
   "sub_8258F478": "0873ad9a95bee9ef",
   "sub_825902F8": "9fddce5a7f8d577d",
+  "sub_825930E0": "a3405b90e05fce4f",
+  "sub_82593408": "61b5c4e6bf711007",
+  "sub_82593818": "920e0963e1948750",
+  "sub_82593A58": "4d831de90a39adb6",
+  "sub_82593CA8": "ca1c98e0ee92fdcf",
   "sub_82595D88": "9fcc13389bf6999f",
   "sub_825963C8": "68adeb197fcd4580",
   "sub_82596E70": "367403bc48ad2646",

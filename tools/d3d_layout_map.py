@@ -32,6 +32,8 @@ A field whose place one function settles alone (read_reserve: the command buffer
 its instructions, not its name) is that function's, whatever the pairings say; those that say otherwise are printed.
 
 The dirty bits come from the title's flushes, not from pairings (read_flush): where each group of bits is.
+The bool constants' block, the pending query's bytes and the draws' flag bit come from the draws too (d3d_draw_fields), the tiles'
+interpolation and the alpha controls from the shader flush (d3d_flush_shaders).
 
 Writes the title's layout as JSON: each field, its value, how many pairings back it and in which functions.
 """
@@ -47,7 +49,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_dirty  # noqa: E402  (the dirty groups)
+import d3d_draw_fields  # noqa: E402  (what the draws read)
 import d3d_flag_bits  # noqa: E402
+import d3d_flush_shaders  # noqa: E402  (what the shader flush reads)
 import d3d_layout_code  # noqa: E402
 import inventory  # noqa: E402  (a title's generated folders)
 import shared_functions as sf  # noqa: E402
@@ -677,7 +681,15 @@ def main():
                       'functions': d['functions'], 'reference': fields[f]}
             if f in unknown:
                 unknown.remove(f)
-    for f, (value, evidence, functions) in d3d_flag_bits.read(tit, {f: d['value'] for f, d in out.items()}, tit_all).items():
+    values = {f: d['value'] for f, d in out.items()}
+    draws = d3d_draw_fields.read(tit, values, tit_all)
+    bits = d3d_flag_bits.read(tit, {**{f: v[0] for f, v in draws.items()}, **values}, tit_all)
+    apart = [f for f in bits if f in draws and bits[f][0] != draws[f][0]]
+    if apart:
+        sys.exit(f'{args.title}: {apart[0]} is {bits[apart[0]][0]} ({bits[apart[0]][1]}) but {draws[apart[0]][0]} in the draws')
+    own = {**draws, **bits}
+    own.update(d3d_flush_shaders.read(tit, {**{f: v[0] for f, v in own.items()}, **values}))
+    for f, (value, evidence, functions) in own.items():
         if f in out and out[f]['value'] != value:
             sys.exit(f"{args.title}: {f} is {out[f]['value']} ({out[f]['evidence']}) but {value} in {', '.join(functions)}")
         if f not in out:

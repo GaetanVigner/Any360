@@ -607,6 +607,48 @@
    ],
    "reference": 12472
   },
+  "tiling_pending[0]": {
+   "value": 12121,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 11841
+  },
+  "tiling_pending[1]": {
+   "value": 12187,
+   "evidence": "the byte that says which id the draws' query word is taken from, in 6 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_82207C30",
+    "sub_82217EE8",
+    "sub_8221C518"
+   ],
+   "reference": 11907
+  },
+  "tiling_flags": {
+   "value": 10940,
+   "evidence": "the byte the draws test one bit of beside their query word, in 3 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_8221C518",
+    "sub_8221C9C8"
+   ],
+   "reference": 10812
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the bit the draws test in it beside their query word, in 3 functions",
+   "functions": [
+    "sub_822060A0",
+    "sub_8221C518",
+    "sub_8221C9C8"
+   ],
+   "reference": 2
+  },
   "no_segment_mask": {
    "value": 32,
    "evidence": "the segment's close's test of the query byte, in 1 function",
@@ -661,16 +703,12 @@
   "stencil_enable_set",
   "target_as_wide",
   "bin_mask_set",
-  "tiling_flags",
   "depth_flags",
   "tiling_options",
-  "tiling_pending[0]",
-  "tiling_pending[1]",
   "tiling_hiz_pitch",
   "tiled_mask",
   "tiled_match_mask",
   "recording_mask",
-  "query_mask",
   "no_query_mask",
   "query_options_mask",
   "query_pending",
@@ -787,16 +825,12 @@
   "stencil_enable_set": 11600,
   "target_as_wide": 11748,
   "bin_mask_set": 12436,
-  "tiling_flags": 10812,
   "depth_flags": 10814,
   "tiling_options": 10815,
-  "tiling_pending[0]": 11841,
-  "tiling_pending[1]": 11907,
   "tiling_hiz_pitch": 12892,
   "tiled_mask": 16,
   "tiled_match_mask": 32,
   "recording_mask": 128,
-  "query_mask": 2,
   "no_query_mask": 8,
   "query_options_mask": 64,
   "query_pending": 2,
@@ -886,10 +920,6 @@
    "value": 10912,
    "evidence": "segment +128 (fields 10760 and 10813 of the reference)"
   },
-  "tiling_flags": {
-   "value": 10940,
-   "evidence": "segment +128 (fields 10760 and 10813 of the reference)"
-  },
   "command_end": {
    "value": 56,
    "evidence": "6 of 7 pairings"
@@ -967,6 +997,7 @@
   "sub_82213C10": "ec79540143fdc8a5",
   "sub_82217EE8": "a795b87b6e676205",
   "sub_8221C518": "8b229eb309a232c1",
+  "sub_8221C9C8": "1e23d5201bae5776",
   "sub_8221E0F0": "4102cf39c0202991",
   "sub_822225C8": "21e944fbc858b97c",
   "sub_8226B018": "d2ab674eae87ff78",

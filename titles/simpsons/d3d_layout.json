@@ -1662,16 +1662,33 @@
     "sub_8243D870"
    ],
    "reference": 0
+  },
+  "tiling_pending[0]": {
+   "value": 12113,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 4 functions",
+   "functions": [
+    "sub_8244CF78",
+    "sub_8244D360",
+    "sub_8244D7B8",
+    "sub_8244DC30"
+   ],
+   "reference": 11841
+  },
+  "shader_interpolation": {
+   "value": 12692,
+   "evidence": "the word the shader flush keeps the tiles' interpolation control in",
+   "functions": [
+    "sub_8245FA00"
+   ],
+   "reference": 12420
   }
  },
  "unknown": [
   "vertex_fetch_last",
   "sampler_filter_table",
-  "tiling_pending[0]",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
   "surface_scissor",
-  "shader_interpolation",
   "fence_shift",
   "present_mode",
   "clear_color",
@@ -1684,11 +1701,9 @@
  "unknown_reference": {
   "vertex_fetch_last": 1784,
   "sampler_filter_table": 2181996080,
-  "tiling_pending[0]": 11841,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
   "surface_scissor": 2181996064,
-  "shader_interpolation": 12420,
   "fence_shift": 11196,
   "present_mode": 13220,
   "clear_color": 12912,
@@ -1703,10 +1718,6 @@
    "value": 1784,
    "evidence": "segment +0 (fields 1396 and 9128 of the reference)"
   },
-  "tiling_pending[0]": {
-   "value": 12113,
-   "evidence": "segment +272 (fields 11722 and 11907 of the reference)"
-  },
   "stencil_ref_mask": {
    "value": 10496,
    "evidence": "segment +128 (fields 10348 and 10372 of the reference)"
@@ -1714,10 +1725,6 @@
   "stencil_ref_mask_back": {
    "value": 10492,
    "evidence": "segment +128 (fields 10348 and 10372 of the reference)"
-  },
-  "shader_interpolation": {
-   "value": 12692,
-   "evidence": "segment +272 (fields 12416 and 12428 of the reference)"
   },
   "present_mode": {
    "value": 13572,
@@ -1822,6 +1829,8 @@
   "sub_8244C970": "e77c95ebf4da5a96",
   "sub_8244CF78": "c55b203d7f1e759d",
   "sub_8244D360": "50ad5752b598595c",
+  "sub_8244D7B8": "6f28ecc4629bb5b8",
+  "sub_8244DC30": "2c7373eb93552cc2",
   "sub_8244EEA8": "aab85046d693f14f",
   "sub_8244EF78": "40da4f5ea8226ee0",
   "sub_8244FEA8": "083d84fa6020621c",
@@ -1854,6 +1863,7 @@
   "sub_8245E530": "d8cd679a67b1563f",
   "sub_8245E988": "c4cef5e751dd067f",
   "sub_8245F6B0": "b55066a27fbd6048",
+  "sub_8245FA00": "dea97d167877dc16",
   "sub_824618F8": "d1d8c3f0b0c2121c",
   "sub_82465948": "84ae836066b2875a",
   "sub_824666F8": "0dabf95fa8eb6648",

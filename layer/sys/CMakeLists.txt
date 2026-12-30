@@ -21,7 +21,7 @@ function(any360_copy_glyphs target)
 endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/xhttp.cpp
-            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp
+            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/time_base.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
 target_include_directories(any360_sys PUBLIC include)
@@ -111,6 +111,15 @@ add_executable(sys_timer_resolution_tests tests/sys_timer_resolution_tests.cpp)
 target_link_libraries(sys_timer_resolution_tests PRIVATE any360_sys)
 target_compile_options(sys_timer_resolution_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_timer_resolution_tests COMMAND sys_timer_resolution_tests)
+# The frame rate limit: on a clock of the test's own, then never faster than the rate on the host's (--bench: its cost).
+add_executable(sys_frame_pacer_tests tests/sys_frame_pacer_tests.cpp)
+target_link_libraries(sys_frame_pacer_tests PRIVATE any360_sys)
+target_compile_options(sys_frame_pacer_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_frame_pacer_tests COMMAND sys_frame_pacer_tests)
+add_executable(sys_fixed_steps_tests tests/sys_fixed_steps_tests.cpp)
+target_link_libraries(sys_fixed_steps_tests PRIVATE any360_sys)
+target_compile_options(sys_fixed_steps_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_fixed_steps_tests COMMAND sys_fixed_steps_tests)
 # The guest's time base: its segments on clocks of the test's own, then the host's clocks (order, rate, origin, drift
 # over 10 s). sys_time_base_bench: a read against the host's clock and the counter alone.
 add_executable(sys_time_base_tests tests/sys_time_base_tests.cpp)
@@ -202,6 +211,9 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_d3d_title_rows_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_title_rows.py)
   # The bits of the device's flag bytes, read from the shapes of the code that tests and sets them.
   add_test(NAME tools_d3d_flag_bits_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_flag_bits.py)
+  add_test(NAME tools_d3d_draw_helpers_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_draw_helpers.py)
+  # The titles' shader flush and the form of the native it binds (tools/d3d_flush_shaders.py).
+  add_test(NAME tools_d3d_flush_shaders_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_flush_shaders.py)
   # The system calls a title's report counts as on any360::sys: those its port binds (tools/title_progress.py).
   add_test(NAME tools_title_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_title_progress.py)
   # The titles' library functions: ported and proved per title, the database kept consistent (tools/library_progress.py).

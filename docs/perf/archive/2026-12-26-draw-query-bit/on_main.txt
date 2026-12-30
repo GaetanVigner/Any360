@@ -1,0 +1,113 @@
+
+ON MAIN simpsons 1
+RESULT|simpsons|8244CF78|DrawVertices, PM4|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+RESULT|simpsons|8244CF78|DrawVertices, records|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+  control: the bit 0x02 in its place: 0 of 2000 calls different
+FAILED line 362: different > 0
+  unread: query_mask
+  unread: query_mask (0)
+  unread: tiling_flags
+  unread: tiling_pending[0]
+  unread: tiling_pending[1]
+  unread: bool_constants[0]
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+RESULT|simpsons|8244D360|DrawIndexedVertices, PM4|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+RESULT|simpsons|8244D360|DrawIndexedVertices, records|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+  control: the bit 0x02 in its place: 0 of 2000 calls different
+FAILED line 362: different > 0
+  unread: query_mask
+  unread: query_mask (0)
+  unread: tiling_flags
+  unread: tiling_pending[0]
+  unread: tiling_pending[1]
+  unread: bool_constants[0]
+  unread: vertex_declaration
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+RESULT|simpsons|82467450|SetPredication, PM4|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+RESULT|simpsons|82467450|SetPredication, records|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+  control: the bit 0x02 in its place: 0 of 2000 calls different
+FAILED line 362: different > 0
+  unread: query_mask
+  unread: query_mask (0)
+  unread: tiling_flags
+  unread: tiled_mask
+  unread: tiled_match_mask
+  unread: no_query_mask
+  unread: query_options_mask
+  unread: query_pending
+  unread: tiling_bins_set
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+ON MAIN gta4 1
+RESULT|gta4|829CCB10|DrawVertices, PM4|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+RESULT|gta4|829CCB10|DrawVertices, records|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+  control: the bit 0x02 in its place: 0 of 2000 calls different
+FAILED line 362: different > 0
+  unread: query_mask
+  unread: query_mask (0)
+  unread: tiling_flags
+  unread: tiling_pending[0]
+  unread: tiling_pending[1]
+  unread: bool_constants[0]
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+RESULT|gta4|829CCEF8|DrawIndexedVertices, PM4|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+RESULT|gta4|829CCEF8|DrawIndexedVertices, records|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+  control: the bit 0x02 in its place: 0 of 2000 calls different
+FAILED line 362: different > 0
+  unread: query_mask
+  unread: query_mask (0)
+  unread: tiling_flags
+  unread: tiling_pending[0]
+  unread: tiling_pending[1]
+  unread: bool_constants[0]
+  unread: vertex_declaration
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+RESULT|gta4|829CD350|SetPredication, PM4|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+RESULT|gta4|829CD350|SetPredication, records|0|20000|20000 different
+FAILED line 332: compared == 20000 && different == 0 && listed == 0
+  control: the bit 0x02 in its place: 0 of 2000 calls different
+FAILED line 362: different > 0
+  unread: query_mask
+  unread: query_mask (0)
+  unread: tiling_flags
+  unread: tiled_mask
+  unread: tiled_match_mask
+  unread: no_query_mask
+  unread: query_options_mask
+  unread: query_pending
+  unread: tiling_bins_set
+  the draws' gate before this one (D3dReferenceBits) declines every call of this title
+ON MAIN crackdown 3221225477
+RESULT|crackdown|826B9C08|DrawVertices, PM4|20000|0|proven
+RESULT|crackdown|826B9C08|DrawVertices, records|20000|0|proven
+  control: the bit 0x01 in its place: 0 of 2000 calls different
+FAILED line 362: different > 0
+  unread: query_mask
+  FAILED query_mask not read: taken
+FAILED line 372: !s.took && s.same
+  unread: query_mask (0)
+  FAILED query_mask (0) not read: taken
+FAILED line 372: !s.took && s.same
+  unread: tiling_flags
+ON MAIN forza2 3221225477
+RESULT|forza2|827313B0|DrawVertices, PM4|20000|0|proven
+RESULT|forza2|827313B0|DrawVertices, records|20000|0|proven
+  control: the bit 0x01 in its place: 0 of 2000 calls different
+FAILED line 362: different > 0
+  unread: query_mask
+  FAILED query_mask not read: taken
+FAILED line 372: !s.took && s.same
+  unread: query_mask (0)
+  FAILED query_mask (0) not read: taken
+FAILED line 372: !s.took && s.same
+  unread: tiling_flags

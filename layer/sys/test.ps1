@@ -198,6 +198,11 @@ try {
         return
     }
     if ($Part -eq 'Gpu') {
+        # gfx_vulkan_tests reads the shaders gfx_shader_tests writes, a test of the Cpu part.
+        if (-not (Test-Path (Join-Path $BuildDir 'gfx/smoke_ps.spv'))) {
+            & (Join-Path $BuildDir 'gfx/gfx_shader_tests.exe') | Out-Null
+            if ($LASTEXITCODE) { throw "gfx_shader_tests failed ($LASTEXITCODE)" }
+        }
         # The cards asked for are there, and the tests' default card is among them.
         foreach ($gpu in @(@(if ($defaultCard) { '' }) + $Gpus | Select-Object -Unique)) {
             $card_args = @(); if ($gpu) { $card_args += $gpu }

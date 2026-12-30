@@ -4,12 +4,12 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "6 functions of the same instructions, all agreeing (86 of 88 pairings)",
+   "evidence": "26 functions of the same instructions, all agreeing (86 of 88 pairings)",
    "functions": [
-    "sub_82258BB0",
-    "sub_82259228",
-    "sub_82259310",
-    "sub_82259458"
+    "sub_82258230",
+    "sub_82258260",
+    "sub_82258290",
+    "sub_82258750"
    ],
    "reference": 16
   },
@@ -377,6 +377,14 @@
    ],
    "reference": 14540
   },
+  "color_control": {
+   "value": 10556,
+   "evidence": "read in the title's code: SetRenderState_AlphaTestEnable: lwz/stw 10556(r3) around the bit it inserts (Crackdown's sub_826AF918: 10428)",
+   "functions": [
+    "sub_82258290"
+   ],
+   "reference": 10428
+  },
   "viewport_set": {
    "value": 12648,
    "evidence": "2 of 2 pairings",
@@ -429,8 +437,10 @@
   },
   "wrapping": {
    "value": 10540,
-   "evidence": "2 functions of the same instructions, all agreeing (segment +128 (fields 10332 and 10416 of the reference))",
+   "evidence": "4 functions of the same instructions, all agreeing (segment +128 (fields 10332 and 10416 of the reference))",
    "functions": [
+    "sub_822590F8",
+    "sub_82259208",
     "sub_82259228",
     "sub_82259310"
    ],
@@ -460,12 +470,12 @@
   },
   "query_state": {
    "value": 16,
-   "evidence": "6 functions of the same instructions, all agreeing (86 of 88 pairings)",
+   "evidence": "26 functions of the same instructions, all agreeing (86 of 88 pairings)",
    "functions": [
-    "sub_82258BB0",
-    "sub_82259228",
-    "sub_82259310",
-    "sub_82259458"
+    "sub_82258230",
+    "sub_82258260",
+    "sub_82258290",
+    "sub_82258750"
    ],
    "reference": 16
   },
@@ -820,14 +830,6 @@
    ],
    "reference": 11540
   },
-  "color_control": {
-   "value": 10556,
-   "evidence": "read in the title's code: SetRenderState_AlphaTestEnable: lwz/stw 10556(r3) around the bit it inserts (Crackdown's sub_826AF918: 10428)",
-   "functions": [
-    "sub_82258290"
-   ],
-   "reference": 10428
-  },
   "tile_rects": {
    "value": 12752,
    "evidence": "read in the title's code: both walk the tiles with a pointer to the device + 12756, 16 bytes a tile, and read the rect's four words at -4, 0, 4 and 8 of it",
@@ -836,6 +838,41 @@
     "sub_8226E168"
    ],
    "reference": 12472
+  },
+  "tiling_pending[0]": {
+   "value": 12121,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 2 functions",
+   "functions": [
+    "sub_825A3E98",
+    "sub_825A4340"
+   ],
+   "reference": 11841
+  },
+  "tiling_pending[1]": {
+   "value": 12187,
+   "evidence": "the byte that says which id the draws' query word is taken from, in 2 functions",
+   "functions": [
+    "sub_825A3E98",
+    "sub_825A4340"
+   ],
+   "reference": 11907
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_8225AEF0",
+    "sub_8225B238"
+   ],
+   "reference": 2
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
+   "functions": [
+    "sub_8225E518"
+   ],
+   "reference": 10804
   },
   "query_flags": {
    "value": 10941,
@@ -909,6 +946,41 @@
    ],
    "reference": 64
   },
+  "no_query_mask": {
+   "value": 12,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_8225AEF0",
+    "sub_8225B238"
+   ],
+   "reference": 8
+  },
+  "query_options_mask": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_8225AEF0",
+    "sub_8225B238"
+   ],
+   "reference": 64
+  },
+  "query_pending": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 2 functions",
+   "functions": [
+    "sub_8225AEF0",
+    "sub_8225B238"
+   ],
+   "reference": 2
+  },
+  "target_format_mask": {
+   "value": 8,
+   "evidence": "the options' bit set for a target's format, in 1 function",
+   "functions": [
+    "sub_8225AEF0"
+   ],
+   "reference": 0
+  },
   "blend_extent": {
    "value": 11856,
    "reference": 11576,
@@ -933,14 +1005,7 @@
   "color_mask_set",
   "target_as_wide",
   "tiling_options",
-  "tiling_pending[0]",
-  "tiling_pending[1]",
   "recording_mask",
-  "query_mask",
-  "no_query_mask",
-  "query_options_mask",
-  "query_pending",
-  "target_format_mask",
   "command_end",
   "begin_end",
   "segment",
@@ -992,7 +1057,6 @@
   "mark_write",
   "ring_base",
   "ring_wrap",
-  "tiling_bins_set",
   "tile_values",
   "tiling_begin_flags",
   "clear_color",
@@ -1026,14 +1090,7 @@
   "color_mask_set": 11580,
   "target_as_wide": 11748,
   "tiling_options": 10815,
-  "tiling_pending[0]": 11841,
-  "tiling_pending[1]": 11907,
   "recording_mask": 128,
-  "query_mask": 2,
-  "no_query_mask": 8,
-  "query_options_mask": 64,
-  "query_pending": 2,
-  "target_format_mask": 0,
   "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
@@ -1085,7 +1142,6 @@
   "mark_write": 21280,
   "ring_base": 14520,
   "ring_wrap": 14524,
-  "tiling_bins_set": 10804,
   "tile_values": 12832,
   "tiling_begin_flags": 12908,
   "clear_color": 12912,
@@ -1161,14 +1217,6 @@
   "tiling_options": {
    "value": 10943,
    "evidence": "3 of 4 pairings"
-  },
-  "tiling_pending[0]": {
-   "value": 12121,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
-  },
-  "tiling_pending[1]": {
-   "value": 12187,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
   },
   "command_end": {
    "value": 56,
@@ -1258,10 +1306,6 @@
    "value": 14900,
    "evidence": "segment +376 (fields 14456 and 14540 of the reference)"
   },
-  "tiling_bins_set": {
-   "value": 10932,
-   "evidence": "segment +128 (fields 10788 and 10812 of the reference)"
-  },
   "tile_values": {
    "value": 13112,
    "evidence": "segment +280 (fields 12464 and 12900 of the reference)"
@@ -1293,16 +1337,21 @@
   "sub_82257958": "ea79ac746522927b",
   "sub_82257C60": "4e632e359124e285",
   "sub_82257F40": "d6765f777e20543d",
+  "sub_82258230": "eafc2cc6be313ed0",
+  "sub_82258260": "4e438ddb4721b8be",
   "sub_82258290": "f9d4696f8d263618",
   "sub_822582C8": "74519873caa9816d",
   "sub_82258478": "4d7d65c79e68130e",
   "sub_822585E8": "1b46d5f7108fd2b2",
   "sub_82258658": "3949abeb895ad474",
+  "sub_82258750": "39f16d608df2b2a8",
   "sub_82258A00": "079977f257064793",
   "sub_82258BB0": "227010d8f6ac642c",
   "sub_82258D30": "1504d41176f67df8",
   "sub_82258DD8": "31f0098a08b56cf9",
   "sub_82258FB0": "7e8979e34ef62f8e",
+  "sub_822590F8": "1cd822652eb84b8c",
+  "sub_82259208": "4e86425f056a3380",
   "sub_82259228": "c25761c7548dd16c",
   "sub_82259310": "2e916188d7e03d5a",
   "sub_82259458": "4eb763d71fffe8fa",
@@ -1322,6 +1371,7 @@
   "sub_8225C730": "07f859737e347afb",
   "sub_8225D8A0": "25f03bceae7746ad",
   "sub_8225DB48": "16fc1e71c12b4fac",
+  "sub_8225E518": "64ed8c83a71ccfc3",
   "sub_82260830": "7fba6300a0dce229",
   "sub_82260888": "e22d234637e217b7",
   "sub_82260B88": "32ff626af304076f",

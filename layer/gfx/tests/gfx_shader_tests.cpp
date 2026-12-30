@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -112,14 +113,19 @@ Result Translate(SpirvShaderTranslator& translator, xenos::ShaderType type, cons
 }
 
 void WriteSpv(const std::filesystem::path& dir, const char* file, const std::vector<uint32_t>& words) {
-    std::filesystem::path path = dir / file;
-    FILE* f = std::fopen(path.string().c_str(), "wb");
+    // Whole at once: another test may be reading the file of an earlier run.
+    const std::filesystem::path path = dir / file, written = dir / (std::string(file) + "." + std::to_string(std::random_device{}()));
+    FILE* f = std::fopen(written.string().c_str(), "wb");
     if (!f) {
-        Check(false, "open " + path.string());
+        Check(false, "open " + written.string());
         return;
     }
     std::fwrite(words.data(), sizeof(uint32_t), words.size(), f);
     std::fclose(f);
+    std::error_code ec;
+    std::filesystem::rename(written, path, ec);
+    if (ec) std::filesystem::remove(written, ec);
+    Check(std::filesystem::exists(path), "write " + path.string());
 }
 
 }  // namespace

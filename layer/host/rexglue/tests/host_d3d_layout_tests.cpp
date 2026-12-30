@@ -891,6 +891,57 @@ void TestUnreadDeclined() {
 }
 
 // A title's layout whose header gives no flag bits (made before D3dLayout held them): its fields kept, the bits unread.
+// The predicated-query variant's bit where the layout gives it: at 1 and at 2 the draws are the reference's when it is
+// clear and declined when it is set; without a bit, or with it unread, declined. The Begin draws and the others keep to
+// the reference's bits.
+void TestQueryBit() {
+  const auto layout = [](uint32_t mask) {
+    D3dLayout l;
+    l.variant = any360::xdk::kD3dVariantFields | any360::xdk::kD3dVariantBits;
+    if (mask != 2) l.variant |= any360::xdk::kD3dVariantBitsMoved;
+    l.query_mask = mask;
+    return l;
+  };
+  const char* const draws[] = {"DrawIndexed<false, true>", "DrawIndexed<true, true>", "DrawIndexed<false, true, false>",
+                               "DrawIndexed<true, true, false>"};
+  const char* const others[] = {"Begin<false, false>", "Begin<false, true>"};
+  const auto flags = [](Start& s, uint8_t set, uint8_t clear) {
+    const uint32_t at = kDevice + D3dLayout{}.tiling_flags;
+    uint8_t& byte = s.pages.at(at / kPage)[at % kPage];
+    byte = uint8_t((byte & ~clear) | set);
+  };
+  const auto declined = [](const Kind& k, const Start& s, const D3dLayout& l) {
+    const Outcome o = Run(k, s.pages, s.ctx, l, nullptr);
+    return !o.taken && SameBytes(o.pages, s.pages) && o.calls.empty() && SameRegisters(s.ctx, o.ctx, nullptr);
+  };
+  for (const Kind& k : Kinds()) {
+    const auto named = [&](const char* n) { return k.name == std::string(n); };
+    const bool draw = std::any_of(std::begin(draws), std::end(draws), named);
+    if (!draw && std::none_of(std::begin(others), std::end(others), named)) continue;
+    int taken = 0;
+    for (uint64_t seed = 1; seed <= 64; ++seed) {
+      Start s = Build(k, seed);
+      flags(s, 0, 3);
+      const Outcome whole = Run(k, s.pages, s.ctx, D3dLayout{}, nullptr);
+      taken += whole.taken;
+      if (!draw) {
+        CHECK(declined(k, s, layout(1)));
+        continue;
+      }
+      for (uint32_t mask : {1u, 2u}) {
+        flags(s, 0, 3);
+        const Outcome o = Run(k, s.pages, s.ctx, layout(mask), nullptr);
+        CHECK(o.taken == whole.taken && SameBytes(o.pages, whole.pages));
+        flags(s, uint8_t(mask), 0);
+        CHECK(declined(k, s, layout(mask)));
+      }
+      flags(s, 0, 3);
+      for (uint32_t mask : {0u, any360::xdk::kD3dUnread}) CHECK(declined(k, s, layout(mask)));
+    }
+    CHECK(taken > 8);
+  }
+  hx::UseD3dLayout(D3dLayout{});
+}
 void TestLayoutWithoutBits() {
   D3dLayout l;
   l.variant = any360::xdk::kD3dVariantFields;
@@ -1072,6 +1123,7 @@ int main() {
   TestSurfaceWrites();
   TestPlans();
   TestUnreadDeclined();
+  TestQueryBit();
   TestLayoutWithoutBits();
   D3dLayout relocated;
   // Blocks the code walks by an index, each moved whole: the register mirrors (a packed copy of a register range, the

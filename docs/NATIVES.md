@@ -4,7 +4,7 @@
 
 **A proof in one title proves nothing in another.** "Proven" always names its titles; in a new port nothing is proven yet, and each native it binds is still to prove on its own code.
 
-300 natives: 201 proven in at least one game, 1 proven but to review, 2 proven before their last change only, 46 still to prove in any game, 50 written but left to the title's own code, measured faster.
+300 natives: 200 proven in at least one game, 2 proven but to review, 3 proven before their last change only, 45 still to prove in any game, 50 written but left to the title's own code, measured faster.
 
 A native is **proven** by a run on a title's own code with calls compared and 0 different results ([db/native_proofs.json](../db/native_proofs.json)). **Proven before its last change** (with the version of the change): the native's code, or code it calls, changed after the proof, which is to make again. **To review**: only its file is known to have changed since, or a version is not known; it is not a sign that the native is wrong. The code of the verify is not followed: a native-mode call never runs it, so a change there leaves the proofs as they are. One exception: when a version corrects the verify because it compared too little, the proofs made by the old one are to review by hand, for what it did not compare. A change of a native read by hand as having no effect (code moved, the same body) leaves its proofs too: `no_effect` in [db/native_bindings.json](../db/native_bindings.json) lists each with its commit and the reason. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) today. "unknown" is a value no source gives; the versions are tagged from 0.1.568 on, which stands for "then or before".
 
@@ -14,7 +14,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 
 | Family | Natives | Proven | To review | Proven before its last change | To prove | Title's code kept | Wrong or slower for a title |
 |---|---|---|---|---|---|---|---|
-| D3D | 211 | 119 | 0 | 2 | 40 | 50 | 30 |
+| D3D | 211 | 118 | 1 | 3 | 39 | 50 | 30 |
 | C runtime | 59 | 59 | 0 | 0 | 0 | 0 | 5 |
 | XAPI and fibers | 10 | 7 | 0 | 0 | 3 | 0 | 0 |
 | XAudio | 11 | 10 | 0 | 0 | 1 | 0 | 1 |
@@ -45,13 +45,13 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_ChainSegment` | to prove | - | - | 0.1.568, 0.1.568 | 1.98x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ChainSegmentOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_ClearDraw` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | inside D3D_InternalClearDraw |
 | `D3D_ClearRects` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | inside D3D_InternalClearDraw |
-| `D3D_CopyPatchedShader` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
-| `D3D_EmptyShaderExports` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
+| `D3D_CopyPatchedShader` | to prove | - | - | 0.1.568, 0.1.1535 | unknown | inside D3D_FlushShaders |
+| `D3D_EmptyShaderExports` | to prove | - | - | 0.1.568, 0.1.1535 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
 | `D3D_EndTiledRecording` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, EndTiledRecordingOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_EndVizQuery` | proven | simpsons | - | 0.1.568, 0.1.1298 | 1.66x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::EndVizQuery>)`<br>needs `d3d_layout` |
 | `D3D_FlushCpuCacheRange` | proven | crackdown, forza2, gta4, nfsmw, sonic06, tdu | - | 0.1.568, 0.1.568 | 356.77x; 0 B; 100x | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::FlushCpuRange>)`<br>needs `d3d_layout` |
 | `D3D_FlushFetchConstants` | proven | crackdown, gta4 | - | 0.1.568, 0.1.1298 | 3.39x; 0 B; limit open | `ANY360_D3D_BIND(<address>, FlushFetchConstantsOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3D_FlushShaders` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | `ANY360_D3D_BIND(<address>, FlushShadersOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3D_FlushShaders` | proven, to review | crackdown (to review) | - | 0.1.568, 0.1.1535 | unknown | `ANY360_D3D_BIND(<address>, FlushShadersOrOriginal)`<br>`ANY360_D3D_BIND(<address>, FlushShadersWith<<hold word>, <hold state word>>)`<br>written by `python -I tools/d3d_flush_shaders.py <title>`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_FlushStateGroup` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, FlushStateOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_FlushWaitGroup` | proven | crackdown, gta4 | - | 0.1.568, 0.1.1298 | 3.73x; 0 B; limit open | `ANY360_D3D_BIND(<address>, FlushWaitGroupOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_GetHiZControlBit2` | title's code kept | codbo, crackdown, forza2, tdu | - | 0.1.568, 0.1.1298 | 0.99x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Field<any360::xdk::d3d_fields::kGetHiZControlBit2>>)`<br>needs `d3d_layout` |
@@ -65,9 +65,9 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_LinkShaders` | proven | burnoutparadise, codbo, crackdown, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1476 | 1.66x; 0 B; limit open | `ANY360_D3D_BIND(<address>, LinkShadersWith<<first register>, <no-link byte>, <counts word>, <first output word>>)`<br>`ANY360_D3D_BIND(<address>, LinkShadersOrOriginal)`<br>written by `python -I tools/d3d_link_shaders.py --generated <generated folder>`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_LoadShaderLiterals` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, ConstantListOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_OcclusionQueryBeginEnd` | to prove | - | - | 0.1.568, 0.1.1298 | 1.36x; 0 B; limit open | `ANY360_D3D_BIND(<address>, QueryOcclusionOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3D_PatchedShaderCache` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
-| `D3D_PatchVertexFetches` | proven | simpsons | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
-| `D3D_RemapShaderExports` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
+| `D3D_PatchedShaderCache` | to prove | - | - | 0.1.568, 0.1.1535 | unknown | inside D3D_FlushShaders |
+| `D3D_PatchVertexFetches` | proven before its last change | simpsons (before its last change, 0.1.1535) | - | 0.1.568, 0.1.1535 | unknown | inside D3D_FlushShaders |
+| `D3D_RemapShaderExports` | to prove | - | - | 0.1.568, 0.1.1535 | unknown | inside D3D_FlushShaders, D3D_LinkShaders |
 | `D3D_ReplayCommandBuffer` | to prove | - | - | 0.1.568, 0.1.1298 | 1.09x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ReplayCommandBufferOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_RingAlloc` | proven | burnoutparadise, simpsons, sonic06, tdu | - | 0.1.568, 0.1.568 | 2.26x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Reserve>)`<br>needs `d3d_layout` |
 | `D3D_RingMakeSpace` | proven | forza2, simpsons, sonic06, tdu | - | 0.1.846, 0.1.1298 | 1.09x; 0 B; at its limit | `ANY360_D3D_BIND(<address>, KickOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
@@ -87,15 +87,15 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3D_TextureLevelBytes` | proven | burnoutparadise, crackdown, forza2, gta4, nfsmw, simpsons, sonic06, tdu | - | 0.1.568, 0.1.1324 | 3.67x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::TextureLevelBytes>)`<br>`ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::TextureLevelBytes32>)`<br>needs `d3d_layout` |
 | `D3D_TileOps` | to prove | - | - | 0.1.568, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, TileOpsOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3D_TileSelect` | to prove | - | - | 0.1.568, 0.1.846 | unknown | `ANY360_D3D_BIND(<address>, TileSelectOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3D_UpdateShaderControl` | to prove | - | - | 0.1.568, 0.1.1476 | unknown | inside D3D_FlushShaders |
+| `D3D_UpdateShaderControl` | to prove | - | - | 0.1.568, 0.1.1535 | unknown | inside D3D_FlushShaders |
 | `D3D_WindowScissorPackets` | proven | burnoutparadise, crackdown, forza2, gta4, sonic06, tdu | - | 0.1.568, 0.1.1298 | 1.65x; 0 B; limit open | `ANY360_D3D_BIND(<address>, WindowScissorPacketsOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3DDevice_BeginIndexedVertices` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, BeginIndexedVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DDevice_BeginIndexedVertices` | to prove | - | - | 0.1.568, 0.1.1535 | unknown | `ANY360_D3D_BIND(<address>, BeginIndexedVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_BeginTiling` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, BeginTilingOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3DDevice_BeginVertices` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, BeginVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DDevice_BeginVertices` | to prove | - | - | 0.1.568, 0.1.1535 | unknown | `ANY360_D3D_BIND(<address>, BeginVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_Clear` | to prove | - | - | 0.1.568, 0.1.1298 | 3.08x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ClearOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_CreateTexture` | proven | codbo, farcry3, forza2, sonic06 | codbo (slower) | 0.1.1090, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, D3dCreateTexture, &<build>)`<br>written by `any360_bind_d3d_textures(<target> <generated folder>)`<br>needs `any360_xdk_unchecked` |
-| `D3DDevice_DrawIndexedVertices` | to prove | - | - | 0.1.568, 0.1.1298 | 1.83-2.03x; 0 B; limit open | `ANY360_D3D_BIND(<address>, DrawIndexedOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
-| `D3DDevice_DrawVertices` | to prove | - | - | 0.1.568, 0.1.1298 | 1.54x; 0 B; limit open | `ANY360_D3D_BIND(<address>, DrawVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DDevice_DrawIndexedVertices` | to prove | - | - | 0.1.568, 0.1.1535 | 1.83-2.03x; 0 B; limit open | `ANY360_D3D_BIND(<address>, DrawIndexedOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DDevice_DrawVertices` | to prove | - | - | 0.1.568, 0.1.1535 | 1.54x; 0 B; limit open | `ANY360_D3D_BIND(<address>, DrawVerticesOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_DrawVerticesUP` | proven before its last change | crackdown (before its last change, 0.1.1529), mirrorsedge (before its last change, 0.1.1529), simpsons (before its last change, 0.1.1529), sonic06 (before its last change, 0.1.1529), splitsecond (before its last change, 0.1.1529), tdu (before its last change, 0.1.1529) | simpsons (wrong) | 0.1.568, 0.1.1529 | 1.06x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::DrawVerticesUp>)`<br>needs `d3d_layout` |
 | `D3DDevice_EndTiling` | to prove | - | - | 0.1.568, 0.1.1298 | unknown | `ANY360_D3D_BIND(<address>, EndTilingOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_GetRenderState_AlphaBlendEnable` | title's code kept | codbo, crackdown, forza2 | - | 0.1.568, 0.1.1298 | 0.92x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::GetRenderState<any360::xdk::D3dRenderStateRead::kBlendEnable>>)`<br>needs `d3d_layout` |
@@ -149,13 +149,13 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3DDevice_GpuBeginShaderConstantF4` | proven | simpsons, sonic06, tdu | - | 0.1.568, 0.1.1298 | 1.59x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::GpuBeginShaderConstantF4>)`<br>needs `d3d_layout` |
 | `D3DDevice_Resolve` | to prove | - | - | 0.1.568, 0.1.1298 | 1.19x; 0 B; limit open | `ANY360_D3D_BIND(<address>, ResolveOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_SetClipPlane` | proven | crackdown, gta4, simpsons, sonic06, tdu | - | 0.1.568, 0.1.1298 | 1.51x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetClipPlane>)`<br>needs `d3d_layout` |
-| `D3DDevice_SetDepthStencilSurface` | to prove | - | - | 0.1.568, 0.1.1298 | 1.77x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetDepthStencilSurface>)`<br>needs `d3d_layout` |
+| `D3DDevice_SetDepthStencilSurface` | to prove | - | - | 0.1.568, 0.1.1535 | 1.77x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetDepthStencilSurface>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetIndices` | proven | burnoutparadise, crackdown, fable2, forza2, gta4, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1298 | 1.14x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetIndices>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetPixelShader` | proven | crackdown, forza2, gta4, simpsons | - | 0.1.568, 0.1.1298 | 1x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetShader<false>>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetPixelShaderConstantB` | proven | crackdown, forza2, gta4, simpsons | - | 0.1.568, 0.1.1298 | 3.59x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::BoolConstants<true>>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetPixelShaderConstantF` | proven | crackdown, forza2 | - | 0.1.568, 0.1.1298 | 4.64x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::PixelConstants>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetPixelShaderConstantI` | proven | crackdown, forza2, gta4, simpsons | - | 0.1.568, 0.1.1298 | 1.79x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::IntConstants<true>>)`<br>needs `d3d_layout` |
-| `D3DDevice_SetPredication` | to prove | - | - | 0.1.568, 0.1.1298 | 1.98x; 0 B; limit open | `ANY360_D3D_BIND(<address>, SetPredicationOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
+| `D3DDevice_SetPredication` | to prove | - | - | 0.1.568, 0.1.1535 | 1.98x; 0 B; limit open | `ANY360_D3D_BIND(<address>, SetPredicationOrOriginal)`<br>needs `d3d_layout`, `d3d_runtime` |
 | `D3DDevice_SetRenderState_AlphaBlendEnable` | proven | burnoutparadise, codbo, crackdown, fable2, farcry3, forza2, gta4, mirrorsedge, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1298 | 2.21x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::BlendEnable>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetRenderState_AlphaFunc` | proven | codbo, crackdown, farcry3, forza2, gta4, mirrorsedge, simpsons, sonic06, svr2009, tdu | - | 0.1.568, 0.1.1298 | 1.26x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::AlphaFunc>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetRenderState_AlphaTestEnable` | proven | codbo, crackdown, farcry3, forza2, gta4, mirrorsedge, simpsons, svr2009 | - | 0.1.568, 0.1.1298 | 1.55x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::AlphaTestEnable>)`<br>needs `d3d_layout` |
@@ -212,7 +212,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `D3DDevice_SetRenderState_ZEnable` | proven | crackdown, farcry3, forza2, gta4, simpsons | - | 0.1.568, 0.1.1298 | 2x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::ZEnable>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetRenderState_ZFunc` | proven | codbo, crackdown, fable2, farcry3, forza2, gta4, mirrorsedge, simpsons, svr2009 | - | 0.1.568, 0.1.1298 | 1.55x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Field<any360::xdk::d3d_fields::kZFunc>>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetRenderState_ZWriteEnable` | proven | codbo, crackdown, fable2, farcry3, forza2, gta4, mirrorsedge, simpsons, sonic06, svr2009, tdu | - | 0.1.568, 0.1.1298 | 1.31x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::ZWriteEnable>)`<br>needs `d3d_layout` |
-| `D3DDevice_SetRenderTarget` | to prove | - | - | 0.1.568, 0.1.1298 | 2x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetRenderTarget>)`<br>needs `d3d_layout` |
+| `D3DDevice_SetRenderTarget` | to prove | - | - | 0.1.568, 0.1.1535 | 2x; 0 B; limit open | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::SetRenderTarget>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetSamplerState_AddressU` | proven | crackdown, forza2, gta4, simpsons, tdu | - | 0.1.568, 0.1.1298 | 1.47x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Field<any360::xdk::d3d_fields::kAddressU>>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetSamplerState_AddressV` | proven | crackdown, forza2, gta4, simpsons, tdu | - | 0.1.568, 0.1.1298 | 1.45x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Field<any360::xdk::d3d_fields::kAddressV>>)`<br>needs `d3d_layout` |
 | `D3DDevice_SetSamplerState_AddressW` | proven | crackdown, forza2, gta4, simpsons, tdu | - | 0.1.568, 0.1.1298 | 1.45x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, D3dState<::any360::host::rexglue::xdk::d3d_state::Field<any360::xdk::d3d_fields::kAddressW>>)`<br>needs `d3d_layout` |

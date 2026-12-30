@@ -23,6 +23,7 @@
 #include "any360/sys/camera.h"
 #include "any360/sys/config.h"
 #include "any360/sys/files.h"
+#include "any360/sys/frame_pacer.h"
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
@@ -281,6 +282,18 @@ bool FrameRateDeclared() { return g_default_frame_rate.load(std::memory_order_re
 int32_t FrameRate() {
   bool known;
   return FrameRateOver(REXCVAR_GET(any360_frame_rate), std::max(0, g_default_frame_rate.load(std::memory_order_relaxed)), known);
+}
+
+int64_t WaitForFrame() { return sys::WaitForFrame(FrameRate()); }
+
+int32_t StepsDue(sys::FixedSteps& steps) {
+  const int32_t due = steps.Due(sys::FixedSteps::Clock::now());
+  if (const auto dropped = steps.LastDropped(); dropped.count() > 0) {
+    const sys::FixedSteps::Totals& t = steps.totals();
+    REXLOG_WARN("Any360: a stall: {} simulation steps run to catch up, {:.0f} ms of game time dropped ({} stalls, {} steps dropped so far)",
+                due, std::chrono::duration<double, std::milli>(dropped).count(), t.stalls, t.dropped);
+  }
+  return due;
 }
 
 std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std::string& title_default) {

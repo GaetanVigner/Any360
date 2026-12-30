@@ -81,6 +81,10 @@ inline bool QuietBitAlone(const std::vector<Region>& regions, const CopiedFloat&
 
 inline const char* R3Differs(const PPCContext& a, const PPCContext& b) { return a.r3.u64 != b.r3.u64 ? "r3" : nullptr; }
 
+// The registers a case's calls start from, on the thread that runs this slice: r13 names the thread's PCR, by which the
+// title's critical sections know their owner. Slices of one case may run on several of the title's threads.
+inline void RunOnThread(PPCContext& seed, const PPCContext& thread) { seed.r13 = thread.r13; }
+
 // The memory of a case's calls.
 struct CallMemory {
   std::vector<Region> compared;

@@ -663,7 +663,8 @@ std::string BoundCountsText(const Bound& bound) {
 }
 // The counts by bound address, a line a kind: with `all`, every kind and the addresses bound with no call counted yet
 // (their kind is known from another address with the same handler that has one; otherwise listed by handler);
-// without, the kinds with more than one address, then in one line each other kind with its one address.
+// without, the kinds with more than one address, then in one line each the addresses with no call so far and every
+// other kind with its one address.
 std::vector<std::string> BoundLines(bool all) {
   std::vector<std::string> lines;
   std::string single;
@@ -690,15 +691,19 @@ std::vector<std::string> BoundLines(bool all) {
         continue;
       }
       ++addresses;
-      text += fmt::format("{}{}{}: {}", text.empty() ? "" : "; ", BoundName(key, *bound),
-                          f == kFunctions ? " (" + bound->handler + ")" : "", BoundCountsText(*bound));
+      if (f == kFunctions) {
+        text += fmt::format("{}{} ({})", text.empty() ? "" : "; ", BoundName(key, *bound), bound->handler);
+        if (all) text += ": " + BoundCountsText(*bound);
+      } else {
+        text += fmt::format("{}{}: {}", text.empty() ? "" : "; ", BoundName(key, *bound), BoundCountsText(*bound));
+      }
     }
     if (all && !not_counted.empty()) {
       lines.push_back("bound, not counted (their verify counts by kind only): " + not_counted);
     }
-    if (!addresses || (!all && f == kFunctions)) continue;
+    if (!addresses) continue;
     if (f == kFunctions) {
-      lines.push_back("bound, no call counted yet: " + text);
+      lines.push_back((all ? "bound, no call counted yet: " : "bound, no call so far: ") + text);
     } else if (!all && addresses < 2) {
       single += fmt::format("{}{} {}", single.empty() ? "" : "; ", kNames[f], text);
     } else {

@@ -1311,6 +1311,28 @@
    ],
    "reference": 0
   },
+  "bool_constants[0]": {
+   "value": 9984,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 11 functions",
+   "functions": [
+    "sub_826762D8",
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 11857,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 4 functions",
+   "functions": [
+    "sub_826772C0",
+    "sub_826776C8",
+    "sub_82677B40",
+    "sub_82677FD8"
+   ],
+   "reference": 11841
+  },
   "blend_extent": {
    "value": 11592,
    "reference": 11576,
@@ -1318,14 +1340,12 @@
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "int_constants[0]",
   "fetch_dirty",
   "pixel_shader",
   "vertex_shader",
   "color_mask",
   "stencil_enable_set",
-  "tiling_pending[0]",
   "tiling_hiz_pitch",
   "shader_flag_mask",
   "clip_plane_flag",
@@ -1372,14 +1392,12 @@
   "shader_flags"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "int_constants[0]": 10016,
   "fetch_dirty": 24,
   "pixel_shader": 12412,
   "vertex_shader": 12416,
   "color_mask": 10332,
   "stencil_enable_set": 11600,
-  "tiling_pending[0]": 11841,
   "tiling_hiz_pitch": 12892,
   "shader_flag_mask": 1,
   "clip_plane_flag": 10292,
@@ -1437,10 +1455,6 @@
   "stencil_enable_set": {
    "value": 11616,
    "evidence": "2 of 3 pairings"
-  },
-  "tiling_pending[0]": {
-   "value": 11857,
-   "evidence": "segment +16 (fields 11722 and 11842 of the reference)"
   },
   "clip_plane_flag": {
    "value": 10292,
@@ -1565,11 +1579,14 @@
   "sub_82674C78": "c999bf54d6ba37b9",
   "sub_82675350": "938a06d120eddc56",
   "sub_82675508": "e336925f9a5642f5",
+  "sub_826762D8": "6c73a2d2b709b173",
   "sub_82676528": "2976eb5d18d6d1db",
   "sub_82676778": "f4f27307ae7412ff",
   "sub_82676CA8": "27d81b4e3610eaca",
   "sub_826772C0": "72062a905d29a434",
   "sub_826776C8": "f87c9806ef98bee1",
+  "sub_82677B40": "1f4a9e88150e44c3",
+  "sub_82677FD8": "d5b9d1ad58897bf2",
   "sub_82678CF8": "f442d5e82a9e9acf",
   "sub_826795F8": "90b36c61115bac59",
   "sub_82679F88": "c5c0461d2c1bb165",

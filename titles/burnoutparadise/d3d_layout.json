@@ -1348,10 +1348,44 @@
     "sub_886896C0"
    ],
    "reference": 0
+  },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 3 functions",
+   "functions": [
+    "sub_8868BBF8",
+    "sub_8868C0A8",
+    "sub_8868C490"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12121,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 2 functions",
+   "functions": [
+    "sub_8868C0A8",
+    "sub_8868C490"
+   ],
+   "reference": 11841
+  },
+  "shader_interpolation": {
+   "value": 12700,
+   "evidence": "the word the shader flush keeps the tiles' interpolation control in",
+   "functions": [
+    "sub_88698678"
+   ],
+   "reference": 12420
+  },
+  "color_control": {
+   "value": 10556,
+   "evidence": "the word whose bit 3 the shader flush tests for the tiles' interpolation",
+   "functions": [
+    "sub_88698678"
+   ],
+   "reference": 10428
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
@@ -1360,9 +1394,7 @@
   "sampler_filter_table",
   "stage_filter_index",
   "stage_lod_limit",
-  "tiling_pending[0]",
   "begin_end",
-  "color_control",
   "clip_planes",
   "clip_plane_flag",
   "stencil_ref_mask",
@@ -1382,7 +1414,6 @@
   "ring_callback",
   "top_round_mask",
   "segment_tag_mask",
-  "shader_interpolation",
   "fence_shift",
   "begin_counts",
   "present_mode",
@@ -1402,7 +1433,6 @@
   "texture_record"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
@@ -1411,9 +1441,7 @@
   "sampler_filter_table": 2181996080,
   "stage_filter_index": 11644,
   "stage_lod_limit": 11722,
-  "tiling_pending[0]": 11841,
   "begin_end": 13076,
-  "color_control": 10428,
   "clip_planes": 10144,
   "clip_plane_flag": 10292,
   "stencil_ref_mask": 10368,
@@ -1433,7 +1461,6 @@
   "ring_callback": 21296,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
-  "shader_interpolation": 12420,
   "fence_shift": 11196,
   "begin_counts": 13080,
   "present_mode": 13220,
@@ -1461,14 +1488,6 @@
    "value": 12002,
    "evidence": "segment +280 (fields 11600 and 11907 of the reference)"
   },
-  "tiling_pending[0]": {
-   "value": 12121,
-   "evidence": "segment +280 (fields 11600 and 11907 of the reference)"
-  },
-  "color_control": {
-   "value": 10556,
-   "evidence": "segment +128 (fields 10424 and 10432 of the reference)"
-  },
   "clip_plane_flag": {
    "value": 10420,
    "evidence": "segment +128 (fields 10268 and 10308 of the reference)"
@@ -1488,10 +1507,6 @@
   "segment_saved": {
    "value": 13240,
    "evidence": "segment +288 (fields 12948 and 12968 of the reference)"
-  },
-  "shader_interpolation": {
-   "value": 12700,
-   "evidence": "segment +280 (fields 12416 and 12428 of the reference)"
   },
   "present_mode": {
    "value": 13596,
@@ -1582,6 +1597,7 @@
   "sub_886971A8": "ce2f2a6289c0901d",
   "sub_88698328": "4baba55571edce56",
   "sub_88698538": "8a704c1f927c066c",
+  "sub_88698678": "e0e98570323ece6e",
   "sub_88698FA0": "a177e9bf4dbe363a",
   "sub_8869A760": "5da767edd897c823",
   "sub_8869BD28": "abad5e0a0fc74a77",

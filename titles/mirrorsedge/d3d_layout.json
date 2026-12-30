@@ -1208,6 +1208,33 @@
    ],
    "reference": 0
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 4 functions",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12121,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 1 function",
+   "functions": [
+    "sub_82805728"
+   ],
+   "reference": 11841
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
+   "functions": [
+    "sub_8280C280"
+   ],
+   "reference": 10804
+  },
   "blend_extent": {
    "value": 11856,
    "reference": 11576,
@@ -1215,7 +1242,6 @@
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
@@ -1224,7 +1250,6 @@
   "color_mask_set",
   "target_as_wide",
   "tiling_options",
-  "tiling_pending[0]",
   "recording_mask",
   "blend_color",
   "clip_planes",
@@ -1264,7 +1289,6 @@
   "begin_counts",
   "present_mode",
   "mark_read",
-  "tiling_bins_set",
   "tile_values",
   "tiling_begin_flags",
   "clear_color",
@@ -1278,7 +1302,6 @@
   "saved_command"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
@@ -1287,7 +1310,6 @@
   "color_mask_set": 11580,
   "target_as_wide": 11748,
   "tiling_options": 10815,
-  "tiling_pending[0]": 11841,
   "recording_mask": 128,
   "blend_color": 10336,
   "clip_planes": 10144,
@@ -1327,7 +1349,6 @@
   "begin_counts": 13080,
   "present_mode": 13220,
   "mark_read": 21276,
-  "tiling_bins_set": 10804,
   "tile_values": 12832,
   "tiling_begin_flags": 12908,
   "clear_color": 12912,
@@ -1356,10 +1377,6 @@
   "tiling_options": {
    "value": 10943,
    "evidence": "3 of 4 pairings"
-  },
-  "tiling_pending[0]": {
-   "value": 12121,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
   },
   "blend_color": {
    "value": 10464,
@@ -1429,10 +1446,6 @@
    "value": 21652,
    "evidence": "4 of 5 pairings"
   },
-  "tiling_bins_set": {
-   "value": 10932,
-   "evidence": "segment +128 (fields 10788 and 10812 of the reference)"
-  },
   "tile_values": {
    "value": 13112,
    "evidence": "segment +280 (fields 12464 and 12900 of the reference)"
@@ -1501,6 +1514,7 @@
   "sub_82806CE8": "741e9ebed441b735",
   "sub_82808E98": "74e34602d77f627d",
   "sub_82808F68": "36a2eb8f2438c5c7",
+  "sub_8280C280": "534400d3a8401f2e",
   "sub_8280F8F8": "88cb098cafada35d",
   "sub_82810578": "271ddddaf2c90244",
   "sub_828126A0": "c38b02f7656ecb5a",

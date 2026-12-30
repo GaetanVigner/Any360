@@ -909,6 +909,7 @@ ANY360_XDK_BIND(82641280, CrtFloorNative)
 void SharedOriginal(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 0; }
 void CeilOriginal(PPCContext& ctx, uint8_t*) { ctx.f1.f64 = std::ceil(ctx.f1.f64); }
 void ByKindOnlyOriginal(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 1; }
+void NeverCalledOriginal(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 2; }
 
 void ByAddress() {
   std::mt19937_64 rng(41);
@@ -967,6 +968,9 @@ void ByAddress() {
   const std::string floor_line = line_with("floor: "), single_line = line_with("kinds with one address known: ");
   CHECK(floor_line.find("82641378: ") != std::string::npos && floor_line.find("82641280: 0 compared") != std::string::npos);
   RegisterBound(0x82000040, &CeilOriginal, "CrtCeilNative");
+  // An address with no call so far is named with its handler (a run stopped by force has only the periodic report).
+  RegisterBound(0x82000050, &NeverCalledOriginal, "NeverCalledNative");
+  CHECK(line_with("bound, no call so far: ").find("82000050 (NeverCalledNative)") != std::string::npos);
   g_mode = Mode::kVerify;
   {
     PPCContext ctx = Entry(rng);

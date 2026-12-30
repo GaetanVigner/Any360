@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "any360/sys/fixed_steps.h"
 #include "system.h"
 
 namespace any360::host::rexglue {
@@ -38,13 +39,23 @@ bool OnePlayerSetting(bool& known);
 
 // The frame rate limit (any360_frame_rate), one setting for every title whose port drives its own frame wait from it.
 // Such a title declares it with SetDefaultFrameRate(its original rate, in frames a second), before
-// StartSystemFromSettings, and its frame wait reads FrameRate() each frame: 0 waits for nothing. A title declares it only
-// when it runs at the right speed at any rate. A title with a setting of its own passes that setting's value.
-// A title whose loop waits for the vertical blank, not for a wait of its port's, passes how many blanks a frame of it
-// waits for: the player's any360_frame_rate then sets the blanks' rate (FrameRateVblankHz), and nothing is left to wire.
+// StartSystemFromSettings, and calls WaitForFrame() once a frame, after its present. A title declares it only when it
+// runs at the right speed at any rate. A title with a setting of its own passes that setting's value.
+// A title that cannot present without waiting for the vertical blank passes how many blanks a frame of it waits for: the
+// player's any360_frame_rate then sets the blanks' rate (FrameRateVblankHz), and nothing is left to wire. A frame that
+// misses its blank there waits for a later one: below the limit the title loses frames, which WaitForFrame does not.
 void SetDefaultFrameRate(int32_t frames_a_second, int32_t vblanks_a_frame = 0);
 // Frames a second the title's frame wait keeps to: the player's any360_frame_rate, else the title's own; 0 no limit.
 int32_t FrameRate();
+// Once a frame, after the title's present: waits until the next frame may start at FrameRate(); a frame that is late, or
+// no limit, waits for nothing (any360/sys/frame_pacer.h). The nanoseconds waited.
+int64_t WaitForFrame();
+#define ANY360_REXGLUE_WAIT_FOR_FRAME 1
+// Once a frame, before the title's simulation: how many of its fixed steps to run now, so that the game keeps to real
+// time below its rate (any360/sys/fixed_steps.h; `steps` is the port's, one a simulation). A stall over the steps' cap
+// drops game time: said in the log.
+int32_t StepsDue(sys::FixedSteps& steps);
+#define ANY360_REXGLUE_STEPS_DUE 1
 // Whether the title declared a rate: without it any360_frame_rate changes nothing, and the log says so.
 bool FrameRateDeclared();
 inline constexpr int32_t kMaxFrameRate = 1000;

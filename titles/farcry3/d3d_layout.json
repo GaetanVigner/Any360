@@ -4,12 +4,12 @@
  "fields": {
   "state_dirty": {
    "value": 16,
-   "evidence": "6 functions of the same instructions, all agreeing (74 of 75 pairings)",
+   "evidence": "38 functions of the same instructions, all agreeing (74 of 75 pairings)",
    "functions": [
     "sub_8365E578",
-    "sub_8365F770",
-    "sub_8365FDF0",
-    "sub_8365FED8"
+    "sub_8365EDF0",
+    "sub_8365EE20",
+    "sub_8365EE50"
    ],
    "reference": 16
   },
@@ -26,12 +26,12 @@
   },
   "blend_control": {
    "value": 12280,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (5 of 7 pairings)",
+   "evidence": "8 device functions, each one's offsets as a set, all agreeing (5 of 7 pairings)",
    "functions": [
     "sub_8365EE88",
-    "sub_8365F038",
-    "sub_8365F1A8",
-    "sub_8365F218"
+    "sub_8365EF18",
+    "sub_8365EFA8",
+    "sub_8365F038"
    ],
    "reference": 11568
   },
@@ -45,34 +45,34 @@
   },
   "target_blend[0]": {
    "value": 10552,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
+   "evidence": "8 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
     "sub_8365EE88",
-    "sub_8365F038",
-    "sub_8365F1A8",
-    "sub_8365F218"
+    "sub_8365EF18",
+    "sub_8365EFA8",
+    "sub_8365F038"
    ],
    "reference": 10424
   },
   "target_blend[1]": {
    "value": 10584,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
+   "evidence": "8 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
     "sub_8365EE88",
-    "sub_8365F038",
-    "sub_8365F1A8",
-    "sub_8365F218"
+    "sub_8365EF18",
+    "sub_8365EFA8",
+    "sub_8365F038"
    ],
    "reference": 10456
   },
   "target_blend[2]": {
    "value": 10588,
-   "evidence": "4 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
+   "evidence": "8 device functions, each one's offsets as a set, all agreeing (3 of 4 pairings)",
    "functions": [
     "sub_8365EE88",
-    "sub_8365F038",
-    "sub_8365F1A8",
-    "sub_8365F218"
+    "sub_8365EF18",
+    "sub_8365EFA8",
+    "sub_8365F038"
    ],
    "reference": 10460
   },
@@ -326,6 +326,17 @@
    ],
    "reference": 14540
   },
+  "color_control": {
+   "value": 10556,
+   "evidence": "read in the title's code: SetRenderState AlphaTestEnable (bit 3), AlphaFunc (bits 0-2), AlphaToMaskEnable (bit 4) and AlphaToMaskOffsets (bits 24-31): lwz/stw 10556(r3) (Crackdown: 10428)",
+   "functions": [
+    "sub_8365EE50",
+    "sub_8365F310",
+    "sub_83660408",
+    "sub_83660438"
+   ],
+   "reference": 10428
+  },
   "viewport_set": {
    "value": 13024,
    "evidence": "1 of 1 pairings",
@@ -378,12 +389,34 @@
   },
   "wrapping": {
    "value": 10540,
-   "evidence": "2 functions of the same instructions, all agreeing (segment +128 (fields 10240 and 10416 of the reference))",
+   "evidence": "10 functions of the same instructions, all agreeing (segment +128 (fields 10240 and 10416 of the reference))",
    "functions": [
-    "sub_8365FDF0",
-    "sub_8365FED8"
+    "sub_8365FCC0",
+    "sub_8365FCE0",
+    "sub_8365FD08",
+    "sub_8365FD30"
    ],
    "reference": 10412
+  },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "read in the title's code: SetRenderState StencilRef, StencilMask and StencilWriteMask: stb r4 at 10499, 10498 and 10497(r3), the word's bytes 3, 2 and 1 (Crackdown: 10368)",
+   "functions": [
+    "sub_8365F7D8",
+    "sub_8365F7F8",
+    "sub_8365F818"
+   ],
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "read in the title's code: SetRenderState CCW_StencilRef, CCW_StencilMask and CCW_StencilWriteMask: stb r4 at 10495, 10494 and 10493(r3), the word's bytes 3, 2 and 1 (Crackdown: 10364)",
+   "functions": [
+    "sub_8365F838",
+    "sub_8365F858",
+    "sub_8365F878"
+   ],
+   "reference": 10364
   },
   "query_device": {
    "value": 0,
@@ -408,12 +441,12 @@
   },
   "query_state": {
    "value": 16,
-   "evidence": "6 functions of the same instructions, all agreeing (74 of 75 pairings)",
+   "evidence": "38 functions of the same instructions, all agreeing (74 of 75 pairings)",
    "functions": [
     "sub_8365E578",
-    "sub_8365F770",
-    "sub_8365FDF0",
-    "sub_8365FED8"
+    "sub_8365EDF0",
+    "sub_8365EE20",
+    "sub_8365EE50"
    ],
    "reference": 16
   },
@@ -810,37 +843,6 @@
    ],
    "reference": 1
   },
-  "color_control": {
-   "value": 10556,
-   "evidence": "read in the title's code: SetRenderState AlphaTestEnable (bit 3), AlphaFunc (bits 0-2), AlphaToMaskEnable (bit 4) and AlphaToMaskOffsets (bits 24-31): lwz/stw 10556(r3) (Crackdown: 10428)",
-   "functions": [
-    "sub_8365EE50",
-    "sub_8365F310",
-    "sub_83660408",
-    "sub_83660438"
-   ],
-   "reference": 10428
-  },
-  "stencil_ref_mask": {
-   "value": 10496,
-   "evidence": "read in the title's code: SetRenderState StencilRef, StencilMask and StencilWriteMask: stb r4 at 10499, 10498 and 10497(r3), the word's bytes 3, 2 and 1 (Crackdown: 10368)",
-   "functions": [
-    "sub_8365F7D8",
-    "sub_8365F7F8",
-    "sub_8365F818"
-   ],
-   "reference": 10368
-  },
-  "stencil_ref_mask_back": {
-   "value": 10492,
-   "evidence": "read in the title's code: SetRenderState CCW_StencilRef, CCW_StencilMask and CCW_StencilWriteMask: stb r4 at 10495, 10494 and 10493(r3), the word's bytes 3, 2 and 1 (Crackdown: 10364)",
-   "functions": [
-    "sub_8365F838",
-    "sub_8365F858",
-    "sub_8365F878"
-   ],
-   "reference": 10364
-  },
   "tile_rects": {
    "value": 13128,
    "evidence": "read in the title's code: both walk the tiles with addi rX,r31,13132, 16 bytes a tile, and read each rect at -4, 0, 4 and 8 of it; the tile count is the word before, 13124(r31) (Crackdown: 12472)",
@@ -849,6 +851,64 @@
     "sub_8365EB08"
    ],
    "reference": 12472
+  },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 7 functions",
+   "functions": [
+    "sub_83665DC0",
+    "sub_8366A3B8",
+    "sub_8366A878",
+    "sub_8366AC90"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12497,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 3 functions",
+   "functions": [
+    "sub_8366A3B8",
+    "sub_8366A878",
+    "sub_8366AC90"
+   ],
+   "reference": 11841
+  },
+  "tiling_pending[1]": {
+   "value": 12563,
+   "evidence": "the byte that says which id the draws' query word is taken from, in 3 functions",
+   "functions": [
+    "sub_8366A3B8",
+    "sub_8366A878",
+    "sub_8366AC90"
+   ],
+   "reference": 11907
+  },
+  "tiling_flags": {
+   "value": 11068,
+   "evidence": "the byte the draws test one bit of beside their query word, in 2 functions",
+   "functions": [
+    "sub_8366A3B8",
+    "sub_8366A878"
+   ],
+   "reference": 10812
+  },
+  "query_mask": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_83661A80",
+    "sub_83661E10",
+    "sub_836620E8"
+   ],
+   "reference": 2
+  },
+  "tiling_bins_set": {
+   "value": 11060,
+   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
+   "functions": [
+    "sub_836697E0"
+   ],
+   "reference": 10804
   },
   "query_flags": {
    "value": 11069,
@@ -875,6 +935,101 @@
    ],
    "reference": 4
   },
+  "tiled_mask": {
+   "value": 16,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 11 functions",
+   "functions": [
+    "sub_8365A3A8",
+    "sub_8365EB08",
+    "sub_83661A80",
+    "sub_83661E10"
+   ],
+   "reference": 16
+  },
+  "tiled_match_mask": {
+   "value": 32,
+   "evidence": "the flags tested before the bound surfaces are compared with the recorded ones, in 11 functions",
+   "functions": [
+    "sub_8365A3A8",
+    "sub_8365EB08",
+    "sub_83661A80",
+    "sub_83661E10"
+   ],
+   "reference": 32
+  },
+  "tiling_options_mask": {
+   "value": 32,
+   "evidence": "the options tested before the whole rect of a tiling, in 2 functions",
+   "functions": [
+    "sub_8365EB08",
+    "sub_836676A8"
+   ],
+   "reference": 64
+  },
+  "recording_mask": {
+   "value": 128,
+   "evidence": "the flags tested once no tiled recording is on, in 1 function",
+   "functions": [
+    "sub_8365CC90"
+   ],
+   "reference": 128
+  },
+  "depth_word_mask": {
+   "value": 32,
+   "evidence": "the depth surface's bit put in the depth byte, in 2 functions",
+   "functions": [
+    "sub_83661E10",
+    "sub_836620E8"
+   ],
+   "reference": 64
+  },
+  "tiling_whole_mask": {
+   "value": 64,
+   "evidence": "the flags tested after the options for the whole rect, in 1 function",
+   "functions": [
+    "sub_8365EB08"
+   ],
+   "reference": 64
+  },
+  "no_query_mask": {
+   "value": 12,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_83661A80",
+    "sub_83661E10",
+    "sub_836620E8"
+   ],
+   "reference": 8
+  },
+  "query_options_mask": {
+   "value": 0,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_83661A80",
+    "sub_83661E10",
+    "sub_836620E8"
+   ],
+   "reference": 64
+  },
+  "query_pending": {
+   "value": 1,
+   "evidence": "the tests before the predicated-query bit, in 3 functions",
+   "functions": [
+    "sub_83661A80",
+    "sub_83661E10",
+    "sub_836620E8"
+   ],
+   "reference": 2
+  },
+  "target_format_mask": {
+   "value": 8,
+   "evidence": "the options' bit set for a target's format, in 2 functions",
+   "functions": [
+    "sub_83661A80",
+    "sub_836620E8"
+   ],
+   "reference": 0
+  },
   "blend_extent": {
    "value": 12288,
    "reference": 11576,
@@ -882,7 +1037,6 @@
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
@@ -903,21 +1057,7 @@
   "color_mask",
   "color_mask_set",
   "target_as_wide",
-  "tiling_flags",
   "tiling_options",
-  "tiling_pending[0]",
-  "tiling_pending[1]",
-  "tiled_mask",
-  "tiled_match_mask",
-  "recording_mask",
-  "query_mask",
-  "no_query_mask",
-  "query_options_mask",
-  "query_pending",
-  "tiling_options_mask",
-  "tiling_whole_mask",
-  "target_format_mask",
-  "depth_word_mask",
   "command_end",
   "begin_end",
   "segment",
@@ -967,7 +1107,6 @@
   "mark_write",
   "ring_base",
   "ring_wrap",
-  "tiling_bins_set",
   "tile_values",
   "tiling_hiz_height",
   "clear_color",
@@ -982,7 +1121,6 @@
   "stream_offset"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
@@ -1003,21 +1141,7 @@
   "color_mask": 10332,
   "color_mask_set": 11580,
   "target_as_wide": 11748,
-  "tiling_flags": 10812,
   "tiling_options": 10815,
-  "tiling_pending[0]": 11841,
-  "tiling_pending[1]": 11907,
-  "tiled_mask": 16,
-  "tiled_match_mask": 32,
-  "recording_mask": 128,
-  "query_mask": 2,
-  "no_query_mask": 8,
-  "query_options_mask": 64,
-  "query_pending": 2,
-  "tiling_options_mask": 64,
-  "tiling_whole_mask": 64,
-  "target_format_mask": 0,
-  "depth_word_mask": 64,
   "command_end": 56,
   "begin_end": 13076,
   "segment": 13140,
@@ -1067,7 +1191,6 @@
   "mark_write": 21280,
   "ring_base": 14520,
   "ring_wrap": 14524,
-  "tiling_bins_set": 10804,
   "tile_values": 12832,
   "tiling_hiz_height": 12896,
   "clear_color": 12912,
@@ -1101,10 +1224,6 @@
   "color_mask": {
    "value": 10460,
    "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
-  },
-  "tiling_flags": {
-   "value": 11068,
-   "evidence": "14 of 15 pairings"
   },
   "tiling_options": {
    "value": 11071,
@@ -1178,10 +1297,6 @@
    "value": 15304,
    "evidence": "segment +780 (fields 14456 and 14540 of the reference)"
   },
-  "tiling_bins_set": {
-   "value": 11060,
-   "evidence": "segment +256 (fields 10784 and 10812 of the reference)"
-  },
   "tile_values": {
    "value": 13488,
    "evidence": "segment +656 (fields 12468 and 12900 of the reference)"
@@ -1228,8 +1343,12 @@
   "sub_8365E360": "7dc440e72f1b279a",
   "sub_8365E578": "2e8a27290ed10192",
   "sub_8365EB08": "133d14ed0f488ab3",
+  "sub_8365EDF0": "eafc2cc6be313ed0",
+  "sub_8365EE20": "4e438ddb4721b8be",
   "sub_8365EE50": "f9d4696f8d263618",
   "sub_8365EE88": "7301007b220e601e",
+  "sub_8365EF18": "1933ffcf23cef4e7",
+  "sub_8365EFA8": "bddee224eb5c5f7b",
   "sub_8365F038": "aee7b1e4f39009ca",
   "sub_8365F1A8": "22ca7f2ff1e9a24c",
   "sub_8365F218": "8b153c22d68d1178",
@@ -1243,8 +1362,10 @@
   "sub_8365F878": "c7973e88763e5dde",
   "sub_8365F8F8": "a2fd996431277c3f",
   "sub_8365FA98": "89af5a688e2dc80c",
-  "sub_8365FDF0": "c25761c7548dd16c",
-  "sub_8365FED8": "2e916188d7e03d5a",
+  "sub_8365FCC0": "1cd822652eb84b8c",
+  "sub_8365FCE0": "5bf004b2c6cd8b40",
+  "sub_8365FD08": "dd716dd37f16ddb1",
+  "sub_8365FD30": "d5386d3e7e680d48",
   "sub_83660020": "4a24977db966155e",
   "sub_83660378": "df04499e65be6595",
   "sub_836603E0": "807a8d0c8895dbff",
@@ -1257,12 +1378,16 @@
   "sub_83660790": "4c72922393a3df1c",
   "sub_836612D0": "6a45bdefff29d1cf",
   "sub_836616E8": "bfa39a76b467b3c2",
+  "sub_83661A80": "b7e8f957f6b3af97",
   "sub_83661E10": "de50375ef37a970d",
+  "sub_836620E8": "172ea036c82258f0",
   "sub_83662E90": "d45b9ac3baa1caef",
   "sub_83665DC0": "502798d5c9f178e8",
   "sub_83666020": "7f1e4d8bf7a17598",
   "sub_836674B0": "62cb4e9fdc7a0e39",
+  "sub_836676A8": "c746f092068a4ea8",
   "sub_83668A28": "6163d6e1432002d8",
+  "sub_836697E0": "dbb70d82629e08c3",
   "sub_83669EF0": "dd2d5e6445545af8",
   "sub_8366A3B8": "31830a94aaef77fc",
   "sub_8366A878": "3a93904768a19435",

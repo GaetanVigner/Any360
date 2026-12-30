@@ -920,7 +920,7 @@ inline bool QueryPendingClear(const uint8_t* d, const D3dLayout& l) {
 }
 inline void SetTilingQuery(uint8_t* d, const D3dLayout& l) {
   const bool query = At32(d + l.bin_mask_set) == 0 && SurfacesTiled(d, l) && !(d[l.tiling_flags] & l.no_query_mask) &&
-                     ((d[l.tiling_options] & l.query_options_mask) || QueryPendingClear(d, l));
+                     ((l.query_options_mask && (d[l.tiling_options] & l.query_options_mask)) || QueryPendingClear(d, l));
   d[l.tiling_flags] = uint8_t((d[l.tiling_flags] & ~l.query_mask) | (query ? l.query_mask : 0));
 }
 // The device's fields the surface setters touch, and the surface's words they read (24-39, the helper's too).

@@ -1522,10 +1522,26 @@
     "sub_829CAB00"
    ],
    "reference": 0
+  },
+  "tiling_pending[0]": {
+   "value": 12113,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 2 functions",
+   "functions": [
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 11841
+  },
+  "shader_interpolation": {
+   "value": 12692,
+   "evidence": "the word the shader flush keeps the tiles' interpolation control in",
+   "functions": [
+    "sub_829DAD70"
+   ],
+   "reference": 12420
   }
  },
  "unknown": [
-  "tiling_pending[0]",
   "begin_end",
   "query_block_count",
   "query_bytes",
@@ -1541,7 +1557,6 @@
   "ring_callback",
   "top_round_mask",
   "segment_tag_mask",
-  "shader_interpolation",
   "fence_shift",
   "begin_counts",
   "present_mode",
@@ -1553,7 +1568,6 @@
   "saved_command"
  ],
  "unknown_reference": {
-  "tiling_pending[0]": 11841,
   "begin_end": 13076,
   "query_block_count": 144,
   "query_bytes": 148,
@@ -1569,7 +1583,6 @@
   "ring_callback": 21296,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
-  "shader_interpolation": 12420,
   "fence_shift": 11196,
   "begin_counts": 13080,
   "present_mode": 13220,
@@ -1581,10 +1594,6 @@
   "saved_command": 13040
  },
  "unconfirmed": {
-  "tiling_pending[0]": {
-   "value": 12113,
-   "evidence": "segment +272 (fields 11600 and 11907 of the reference)"
-  },
   "segment_word": {
    "value": 14904,
    "evidence": "5 of 6 pairings"
@@ -1596,10 +1605,6 @@
   "ring_callback": {
    "value": 21656,
    "evidence": "segment +360 (fields 21248 and 21896 of the reference)"
-  },
-  "shader_interpolation": {
-   "value": 12692,
-   "evidence": "segment +272 (fields 12416 and 12428 of the reference)"
   },
   "present_mode": {
    "value": 13580,
@@ -1710,6 +1715,7 @@
   "sub_829D9E78": "c1f61045667f487a",
   "sub_829DAA20": "efc911b9a02270a7",
   "sub_829DAC30": "646ef518820887e1",
+  "sub_829DAD70": "7630002b34b248fd",
   "sub_829DC4A0": "ef98d95c0cf869ff",
   "sub_829DC848": "9d5e8de285ee8d6f",
   "sub_829DEF78": "6b61ca5c58e24b32",

@@ -1049,6 +1049,41 @@
    ],
    "reference": 0
   },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "the source of the flush's upload of registers 0x4900 on, in 7 functions",
+   "functions": [
+    "sub_888E3F80",
+    "sub_888E4460",
+    "sub_888E4A18",
+    "sub_888E4E08"
+   ],
+   "reference": 9984
+  },
+  "tiling_pending[0]": {
+   "value": 12297,
+   "evidence": "the byte before the ids the draws' query word is taken from, in 1 function",
+   "functions": [
+    "sub_888E4E08"
+   ],
+   "reference": 11841
+  },
+  "tile_bins": {
+   "value": 12884,
+   "evidence": "the word SetPredication writes after SET_BIN_MASK_LO's header, in 1 function",
+   "functions": [
+    "sub_888D7510"
+   ],
+   "reference": 12428
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "the other word SetPredication puts its tiles in, the next one 0, in 1 function",
+   "functions": [
+    "sub_888D7510"
+   ],
+   "reference": 10804
+  },
   "blend_extent": {
    "value": 12032,
    "reference": 11576,
@@ -1056,7 +1091,6 @@
   }
  },
  "unknown": [
-  "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
@@ -1071,7 +1105,6 @@
   "color_mask_set",
   "target_as_wide",
   "tiling_options",
-  "tiling_pending[0]",
   "color_control",
   "blend_color",
   "clip_planes",
@@ -1084,7 +1117,6 @@
   "window_scissor",
   "scissor_enable",
   "tile_offsets",
-  "tile_bins",
   "sample_control",
   "stencil_ref_mask",
   "stencil_ref_mask_back",
@@ -1117,7 +1149,6 @@
   "mark_write",
   "ring_base",
   "ring_wrap",
-  "tiling_bins_set",
   "tile_values",
   "tiling_hiz_height",
   "tiling_begin_flags",
@@ -1135,7 +1166,6 @@
   "stream_offset"
  ],
  "unknown_reference": {
-  "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
@@ -1150,7 +1180,6 @@
   "color_mask_set": 11580,
   "target_as_wide": 11748,
   "tiling_options": 10815,
-  "tiling_pending[0]": 11841,
   "color_control": 10428,
   "blend_color": 10336,
   "clip_planes": 10144,
@@ -1163,7 +1192,6 @@
   "window_scissor": 10308,
   "scissor_enable": 11576,
   "tile_offsets": 12712,
-  "tile_bins": 12428,
   "sample_control": 10556,
   "stencil_ref_mask": 10368,
   "stencil_ref_mask_back": 10364,
@@ -1196,7 +1224,6 @@
   "mark_write": 21280,
   "ring_base": 14520,
   "ring_wrap": 14524,
-  "tiling_bins_set": 10804,
   "tile_values": 12832,
   "tiling_hiz_height": 12896,
   "tiling_begin_flags": 12908,
@@ -1250,10 +1277,6 @@
    "value": 10943,
    "evidence": "3 of 5 pairings"
   },
-  "tiling_pending[0]": {
-   "value": 12297,
-   "evidence": "segment +456 (fields 11600 and 12160 of the reference)"
-  },
   "color_control": {
    "value": 10556,
    "evidence": "segment +128 (fields 10424 and 10432 of the reference)"
@@ -1277,10 +1300,6 @@
   "tile_offsets": {
    "value": 13168,
    "evidence": "segment +456 (fields 12468 and 12900 of the reference)"
-  },
-  "tile_bins": {
-   "value": 12884,
-   "evidence": "segment +456 (fields 12416 and 12436 of the reference)"
   },
   "sample_control": {
    "value": 10684,
@@ -1321,10 +1340,6 @@
   "ring_wrap": {
    "value": 15108,
    "evidence": "segment +584 (fields 14456 and 14540 of the reference)"
-  },
-  "tiling_bins_set": {
-   "value": 10932,
-   "evidence": "segment +128 (fields 10784 and 10812 of the reference)"
   },
   "tile_values": {
    "value": 13288,

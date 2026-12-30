@@ -101,6 +101,14 @@ of them adds itself). The same check covers D3D_TextureLevelBytes: `TextureLevel
 older runtimes, which align a line texture's height to 32 blocks too (`tools/d3d_level_bytes.py --list <title>` prints
 the form); a function of neither form is left unbound.
 
+## A title's own function
+
+It stays in the port, bound with `ANY360_TITLE_BIND(address, native, writes)` (`any360/host/title_natives.h`, which says
+how), under the same steps: a model of its code (`tools/ppc_model.py`), tests against it, a benchmark, the check in game
+with `--any360_xdk_verify=true` (0 different, the native called) and the measure, with `--any360_title_skip=<address>` as
+the other side. `writes` names all the memory the function's stores reach, read from its code: the verify compares those
+ranges and the 256 bytes beside them, and nothing further away.
+
 ## In a guest DLL module
 
 A title whose code is in guest DLLs (Burnout Paradise's BURNOUTUPDATE.XEX, Split/Second's SPLITSECOND1.DLL and

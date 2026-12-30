@@ -39,6 +39,7 @@
 #include "any360/host/d3d_cases.h"
 #include "any360/host/d3d_selftest_call.h"
 #include "any360/host/xdk_cases.h"
+#include "any360/sys/threading.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -1094,6 +1095,30 @@ void TestStart() {
   CHECK(few.find("fewer than 2000 calls") != std::string::npos && few.find("no bound function") == std::string::npos);
 }
 
+// A case started on one of the title's threads and gone on with on another, while the first is inside one of the title's
+// critical sections (its heap's): the calls of the second are not let in.
+void TestSliceThread() {
+  const any360::sys::Guest g{g_base};
+  constexpr uint32_t kFirst = kScratch, kSecond = kScratch + 0x400, kSection = kScratch + 0x800;
+  constexpr uint32_t kCurrentThread = 0x100;
+  g.Store32(kFirst + kCurrentThread, 0x40001000u);
+  g.Store32(kSecond + kCurrentThread, 0x40002000u);
+  any360::sys::RtlInitializeCriticalSection(g, kSection);
+  PPCContext first = Seed(), second = Seed();
+  first.r13.u64 = kFirst, second.r13.u64 = kSecond;
+  second.r1.u64 = kStack - 0x100;
+  PPCContext seed = first;
+  CHECK(any360::sys::RtlTryEnterCriticalSection(g, first.r13.u32, kSection) == 1);
+  d3d::RunOnThread(seed, second);
+  CHECK(seed.r13.u64 == kSecond && seed.r1.u64 == kStack);
+  CHECK(any360::sys::RtlTryEnterCriticalSection(g, seed.r13.u32, kSection) == 0);
+  any360::sys::RtlLeaveCriticalSection(g, first.r13.u32, kSection);
+  CHECK(any360::sys::RtlTryEnterCriticalSection(g, seed.r13.u32, kSection) == 1);
+  any360::sys::RtlLeaveCriticalSection(g, seed.r13.u32, kSection);
+  d3d::RunOnThread(seed, first);
+  CHECK(seed.r13.u64 == kFirst);
+}
+
 }  // namespace
 
 int main() {
@@ -1118,6 +1143,7 @@ int main() {
   RUN(TestCharacters);
   RUN(TestStrings);
   RUN(TestStart);
+  RUN(TestSliceThread);
 #undef RUN
   std::printf("host_d3d_selftest_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

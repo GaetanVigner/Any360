@@ -151,7 +151,7 @@ target_compile_options(any360_host_rexglue PRIVATE -Wall -Wextra)
 # renamed) so it compiles against the runtime's fmt. Titles get it with the binding. With it, the native replacements
 # of library functions (xdk_natives.h), which log and read settings the same way.
 add_library(any360_host_rexglue_settings STATIC src/settings.cpp src/crash_report.cpp src/xdk_natives.cpp src/time_base_check.cpp
-            src/engine_natives.cpp src/d3d_selftest.cpp src/d3d_draw.cpp src/players.cpp src/pointer_lock.cpp)
+            src/engine_natives.cpp src/title_natives.cpp src/d3d_selftest.cpp src/d3d_draw.cpp src/players.cpp src/pointer_lock.cpp)
 target_include_directories(any360_host_rexglue_settings PUBLIC include)
 target_link_libraries(any360_host_rexglue_settings PUBLIC any360_sys_ppc any360_xdk any360_engine_lionhead
                       any360_host_diagnostics)
@@ -353,6 +353,13 @@ if(WIN32)
     target_include_directories(host_engine_lionhead_noise_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../engines/lionhead/tests")
     target_compile_options(host_engine_lionhead_noise_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_engine_lionhead_noise_tests COMMAND host_engine_lionhead_noise_tests)
+    # A title's own functions replaced by its port (title_natives.h): the native path, its declines and its settings;
+    # the verify, on natives wrong in every way it must find.
+    add_executable(host_title_natives_tests tests/host_title_natives_tests.cpp)
+    target_link_libraries(host_title_natives_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_title_natives_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_title_natives_tests COMMAND host_title_natives_tests)
     # The C runtime's handlers (floor, ceil, unsigned 64-bit to double, memcpy_s, memmove_s, _wcsicmp, the character
     # classes, strtol and _strtoi64 with their entries) through their registers: every byte of the frames they leave,
     # the registers returned, the calls handed to the title's own code, any360_xdk_unchecked off.
@@ -614,6 +621,44 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
     add_test(NAME host_d3d_link_shaders_bench COMMAND host_d3d_link_shaders_tests --bench 5120)
     any360_cpu_tests(host_d3d_link_shaders_bench)
     set_tests_properties(host_d3d_link_shaders_bench PROPERTIES SKIP_RETURN_CODE 77)
+    # DrawIndexedVertices, DrawVertices and SetPredication against each title module's own functions on its own layout
+    # (models made by tools/d3d_draw_models.py into the build folder), a test a title; --bench times them.
+    if(WIN32)
+    set(_draw_models_out "${CMAKE_CURRENT_BINARY_DIR}/d3d_draw_models")
+    file(GLOB _draw_layouts CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/*/d3d_layout.json")
+    add_custom_command(OUTPUT "${_draw_models_out}/d3d_draw_models.h"
+      COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_draw_models.py" "${_draw_models_out}"
+      COMMAND ${CMAKE_COMMAND} -E touch "${_draw_models_out}/d3d_draw_models.h"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_draw_models.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_draw_helpers.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_draw_fields.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_map.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_texture_models.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" ${_draw_layouts} ${_texture_inputs}
+      COMMENT "The titles' draw models (tools/d3d_draw_models.py)" VERBATIM)
+    add_executable(host_d3d_own_draw_tests tests/host_d3d_own_draw_tests.cpp "${_draw_models_out}/d3d_draw_models.h")
+    target_include_directories(host_d3d_own_draw_tests PRIVATE "${_draw_models_out}"
+                               "${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/tests")
+    target_link_libraries(host_d3d_own_draw_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_d3d_own_draw_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_d3d_own_draw_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_d3d_own_draw_tests>")
+    endforeach()
+    foreach(_t burnoutparadise crackdown forza2 gta4 mirrorsedge simpsons sonic06 splitsecond)
+      add_test(NAME host_d3d_own_draw_${_t}_tests COMMAND host_d3d_own_draw_tests ${_t})
+      any360_cpu_tests(host_d3d_own_draw_${_t}_tests)
+      any360_parallel_tests(host_d3d_own_draw_${_t}_tests)
+      set_tests_properties(host_d3d_own_draw_${_t}_tests PROPERTIES SKIP_RETURN_CODE 77)
+    endforeach()
+    # The bench reaches its end in every title: its times are not looked at.
+    add_test(NAME host_d3d_own_draw_bench_runs COMMAND host_d3d_own_draw_tests --bench 2560)
+    any360_cpu_tests(host_d3d_own_draw_bench_runs)
+    any360_parallel_tests(host_d3d_own_draw_bench_runs)
+    set_tests_properties(host_d3d_own_draw_bench_runs PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
     add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
     target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
@@ -633,6 +678,43 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
     # generated code are on this machine. host_d3d_limit_bench_<title>: the same rows on another title's functions of
     # the same names (titles/<title>/d3d_names.json) or of d3d_title_rows.json (what its port binds) and its layout.
     find_package(Python3 QUIET COMPONENTS Interpreter)
+    # host_d3d_flush_shaders_tests <title> check | control | bench: FlushShaders against each title's own shader flush on
+    # its image and layout (models made by tools/d3d_flush_shaders_models.py into the build folder), where they are here.
+    if(WIN32 AND Python3_Interpreter_FOUND)
+      set(_flush_models_out "${CMAKE_CURRENT_BINARY_DIR}/d3d_flush_shaders_models")
+      file(GLOB _flush_layouts CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/*/d3d_layout.json")
+      add_custom_command(OUTPUT "${_flush_models_out}/d3d_flush_shaders_models.h"
+        COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_flush_shaders_models.py" "${_flush_models_out}"
+        COMMAND ${CMAKE_COMMAND} -E touch "${_flush_models_out}/d3d_flush_shaders_models.h"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_flush_shaders_models.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_flush_shaders.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_link_shaders.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_draw_helpers.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_map.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_texture_models.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" ${_flush_layouts} ${_texture_inputs}
+        COMMENT "The titles' shader flush models (tools/d3d_flush_shaders_models.py)" VERBATIM)
+      add_executable(host_d3d_flush_shaders_tests tests/host_d3d_flush_shaders_tests.cpp
+                     "${_flush_models_out}/d3d_flush_shaders_models.h")
+      target_include_directories(host_d3d_flush_shaders_tests PRIVATE "${_flush_models_out}"
+                                 "${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/tests")
+      target_link_libraries(host_d3d_flush_shaders_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                            "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+      target_compile_options(host_d3d_flush_shaders_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                             -Wno-unused-but-set-variable -Wno-unused-parameter)
+      foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_d3d_flush_shaders_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_d3d_flush_shaders_tests>")
+      endforeach()
+      foreach(_t burnoutparadise crackdown forza2 gta4 simpsons)
+        foreach(_mode check control)
+          add_test(NAME host_d3d_flush_shaders_${_t}_${_mode} COMMAND host_d3d_flush_shaders_tests ${_t} ${_mode})
+          any360_cpu_tests(host_d3d_flush_shaders_${_t}_${_mode})
+          any360_parallel_tests(host_d3d_flush_shaders_${_t}_${_mode})
+          set_tests_properties(host_d3d_flush_shaders_${_t}_${_mode} PROPERTIES SKIP_RETURN_CODE 77)
+        endforeach()
+      endforeach()
+    endif()
     foreach(_d3d_ref_title crackdown fable2 sonic06 tdu simpsons gta4 forza2 burnoutparadise mirrorsedge codbo svr2009
                            splitsecond farcry3 nfsmw)
       set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/pipeline.json")
