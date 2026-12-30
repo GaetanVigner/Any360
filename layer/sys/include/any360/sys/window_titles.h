@@ -51,6 +51,11 @@ bool SetNativeWindowIcon(void* native_window, const RgbaImage& image);
 // %LOCALAPPDATA%\Any360\window_icons on Windows, $XDG_CACHE_HOME/any360/window_icons (~/.cache) elsewhere, one file per
 // executable path ("<name>-<hash of the path>.png"). Empty when there is no such folder.
 std::filesystem::path WindowIconCachePath(const std::filesystem::path& executable);
+// The title image the launcher extracted from the player's disc into the title bundle (docs/TITLE_BUNDLE.md), for the
+// window from its creation on the first run: the PNG ANY360_WINDOW_ICON names when that file exists, else
+// <bundle>/icons/title.png of the nearest folder holding `executable` (it or up to four folders above it) that has an
+// any360.game.json and that PNG. Empty when there is none.
+std::filesystem::path TitleBundleIconPath(const std::filesystem::path& executable);
 // This process's executable (its full path); empty when the system does not say.
 std::filesystem::path CurrentExecutablePath();
 

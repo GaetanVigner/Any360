@@ -34,16 +34,24 @@ way to play the title on a Steam Deck ([STEAMDECK.md](STEAMDECK.md)):
 
 ## The game icon
 
-Every port shows the game's own icon (the XEX title image, `icons/title.png` from the pipeline's `metadata` step)
-in three places, the same way in every title:
+No game artwork in a repository or a package (owner, 2026-12-30): the title image, achievement icons and any other
+image extracted from a disc or an executable are the publisher's. The game's icon comes from the player's own disc:
 
-- the Windows exes: an embedded multi-size `.ico` (an `RT_GROUP_ICON` resource) in the game exe of both Windows
-  packages (`cmake/any360_title_icon.cmake` at build time, from the XEX through `tools/title_icon.py`) and in the
-  standalone's micro-launcher exe, the one the player clicks (Any360Catalog `package_standalone.py` copies the game
-  exe's icon onto it and refuses a game exe without one);
-- the window: set by Any360 from the same image;
-- the top of the game README: an `<img>` of `titles/<id>/readme.json` `"icon"`, written by
-  [tools/title_readme.py](../tools/title_readme.py).
+- the launcher (and the standalone launcher) reads it from the disc's `default.xex` when it activates the game and
+  writes it to the title bundle (`icons/title.png`, [TITLE_BUNDLE.md](TITLE_BUNDLE.md));
+- the window and the taskbar: Any360 sets it from the window's creation, from the bundle's `icons/title.png` above the
+  executable (or the PNG `ANY360_WINDOW_ICON` names), else from the image an earlier run kept, else from the XEX once
+  it is loaded (`any360::sys::TitleBundleIconPath`, `window_titles.h`);
+- the exes carry no title image: `cmake/any360_title_icon.cmake` is off by default (`-DANY360_TITLE_ICON=ON` only for
+  a build of your own), and Any360Catalog's standalone micro-launcher keeps the launcher's own icon;
+- the Flatpak's desktop entry shows the stock icon (`tools/title_flatpak.py --icon` needs `--private`, a bundle for
+  your own machine, named `-private.flatpak`);
+- no icon in the README: `tools/title_readme.py` refuses `readme.json` `"icon"` and removes the section it once wrote.
+
+`tools/release_check.py` refuses a game exe or micro-launcher that carries the title image (compared with the bundle's
+`icons/title.png`, or `--title-icon`), a README showing `docs/icon.png` and a `readme.json` with `"icon"`;
+`tools/official_assets.py` refuses the image files themselves in Any360's pushes (`tools/push.py`) and in a title
+repository (`python -I tools/official_assets.py --repo <checkout>`, its `.images_allowed.txt`).
 
 ## License
 
@@ -65,7 +73,7 @@ only), `"glyphs"` (true/false) and `"state"` (`alpha`, `beta` or `release`).
 3. Linux: a smoke test (start, run, stop cleanly).
 4. Flatpak (tags on Any360 0.1.965 and later), on Linux or WSL with flatpak-builder and `org.freedesktop.Sdk//26.08`
    ([STEAMDECK.md](STEAMDECK.md), "Building the Flatpaks"):
-   `python3 -I tools/title_flatpak.py <dist>/<Repo>-<tag>-linux-x64.zip --id <id> --name "<Game name>" --icon <bundle>/icons/title.png`,
+   `python3 -I tools/title_flatpak.py <dist>/<Repo>-<tag>-linux-x64.zip --id <id> --name "<Game name>"` (no `--icon`),
    which writes `<Repo>-<tag>-linux-x64.flatpak` beside the zip.
 5. README: `"release": {"any360": "<version> (<commit>)"}` in `titles/<id>/readme.json`, then
    `python -I tools/title_readme.py <id>` and commit the README in the game repository. A title listed on
@@ -85,8 +93,9 @@ It downloads the raw and Windows zips into `--work` and refuses the release unle
 the release title is `<Game name> <tag>` with the catalog's game name;
 the 4 zips (and from Any360 0.1.965 the `.flatpak`) and nothing else are there; the Windows game exe shows the tag's Any360 version (`X.Y.N\0<commit>` from
 `version.cpp`, and the Linux binaries the same version and commit; `--any360 X.Y.N` when the binaries do not tell
-it; a readable stamp wins over a different `--any360`); the game exe (the catalog's Windows executable) has its
-icon in both Windows zips and the standalone's micro-launcher exe too; the README shows the icon; the repository
+it; a readable stamp wins over a different `--any360`); neither the game exe (the catalog's Windows executable) of
+the Windows zips nor the standalone's micro-launcher exe carries the game's title image, and the README shows no game
+icon; the repository
 has a `LICENSE` at the tag (a legacy tag: on the default branch) and the README a License line naming its licence
 (read from its text, else GitHub's license API); the release is Latest; the title is in the catalog
 with the fields above and patterns that pick the raw zips. A legacy date tag is refused only on the

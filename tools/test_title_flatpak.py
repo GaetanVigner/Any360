@@ -1,5 +1,7 @@
 """Tests for tools/title_flatpak.py: python -I -m unittest discover -s tools -p "test_*.py"."""
+import contextlib
 import gzip
+import io
 import json
 import os
 import shutil
@@ -187,6 +189,18 @@ class Stage(unittest.TestCase):
         (self.work / 'stale').write_text('x')
         tf.stage(raw_zip(self.dir), 'demo', 'Demo', None, self.work)
         self.assertFalse((self.work / 'stale').exists())
+
+    def test_icon_needs_private(self):
+        icon = self.dir / 'title.png'
+        icon.write_bytes(png())
+        args = [str(raw_zip(self.dir)), '--id', 'demo', '--name', 'Demo', '--work', str(self.work), '--stage-only',
+                '--icon', str(icon)]
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(tf.main(args), 2)
+        self.assertFalse((self.work / 'stage' / 'icon.png').exists())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(tf.main(args + ['--private']), 0)
+        self.assertTrue((self.work / 'stage' / 'icon.png').exists())
 
     def test_main_stage_only(self):
         code = tf.main([str(raw_zip(self.dir)), '--id', 'demo', '--name', 'Demo', '--work', str(self.work), '--stage-only'])

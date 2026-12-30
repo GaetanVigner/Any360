@@ -2,7 +2,7 @@
 """Turns a title's raw Linux release zip into a Flatpak bundle, the same way for every port (docs/STEAMDECK.md).
 
     python3 -I tools/title_flatpak.py <Repo>-<tag>-linux-x64.zip --id <id> --name "<Game name>"
-                                      [--icon <png>] [--out <folder>] [--work <folder>] [--stage-only]
+                                      [--icon <png> --private] [--out <folder>] [--work <folder>] [--stage-only]
 
 Writes <out>/<Repo>-<tag>-linux-x64.flatpak (default out: the zip's folder): the app
 io.github.gaetanvigner.any360.<id> on org.freedesktop.Platform 26.08, holding the zip's top folder (without lib/,
@@ -22,8 +22,11 @@ $XDG_DATA_HOME (/app is read-only).
 The bundle carries the title's AppStream data (its catalog, share/app-info/xmls/<app>.xml.gz), with the desktop
 entry as its launchable: Discover reads it from the bundle to show and start the app.
 
---icon: a PNG (the bundle's icons/title.png, 64x64) shown in the desktop entry, and in Discover when 64x64 or
-128x128. --stage-only writes the manifest
+A release bundle carries no game artwork: its desktop entry shows the stock icon, and the window gets the game's own
+icon at run time from the player's disc (docs/TITLE_BUNDLE.md). --icon --private: a bundle for your own machine only,
+with a PNG from your own disc (the bundle's icons/title.png, 64x64) in the desktop entry, and in Discover when 64x64 or
+128x128; it is written as <Repo>-<tag>-linux-x64-private.flatpak, a name tools/release_check.py refuses in a release.
+--icon without --private is refused. --stage-only writes the manifest
 and its files to <work> without building (no flatpak-builder needed). Building needs flatpak-builder and
 org.freedesktop.Sdk//26.08 for the user (Linux, or WSL through a login shell:
 wsl -d Ubuntu-22.04 -- bash -lc 'python3 -I tools/title_flatpak.py ...').
@@ -299,11 +302,16 @@ def main(argv=None):
     p.add_argument('zip', type=Path)
     p.add_argument('--id', required=True, help="the title's short id (titles/<id>, the catalog's id)")
     p.add_argument('--name', required=True, help="the game's name (the catalog's title)")
-    p.add_argument('--icon', help='a PNG for the desktop entry (the bundle\'s icons/title.png)')
+    p.add_argument('--icon', help="a PNG from your own disc for the desktop entry (needs --private)")
+    p.add_argument('--private', action='store_true', help='a bundle for your own machine, never published')
     p.add_argument('--out', type=Path)
     p.add_argument('--work', type=Path)
     p.add_argument('--stage-only', action='store_true')
     a = p.parse_args(argv)
+    if a.icon and not a.private:
+        print('error: --icon puts the game\'s artwork in the bundle: only with --private (a bundle never published)',
+              file=sys.stderr)
+        return 2
     try:
         repo, tag = parse_zip_name(a.zip.name)
         work = a.work or a.zip.parent / f'{repo}-{tag}-flatpak'
@@ -313,7 +321,7 @@ def main(argv=None):
             return 0
         out = a.out or a.zip.parent
         out.mkdir(parents=True, exist_ok=True)
-        bundle = out / f'{repo}-{tag}-linux-x64.flatpak'
+        bundle = out / f'{repo}-{tag}-linux-x64{"-private" if a.private else ""}.flatpak'
         build(work, app, bundle.resolve())
         print(f'{bundle} ({bundle.stat().st_size / 1e6:.1f} MB)')
         return 0

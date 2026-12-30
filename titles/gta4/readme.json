@@ -2,7 +2,6 @@
  "_comment": "The texts of Grand Theft Auto IV's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/GTA4/GTA4Rewrite/README.md",
  "game": "Grand Theft Auto IV (Xbox 360, 2008)",
- "icon": "docs/icon.png",
  "screens": [],
  "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: the toolkit's first open city streamed whole from RAGE archives.",
  "own_copy": "You need your own copy of the game (the USA disc, title 545407F2); the recompiled C++ is generated on your machine from your disc's `default.xex`.",

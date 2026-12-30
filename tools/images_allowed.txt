@@ -1,0 +1,10 @@
+# Every image in Any360 and where it comes from (tools/official_assets.py). One line a pattern: <glob><TAB><origin>.
+# Never an image extracted from a disc or an executable (title image, achievement icons, dashboard art): the game's
+# icon and artwork are read from the player's own disc at run time (docs/TITLE_BUNDLE.md).
+assets/glyphs/*.png	drawn by Any360: button glyph sheets rendered from assets/glyphs/svg (tools/make_glyphs.py)
+layer/gfx/tests/data/title_icon_fixture.png	synthetic test image (a gradient made for tools/test_title_icon.py)
+layer/gfx/tests/data/title_icon_own.ico	synthetic test icon (one 16x16 entry made for tools/test_title_icon.py)
+docs/img/fsr1-ingame-*.png	screenshots rendered by the ports on Any360 (FSR 1 study)
+docs/showcase/*.jpg	screenshots rendered by the ports on Any360 (the README showcase)
+docs/perf/archive/*	before/after captures rendered by the ports on Any360 (perf archives)
+tools/test_official_assets.py	test strings (a made-up base64 PNG header for tools/test_official_assets.py)

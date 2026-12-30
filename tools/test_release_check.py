@@ -20,8 +20,8 @@ CATALOG = {'titles': [{'id': 'demo', 'title': 'Demo: The Game', 'repo': f'{rc.OW
                        'assets': [{'os': 'windows', 'name': f'{REPO}-*-windows-x64.zip'},
                                   {'os': 'linux', 'name': f'{REPO}-*-linux-x64.zip'}],
                        'executable': [{'os': 'windows', 'path': 'demo.exe'}, {'os': 'linux', 'path': 'demo.sh'}]}]}
-README_CFG = {'icon': 'docs/icon.png'}
-README = '# Demo\n\n<p align="center"><img src="docs/icon.png" width="128" alt="Demo icon"></p>\n\nText.\n\n## Play it\n\n## License\n\nAGPL-3.0, see LICENSE.\n'
+README_CFG = {}
+README = '# Demo\n\nText.\n\n## Play it\n\n## License\n\nAGPL-3.0, see LICENSE.\n'
 
 
 def four(tag=NEW):
@@ -45,8 +45,11 @@ def pe(icon=True, stamp=b'0.1.847\x00abcdef12\x00'):
     return bytes(data) + b'\x1a\x1a' + stamp + b'tail'
 
 
-def binaries(icon=True, version='0.1.847', launcher=True, tag=NEW):
-    info = {'exe': 'top/demo.exe', 'icon': icon, 'stamps': {(version, 'abcdef12')}, 'blobs': [], 'launchers': {}}
+def binaries(title_image=False, version='0.1.847', launcher=False, tag=NEW):
+    """title_image / launcher: whether the game exe / the micro-launcher carries the game's title image (None: not
+    looked for); launcher None: no micro-launcher."""
+    info = {'exe': 'top/demo.exe', 'icon': False, 'title_image': title_image, 'stamps': {(version, 'abcdef12')},
+            'blobs': [], 'launchers': {}}
     out = {rc.asset_name(REPO, tag, p): dict(info) for p in rc.WINDOWS}
     if launcher is not None:
         out[rc.asset_name(REPO, tag, 'windows-x64-standalone')]['launchers'] = {'top/Demo.exe': launcher}
@@ -180,7 +183,7 @@ class TagTest(unittest.TestCase):
         errors, notes = run(tag=LEGACY, catalog=legacy_catalog, binaries=None, readme_cfg={})
         self.assertEqual(errors, [])
         self.assertTrue(any('"glyphs"' in n for n in notes))
-        self.assertTrue(any('icon' in n for n in notes))
+        self.assertTrue(any('game artwork' in n for n in notes))
 
     def test_legacy_still_needs_the_four(self):
         errors, _ = run([rc.asset_name(REPO, LEGACY, 'windows-x64')], tag=LEGACY, binaries=None)
@@ -246,16 +249,23 @@ class CatalogTest(unittest.TestCase):
                 self.assertEqual(picked, [rc.asset_name(REPO, tag, package)], (tag, os_name))
 
 
-class IconTest(unittest.TestCase):
-    def test_no_exe_icon_fails(self):
-        errors, _ = run(binaries=binaries(icon=False))
-        self.assertEqual(len(errors), 2)
-        self.assertTrue(all('RT_GROUP_ICON' in e for e in errors))
+class GameArtworkTest(unittest.TestCase):
+    PNG = b'\x89PNG\r\n\x1a\n' + bytes(40)
 
-    def test_readme_without_icon_fails(self):
-        errors, _ = run(readme='# Demo\n\n## Play it\n\n<img src="docs/icon.png">\n\n## License\n\nAGPL-3.0\n')
+    def test_exe_with_the_title_image_fails(self):
+        errors, _ = run(binaries=binaries(title_image=True))
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all("carries the game's title image" in e for e in errors))
+
+    def test_exe_not_compared_is_reported(self):
+        errors, _ = run(binaries=binaries(title_image=None))
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all('not compared' in e for e in errors))
+
+    def test_readme_showing_the_icon_fails(self):
+        errors, _ = run(readme='# Demo\n\n<img src="docs/icon.png" width="128">\n\n## License\n\nAGPL-3.0\n')
         self.assertEqual(len(errors), 1)
-        self.assertIn('does not show docs/icon.png', errors[0])
+        self.assertIn('docs/icon.png', errors[0])
 
     def test_readme_keeps_its_playported_badge(self):
         cfg = dict(README_CFG, playported='https://playported.com/ports/1-demo/')
@@ -264,9 +274,20 @@ class IconTest(unittest.TestCase):
         badge = '[![Listed on PlayPorted](https://playported.com/badge.svg)](https://playported.com/ports/1-demo/)'
         self.assertEqual(run(readme_cfg=cfg, readme=README.replace('Text.', badge))[0], [])
 
-    def test_readme_json_without_icon_fails(self):
-        errors, _ = run(readme_cfg={})
-        self.assertEqual(errors, ['titles/<id>/readme.json has no "icon"'])
+    def test_readme_json_with_icon_fails(self):
+        errors, _ = run(readme_cfg={'icon': 'docs/icon.png'})
+        self.assertEqual(errors, ['titles/<id>/readme.json has "icon": no game artwork in a README'])
+
+    def test_title_image_found_in_bytes(self):
+        import title_icon
+        png = title_icon.encode_png(64, 64, bytes([200, 30, 30, 255]) * 64 * 64)
+        needles = rc.title_image_needles(png)
+        entry = needles[3]
+        self.assertEqual(len(needles), 1 + len(title_icon.SIZES))
+        self.assertTrue(rc.carries(pe() + entry + b'tail', needles))
+        self.assertTrue(rc.carries(b'xx' + png, needles))
+        self.assertFalse(rc.carries(pe(), needles))
+        self.assertIsNone(rc.carries(pe(), rc.title_image_needles(None)))
 
     def test_pe_parser(self):
         self.assertTrue(rc.has_group_icon(pe(icon=True)))
@@ -275,21 +296,20 @@ class IconTest(unittest.TestCase):
 
 
 class LauncherIconTest(unittest.TestCase):
-    def test_launcher_without_icon_fails(self):
-        errors, _ = run(binaries=binaries(launcher=False))
+    def test_launcher_with_the_title_image_fails(self):
+        errors, _ = run(binaries=binaries(launcher=True))
         self.assertEqual(len(errors), 1)
-        self.assertIn('micro-launcher top/Demo.exe has no embedded icon', errors[0])
+        self.assertIn("micro-launcher top/Demo.exe carries the game's title image", errors[0])
 
     def test_standalone_without_launcher_fails(self):
         errors, _ = run(binaries=binaries(launcher=None))
         self.assertEqual(len(errors), 1)
         self.assertIn('no micro-launcher exe', errors[0])
 
-    def test_legacy_launcher_without_icon_is_a_note(self):
-        read = {rc.asset_name(REPO, LEGACY, p): v for p, v in zip(rc.WINDOWS, binaries(launcher=False).values())}
-        errors, notes = run(tag=LEGACY, binaries=read)
-        self.assertEqual(errors, [])
-        self.assertTrue(any('micro-launcher' in n and 'no embedded icon' in n for n in notes))
+    def test_legacy_launcher_with_the_title_image_still_fails(self):
+        read = {rc.asset_name(REPO, LEGACY, p): v for p, v in zip(rc.WINDOWS, binaries(launcher=True).values())}
+        errors, _ = run(tag=LEGACY, binaries=read)
+        self.assertTrue(any('micro-launcher' in e and "title image" in e for e in errors))
 
 
 class LicenseTest(unittest.TestCase):
@@ -361,11 +381,20 @@ class BinariesTest(unittest.TestCase):
                     for name, data in members.items():
                         z.writestr(name, data)
             zips = [tmp / rc.asset_name(REPO, NEW, p) for p in ('windows-x64', 'windows-x64-standalone', 'linux-x64')]
-            read = rc.read_binaries(zips, 'demo.exe')
+            import title_icon
+            png = title_icon.encode_png(64, 64, bytes([10, 200, 30, 255]) * 64 * 64)
+            read = rc.read_binaries(zips, 'demo.exe', png)
             self.assertEqual(read[zips[1].name]['exe'], f'{top}/games/demo/build/demo.exe')
             version, errors, _ = rc.shown_version(read, REPO, NEW)
             self.assertEqual((version, errors), ('0.1.847', []))
             self.assertEqual(run(binaries=read, shown=version)[0], [])
+
+            with zipfile.ZipFile(zips[1], 'w') as z:
+                z.writestr(f'{top}/Demo.exe', pe(stamp=b'') + rc.title_image_needles(png)[1])
+                z.writestr(f'{top}/games/demo/build/demo.exe', pe())
+            errors = run(binaries=rc.read_binaries(zips, 'demo.exe', png), shown=version)[0]
+            self.assertEqual(len(errors), 1)
+            self.assertIn("micro-launcher", errors[0])
 
             with zipfile.ZipFile(zips[2], 'w') as z:
                 z.writestr(f'{top}/demo', b'\0' * 5000 + b'\x000.1.846\x00abcdef12\x00')

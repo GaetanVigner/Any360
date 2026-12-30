@@ -49,6 +49,26 @@ std::filesystem::path WindowIconCachePath(const std::filesystem::path& executabl
   return root / "window_icons" / (executable.stem().u8string() + reinterpret_cast<const char8_t*>(suffix));
 }
 
+std::filesystem::path TitleBundleIconPath(const std::filesystem::path& executable) {
+  std::error_code error;
+  if (const char* given = std::getenv("ANY360_WINDOW_ICON"); given && *given) {
+    const std::filesystem::path path = std::filesystem::u8path(given);
+    if (std::filesystem::is_regular_file(path, error)) return path;
+  }
+  if (executable.empty()) return {};
+  std::filesystem::path folder = executable.parent_path();
+  for (int up = 0; up <= 4 && !folder.empty(); ++up) {
+    const std::filesystem::path icon = folder / "icons" / "title.png";
+    if (std::filesystem::is_regular_file(folder / "any360.game.json", error) &&
+        std::filesystem::is_regular_file(icon, error)) {
+      return icon;
+    }
+    if (folder == folder.parent_path()) break;
+    folder = folder.parent_path();
+  }
+  return {};
+}
+
 std::filesystem::path CurrentExecutablePath() {
 #ifdef _WIN32
   std::wstring path(32768, L'\0');

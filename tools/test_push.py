@@ -64,6 +64,13 @@ class PushTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             return push.main([])
 
+    def test_game_artwork_refused(self):
+        self.clone()
+        self.commit("icon", **{"icon.png": b"\x89PNG\r\n\x1a\n" + bytes(32)})
+        with self.assertRaises(SystemExit) as refused:
+            self.quiet_push()
+        self.assertIn("icon.png: image not in", str(refused.exception))
+
     def test_tag_of_a_push_in_progress(self):
         in_work = self.clone()
         in_work("tag", "v0.1.2", "HEAD^")

@@ -143,7 +143,7 @@ Both build on Linux (here: WSL Ubuntu-22.04) with `flatpak-builder` and Flathub'
   `packaging/flatpak` manifest; `tools/ci/setup-linux.sh` installs the tools).
 - A title, from its raw Linux zip (any port, the same way):
 
-      python3 -I tools/title_flatpak.py <Repo>-<tag>-linux-x64.zip --id <id> --name "<Game name>" [--icon title.png]
+      python3 -I tools/title_flatpak.py <Repo>-<tag>-linux-x64.zip --id <id> --name "<Game name>"
 
   It writes `<Repo>-<tag>-linux-x64.flatpak` beside the zip ([RELEASE.md](RELEASE.md) says when a release carries it).
   It needs flatpak-builder on the PATH (Any360Launcher's `tools/ci/setup-linux.sh` installs it with apt). From

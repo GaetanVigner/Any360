@@ -13,8 +13,6 @@ Where the image comes from, first found:
     --xex                       a XEX given by hand (ANY360_TITLE_XEX)
     <source-dir>/<name>_manifest.toml, then any *_manifest.toml there: the ReXGlue manifest's [entrypoint] file_path,
                                 when that XEX exists
-    <source-dir>/docs/icon.png, <source-dir>/../docs/icon.png: the icon the title repository commits for its README
-                                (titles/<title>/readme.json "icon")
 
 Writes <out>/title.png (the image as found), <out>/title.ico (16, 24, 32, 48, 64, 128 and 256 pixels: 32-bit BMP
 entries up to 128, a PNG entry at 256, as Windows' own icons are), <out>/title_icon.rc (`1 ICON "title.ico"`),
@@ -357,9 +355,6 @@ def find_source(source_dir: Path | None, name: str | None, png: Path | None, xex
         found = manifest_xex(manifest)
         if found and found.is_file():
             return 'xex', found
-    for candidate in (source_dir / 'docs' / 'icon.png', source_dir.parent / 'docs' / 'icon.png'):
-        if candidate.is_file():
-            return 'png', candidate
     return None
 
 
@@ -397,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
         for stale in (ico, png_out, source_txt, res, rc):
             if stale.exists():
                 stale.unlink()
-        print(f'no title image: no --png/--xex, no *_manifest.toml with an existing XEX and no docs/icon.png in '
+        print(f'no title image: no --png/--xex, no *_manifest.toml with an existing XEX in '
               f'{args.source_dir} (set ANY360_TITLE_XEX or ANY360_TITLE_ICON_PNG)')
         return NO_IMAGE
     kind, path = found

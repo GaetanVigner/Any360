@@ -2,6 +2,9 @@
 // of the runtime's, and on Windows real windows replaying both ways the runtime titles its window (the title given at
 // creation, Win32; created untitled then titled, SDL), every title they hold recorded from creation on.
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -259,6 +262,43 @@ int main() {
     }
     Check(WindowIconCachePath("").empty(), "no executable, no icon cache");
     Check(!CurrentExecutablePath().empty(), "CurrentExecutablePath");
+  }
+  // The title bundle's icon (the image the launcher extracted from the disc): the bundle above the executable.
+  {
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "any360_title_bundle_icon_test";
+    std::error_code error;
+    std::filesystem::remove_all(root, error);
+    const std::filesystem::path bundle = root / "titles" / "demo";
+    const std::filesystem::path exe = bundle / "build" / "bin" / "demo.exe";
+    std::filesystem::create_directories(exe.parent_path());
+    std::filesystem::create_directories(bundle / "icons");
+    auto touch = [](const std::filesystem::path& path) { std::ofstream(path, std::ios::binary) << "x"; };
+    touch(exe);
+    touch(bundle / "icons" / "title.png");
+    Check(TitleBundleIconPath(exe).empty(), "no any360.game.json: not a bundle, no icon");
+    touch(bundle / "any360.game.json");
+    Check(TitleBundleIconPath(exe) == bundle / "icons" / "title.png", "the bundle's icons/title.png, two folders up");
+    Check(TitleBundleIconPath(root / "elsewhere" / "demo.exe").empty(), "an executable outside a bundle: none");
+    Check(TitleBundleIconPath(bundle / "a" / "b" / "c" / "d" / "e" / "demo.exe").empty(), "at most four folders up");
+    touch(root / "given.png");
+#ifdef _WIN32
+    _putenv_s("ANY360_WINDOW_ICON", (root / "given.png").string().c_str());
+#else
+    setenv("ANY360_WINDOW_ICON", (root / "given.png").string().c_str(), 1);
+#endif
+    Check(TitleBundleIconPath(root / "elsewhere" / "demo.exe") == root / "given.png", "ANY360_WINDOW_ICON first");
+#ifdef _WIN32
+    _putenv_s("ANY360_WINDOW_ICON", (root / "missing.png").string().c_str());
+#else
+    setenv("ANY360_WINDOW_ICON", (root / "missing.png").string().c_str(), 1);
+#endif
+    Check(TitleBundleIconPath(exe) == bundle / "icons" / "title.png", "ANY360_WINDOW_ICON missing: the bundle's");
+#ifdef _WIN32
+    _putenv_s("ANY360_WINDOW_ICON", "");
+#else
+    unsetenv("ANY360_WINDOW_ICON");
+#endif
+    std::filesystem::remove_all(root, error);
   }
 #ifdef _WIN32
   WindowsTests();

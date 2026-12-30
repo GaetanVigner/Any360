@@ -2,7 +2,6 @@
  "_comment": "The texts of Fable II's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/Fable2/Fable2Rewrite/README.md",
  "game": "Fable II (Xbox 360, 2008)",
- "icon": "docs/icon.png",
  "screens": [],
  "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: the largest executable among the toolkit's titles (21 MB, 60,846 functions) and the first role-playing game.",
  "own_copy": "You need your own copy of the game (the USA/Europe disc, Rev 2, title 4D5307F1); the recompiled C++ is generated on your machine from your disc's `default.xex`.",

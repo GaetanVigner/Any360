@@ -181,6 +181,12 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   only with more than 14 GB of free RAM; keep more than 30 GB free on F:; ad-hoc scripts stay under 4 GB of memory;
   scratch files under `F:\Crackdown\scratch\<session>`, never in %TEMP%. The disc images (M:\ISO) and game data are
   never moved, changed or deleted, and no game data goes into any repository.
+- No official game asset in any repository or package (owner, 2026-12-30): no image extracted from a disc or an
+  executable (the title icon, achievement icons, dashboard art), in Any360, a title port, the launcher or a release.
+  The game's icon is read from the player's own disc when the launcher activates it, into the title bundle, and set
+  on the window at run time (docs/RELEASE.md, "The game icon"). Every image a repository keeps is named with its
+  origin in its allowlist (`tools/images_allowed.txt` here, `.images_allowed.txt` elsewhere), and
+  `tools/official_assets.py` refuses the rest (push.py, ctest).
 - For rendering decisions, show side-by-side images (original | before | after, same crop), not only percentages.
 
 ## Game launches

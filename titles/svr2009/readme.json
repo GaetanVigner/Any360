@@ -2,7 +2,6 @@
  "_comment": "The texts of WWE SmackDown vs. Raw 2009's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/README.md",
  "game": "WWE SmackDown vs. Raw 2009 (Xbox 360, 2008)",
- "icon": "docs/icon.png",
  "release": {
   "any360": "0.1.865 (e2c8e22e)"
  },

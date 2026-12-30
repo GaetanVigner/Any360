@@ -490,12 +490,18 @@ static bool Watch() {
 // and titles it "<app id> [rexglue-v<version>-<config>]". Windows: any360::sys::WatchWindowTitles (Win32 and SDL
 // windows alike); elsewhere SDL's and GTK's windows. The window shows "<app id> | Any360 <version> (<commit>)" until
 // ShowVersionInWindowTitle() puts the display name in place of the app id. The window has the title's icon from its
-// creation too, when an earlier run of the same executable kept it (any360::sys::WindowIconCachePath); otherwise from
-// ShowVersionInWindowTitle(), once the runtime loaded the executable, and its default icon until then.
+// creation too: the title image the launcher extracted from the player's disc into the title bundle
+// (any360::sys::TitleBundleIconPath), else the one an earlier run of the same executable kept
+// (any360::sys::WindowIconCachePath); otherwise from ShowVersionInWindowTitle(), once the runtime loaded the
+// executable, and its default icon until then.
 static bool WatchTitleWindowsFromEntry() {
-  // The title's icon from the window's creation: the title image a run before this one kept for this executable.
-  const std::filesystem::path cached = any360::sys::WindowIconCachePath(any360::sys::CurrentExecutablePath());
-  if (!cached.empty()) {
+  const std::filesystem::path executable = any360::sys::CurrentExecutablePath();
+  bool icon = false;
+  if (const std::filesystem::path bundled = any360::sys::TitleBundleIconPath(executable); !bundled.empty()) {
+    icon = any360::sys::SetWatchedWindowIcon(ReadWholeFile(bundled));
+  }
+  const std::filesystem::path cached = any360::sys::WindowIconCachePath(executable);
+  if (!icon && !cached.empty()) {
     any360::sys::SetWatchedWindowIcon(ReadWholeFile(cached));
   }
 #ifdef _WIN32

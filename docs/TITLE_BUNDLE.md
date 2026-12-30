@@ -107,5 +107,12 @@ achievements / 900 G (the resource is byte-equal to the port's decrypted
 image), The Simpsons Game 44 / 1000 G, Call of Duty: Black Ops 50 / 1000 G,
 Test Drive Unlimited 46 / 1000 G, each with its title icon.
 
+**The icon on screen.** Any360Launcher extracts the same files (its C# twin, `Spa.cs`) when it activates a game from
+the player's disc, so a freshly installed title has `icons/title.png` before its first run. The game's window takes it
+from its creation: `any360::sys::TitleBundleIconPath` finds the bundle above the executable (the folder with
+`any360.game.json` and `icons/title.png`, up to four folders up; `ANY360_WINDOW_ICON` names another PNG), and the image
+the XEX gives once loaded replaces it. These images are the publisher's: they stay in the bundle, never in a
+repository or a package ([RELEASE.md](RELEASE.md), "The game icon"; `tools/official_assets.py`).
+
 The launcher's achievements (its roadmap, phase 4) read `achievements.json`;
 unlocks will come from the runtime (`XamUserWriteAchievements` in any360::sys).

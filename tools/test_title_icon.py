@@ -191,8 +191,10 @@ class SourceTest(unittest.TestCase):
             '[project]\nname = "game"\n\n[entrypoint]\nfile_path = "game/default.xex"\n', encoding='utf-8')
         self.assertIsNone(ti.find_source(src, 'game', None, None))  # the XEX is not there
         (self.dir / 'docs').mkdir()
-        (self.dir / 'docs' / 'icon.png').write_bytes(rgba_png())  # the repository's README icon, one folder up
-        self.assertEqual(ti.find_source(src, 'game', None, None), ('png', self.dir / 'docs' / 'icon.png'))
+        (self.dir / 'docs' / 'icon.png').write_bytes(rgba_png())
+        (src / 'docs').mkdir()
+        (src / 'docs' / 'icon.png').write_bytes(rgba_png())
+        self.assertIsNone(ti.find_source(src, 'game', None, None))  # a committed icon is never a source
         (src / 'game' / 'default.xex').write_bytes(b'XEX2')
         self.assertEqual(ti.find_source(src, 'game', None, None), ('xex', src / 'game' / 'default.xex'))
         self.assertEqual(ti.find_source(src, 'game', FIXTURE, None), ('png', FIXTURE))

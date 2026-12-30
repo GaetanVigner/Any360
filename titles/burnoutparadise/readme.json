@@ -2,7 +2,6 @@
  "_comment": "The texts of Burnout Paradise's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/BurnoutParadise/BurnoutParadiseRewrite/README.md",
  "game": "Burnout Paradise - The Ultimate Box (Xbox 360, 2009)",
- "icon": "docs/icon.png",
  "release": {
   "any360": "0.1.1025 (b66f1eef)"
  },

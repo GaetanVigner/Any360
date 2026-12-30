@@ -135,31 +135,24 @@ class KeepEditsTest(unittest.TestCase):
         out = tr.merge(lines, fresh())
         self.assertEqual(out, tr.merge(None, fresh()))
 
-    def test_icon_first(self):
-        cfg = dict(CFG, icon='docs/icon.png')
-        lines = tr.render('game', cfg, PROGRESS, BENCH)
-        text = '\n'.join(lines)
-        icon = '<img src="docs/icon.png" alt="Game icon" width="128" height="128" align="right"/>'
-        self.assertLess(text.index(icon), text.index('# Game (Xbox 360)'))  # above the title, so before any "## "
-        self.assertTrue(lines[0].startswith('<!-- title_readme:icon begin'))
-        plain = '\n'.join(tr.render('game', CFG, PROGRESS, BENCH))  # no icon field: no icon
-        self.assertNotIn('<img src="docs/icon.png"', plain)
+    def test_no_icon_even_when_asked(self):
+        text = '\n'.join(tr.render('game', dict(CFG, icon='docs/icon.png'), PROGRESS, BENCH))
+        self.assertNotIn('icon.png', text)
+        self.assertNotIn('title_readme:icon', text)
 
-    def test_icon_added_to_a_readme_with_markers(self):
-        cfg = dict(CFG, icon='docs/icon.png')
-        before = self.readme_with_edits()  # markers, a user line above the header, a footer
-        out = tr.merge(before, fresh(cfg))
-        self.assertEqual(out[0], 'A line of my own above everything.')  # user lines outside the markers kept
-        self.assertEqual(out[-1], 'My footer.')
-        start = out.index([l for l in out if 'title_readme:icon begin' in l][0])
-        self.assertLess(start, out.index([l for l in out if 'title_readme:header begin' in l][0]))
-        self.assertEqual(tr.merge(out, fresh(cfg)), out)
+    def test_retired_icon_section_removed(self):
+        out = tr.merge(None, fresh())
+        icon = ['<img src="docs/icon.png" alt="Game icon" width="128" height="128" align="right"/>', '']
+        before = [f'<!-- title_readme:icon begin {tr.digest(icon)} -->', *icon, '<!-- title_readme:icon end -->', *out]
+        self.assertEqual(tr.merge(before, fresh()), out)
+        edited = [f'<!-- title_readme:icon begin {tr.digest(icon)} -->', 'edited', '<!-- title_readme:icon end -->', *out]
+        self.assertEqual(tr.merge(edited, fresh()), out)
 
-    def test_release_check_accepts_the_readme(self):
+    def test_release_check_reads_the_license(self):
         import release_check as rc
-        cfg = dict(CFG, icon='docs/icon.png', legal=list(CFG.get('legal', [])) + ['License: [GNU Affero General Public License v3.0](LICENSE).'])
+        cfg = dict(CFG, legal=list(CFG.get('legal', [])) + ['License: [GNU Affero General Public License v3.0](LICENSE).'])
         text = '\n'.join(tr.render('game', cfg, PROGRESS, BENCH))
-        self.assertTrue(rc.readme_shows_icon(text, 'docs/icon.png'))
+        self.assertFalse(rc.readme_shows_title_icon(text))
         self.assertTrue(rc.names_license(rc.readme_license_section(text), 'AGPL-3.0'))
 
     def test_playported_and_platforms(self):
@@ -186,6 +179,20 @@ class KeepEditsTest(unittest.TestCase):
             self.assertIn('kept\r\n<!-- progress:end -->', raw)
             self.assertNotIn('\n', raw.replace('\r\n', ''))
 
+    def test_cli_refuses_a_port_keeping_artwork(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            port = Path(tmp)
+            subprocess.run(['git', 'init', '-q', str(port)], check=True)
+            (port / 'docs').mkdir()
+            (port / 'docs' / 'icon.png').write_bytes(b'\x89PNG\r\n\x1a\n not allowed')
+            run = [sys.executable, '-I', str(root / 'tools' / 'title_readme.py'), 'crackdown', '--out',
+                   str(port / 'README.md')]
+            done = subprocess.run(run, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 1)
+            self.assertIn('docs/icon.png', done.stderr)
+            (port / '.images_allowed.txt').write_text('docs/icon.png\town drawing\n', encoding='utf-8')
+            self.assertEqual(subprocess.run(run, capture_output=True).returncode, 0)
 
 class TitlesTest(unittest.TestCase):
     def test_every_title_renders(self):

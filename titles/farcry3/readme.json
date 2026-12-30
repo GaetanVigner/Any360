@@ -2,7 +2,6 @@
  "_comment": "The texts of Far Cry 3's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/FarCry3/FarCry3Rewrite/README.md",
  "game": "Far Cry 3 (Xbox 360, 2012)",
- "icon": "docs/icon.png",
  "screens": [],
  "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: the first open world among the toolkit's titles and the first LZX-compressed executable.",
  "own_copy": "You need your own copy of the game (the USA/Europe disc, title 5553088C); the recompiled C++ is generated on your machine from your disc's `default.xex`.",

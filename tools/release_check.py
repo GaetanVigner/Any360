@@ -19,10 +19,10 @@ A release passes when:
   bundle (its file starts with "flatpak\0");
 - the Any360 version the build shows is the tag's: the game exe of the Windows raw zip holds version.cpp's
   "X.Y.N\\0<commit>\\0", and the Linux raw zip's binaries hold the same version and commit (or --any360);
-- the game exe (the catalog's Windows executable) has an icon group resource (RT_GROUP_ICON) in both Windows zips;
-- the README shows the icon: an <img> of readme.json's "icon" path (titles/<id>/readme.json) before its first
-  "## " heading;
-- the standalone zip's micro-launcher exe (the exe the player clicks) has the icon too;
+- no game artwork in the packages: the game exe of both Windows zips and the standalone's micro-launcher exe do not
+  carry the game's title image (the bundle's icons/title.png, or --title-icon: its PNG, or any icon entry
+  tools/title_icon.py makes of it, found in the exe's bytes); the README shows no docs/icon.png and readme.json has no
+  "icon". The game's icon comes from the player's disc at run time (docs/TITLE_BUNDLE.md);
 - the repository has a LICENSE file at the tag (the default branch for a legacy tag or a tag not pushed yet), and
   the README a License line ("## License" or a line starting with "License") naming that file's license (AGPL-3.0
   for a new port; a repository's existing license, GPL-2.0, GPL-3.0, BSD-3-Clause..., stays);
@@ -163,6 +163,42 @@ def stamps(data):
     return {(m.group(1).decode(), m.group(2).decode()) for m in VERSION_STAMP.finditer(data)}
 
 
+def title_image_needles(png):
+    """The byte strings an exe carrying the title image holds: the PNG itself and every icon entry
+    tools/title_icon.py makes of it (the .ico of cmake/any360_title_icon.cmake, copied as it is by Any360Catalog's
+    exe_icon.py)."""
+    if not png:
+        return []
+    if str(Path(__file__).resolve().parent) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import title_icon
+    ico = title_icon.make_ico(png)
+    count = struct.unpack_from('<H', ico, 4)[0]
+    entries = [struct.unpack_from('<II', ico, 6 + 16 * i + 8) for i in range(count)]
+    return [png] + [ico[offset:offset + length] for length, offset in entries]
+
+
+def carries(data, needles):
+    """True when data holds one of needles, None when there is nothing to look for."""
+    if not needles:
+        return None
+    return any(n in data for n in needles)
+
+
+def bundle_title_icon(title_id):
+    """The title bundle's icons/title.png (docs/TITLE_BUNDLE.md), None when there is none."""
+    import os
+    home = os.environ.get('ANY360_HOME')
+    if home:
+        root = Path(home)
+    elif sys.platform == 'win32' and os.environ.get('LOCALAPPDATA'):
+        root = Path(os.environ['LOCALAPPDATA']) / 'Any360'
+    else:
+        root = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'Any360'
+    path = root / 'titles' / str(title_id) / 'icons' / 'title.png'
+    return path.read_bytes() if title_id and path.is_file() else None
+
+
 def has_group_icon(data):
     """True when a PE image has an RT_GROUP_ICON entry in its resource directory; None when it is not a PE."""
     try:
@@ -200,12 +236,16 @@ def game_exe(z, exe):
     return members[0] if members else None
 
 
-def read_binaries(zips, exe):
-    """{zip name: {'exe': member, 'icon': bool|None, 'stamps': set, 'data': [member bytes of the raw Linux zip]}}."""
+def read_binaries(zips, exe, title_png=None):
+    """{zip name: {'exe': member, 'icon': bool|None, 'title_image': bool|None, 'stamps': set,
+    'launchers': {exe: title_image bool|None}, 'data': [member bytes of the raw Linux zip]}}; title_image None: no
+    title image to look for."""
+    needles = title_image_needles(title_png)
     out = {}
     for path in zips:
         path = Path(path)
-        info = {'exe': None, 'icon': None, 'stamps': set(), 'blobs': [], 'launchers': {}, 'configs': {}}
+        info = {'exe': None, 'icon': None, 'title_image': None, 'stamps': set(), 'blobs': [], 'launchers': {},
+                'configs': {}}
         out[path.name] = info
         if not zipfile.is_zipfile(path):
             info['bad'] = True
@@ -217,9 +257,10 @@ def read_binaries(zips, exe):
                 if member:
                     data = z.read(member)
                     info['icon'] = has_group_icon(data)
+                    info['title_image'] = carries(data, needles)
                     info['stamps'] = stamps(data)
                 tops = [n for n in z.namelist() if n.count('/') == 1 and n.lower().endswith('.exe') and n != member]
-                info['launchers'] = {n: has_group_icon(z.read(n)) for n in tops}
+                info['launchers'] = {n: carries(z.read(n), needles) for n in tops}
                 if member:
                     config = member[:-len(PurePosixPath(member).suffix)] + '.toml'
                     if config in z.namelist():
@@ -269,9 +310,10 @@ def given_version(given, read, errors, notes):
 
 # ---- README and catalog ------------------------------------------------------------------------------------------
 
-def readme_shows_icon(readme, icon):
-    head = readme.split('\n## ', 1)[0]
-    return re.search(r'<img\b[^>]*\bsrc\s*=\s*["\'](?:\./)?' + re.escape(icon.lstrip('./')) + r'["\']', head) is not None
+def readme_shows_title_icon(readme):
+    """True when the README shows a docs/icon.png (the XEX title image earlier versions of tools/title_readme.py put
+    at its top)."""
+    return re.search(r'<img\b[^>]*\bsrc\s*=\s*["\'][^"\']*\bicon\.png["\']', readme) is not None
 
 
 def asset_matches(pattern, name):
@@ -405,32 +447,37 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
         if name not in names:
             continue
         if info is None:
-            soft.append(f'{name}: game exe icon not checked (zip not read)')
+            soft.append(f'{name}: game artwork in the exe not checked (zip not read)')
         elif info.get('bad'):
             soft.append(f'{name}: not a zip file')
         elif not info['exe']:
             soft.append(f'{name}: no game exe {exe or "(no Windows executable in the catalog)"}')
-        elif info['icon'] is not True:
-            soft.append(f'{name}: {info["exe"]} has no embedded icon (RT_GROUP_ICON)')
+        elif info.get('title_image') is True:
+            hard.append(f"{name}: {info['exe']} carries the game's title image, official artwork from the disc "
+                        '(build without -DANY360_TITLE_ICON=ON)')
+        elif info.get('title_image') is None:
+            soft.append(f"{name}: {info['exe']} not compared with the game's title image (no bundle icons/title.png: "
+                        'extract it from the disc, or pass --title-icon)')
         else:
-            notes.append(f'{name}: {info["exe"]} has its icon')
+            notes.append(f"{name}: {info['exe']} carries no game artwork")
         if package == 'windows-x64-standalone' and info is not None and not info.get('bad'):
             if not info.get('launchers'):
                 soft.append(f'{name}: no micro-launcher exe at the top of the zip')
-            for launcher, icon in info.get('launchers', {}).items():
-                if icon is True:
-                    notes.append(f'{name}: micro-launcher {launcher} has its icon')
+            for launcher, title_image in info.get('launchers', {}).items():
+                if title_image is True:
+                    hard.append(f"{name}: micro-launcher {launcher} carries the game's title image (official artwork)")
+                elif title_image is None:
+                    soft.append(f"{name}: micro-launcher {launcher} not compared with the game's title image")
                 else:
-                    soft.append(f'{name}: micro-launcher {launcher} has no embedded icon (RT_GROUP_ICON)')
+                    notes.append(f'{name}: micro-launcher {launcher} carries no game artwork')
 
-    if readme_cfg is None or readme is None:
-        soft.append('README icon not checked (README or titles/<id>/readme.json not found)')
-    elif not readme_cfg.get('icon'):
-        soft.append('titles/<id>/readme.json has no "icon"')
-    elif not readme_shows_icon(readme, readme_cfg['icon']):
-        soft.append(f'the README does not show {readme_cfg["icon"]} (an <img> before the first "## " heading)')
-    else:
-        notes.append(f'the README shows {readme_cfg["icon"]}')
+    if readme_cfg is not None and 'icon' in readme_cfg:
+        hard.append('titles/<id>/readme.json has "icon": no game artwork in a README')
+    if readme is None:
+        soft.append('README not checked for game artwork (README not found)')
+    elif readme_shows_title_icon(readme):
+        hard.append("the README shows docs/icon.png, the game's title image (python -I tools/title_readme.py <id> "
+                    'removes it)')
     if readme is not None and readme_cfg and readme_cfg.get('playported'):
         if f'(https://playported.com/badge.svg)]({readme_cfg["playported"]})' in readme:
             notes.append('the README has its PlayPorted badge')
@@ -529,6 +576,8 @@ def main(argv=None):
     parser.add_argument('--readme', type=Path, help="the title's README (default: the repository's on GitHub)")
     parser.add_argument('--catalog', type=Path, help='a local catalog.json')
     parser.add_argument('--inspect', action='store_true', help='read the binaries for a legacy tag too')
+    parser.add_argument('--title-icon', type=Path,
+                        help="the game's title image to look for in the exes (default: the bundle's icons/title.png)")
     args = parser.parse_args(argv)
     full_repo = args.repo if '/' in args.repo else f'{OWNER}/{args.repo}'
     repo = full_repo.split('/')[-1]
@@ -565,7 +614,9 @@ def main(argv=None):
             folder = None
             version_errors = ['the binaries are read from the zips: pass --work <folder>']
         if folder:
-            binaries = read_binaries([folder / n for n in wanted], windows_exe(entry))
+            title_png = (args.title_icon.read_bytes() if args.title_icon
+                         else bundle_title_icon(entry.get('id') if entry else None))
+            binaries = read_binaries([folder / n for n in wanted], windows_exe(entry), title_png)
             shown, version_errors, version_notes = shown_version(binaries, repo, args.tag)
     if args.any360:
         shown, version_errors, version_notes = given_version(args.any360, shown, version_errors, version_notes)

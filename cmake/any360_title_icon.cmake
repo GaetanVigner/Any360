@@ -1,3 +1,8 @@
+# Off by default (-DANY360_TITLE_ICON=ON to switch it on, for a build of your own only): the title image is the
+# publisher's artwork, read from your disc, and never goes into a package (tools/release_check.py refuses an exe that
+# carries it). Without it the window still shows the game's icon: any360::sys sets it at run time from the title
+# bundle the launcher extracted from the disc, or from the XEX (window_titles.h).
+#
 # The title's own icon in its Windows executable: the XEX title image (tools/title_icon.py) as a multi-size .ico,
 # linked in as resource 1 (the icon Explorer, the taskbar and SDL's window class show): tools/title_icon.py writes
 # the .rc (`1 ICON "title.ico"`) and the .res a resource compiler makes of it, and the .res is linked.
@@ -5,7 +10,7 @@
 # A title gets it with nothing in its own CMakeLists: layer/sys adds layer/gfx, which includes this file; at the end
 # of the title's top-level CMakeLists (cmake_language(DEFER)) every executable of that directory linking
 # any360_host_rexglue gets the icon. Where the image comes from is tools/title_icon.py's docstring: the ReXGlue
-# manifest's XEX (<target>_manifest.toml, [entrypoint] file_path), else the repository's docs/icon.png. The one input
+# manifest's XEX (<target>_manifest.toml, [entrypoint] file_path). The one input
 # a title may set: -DANY360_TITLE_XEX=<default.xex> (or -DANY360_TITLE_ICON_PNG=<png>) when its manifest does not
 # point at the disc. No image: a warning, and the executable is built without an icon.
 #
@@ -18,7 +23,7 @@
 include_guard(GLOBAL)
 
 set(ANY360_TITLE_ICON_TOOLS "${CMAKE_CURRENT_LIST_DIR}/../tools" CACHE INTERNAL "tools/title_icon.py's folder")
-option(ANY360_TITLE_ICON "Embed the title image as the Windows executable's icon" ON)
+option(ANY360_TITLE_ICON "Embed the title image from your own disc as the Windows executable's icon (never in a package)" OFF)
 set(ANY360_TITLE_XEX "" CACHE FILEPATH "The title's XEX for its icon (default: its *_manifest.toml entrypoint)")
 set(ANY360_TITLE_ICON_PNG "" CACHE FILEPATH "A PNG for the title's icon instead of the XEX title image")
 
@@ -47,7 +52,7 @@ endfunction()
 
 function(any360_title_icon target)
   cmake_parse_arguments(ARG "" "PNG;XEX;SOURCE_DIR" "" ${ARGN})
-  if(NOT WIN32 OR NOT ANY360_TITLE_ICON)
+  if(NOT WIN32)
     return()
   endif()
   _any360_title_icon_own_icon(${target} own)
@@ -94,6 +99,9 @@ endfunction()
 
 # Deferred to the end of the title's top-level CMakeLists, when its executable links any360_host_rexglue.
 function(_any360_title_icon_scan)
+  if(NOT ANY360_TITLE_ICON)
+    return()
+  endif()
   get_property(targets DIRECTORY "${CMAKE_SOURCE_DIR}" PROPERTY BUILDSYSTEM_TARGETS)
   foreach(target IN LISTS targets)
     get_target_property(type ${target} TYPE)

@@ -3,7 +3,8 @@
 The commit and its tag go in one atomic push, so main never has a commit without its version. When another session
 pushed in between, the push is refused, the local tag is dropped and the whole step runs again on the new main. The
 worktrees share their refs: a fetch that fails or a tag that exists while another one pushes is tried again too.
-A push that turns a file's line endings from LF to CRLF is refused.
+A push that turns a file's line endings from LF to CRLF is refused, and so is one whose commit carries a game's
+official artwork (tools/official_assets.py: an image the allowlist does not name, or one extracted from a disc).
 
     python -I tools/push.py            run layer/sys/test.ps1 yourself before; this script does not build or test
     python -I tools/push.py --dry-run  print the version the push would get, change nothing
@@ -17,6 +18,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from any360_version import ROOT, git, tag_of, version_of
+import official_assets
 
 ATTEMPTS = 5
 WAIT_SECONDS = 2  # before the second attempt, one more time each attempt after
@@ -51,6 +53,9 @@ def push_once(dry_run):
     if crlf:
         sys.exit(f"push: {len(crlf)} file(s) went from LF to CRLF line endings ({', '.join(crlf[:5])}...); "
                  "commit them again in LF")
+    artwork = official_assets.check(ROOT, "HEAD")
+    if artwork:
+        sys.exit("push: game artwork in the commit (tools/official_assets.py):\n" + "\n".join(f"  {e}" for e in artwork))
     version = version_of("HEAD")
     tag = tag_of(version)
     if dry_run:

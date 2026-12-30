@@ -28,9 +28,11 @@ bench.json:
                   "cpu_pct": 245, "gpu_pct": 62, "memory_gb": 3.1, "raw": "docs/perf/<dir>/README.md", "note": ""}]}
 Any figure may be missing (shown as a dash).
 
-readme.json "icon": the path of the game's icon in the title repository (docs/icon.png, its XEX title image,
-tools/title_icon.py), shown at the top of the README; without it the README has no icon. The licence is a "License: ..."
-line of "legal" (docs/RELEASE.md).
+No game artwork in a README: readme.json "icon" is refused, and the "icon" section earlier versions wrote (the XEX
+title image, docs/icon.png) is removed from the README (RETIRED). The game's icon is read from the player's own disc
+(docs/TITLE_BUNDLE.md); tools/official_assets.py keeps extracted images out of every repository, and runs on the port's checkout once its
+README is written (exit 1 and the refusals when it keeps an image its allowlist does not name). The licence is a
+"License: ..." line of "legal" (docs/RELEASE.md).
 
 readme.json "release": {"any360": "0.1.824 (781573ef)"}, the Any360 version the title's latest release was built on:
 the Any360 badge shows it (the bench columns keep their own versions). Without it the badge falls back to the newest
@@ -42,9 +44,13 @@ import difflib
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import official_assets  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ANY360 = 'https://github.com/GaetanVigner/Any360'
@@ -64,6 +70,8 @@ TITLES = [('crackdown', 'Crackdown', 'GaetanVigner/CrackdownRewrite'),
 # The README's own markers: each managed section sits between '<!-- title_readme:<section> begin <hash> -->' and
 # '<!-- title_readme:<section> end -->'. Everything outside them is never touched.
 MARK = 'title_readme'
+# Sections earlier versions wrote and this one removes from a README.
+RETIRED = {'icon'}
 BEGIN = re.compile(r'<!-- title_readme:([\w-]+) begin ([0-9a-f]{8}) -->')
 PROGRESS_BEGIN, PROGRESS_END = '<!-- progress:begin -->', '<!-- progress:end -->'
 # Rows of the benchmark table: (key, label, format). Higher is better for the frame rates.
@@ -142,10 +150,6 @@ def sections(title, cfg, progress, bench):
 
     def add(*lines):
         out[-1][1].extend(lines)
-
-    section('icon')  # readme.json "icon": the game's icon (its XEX title image), committed in the title repository
-    if cfg.get('icon'):
-        add(f'<img src="{cfg["icon"]}" alt="{name} icon" width="128" height="128" align="right"/>', '')
 
     section('header')
     add(f'# {name} (Xbox 360) — native PC recompilation (static recomp) on Any360', '')
@@ -347,7 +351,7 @@ def merge(existing, fresh, adopt=False, force=False):
                           '(move them to readme.json, or pass --adopt to drop them):\n' +
                           '\n'.join(f'  - {line}' for line in lost))
         return out
-    edited = [seg for seg in segments if seg[0] is not None and seg[3]]
+    edited = [seg for seg in segments if seg[0] is not None and seg[0] not in RETIRED and seg[3]]
     if edited and not force:
         raise Refused('hand edits inside managed sections (move them to readme.json or outside the markers, or '
                       'pass --force to overwrite them):\n' + '\n'.join(
@@ -359,6 +363,8 @@ def merge(existing, fresh, adopt=False, force=False):
         key = seg[0]
         if key is None:
             out.extend(seg[1])
+            continue
+        if key in RETIRED:
             continue
         if key not in managed:  # a section this generator no longer writes: kept as it is
             out.extend([f'<!-- {MARK}:{key} begin {seg[2]} -->', *seg[1], f'<!-- {MARK}:{key} end -->'])
@@ -388,6 +394,10 @@ def main():
     args = parser.parse_args()
     folder = ROOT / 'titles' / args.title
     cfg = load(folder / 'readme.json')
+    if 'icon' in cfg:
+        print(f'title_readme: titles/{args.title}/readme.json has "icon": no game artwork in a README (the icon comes '
+              "from the player's disc, docs/TITLE_BUNDLE.md); remove the key", file=sys.stderr)
+        return 2
     if args.description:
         print(description(cfg))
         return 0
@@ -409,7 +419,20 @@ def main():
     text = '\n'.join(out)
     target.write_bytes((text.replace('\n', '\r\n') if crlf else text).encode('utf-8'))
     print(f"{progress['name']}: wrote {target} ({len(out)} lines, {len(bench.get('columns', []))} bench column(s))")
-    return 0
+    return port_artwork(target)
+
+
+def port_artwork(readme: Path) -> int:
+    """official_assets on the checkout the README sits in: 1 and the refusals when it keeps game artwork."""
+    top = subprocess.run(['git', '-C', str(readme.resolve().parent), 'rev-parse', '--show-toplevel'],
+                         capture_output=True, text=True)
+    if top.returncode != 0:
+        return 0
+    repo = Path(top.stdout.strip())
+    errors = official_assets.check(repo)
+    for error in errors:
+        print(f'{repo.name}: {error}', file=sys.stderr)
+    return 1 if errors else 0
 
 
 if __name__ == '__main__':

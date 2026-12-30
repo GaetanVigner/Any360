@@ -2,7 +2,6 @@
  "_comment": "The texts of Forza Motorsport 2's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/Forza2/Forza2Rewrite/README.md",
  "game": "Forza Motorsport 2 (Xbox 360, 2007)",
- "icon": "docs/icon.png",
  "screens": [],
  "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: its coroutines run on Any360's guest fibers (XAPI's fiber family on host fibers).",
  "own_copy": "You need your own copy of the game (the Europe disc, title 4D5307EA); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
