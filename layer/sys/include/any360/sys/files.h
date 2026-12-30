@@ -161,8 +161,7 @@ class FileSystem {
   uint32_t Win32CreateFile(Guest g, uint32_t name, uint32_t access, uint32_t disposition);
   uint32_t Win32Transfer(Guest g, uint32_t handle, uint32_t buffer, uint32_t length, uint32_t done_out, uint32_t overlapped, bool write);
   uint32_t Win32SetFilePointer(Guest g, uint32_t handle, uint32_t low, uint32_t high_ptr, uint32_t method);
-  // The distance comes as two words (high, low) and the new position is stored low word first, as the reference does.
-  uint32_t Win32SetFilePointerEx(Guest g, uint32_t handle, uint32_t high, uint32_t low, uint32_t position_out, uint32_t method);
+  uint32_t Win32SetFilePointerEx(Guest g, uint32_t handle, uint64_t distance, uint32_t position_out, uint32_t method);
   uint32_t Win32GetFileSize(Guest g, uint32_t handle, uint32_t high_out);
   uint32_t Win32GetFileSizeEx(Guest g, uint32_t handle, uint32_t size_out);
   uint32_t Win32SetEndOfFile(uint32_t handle);
@@ -173,7 +172,10 @@ class FileSystem {
   uint32_t Win32CopyFile(Guest g, uint32_t from, uint32_t to, uint32_t fail_if_exists);
   uint32_t Win32GetFileAttributes(Guest g, uint32_t name);
   uint32_t Win32GetFileAttributesEx(Guest g, uint32_t name, uint32_t info);
-  // Free and total bytes of the drive holding a path (its host volume; none free on a read-only device), low word first.
+  uint32_t Win32SetFileAttributes(Guest g, uint32_t name, uint32_t attributes);
+  // The addresses of three FILETIMEs; a null one leaves its time.
+  uint32_t Win32SetFileTime(Guest g, uint32_t handle, uint32_t creation, uint32_t access, uint32_t write);
+  // Free and total bytes of the drive holding a path (its host volume; none free on a read-only device).
   uint32_t Win32GetDiskFreeSpace(Guest g, uint32_t name, uint32_t free_to_caller, uint32_t total, uint32_t free);
   // A search: "<directory>\<pattern>", the matches sorted; the handle is a directory handle, closed by CloseHandle.
   uint32_t Win32FindFirstFile(Guest g, uint32_t name, uint32_t data);
@@ -236,6 +238,10 @@ class FileSystem {
   };
   Open* Find(uint32_t handle);
   uint32_t SetBasic(Guest g, const Open& file, uint32_t info);
+  // The creation, last access and last write times, the change time and the attributes word; 0 leaves each.
+  uint32_t SetBasic(const Open& file, const std::array<uint64_t, 3>& times, uint64_t change, uint32_t attributes);
+  // The position `distance` from the start (method 0), the end (2) or the current position (any other).
+  static uint64_t Moved(const Open& file, uint64_t distance, uint32_t method);
   void LogUnapplied(const Open& file, const std::string& what);
   // A transfer's answer to NtReadFile / NtWriteFile: STATUS_PENDING for a completed one on an asynchronous file. A
   // completed transfer sets its event, if any, and the file object itself (a notification event's header): a title

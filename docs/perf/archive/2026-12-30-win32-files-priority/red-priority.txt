@@ -1,0 +1,33 @@
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1026: Threads().QueryBasePriority(gm, kx) == 0 && gm.Load8(kx + 0x70) == 8
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1031: int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1032: int32_t(Threads().QueryBasePriority(gm, kx)) == kept && gm.Load8(kx + 0x70) == priority
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1037: Threads().SetPriority(gm, kx, 17) == 8 && gm.Load8(kx + 0x70) == 17 && Threads().QueryBasePriority(gm, kx) == 0
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_object_tests.cpp:1039: Threads().SetBasePriority(gm, kx, 3) == 0 && gm.Load8(kx + 0x70) == 11
+sys_object_tests: 30 failing checks
+TEST sys_object_tests EXIT 1
+TEST sys_adapter_tests EXIT 0

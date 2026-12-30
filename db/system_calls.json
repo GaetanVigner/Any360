@@ -1364,7 +1364,7 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"stub",
+"any360":"native",
 "titles":[
 "burnoutparadise",
 "crackdown",
@@ -1377,7 +1377,6 @@
 "splitsecond",
 "tdu"
 ],
-"note":"success, nothing stored: no XNKID -> XNKEY table (N1)",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -1399,7 +1398,7 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"stub",
+"any360":"native",
 "titles":[
 "burnoutparadise",
 "crackdown",
@@ -1412,7 +1411,6 @@
 "splitsecond",
 "tdu"
 ],
-"note":"success, nothing removed: no XNKID -> XNKEY table (N1)",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -1702,7 +1700,7 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"stub",
+"any360":"native",
 "titles":[
 "burnoutparadise",
 "codbo",
@@ -1717,7 +1715,6 @@
 "svr2009",
 "tdu"
 ],
-"note":"answers connected (2) for any address, with no peer behind it (N1: the connection's real state)",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -2111,7 +2108,7 @@
 "simpsons",
 "tdu"
 ],
-"note":"accepted, nothing stored; XNetGetOpt answers its own values, not what was set (N1)",
+"note":"accepted, nothing stored: no title calls it directly and which options it keeps is unknown",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -9962,10 +9959,11 @@
 "kind":"function",
 "group":"user",
 "reference":"stub",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "nfsmw"
 ],
+"note":"ERROR_FUNCTION_FAILED, nothing written: its arguments are not known (no title calls it directly; NFS links it)",
 "sites":{
 "nfsmw":1
 },
@@ -36308,7 +36306,7 @@
 "kind":"function",
 "group":"crypt",
 "reference":"stub",
-"any360":"todo",
+"any360":"native",
 "titles":[
 "nfsmw"
 ],
@@ -36324,7 +36322,7 @@
 "kind":"function",
 "group":"crypt",
 "reference":"stub",
-"any360":"todo",
+"any360":"native",
 "titles":[
 "nfsmw"
 ],
@@ -40261,10 +40259,11 @@
 "kind":"function",
 "group":"crypt",
 "reference":"stub",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "nfsmw"
 ],
+"note":"STATUS_UNSUCCESSFUL, nothing written: the console's private keys are not on a host",
 "sites":{
 "nfsmw":1
 },

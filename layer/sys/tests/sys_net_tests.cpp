@@ -58,7 +58,7 @@ void Off() {
   CHECK(Net().Socket(kAfInet, kDgram, kUdp) == kError && LastError() == 10050);  // WSAENETDOWN
   CHECK(Net().XNetGetTitleXnAddr(g, 0x100) == 1);                               // XNET_GET_XNADDR_NONE
   CHECK(Net().XNetXnAddrToInAddr(g, 0x100, 0x140) == 1);
-  CHECK(Net().XNetGetConnectStatus() == 3);
+  CHECK(Net().XNetGetConnectStatus(0x7F000001) == 3);
   NetDll_XNetInAddrToString(g, 0x7F000001, 0x200, 32);
   CHECK(std::strcmp(reinterpret_cast<const char*>(g.host(0x200)), "666.666.666.666") == 0);
   Net().SetMode(Network::Mode::kLoopback);
@@ -74,7 +74,41 @@ void XNet() {
   CHECK(ethernet);
   CHECK(Net().XNetXnAddrToInAddr(g, 0x100, 0x140) == 0 && g.Load32(0x140) == 0x7F000001);
   CHECK(Net().XNetInAddrToXnAddr(g, 0x7F000001, 0x180, 0x1C0) == 0 && std::memcmp(g.host(0x180), loopback, 4) == 0);
-  CHECK(Net().XNetConnect() == 0 && Net().XNetGetConnectStatus() == 2);
+  CHECK(Net().XNetGetConnectStatus(0x7F000001) == 0);  // idle: nothing connected yet
+  CHECK(Net().XNetConnect(0x7F000001) == 0 && Net().XNetGetConnectStatus(0x7F000001) == 2);
+  CHECK(Net().XNetConnect(0x0A000002) == 0 && Net().XNetGetConnectStatus(0x0A000002) == 3);  // no console there
+  Net().XNetForget();
+  CHECK(Net().XNetGetConnectStatus(0x7F000001) == 0);
+  // Unregistering frees the connection's place: more than 64 addresses over time.
+  CHECK(Net().XNetUnregisterInAddr(0x0A000002) == 10022);
+  for (uint32_t i = 0; i < 200; ++i) {
+    CHECK(Net().XNetConnect(0x0A000100 + i) == 0 && Net().XNetUnregisterInAddr(0x0A000100 + i) == 0);
+  }
+  for (uint32_t i = 0; i < 64; ++i) CHECK(Net().XNetConnect(0x0A000200 + i) == 0);
+  CHECK(Net().XNetConnect(0x7F000001) == 10055);
+  CHECK(Net().XNetUnregisterInAddr(0x0A000200) == 0 && Net().XNetConnect(0x7F000001) == 0);
+  CHECK(Net().XNetGetConnectStatus(0x7F000001) == 2 && Net().XNetGetConnectStatus(0x0A000200) == 0);
+  CHECK(Net().XNetGetConnectStatus(0x0A00023F) == 3);
+  Net().XNetForget();
+  // The key table: 8-byte ids at 0x300 up, a key at 0x400; null pointers, an unknown id, a repeat, the 65th.
+  std::memset(g.host(0x300), 0, 0x200);
+  CHECK(Net().XNetRegisterKey(g, 0, 0x400) == 10022 && Net().XNetRegisterKey(g, 0x300, 0) == 10022);
+  CHECK(Net().XNetUnregisterKey(g, 0) == 10022 && Net().XNetUnregisterKey(g, 0x300) == 10022);
+  CHECK(Net().XNetRegisterKey(g, 0x300, 0x400) == 0 && Net().XNetRegisterKey(g, 0x300, 0x410) == 0);
+  CHECK(Net().XNetUnregisterKey(g, 0x300) == 0 && Net().XNetUnregisterKey(g, 0x300) == 10022);
+  for (uint32_t i = 0; i < 64; ++i) {
+    g.Store64(0x300, i + 1);
+    CHECK(Net().XNetRegisterKey(g, 0x300, 0x400) == 0);
+  }
+  g.Store64(0x300, 65);
+  CHECK(Net().XNetRegisterKey(g, 0x300, 0x400) == 10055);
+  g.Store64(0x300, 1);
+  CHECK(Net().XNetRegisterKey(g, 0x300, 0x400) == 0 && Net().XNetUnregisterKey(g, 0x300) == 0);
+  g.Store64(0x300, 65);
+  CHECK(Net().XNetRegisterKey(g, 0x300, 0x400) == 0);
+  Net().XNetForget();
+  CHECK(Net().XNetUnregisterKey(g, 0x300) == 10022);
+  CHECK(g.Load64(0x300) == 65 && g.Load64(0x308) == 0);  // nothing written
   NetDll_XNetInAddrToString(g, 0x7F000001, 0x200, 32);
   CHECK(std::strcmp(reinterpret_cast<const char*>(g.host(0x200)), "127.0.0.1") == 0);
   // Every octet width and every truncation, against the printf form.

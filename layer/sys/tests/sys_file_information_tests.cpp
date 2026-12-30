@@ -129,14 +129,10 @@ Basic ByPath(const std::string& directory, const std::string& name) {
   const uint32_t text = kName + 0x300;
   std::memcpy(g.host(text), path.c_str(), path.size() + 1);
   CHECK(Files().Win32GetFileAttributes(g, text) == b.attributes);
-  // The three times of the Win32 forms, whatever the order of their words.
   const auto win32 = [&](uint32_t at) {
     const uint64_t times[3] = {b.creation, b.access, b.write};
     CHECK(g.Load32(at) == b.attributes);
-    for (uint32_t i = 0; i < 3; ++i) {
-      const uint32_t w0 = g.Load32(at + 4 + 8 * i), w1 = g.Load32(at + 8 + 8 * i), low = uint32_t(times[i]), high = uint32_t(times[i] >> 32);
-      CHECK((w0 == low && w1 == high) || (w0 == high && w1 == low));
-    }
+    for (uint32_t i = 0; i < 3; ++i) CHECK(g.Load64(at + 4 + 8 * i) == times[i]);
   };
   CHECK(Files().Win32GetFileAttributesEx(g, text, kInfo) == 1);
   win32(kInfo);

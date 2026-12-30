@@ -676,6 +676,62 @@ int main(int argc, char** argv) {
     uint32_t key = 0;
     PrintRow("XeKeysGetKeyProperties", 0, Time(1000000, [&] { g_sink = g_sink + XeKeysGetKeyProperties(key++ & 0x7F); }),
              Measure{});
+    // RSA's private side: keys XeCryptBnQwNeRsaKeyGen makes, the private operation on a number below the modulus
+    // against CNG's raw decryption with the same key (BCRYPT_RSAPRIVATE_BLOB), the key generation against CNG's.
+    for (const uint32_t bits : {1024u, 2048u}) {
+      const uint32_t words = bits / 64, bytes = bits / 8, pub = 0x80000, prv = 0x81000, in = 0x82000, out = 0x83000;
+      std::memset(g.host(pub), 0, 0x6000);
+      XeCryptBnQwNeRsaKeyGen(g, bits, 0x10001, pub, prv);
+      for (uint32_t i = 0; i < words; ++i) g.Store64(in + 8 * i, 0x9E3779B97F4A7C15ull * (i + 1));
+      g.Store64(in + 8 * (words - 1), g.Load64(in + 8 * (words - 1)) >> 2);
+      const Measure ours = Time(bits == 1024 ? 2000 : 500, [&] { XeCryptBnQwNeRsaPrvCrypt(g, in, out, prv); });
+      Measure host;
+#if defined(_WIN32)
+      auto big_endian = [&](uint32_t at, uint32_t n) {
+        std::vector<uint8_t> v;
+        for (uint32_t i = n; i-- > 0;) v.insert(v.end(), g.host(at + 8 * i), g.host(at + 8 * i) + 8);
+        return v;
+      };
+      std::vector<uint8_t> blob(sizeof(BCRYPT_RSAKEY_BLOB));
+      auto* header = reinterpret_cast<BCRYPT_RSAKEY_BLOB*>(blob.data());
+      const uint8_t exponent[3] = {1, 0, 1};
+      *header = {BCRYPT_RSAPRIVATE_MAGIC, bits, 3, bytes, bytes / 2, bytes / 2};
+      blob.insert(blob.end(), exponent, exponent + 3);
+      for (const auto& part : {big_endian(prv + 16, words), big_endian(prv + 16 + 8 * words, words / 2),
+                               big_endian(prv + 16 + 12 * words, words / 2)}) {
+        blob.insert(blob.end(), part.begin(), part.end());
+      }
+      BCRYPT_ALG_HANDLE rsa = nullptr;
+      BCRYPT_KEY_HANDLE handle = nullptr;
+      BCryptOpenAlgorithmProvider(&rsa, BCRYPT_RSA_ALGORITHM, nullptr, 0);
+      BCryptImportKeyPair(rsa, nullptr, BCRYPT_RSAPRIVATE_BLOB, &handle, blob.data(), ULONG(blob.size()), 0);
+      const std::vector<uint8_t> cipher = big_endian(in, words);
+      std::vector<uint8_t> plain(bytes);
+      host = Time(bits == 1024 ? 2000 : 500, [&] {
+        ULONG written = 0;
+        BCryptDecrypt(handle, const_cast<PUCHAR>(cipher.data()), bytes, nullptr, nullptr, 0, plain.data(), bytes, &written,
+                      BCRYPT_PAD_NONE);
+      }, false);
+      if (plain != big_endian(out, words)) std::printf("  !! RSA private operation differs from CNG at %u bits\n", bits);
+      BCryptDestroyKey(handle);
+#endif
+      PrintRow(bits == 1024 ? "XeCryptBnQwNeRsaPrvCrypt (1024 bits)" : "XeCryptBnQwNeRsaPrvCrypt (2048 bits)", bytes, ours, host);
+      Measure host_gen;
+#if defined(_WIN32)
+      host_gen = Time(bits == 1024 ? 20 : 4, [&] {
+        BCRYPT_KEY_HANDLE made = nullptr;
+        BCryptGenerateKeyPair(rsa, &made, bits, 0);
+        BCryptFinalizeKeyPair(made, 0);
+        BCryptDestroyKey(made);
+      }, false);
+      BCryptCloseAlgorithmProvider(rsa, 0);
+#endif
+      PrintRow(bits == 1024 ? "XeCryptBnQwNeRsaKeyGen (1024 bits)" : "XeCryptBnQwNeRsaKeyGen (2048 bits)", bytes,
+               Time(bits == 1024 ? 20 : 4, [&] { XeCryptBnQwNeRsaKeyGen(g, bits, 0x10001, 0x84000, 0x85000); }),
+               host_gen);
+    }
+    PrintRow("XeKeysQwNeRsaPrvCrypt", 128, Time(1000000, [&] { g_sink = g_sink + XeKeysQwNeRsaPrvCrypt(0x35, kIn, kOut); }),
+             Measure{});
   }
   // Step 12, eighth batch: the language and locale, the Xapi helpers, IPTV's name, XamAllocEx (with the XamFree that
   // returns its pages, against the host's VirtualAlloc + VirtualFree of as many zeroed pages), and LDI: a whole LZX

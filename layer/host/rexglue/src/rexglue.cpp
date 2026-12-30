@@ -72,6 +72,7 @@
 #include "any360/sys/time_base.h"
 #include "any360/sys/time_base_check.h"
 #include "any360/sys/wait_lanes.h"
+#include "any360/sys/video.h"
 #include "any360/sys/xam.h"
 
 #ifdef _WIN32
@@ -1743,6 +1744,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   }
   binding->renderer->cp_ = binding->cp.get();
   if (options.log) binding->renderer->swap_cost_ = MeasureSwapCost();  // for the report (~0.1 s)
+  ApplyDisplayMode(options);
   binding->cp->SetDisplaySize(options.width, options.height);
 
   // any360::sys's graphics kernel: the command processor as its backend, interrupts through the runtime's thread.
@@ -1889,6 +1891,11 @@ std::string StartGuestTimeBase(bool processor, bool check) {
     text += g_check_time_base ? "; the counter's clock compared with the host's" : "; no counter to compare the host's clock with";
   }
   return text;
+}
+
+void ApplyDisplayMode(const GraphicsOptions& options) {
+  sys::Video().width = options.width;
+  sys::Video().height = options.height;
 }
 
 double GuestVblankHz(double requested, bool vsync) {

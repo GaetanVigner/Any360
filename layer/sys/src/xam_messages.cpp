@@ -123,12 +123,12 @@ void LogLine(const std::string& line) {
   Write(l, line.c_str());
 }
 
-void LogLineOnce(const std::string& line) {
+void LogLineOnce(std::string_view line) {
   Logged& l = Log();
   std::lock_guard lock(l.mutex);
   if (std::find(l.lines.begin(), l.lines.end(), line) != l.lines.end()) return;
-  l.lines.push_back(line);
-  Write(l, line.c_str());
+  l.lines.emplace_back(line);
+  Write(l, l.lines.back().c_str());
 }
 
 const Message* Rows(uint32_t app, uint32_t* count) {

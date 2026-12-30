@@ -315,6 +315,12 @@ void UsbcamArguments(Scene&, PPCContext& ctx, std::mt19937& rng) {
   ctx.r6.u64 = rng() % 2 ? kBlockA + 0x100 : 0;
 }
 #define USBCAM_CASE(name, status) {#name, Native(#name), &UsbcamModel<status>, UsbcamArguments}
+// XeKeysQwNeRsaPrvCrypt as NFS calls it (key 0x35, a 128-byte input, its output 128 bytes on), and other keys.
+void KeysRsaArguments(Scene&, PPCContext& ctx, std::mt19937& rng) {
+  ctx.r3.u64 = rng() % 2 ? 0x35 : rng() % 0x45;
+  ctx.r4.u64 = kBlockB + 0x100;
+  ctx.r5.u64 = kBlockB + 0x180;
+}
 
 // Xbox Live's background download queue, empty on a console that never signed in (the reference library lacks these
 // exports): ERROR_NOT_FOUND, nothing written. The arguments are Burnout Paradise's GetStatus call (sub_88677B58: an
@@ -733,6 +739,10 @@ const Case kCases[] = {
     USBCAM_CASE(XUsbcamSetView, 0xC000009D),
     USBCAM_CASE(XUsbcamGetView, 0xC000009D),
     USBCAM_CASE(XUsbcamReset, 0xC000009D),
+    // The reference stubs these; the model is the documented answer: XamUserCreatePlayerEnumerator's
+    // ERROR_FUNCTION_FAILED and XeKeysQwNeRsaPrvCrypt's STATUS_UNSUCCESSFUL (no console key), nothing written.
+    {"XamUserCreatePlayerEnumerator", Native("XamUserCreatePlayerEnumerator"), &UsbcamModel<0x65B>, UsbcamArguments},
+    {"XeKeysQwNeRsaPrvCrypt", Native("XeKeysQwNeRsaPrvCrypt"), &UsbcamModel<0xC0000001>, KeysRsaArguments},
     {"XamBackgroundDownloadItemGetStatus", Native("XamBackgroundDownloadItemGetStatus"), &UsbcamModel<1168>,
      BackgroundDownloadArguments},
     {"XamBackgroundDownloadItemGetHistoryStatus", Native("XamBackgroundDownloadItemGetHistoryStatus"), &UsbcamModel<1168>,

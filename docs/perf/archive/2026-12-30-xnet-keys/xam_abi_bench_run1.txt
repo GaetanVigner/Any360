@@ -1,0 +1,77 @@
+xam_abi_bench: process affinity mask 0xFFFF
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 59518
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000014 listen 0, event F8000018
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F800000C
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  (ABI floor)                          |       2.44 |       1.82       0.0    0.00 |      1.3x
+  (bound: clock read)                  |      17.44 |      17.43       0.0    0.00 |      1.0x
+  (bound: lock + unlock)               |       6.78 |       6.95       0.0    0.00 |      1.0x
+  (bound: zero 4 KB)                   |      27.91 |      27.76       0.0    0.00 |      1.0x
+  (bound: package exists)              |    4971.35 |    5752.19       0.0    0.00 |      0.9x
+  (bound: exists + create folder)      |  233640.45 |  227983.75     160.0    1.00 |      1.0x
+  (bound: socket + no UDP reset + closesocket) |   11226.87 |   11678.95       0.0    0.00 |      1.0x
+  (bound: setsockopt)                  |     375.86 |     354.40       0.0    0.00 |      1.1x
+  (bound: ioctlsocket)                 |     382.70 |     385.45       0.0    0.00 |      1.0x
+  (bound: select)                      |     908.29 |     904.25       0.0    0.00 |      1.0x
+  (bound: getsockname)                 |    1059.09 |    1044.70       0.0    0.00 |      1.0x
+  (bound: sendto + recvfrom)           |    4640.37 |    4705.06       0.0    0.00 |      1.0x
+  (bound: connect)                     |    2142.36 |    2081.42       0.0    0.00 |      1.0x
+  NetDll_XNetStartup                   |       5.34 |       3.67       0.0    0.00 |      1.5x
+  NetDll_XNetGetTitleXnAddr            |       3.21 |       2.88       0.0    0.00 |      1.1x
+  NetDll_XNetRandom                    |       3.07 |       7.51       0.0    0.00 |      0.4x
+  NetDll_XNetXnAddrToInAddr            |       1.51 |       3.09       0.0    0.00 |      0.5x
+  NetDll_XNetServerToInAddr            |      67.86 |       1.64       0.0    0.00 |     41.4x
+  NetDll_XNetConnect                   |      67.92 |      10.15       0.0    0.00 |      6.7x
+  NetDll_XNetGetConnectStatus          |      68.42 |      10.20       0.0    0.00 |      6.7x
+  NetDll_XNetQosListen                 |       1.86 |       2.04       0.0    0.00 |      0.9x
+  NetDll_XNetGetEthernetLinkStatus     |       1.74 |       1.64       0.0    0.00 |      1.1x
+  NetDll_XNetStartup + NetDll_XNetCleanup |      15.06 |      11.03       0.0    0.00 |      1.4x
+  NetDll_XNetRegisterKey + NetDll_XNetUnregisterKey |     140.19 |      19.61       0.0    0.00 |      7.2x
+  NetDll_XNetCreateKey                 |      82.61 |       9.28       0.0    0.00 |      8.9x
+  NetDll_XNetInAddrToString            |       3.88 |       7.25       0.0    0.00 |      0.5x
+  NetDll_XNetInAddrToXnAddr            |       1.59 |       3.48       0.0    0.00 |      0.5x
+  (bound: getsockopt)                  |      27.39 |      27.72       0.0    0.00 |      1.0x
+  (bound: listen)                      |      22.80 |      22.90       0.0    0.00 |      1.0x
+  (bound: shutdown)                    |     391.08 |     385.52       0.0    0.00 |      1.0x
+xam_abi_bench: against the (ABI floor), 1.44 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       2.44 |       1.82 |     79 |      1.7x | =
+  (bound: clock read)                  |      17.44 |      17.43 |      8 |     12.1x | r3 610723C4/610726E4
+  (bound: lock + unlock)               |       6.78 |       6.95 |     21 |      4.7x | =
+  (bound: zero 4 KB)                   |      27.91 |      27.76 |      5 |     19.4x | =
+  (bound: package exists)              |    4971.35 |    5752.19 |      0 |   3461.9x | =
+  (bound: exists + create folder)      |  233640.45 |  227983.75 |      0 | 162702.3x | =
+  (bound: socket + no UDP reset + closesocket) |   11226.87 |   11678.95 |      0 |   7818.2x | =
+  (bound: setsockopt)                  |     375.86 |     354.40 |      0 |    261.7x | =
+  (bound: ioctlsocket)                 |     382.70 |     385.45 |      0 |    266.5x | =
+  (bound: select)                      |     908.29 |     904.25 |      0 |    632.5x | =
+  (bound: getsockname)                 |    1059.09 |    1044.70 |      0 |    737.5x | =
+  (bound: sendto + recvfrom)           |    4640.37 |    4705.06 |      0 |   3231.5x | =
+  (bound: connect)                     |    2142.36 |    2081.42 |      0 |   1491.9x | =
+  NetDll_XNetStartup                   |       5.34 |       3.67 |     39 |      3.7x | =
+  NetDll_XNetGetTitleXnAddr            |       3.21 |       2.88 |     50 |      2.2x | out
+  NetDll_XNetRandom                    |       3.07 |       7.51 |     19 |      2.1x | out
+  NetDll_XNetXnAddrToInAddr            |       1.51 |       3.09 |     46 |      1.1x | r3 1/0
+  NetDll_XNetServerToInAddr            |      67.86 |       1.64 |     88 |     47.3x | r3 0/2742
+  NetDll_XNetConnect                   |      67.92 |      10.15 |     14 |     47.3x | =
+  NetDll_XNetGetConnectStatus          |      68.42 |      10.20 |     14 |     47.6x | r3 0/3
+  NetDll_XNetQosListen                 |       1.86 |       2.04 |     70 |      1.3x | =
+  NetDll_XNetGetEthernetLinkStatus     |       1.74 |       1.64 |     88 |      1.2x | =
+  NetDll_XNetStartup + NetDll_XNetCleanup |      15.06 |      11.03 |     13 |     10.5x | -
+  NetDll_XNetRegisterKey + NetDll_XNetUnregisterKey |     140.19 |      19.61 |      7 |     97.6x | -
+  NetDll_XNetCreateKey                 |      82.61 |       9.28 |     15 |     57.5x | =
+  NetDll_XNetInAddrToString            |       3.88 |       7.25 |     20 |      2.7x | out
+  NetDll_XNetInAddrToXnAddr            |       1.59 |       3.48 |     41 |      1.1x | r3 1/0
+  (bound: getsockopt)                  |      27.39 |      27.72 |      5 |     19.1x | =
+  (bound: listen)                      |      22.80 |      22.90 |      6 |     15.9x | =
+  (bound: shutdown)                    |     391.08 |     385.52 |      0 |    272.3x | =
+xam_abi_bench: Any360 allocated per call 0.03 B in 0.0002 allocations over 4228065 timed calls
+xam_abi_bench: done

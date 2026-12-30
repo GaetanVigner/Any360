@@ -714,6 +714,9 @@ ANY360_REXGLUE_BIND_SYSTEM(XamUserCreateAchievementEnumerator, kXam)
 #ifndef ANY360_REXGLUE_SKIP_XamUserCreateStatsEnumerator
 ANY360_REXGLUE_BIND_SYSTEM(XamUserCreateStatsEnumerator, kXam)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserCreatePlayerEnumerator
+ANY360_REXGLUE_BIND_SYSTEM(XamUserCreatePlayerEnumerator, kXam)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XamUserGetMembershipTierFromXUID
 ANY360_REXGLUE_BIND_SYSTEM(XamUserGetMembershipTierFromXUID, kXam)
 #endif
@@ -1951,7 +1954,7 @@ ANY360_REXGLUE_BIND_PATH(CopyFileA, kFiles, r3, kString)
 ANY360_REXGLUE_BIND_PATH(GetFileAttributesA, kFiles, r3, kString)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_GetFileAttributesExA
-ANY360_REXGLUE_BIND_PATH(GetFileAttributesExA, kFiles, r4, kString)
+ANY360_REXGLUE_BIND_PATH(GetFileAttributesExA, kFiles, r3, kString)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_GetDiskFreeSpaceExA
 ANY360_REXGLUE_BIND_PATH(GetDiskFreeSpaceExA, kFiles, r3, kString)
@@ -2258,6 +2261,15 @@ ANY360_REXGLUE_BIND_SYSTEM(XUsbcamReset, kStateless)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_XeCryptBnQwNeRsaPubCrypt
 ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQwNeRsaPubCrypt, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQwNeRsaPrvCrypt
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQwNeRsaPrvCrypt, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQwNeRsaKeyGen
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQwNeRsaKeyGen, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeKeysQwNeRsaPrvCrypt
+ANY360_REXGLUE_BIND_SYSTEM(XeKeysQwNeRsaPrvCrypt, kStateless)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_XamGetOnlineSchema
 ANY360_REXGLUE_BIND_SYSTEM(XamGetOnlineSchema, kStateless)

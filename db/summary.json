@@ -7,9 +7,9 @@
  "titles": {
   "burnoutparadise": {
    "imports": 314,
-   "imports_native": 291,
+   "imports_native": 294,
    "mvp_total": 276,
-   "mvp_native": 253,
+   "mvp_native": 256,
    "mnemonics": 379,
    "instructions": 3900166,
    "sdk": "0.10.0",
@@ -17,15 +17,15 @@
    "source": "",
    "description": "",
    "sites": 4270,
-   "sites_native": 4264,
+   "sites_native": 4270,
    "mvp_sites": 4139,
-   "mvp_sites_native": 4133
+   "mvp_sites_native": 4139
   },
   "codbo": {
    "imports": 281,
-   "imports_native": 255,
+   "imports_native": 256,
    "mvp_total": 259,
-   "mvp_native": 233,
+   "mvp_native": 234,
    "mnemonics": 322,
    "instructions": 1306463,
    "sdk": "0.8.0",
@@ -33,15 +33,15 @@
    "source": "",
    "description": "",
    "sites": 1171,
-   "sites_native": 1170,
+   "sites_native": 1171,
    "mvp_sites": 1141,
-   "mvp_sites_native": 1140
+   "mvp_sites_native": 1141
   },
   "crackdown": {
    "imports": 272,
-   "imports_native": 246,
+   "imports_native": 249,
    "mvp_total": 250,
-   "mvp_native": 224,
+   "mvp_native": 227,
    "mnemonics": 340,
    "instructions": 2667844,
    "sdk": "0.10.0",
@@ -49,15 +49,15 @@
    "source": "",
    "description": "",
    "sites": 1534,
-   "sites_native": 1531,
+   "sites_native": 1534,
    "mvp_sites": 1504,
-   "mvp_sites_native": 1501
+   "mvp_sites_native": 1504
   },
   "fable2": {
    "imports": 271,
-   "imports_native": 251,
+   "imports_native": 254,
    "mvp_total": 249,
-   "mvp_native": 229,
+   "mvp_native": 232,
    "mnemonics": 349,
    "instructions": 4500085,
    "sdk": "0.10.0",
@@ -65,15 +65,15 @@
    "source": "",
    "description": "",
    "sites": 2141,
-   "sites_native": 2138,
+   "sites_native": 2141,
    "mvp_sites": 2112,
-   "mvp_sites_native": 2109
+   "mvp_sites_native": 2112
   },
   "farcry3": {
    "imports": 339,
-   "imports_native": 318,
+   "imports_native": 321,
    "mvp_total": 299,
-   "mvp_native": 283,
+   "mvp_native": 286,
    "mnemonics": 377,
    "instructions": 6911471,
    "sdk": "0.10.0",
@@ -81,15 +81,15 @@
    "source": "",
    "description": "",
    "sites": 3171,
-   "sites_native": 3159,
+   "sites_native": 3162,
    "mvp_sites": 3110,
-   "mvp_sites_native": 3107
+   "mvp_sites_native": 3110
   },
   "forza2": {
    "imports": 286,
-   "imports_native": 263,
+   "imports_native": 266,
    "mvp_total": 250,
-   "mvp_native": 227,
+   "mvp_native": 230,
    "mnemonics": 326,
    "instructions": 1951981,
    "sdk": "0.10.0",
@@ -97,15 +97,15 @@
    "source": "",
    "description": "",
    "sites": 3549,
-   "sites_native": 3546,
+   "sites_native": 3549,
    "mvp_sites": 3498,
-   "mvp_sites_native": 3495
+   "mvp_sites_native": 3498
   },
   "gta4": {
    "imports": 256,
-   "imports_native": 236,
+   "imports_native": 237,
    "mvp_total": 233,
-   "mvp_native": 213,
+   "mvp_native": 214,
    "mnemonics": 320,
    "instructions": 2316491,
    "sdk": "0.10.0",
@@ -113,15 +113,15 @@
    "source": "",
    "description": "",
    "sites": 1241,
-   "sites_native": 1240,
+   "sites_native": 1241,
    "mvp_sites": 1211,
-   "mvp_sites_native": 1210
+   "mvp_sites_native": 1211
   },
   "mirrorsedge": {
    "imports": 296,
-   "imports_native": 272,
+   "imports_native": 275,
    "mvp_total": 273,
-   "mvp_native": 249,
+   "mvp_native": 252,
    "mnemonics": 338,
    "instructions": 3276176,
    "sdk": "0.8.0",
@@ -129,15 +129,15 @@
    "source": "",
    "description": "",
    "sites": 1673,
-   "sites_native": 1670,
+   "sites_native": 1673,
    "mvp_sites": 1642,
-   "mvp_sites_native": 1639
+   "mvp_sites_native": 1642
   },
   "nfsmw": {
    "imports": 371,
-   "imports_native": 322,
+   "imports_native": 327,
    "mvp_total": 329,
-   "mvp_native": 280,
+   "mvp_native": 285,
    "mnemonics": 349,
    "instructions": 2041401,
    "sdk": "0.10.0",
@@ -145,15 +145,15 @@
    "source": "",
    "description": "",
    "sites": 2278,
-   "sites_native": 2246,
+   "sites_native": 2251,
    "mvp_sites": 2184,
-   "mvp_sites_native": 2152
+   "mvp_sites_native": 2157
   },
   "simpsons": {
    "imports": 338,
-   "imports_native": 314,
+   "imports_native": 317,
    "mvp_total": 298,
-   "mvp_native": 274,
+   "mvp_native": 277,
    "mnemonics": 337,
    "instructions": 2938197,
    "sdk": "0.8.0",
@@ -161,9 +161,9 @@
    "source": "",
    "description": "",
    "sites": 4697,
-   "sites_native": 4693,
+   "sites_native": 4696,
    "mvp_sites": 4635,
-   "mvp_sites_native": 4631
+   "mvp_sites_native": 4634
   },
   "sonic06": {
    "imports": 156,
@@ -183,9 +183,9 @@
   },
   "splitsecond": {
    "imports": 264,
-   "imports_native": 243,
+   "imports_native": 245,
    "mvp_total": 242,
-   "mvp_native": 221,
+   "mvp_native": 223,
    "mnemonics": 355,
    "instructions": 3481403,
    "sdk": "0.10.0",
@@ -193,15 +193,15 @@
    "source": "",
    "description": "",
    "sites": 4930,
-   "sites_native": 4928,
+   "sites_native": 4930,
    "mvp_sites": 4872,
-   "mvp_sites_native": 4870
+   "mvp_sites_native": 4872
   },
   "svr2009": {
    "imports": 288,
-   "imports_native": 266,
+   "imports_native": 267,
    "mvp_total": 252,
-   "mvp_native": 230,
+   "mvp_native": 231,
    "mnemonics": 309,
    "instructions": 1749160,
    "sdk": "0.10.0",
@@ -209,15 +209,15 @@
    "source": "",
    "description": "",
    "sites": 2165,
-   "sites_native": 2164,
+   "sites_native": 2165,
    "mvp_sites": 2114,
-   "mvp_sites_native": 2113
+   "mvp_sites_native": 2114
   },
   "tdu": {
    "imports": 348,
-   "imports_native": 299,
+   "imports_native": 302,
    "mvp_total": 323,
-   "mvp_native": 274,
+   "mvp_native": 277,
    "mnemonics": 302,
    "instructions": 1999820,
    "sdk": "0.10.0",
@@ -225,18 +225,18 @@
    "source": "",
    "description": "",
    "sites": 2314,
-   "sites_native": 2286,
+   "sites_native": 2289,
    "mvp_sites": 2280,
-   "mvp_sites_native": 2252
+   "mvp_sites_native": 2255
   }
  },
  "system_calls": {
   "total": 2947,
   "used": 508,
   "any360": {
-   "native": 874,
-   "stub": 35,
-   "todo": 2038
+   "native": 879,
+   "stub": 34,
+   "todo": 2034
   },
   "reference": {
    "implemented": 517,

@@ -76,9 +76,11 @@ struct Scheduler::Thread {
   std::mutex mutex;
   std::condition_variable resumed;
   std::atomic<bool> done{false};
+  std::atomic<int32_t> base_increment{0};  // the base priority over the process's, 16 or -16 when saturated
 };
 
 namespace {
+constexpr int32_t kProcessBasePriority = 8, kSaturated = 16;
 std::atomic<bool> g_shutting_down{false};
 std::atomic<void (*)()> g_shutdown_hook{nullptr};
 }
@@ -126,6 +128,7 @@ void Scheduler::Shutdown() {
   {
     std::lock_guard lock(threads_mutex_);
     threads.swap(threads_);
+    by_kthread_.clear();
     blocks_.clear();
   }
   for (Thread* t : threads) {
@@ -146,10 +149,8 @@ void Scheduler::Shutdown() {
 
 Scheduler::Thread* Scheduler::Find(uint32_t kthread) const {
   std::lock_guard lock(threads_mutex_);
-  for (Thread* t : threads_) {
-    if (t->kthread == kthread) return t;
-  }
-  return nullptr;
+  const auto it = by_kthread_.find(kthread);
+  return it == by_kthread_.end() ? nullptr : it->second;
 }
 
 uint32_t Scheduler::QueueApc(Guest g, uint32_t handle, uint32_t current, uint32_t routine, uint32_t context, uint32_t arg1,
@@ -285,7 +286,7 @@ uint32_t Scheduler::CreateContext(Guest g, uint32_t stack_size, GuestContext& co
   g.Store32(kthread + kStackLimit, stack_limit);
   g.Store32(kthread + kStackKernel, stack_base - 240);
   g.Store32(kthread + kTlsAddress, tls + tls_data_size_);
-  g.Store8(kthread + kPriority, 8);
+  g.Store8(kthread + kPriority, uint8_t(kProcessBasePriority));
   g.Store8(kthread + kProcessType, g.Load8(process_ + kProcessTypeField));
   g.Store8(kthread + kProcessTypeDup, g.Load8(process_ + kProcessTypeField));
   for (uint32_t list : {kApcLists, kApcLists + 8}) {
@@ -444,6 +445,7 @@ uint32_t Scheduler::CreateThreadHandle(Guest g, uint32_t* handle, uint32_t stack
   {
     std::lock_guard lock(threads_mutex_);
     threads_.push_back(t);
+    by_kthread_[t->kthread] = t;
   }
   if (log_creation_ && stack_log_) {
     char line[200];
@@ -577,6 +579,7 @@ bool Scheduler::OnFree(uint32_t kthread) {
       if ((*t)->kthread != kthread) continue;
       thread = *t;
       threads_.erase(t);
+      by_kthread_.erase(kthread);
       break;
     }
   }
@@ -825,16 +828,19 @@ uint32_t Scheduler::SetAffinity(Guest g, uint32_t kthread, uint32_t affinity, ui
   return kStatusSuccess;
 }
 
-uint32_t Scheduler::QueryBasePriority(Guest g, uint32_t kthread) {
-  return Find(kthread) ? g.Load8(kthread + kPriority) : 0;
+uint32_t Scheduler::QueryBasePriority(uint32_t kthread) {
+  const Thread* t = Find(kthread);
+  return t ? uint32_t(t->base_increment.load(std::memory_order_relaxed)) : 0;
 }
 
 uint32_t Scheduler::SetBasePriority(Guest g, uint32_t kthread, uint32_t increment) {
-  if (!Find(kthread)) return 0;
-  const uint32_t previous = g.Load8(kthread + kPriority);
-  const int32_t value = int32_t(increment);
-  g.Store8(kthread + kPriority, uint8_t(value < 0 ? 0 : value > 31 ? 31 : value));
-  return previous;
+  Thread* t = Find(kthread);
+  if (!t) return 0;
+  const int32_t asked = std::clamp(int32_t(increment), -kSaturated, kSaturated);
+  const int32_t priority = std::clamp(kProcessBasePriority + asked, 1, 15);
+  const int32_t kept = std::abs(asked) == kSaturated ? asked : priority - kProcessBasePriority;
+  g.Store8(kthread + kPriority, uint8_t(priority));
+  return uint32_t(t->base_increment.exchange(kept, std::memory_order_relaxed));
 }
 
 uint32_t Scheduler::SetPriority(Guest g, uint32_t kthread, uint32_t priority) {

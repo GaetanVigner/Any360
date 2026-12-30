@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 946" width="1000" height="946" font-family="sans-serif">
 <style>.blk:hover rect{opacity:.8}</style>
 <rect width="1000" height="946" fill="#0d1117"/>
-<text x="0" y="25" font-size="16" fill="#c9d1d9" font-weight="600">System calls native: 29.7% (874/2,947) <tspan font-size="12" font-weight="400" fill="#8b949e">· 29.7% run on the reference runtime · one square per export</tspan></text>
+<text x="0" y="25" font-size="16" fill="#c9d1d9" font-weight="600">System calls native: 29.8% (879/2,947) <tspan font-size="12" font-weight="400" fill="#8b949e">· 29.8% run on the reference runtime · one square per export</tspan></text>
 <rect x="0" y="34" width="1000" height="300" fill="#0d1117"/>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam ui: 340 (12% native/ported; 40 native, 299 stub, 1 missing)</title>
 <rect x="0.00" y="34.00" width="9.60" height="9.58" fill="#2ea043"/>
@@ -606,7 +606,7 @@
 <rect x="0.0" y="205.4" width="201.9" height="128.6" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 <text x="4.0" y="218.4" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">xbdm debug monitor</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam net: 236 (36% native/ported; 84 native, 152 stub)</title>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam net: 236 (37% native/ported; 87 native, 149 stub)</title>
 <rect x="201.90" y="34.00" width="9.61" height="9.49" fill="#2ea043"/>
 <rect x="212.01" y="34.00" width="9.61" height="9.49" fill="#2ea043"/>
 <rect x="222.11" y="34.00" width="9.61" height="9.49" fill="#2ea043"/>
@@ -691,9 +691,9 @@
 <rect x="313.08" y="83.94" width="9.61" height="9.49" fill="#2ea043"/>
 <rect x="323.19" y="83.94" width="9.61" height="9.49" fill="#2ea043"/>
 <rect x="333.29" y="83.94" width="9.61" height="9.49" fill="#2ea043"/>
-<rect x="201.90" y="93.92" width="9.61" height="9.49" fill="#d29922"/>
-<rect x="212.01" y="93.92" width="9.61" height="9.49" fill="#d29922"/>
-<rect x="222.11" y="93.92" width="9.61" height="9.49" fill="#d29922"/>
+<rect x="201.90" y="93.92" width="9.61" height="9.49" fill="#2ea043"/>
+<rect x="212.01" y="93.92" width="9.61" height="9.49" fill="#2ea043"/>
+<rect x="222.11" y="93.92" width="9.61" height="9.49" fill="#2ea043"/>
 <rect x="232.22" y="93.92" width="9.61" height="9.49" fill="#d29922"/>
 <rect x="242.33" y="93.92" width="9.61" height="9.49" fill="#d29922"/>
 <rect x="252.44" y="93.92" width="9.61" height="9.49" fill="#d29922"/>
@@ -1031,7 +1031,7 @@
 <rect x="201.9" y="203.8" width="141.5" height="130.2" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 <text x="205.9" y="216.8" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">xam misc</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xboxkrnl crypt: 155 (35% native/ported; 55 native, 100 stub)</title>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xboxkrnl crypt: 155 (37% native/ported; 57 native, 98 stub)</title>
 <rect x="343.40" y="34.00" width="9.82" height="9.06" fill="#2ea043"/>
 <rect x="353.72" y="34.00" width="9.82" height="9.06" fill="#2ea043"/>
 <rect x="364.03" y="34.00" width="9.82" height="9.06" fill="#2ea043"/>
@@ -1087,8 +1087,8 @@
 <rect x="364.03" y="81.80" width="9.82" height="9.06" fill="#2ea043"/>
 <rect x="374.35" y="81.80" width="9.82" height="9.06" fill="#2ea043"/>
 <rect x="384.66" y="81.80" width="9.82" height="9.06" fill="#2ea043"/>
-<rect x="394.98" y="81.80" width="9.82" height="9.06" fill="#d29922"/>
-<rect x="405.29" y="81.80" width="9.82" height="9.06" fill="#d29922"/>
+<rect x="394.98" y="81.80" width="9.82" height="9.06" fill="#2ea043"/>
+<rect x="405.29" y="81.80" width="9.82" height="9.06" fill="#2ea043"/>
 <rect x="415.61" y="81.80" width="9.82" height="9.06" fill="#d29922"/>
 <rect x="425.92" y="81.80" width="9.82" height="9.06" fill="#d29922"/>
 <rect x="436.24" y="81.80" width="9.82" height="9.06" fill="#d29922"/>

@@ -30,7 +30,7 @@ void VdQueryVideoMode(Guest g, uint32_t m) {
   const uint32_t mode[12] = {std::byteswap(v.width),
                              std::byteswap(v.height),
                              0,
-                             std::byteswap(uint32_t(v.width * 3 >= v.height * 4 ? 1 : 0)),
+                             std::byteswap(uint32_t(v.width * 9 >= v.height * 16 ? 1 : 0)),
                              std::byteswap(uint32_t(v.width >= 1280 || v.height >= 720 ? 1 : 0)),
                              std::byteswap(refresh),
                              std::byteswap(uint32_t(1)),  // NTSC
@@ -44,7 +44,7 @@ void VdQueryVideoMode(Guest g, uint32_t m) {
 
 uint32_t VdQueryVideoFlags() {
   const VideoSettings& v = Video();
-  uint32_t flags = v.width * 3 >= v.height * 4 ? 1 : 0;
+  uint32_t flags = v.width * 9 >= v.height * 16 ? 1 : 0;
   flags |= v.width >= 1024 ? 2 : 0;
   flags |= v.width >= 1920 ? 4 : 0;
   return flags;

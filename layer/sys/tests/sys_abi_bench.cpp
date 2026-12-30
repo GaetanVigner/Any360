@@ -110,7 +110,8 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(NetDll_XHttpShutdown) X(NetDll_XHttpCloseHandle) X(NetDll_XHttpConnect) X(NetDll_XHttpSetStatusCallback)          \
   X(NetDll_XHttpOpenRequest) X(NetDll_XHttpSendRequest) X(NetDll_XHttpReceiveResponse) X(NetDll_XHttpQueryHeaders)    \
   X(NetDll_XHttpReadData) X(NetDll_XHttpWriteData) X(NetDll_XHttpSetOption) X(NetDll_XHttpDoWork)                      \
-  X(NetDll_XHttpCrackUrl) X(NtYieldExecution)
+  X(NetDll_XHttpCrackUrl) X(NtYieldExecution) X(XeCryptBnQwNeRsaPrvCrypt) X(XeCryptBnQwNeRsaKeyGen)                \
+  X(XeKeysQwNeRsaPrvCrypt)
 STEP12_CALLS(REFERENCE)
 
 namespace {
@@ -225,6 +226,22 @@ uint32_t Load32(uint32_t at) {
 // NtCancelTimer on Any360's side with Any360's own timer handle (the row's registers hold the reference's).
 Function g_cancel_timer = nullptr;
 uint32_t g_timer_handle = 0;
+// The base priority query among 64 more threads, for the thread made last: the first call makes them.
+uint32_t g_last_thread = 0;
+Function g_query_priority = nullptr;
+void QueryAmongThreads(PPCContext& ctx, uint8_t* base) {
+  if (!g_last_thread) {
+    constexpr uint32_t kHandle = 0x40047704;
+    for (int i = 0; i < 64; ++i) {
+      any360::sys::Threads().CreateThread({base}, kHandle, 0x4000, 0, 0, 0x82000000, 0, any360::sys::kCreateHandleIsObject);
+    }
+    g_last_thread = any360::sys::Guest{base}.Load32(kHandle);
+    g_query_priority = Native("KeQueryBasePriorityThread");
+  }
+  ctx.r3.u64 = g_last_thread;
+  g_query_priority(ctx, base);
+}
+
 void CancelOwnTimer(PPCContext& ctx, uint8_t* base) {
   ctx.r3.u64 = g_timer_handle;
   g_cancel_timer(ctx, base);
@@ -498,6 +515,14 @@ int main(int argc, char** argv) {
   }
   Store32(kOut + 0xD90, 16);
 
+  // RSA's private side: a 1024-bit key made once, a number below its modulus.
+  constexpr uint32_t kRsaPub = 0x4003C000, kRsaPrv = 0x4003C200, kRsaIn = 0x4003C600, kRsaOut = 0x4003C800,
+                     kRsaGenPub = 0x4003D000, kRsaGenPrv = 0x4003D200;
+  std::memset(g_base + kRsaPub, 0, 0x2000);
+  any360::sys::XeCryptBnQwNeRsaKeyGen({g_base}, 1024, 0x10001, kRsaPub, kRsaPrv);
+  std::memcpy(g_base + kRsaIn, g_base + kIn, 128);
+  Store32(kRsaIn + 120, Load32(kRsaIn + 120) >> 2);
+
   // The tenth batch: an object type whose allocate procedure the dispatcher plays, attributes naming an object, a
   // module name no title loaded.
   constexpr uint32_t kObjectType = 0x4002C800, kObjectAttributes = 0x4002C840, kObjectName = 0x4002C860;
@@ -514,6 +539,13 @@ int main(int argc, char** argv) {
   constexpr uint32_t kMediaInfo = 0x4002C900;
   std::memset(g_base + kMediaInfo, 0, 0x40);
   Store32(kMediaInfo, 0x18), Store32(kMediaInfo + 0x20, 8);
+
+  // A thread of Any360's, already ended, its KTHREAD kept: the reference's base priority calls need its own kernel.
+  constexpr uint32_t kOwnThread = 0x40047700;
+  any360::sys::Threads().SetDispatcher(
+      [](uint32_t, uint32_t, uint32_t, const uint64_t*, uint32_t, void*) -> uint64_t { return 0; }, nullptr);
+  any360::sys::Threads().CreateThread({g_base}, kOwnThread, 0x4000, 0, 0, 0x82000000, 0, any360::sys::kCreateHandleIsObject);
+  const uint32_t own_thread = Load32(kOwnThread);
 
   const uint32_t stack_args = kStack + kStackSize - 0x1000 + 0x54;
   const Row rows[] = {
@@ -564,6 +596,9 @@ int main(int argc, char** argv) {
       {"RtlImageDirectoryEntryToData (file)", __imp__RtlImageDirectoryEntryToData, Args({kImage, 0, 2, kOut})},
       {"KeQueryInterruptTime", __imp__KeQueryInterruptTime, Args({})},
       {"KeSetPriorityThread", __imp__KeSetPriorityThread, Args({kThread, 8})},
+      {"KeQueryBasePriorityThread", nullptr, Args({own_thread}), 20000, nullptr, 0},
+      {"KeSetBasePriorityThread", nullptr, Args({own_thread, 0}), 20000, nullptr, 0},
+      {"KeQueryBasePriorityThread (66 threads)", nullptr, Args({}), 20000, QueryAmongThreads, 0},
       {"HalGetCurrentAVPack", __imp__HalGetCurrentAVPack, Args({})},
       {"XamGetLocaleDateFormat", __imp__XamGetLocaleDateFormat, Args({36})},
       {"XamNuiHudGetEngagedTrackingID", __imp__XamNuiHudGetEngagedTrackingID, Args({})},
@@ -616,6 +651,9 @@ int main(int argc, char** argv) {
       {"XeKeysConsolePrivateKeySign", __imp__XeKeysConsolePrivateKeySign, Args({kIn, 0x400D0000}), 20000, nullptr, 0},
       {"XeKeysConsoleSignatureVerification", __imp__XeKeysConsoleSignatureVerification,
        Args({kIn, 0x400D0000, 0x400D0240}), 20000, nullptr, 1},
+      {"XeCryptBnQwNeRsaPrvCrypt (1024 bits)", __imp__XeCryptBnQwNeRsaPrvCrypt, Args({kRsaIn, kRsaOut, kRsaPrv}), 2000, nullptr, 1},
+      {"XeCryptBnQwNeRsaKeyGen (1024 bits)", __imp__XeCryptBnQwNeRsaKeyGen, Args({1024, 0x10001, kRsaGenPub, kRsaGenPrv}), 20, nullptr, 1},
+      {"XeKeysQwNeRsaPrvCrypt (key 0x35)", __imp__XeKeysQwNeRsaPrvCrypt, Args({0x35, kRsaIn, kRsaOut}), 20000, nullptr, 0xC0000001},
       // The eighth batch.
       {"XTLGetLanguageV2", __imp__XTLGetLanguageV2, Args({})},
       {"XapipGetLocale", __imp__XapipGetLocale, Args({16, kOut + 0xD80})},
@@ -1045,5 +1083,6 @@ int main(int argc, char** argv) {
   std::printf("sys_abi_bench: Any360 allocated per call %.2f B in %.4f allocations over %llu timed calls\n",
               g_calls ? double(g_bytes) / double(g_calls) : 0.0, g_calls ? double(g_count) / double(g_calls) : 0.0,
               static_cast<unsigned long long>(g_calls));
+  g_sockets.reset();  // before Net() ends with the process
   return 0;
 }

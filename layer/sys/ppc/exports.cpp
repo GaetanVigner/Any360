@@ -395,7 +395,7 @@ ANY360_SYS_EXPORT(KeResumeThread) { ctx.r3.u64 = Threads().Resume({base}, ctx.r3
 ANY360_SYS_EXPORT(NtResumeThread) { ctx.r3.u64 = Threads().NtResumeThread({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(NtSuspendThread) { ctx.r3.u64 = Threads().NtSuspendThread({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(KeSetAffinityThread) { ctx.r3.u64 = Threads().SetAffinity({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
-ANY360_SYS_EXPORT(KeQueryBasePriorityThread) { ctx.r3.u64 = Threads().QueryBasePriority({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(KeQueryBasePriorityThread) { ctx.r3.u64 = Threads().QueryBasePriority(ctx.r3.u32); }
 ANY360_SYS_EXPORT(KeSetBasePriorityThread) { ctx.r3.u64 = Threads().SetBasePriority({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(KeSetDisableBoostThread) { ctx.r3.u64 = Threads().SetDisableBoost({base}, ctx.r3.u32, ctx.r4.u32); }
 
@@ -612,11 +612,11 @@ ANY360_SYS_EXPORT(NetDll_WSAWaitForMultipleEvents) {
 }
 ANY360_SYS_EXPORT(NetDll_XNetRandom) { ctx.r3.u64 = XamState().XNetRandom({base}, ctx.r4.u32, ctx.r5.u32); }
 ANY360_SYS_EXPORT(NetDll_XNetCreateKey) { ctx.r3.u64 = XamState().XNetCreateKey({base}, ctx.r4.u32, ctx.r5.u32); }
-ANY360_SYS_EXPORT(NetDll_XNetRegisterKey) { ctx.r3.u64 = 0; }
-ANY360_SYS_EXPORT(NetDll_XNetUnregisterKey) { ctx.r3.u64 = 0; }
+ANY360_SYS_EXPORT(NetDll_XNetRegisterKey) { ctx.r3.u64 = Net().XNetRegisterKey({base}, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(NetDll_XNetUnregisterKey) { ctx.r3.u64 = Net().XNetUnregisterKey({base}, ctx.r4.u32); }
 ANY360_SYS_EXPORT(NetDll_XNetServerToInAddr) { ctx.r3.u64 = 10050; }  // WSAENETDOWN
-ANY360_SYS_EXPORT(NetDll_XNetConnect) { ctx.r3.u64 = Net().XNetConnect(); }
-ANY360_SYS_EXPORT(NetDll_XNetGetConnectStatus) { ctx.r3.u64 = Net().XNetGetConnectStatus(); }
+ANY360_SYS_EXPORT(NetDll_XNetConnect) { ctx.r3.u64 = Net().XNetConnect(ctx.r4.u32); }
+ANY360_SYS_EXPORT(NetDll_XNetGetConnectStatus) { ctx.r3.u64 = Net().XNetGetConnectStatus(ctx.r4.u32); }
 ANY360_SYS_EXPORT(NetDll_XNetQosListen) { ctx.r3.u64 = 0x65B; }  // ERROR_FUNCTION_FAILED, as the reference
 // (caller, address count, XNADDRs, XNKIDs, XNKEYs, IN_ADDR count, IN_ADDRs, service ids, probes, bits a second, flags,
 // event, XNQOS out)
@@ -702,6 +702,10 @@ ANY360_SYS_EXPORT(XamUserCreateAchievementEnumerator) {
   ctx.r3.u64 = XamState().UserCreateAchievementEnumerator({base}, ctx.r4.u32, ctx.r6.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32);
 }
 ANY360_SYS_EXPORT(XamUserCreateStatsEnumerator) { ctx.r3.u64 = kErrorFunctionFailed; }  // leaderboards are Live's
+ANY360_SYS_EXPORT(XamUserCreatePlayerEnumerator) {
+  xmsg::LogLineOnce("XamUserCreatePlayerEnumerator: the console's arguments are not known; ERROR_FUNCTION_FAILED");
+  ctx.r3.u64 = kErrorFunctionFailed;
+}
 ANY360_SYS_EXPORT(XamUserGetMembershipTierFromXUID) { ctx.r3.u64 = 0; }  // an offline profile has no tier
 ANY360_SYS_EXPORT(XamUserGetOnlineCountryFromXUID) { ctx.r3.u64 = Console().country; }
 ANY360_SYS_EXPORT(XamParseGamerTileKey) {
@@ -793,7 +797,10 @@ ANY360_SYS_EXPORT(XamReadTileEx) {
 }
 
 // Batch 16: the rest of Test Drive Unlimited's (sys_object_tests).
-ANY360_SYS_EXPORT(NetDll_XNetCleanup) { ctx.r3.u64 = 0; }
+ANY360_SYS_EXPORT(NetDll_XNetCleanup) {
+  Net().XNetForget();
+  ctx.r3.u64 = 0;
+}
 // Step 12, the network calls Xenia stubs too. XHTTP: started (1, last error 0), but no session opens (0, last error
 // ERROR_NOT_SUPPORTED), as Xenia.
 ANY360_SYS_EXPORT(NetDll_XHttpStartup) {
@@ -835,7 +842,7 @@ ANY360_SYS_EXPORT(XamNetworkStorageHasUserEnabledStorage) {
   ctx.r3.u64 = XamState().NetworkStorageHasUserEnabledStorage(ctx.r3.u32);
 }
 ANY360_SYS_EXPORT(NetDll_XNetTsAddrToInAddr) { ctx.r3.u64 = 10050; }    // WSAENETDOWN: no title server
-ANY360_SYS_EXPORT(NetDll_XNetUnregisterInAddr) { ctx.r3.u64 = 10022; }  // WSAEINVAL: nothing is registered offline
+ANY360_SYS_EXPORT(NetDll_XNetUnregisterInAddr) { ctx.r3.u64 = Net().XNetUnregisterInAddr(ctx.r4.u32); }
 ANY360_SYS_EXPORT(XamLoaderGetDvdTrayState) {
   if (ctx.r3.u32) Guest{base}.Store32(ctx.r3.u32, 1);  // closed, with the title's disc
   ctx.r3.u64 = 0;
@@ -1019,7 +1026,7 @@ ANY360_SYS_EXPORT(VdInitializeEngines) { ctx.r3.u64 = Graphics().InitializeEngin
 ANY360_SYS_EXPORT(VdInitializeRingBuffer) { Graphics().InitializeRingBuffer({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(VdEnableRingBufferRPtrWriteBack) { Graphics().EnableReadPointerWriteBack({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(VdSetGraphicsInterruptCallback) { Graphics().SetInterruptCallback({base}, ctx.r3.u32, ctx.r4.u32); }
-ANY360_SYS_EXPORT(VdPersistDisplay) { ctx.r3.u64 = Graphics().PersistDisplay({base}, ctx.r4.u32); }
+ANY360_SYS_EXPORT(VdPersistDisplay) { ctx.r3.u64 = Graphics().PersistDisplay({base}, ctx.r3.u32, ctx.r4.u32); }
 // (buffer, fetch, system writeback, command buffer, its id, frontbuffer address ptr, format ptr, colour space ptr,
 // width ptr, height ptr)
 ANY360_SYS_EXPORT(VdSwap) {
@@ -1490,7 +1497,7 @@ ANY360_SYS_EXPORT(CreateFileA) { ctx.r3.u64 = Files().Win32CreateFile({base}, ct
 ANY360_SYS_EXPORT(ReadFile) { ctx.r3.u64 = Files().Win32Transfer({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, false); }
 ANY360_SYS_EXPORT(WriteFile) { ctx.r3.u64 = Files().Win32Transfer({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, true); }
 ANY360_SYS_EXPORT(SetFilePointer) { ctx.r3.u64 = Files().Win32SetFilePointer({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
-ANY360_SYS_EXPORT(SetFilePointerEx) { ctx.r3.u64 = Files().Win32SetFilePointerEx({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32); }
+ANY360_SYS_EXPORT(SetFilePointerEx) { ctx.r3.u64 = Files().Win32SetFilePointerEx({base}, ctx.r3.u32, ctx.r4.u64, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(GetFileSize) { ctx.r3.u64 = Files().Win32GetFileSize({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(GetFileSizeEx) { ctx.r3.u64 = Files().Win32GetFileSizeEx({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(SetEndOfFile) { ctx.r3.u64 = Files().Win32SetEndOfFile(ctx.r3.u32); }
@@ -1500,19 +1507,15 @@ ANY360_SYS_EXPORT(CreateDirectoryA) { ctx.r3.u64 = Files().Win32CreateDirectory(
 ANY360_SYS_EXPORT(MoveFileA) { ctx.r3.u64 = Files().Win32MoveFile({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(CopyFileA) { ctx.r3.u64 = Files().Win32CopyFile({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
 ANY360_SYS_EXPORT(GetFileAttributesA) { ctx.r3.u64 = Files().Win32GetFileAttributes({base}, ctx.r3.u32); }
-ANY360_SYS_EXPORT(GetFileAttributesExA) { ctx.r3.u64 = Files().Win32GetFileAttributesEx({base}, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(GetFileAttributesExA) { ctx.r3.u64 = Files().Win32GetFileAttributesEx({base}, ctx.r3.u32, ctx.r5.u32); }
 ANY360_SYS_EXPORT(GetDiskFreeSpaceExA) { ctx.r3.u64 = Files().Win32GetDiskFreeSpace({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(FindFirstFileA) { ctx.r3.u64 = Files().Win32FindFirstFile({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(FindNextFileA) { ctx.r3.u64 = Files().Win32FindNextFile({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(CloseHandle) { ctx.r3.u64 = ctx.r3.u32 && ctx.r3.u32 != 0xFFFFFFFF && Objects().Close(ctx.r3.u32) == 0; }
-// Attributes and times are not kept apart from the host's: accepted, as the reference.
-ANY360_SYS_EXPORT(SetFileAttributesA) { ctx.r3.u64 = 1; }
-ANY360_SYS_EXPORT(SetFileTime) { ctx.r3.u64 = 1; }
+ANY360_SYS_EXPORT(SetFileAttributesA) { ctx.r3.u64 = Files().Win32SetFileAttributes({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(SetFileTime) { ctx.r3.u64 = Files().Win32SetFileTime({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(CompareFileTime) {
-  // FILETIMEs: low word, then high word.
-  const Guest g{base};
-  const uint64_t a = uint64_t(g.Load32(ctx.r3.u32 + 4)) << 32 | g.Load32(ctx.r3.u32);
-  const uint64_t b = uint64_t(g.Load32(ctx.r4.u32 + 4)) << 32 | g.Load32(ctx.r4.u32);
+  const uint64_t a = Guest{base}.Load64(ctx.r3.u32), b = Guest{base}.Load64(ctx.r4.u32);
   ctx.r3.u64 = a < b ? 0xFFFFFFFF : a > b ? 1 : 0;
 }
 
@@ -1694,6 +1697,14 @@ ANY360_SYS_EXPORT(XUsbcamReset) { ctx.r3.u64 = Usbcam().Unsupported("XUsbcamRese
 
 // Batch 29: RSA's public operation (sys_io_tests against the reference).
 ANY360_SYS_EXPORT(XeCryptBnQwNeRsaPubCrypt) { ctx.r3.u64 = XeCryptBnQwNeRsaPubCrypt({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptBnQwNeRsaPrvCrypt) { ctx.r3.u64 = XeCryptBnQwNeRsaPrvCrypt({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptBnQwNeRsaKeyGen) {
+  ctx.r3.u64 = XeCryptBnQwNeRsaKeyGen({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32);
+}
+ANY360_SYS_EXPORT(XeKeysQwNeRsaPrvCrypt) {
+  xmsg::LogLineOnce("XeKeysQwNeRsaPrvCrypt: the console's private keys are not on a host; STATUS_UNSUCCESSFUL");
+  ctx.r3.u64 = XeKeysQwNeRsaPrvCrypt(ctx.r3.u32, ctx.r4.u32, ctx.r5.u32);
+}
 
 // Batch 30: the last of XAM's (sys_io_tests against the reference, sys_object_tests).
 ANY360_SYS_EXPORT(XamGetOnlineSchema) { ctx.r3.u64 = XamState().GetOnlineSchema({base}); }
@@ -2211,6 +2222,10 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(XAudioEnableDucker),
     ANY360_SYS_ENTRY(XCustomRegisterDynamicActions),
     ANY360_SYS_ENTRY(XeCryptBnQwNeRsaPubCrypt),
+    ANY360_SYS_ENTRY(XeCryptBnQwNeRsaPrvCrypt),
+    ANY360_SYS_ENTRY(XeCryptBnQwNeRsaKeyGen),
+    ANY360_SYS_ENTRY(XeKeysQwNeRsaPrvCrypt),
+    ANY360_SYS_ENTRY(XamUserCreatePlayerEnumerator),
     ANY360_SYS_ENTRY(XamInputGetCapabilitiesEx),
     ANY360_SYS_ENTRY(XamInputGetKeystroke),
     ANY360_SYS_ENTRY(XamNuiGetDeviceStatus),

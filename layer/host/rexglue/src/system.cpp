@@ -187,6 +187,15 @@ void CallSystemExport(SysGroup group, const char* name, GuestFunction any360, Gu
   }
 }
 
+void CallDisplayExport(const char* name, GuestFunction any360, GuestFunction reference, PPCContext& ctx, uint8_t* base) {
+  if (!reference || GraphicsBound()) {
+    any360(ctx, base);
+    return;
+  }
+  if (TracingRuntime()) TraceRuntime(name, "graphics not bound");
+  reference(ctx, base);
+}
+
 void CallHandleExport(SysGroup group, const char* name, GuestFunction any360, GuestFunction reference, uint32_t handle,
                       PPCContext& ctx, uint8_t* base) {
   bool ours;

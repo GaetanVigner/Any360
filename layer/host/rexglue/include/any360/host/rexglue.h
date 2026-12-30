@@ -196,6 +196,9 @@ void SetGlyphPages(std::vector<gfx::GlyphPage> pages);
 void StopGraphics();
 // Whether the Vd* overrides go to Any360 (fixed by the first StartGraphics, before the title's first Vd* call).
 bool GraphicsBound();
+// The display mode any360::sys's display calls report (sys::Video()): the guest's mode, `width` x `height`, the same the
+// command processor presents, whatever the resolution scale. StartGraphics sets it.
+void ApplyDisplayMode(const GraphicsOptions& options);
 // The GPU's progress as the guest sees it, for a title's own wait loops (its runtime's ring-progress wait has
 // nothing to wait for once the graphics are bound): a count that moves with it, and a wait for the count to move
 // (at most `timeout_us`). 0 and an immediate return while not bound.
@@ -228,8 +231,9 @@ void CallGraphicsExport(const char* symbol, GuestFunction any360, PPCContext& ct
 
 // The GPU's system calls: the ring buffer and its read-pointer write-back, the interrupt callback, the system and
 // scaler command buffers, the engines. VdSwap is bound on its own (ANY360_REXGLUE_BIND_GRAPHICS(VdSwap)), since titles
-// often hook it already (frame pacing, frame counting). VdPersistDisplay stays the runtime's (it allocates guest memory,
-// which the runtime still owns), and so do the display-mode queries (the runtime's window and the title agree on them).
+// often hook it already (frame pacing, frame counting). The rest of the video group (the display mode, the EDRAM
+// training, VdPersistDisplay, the display hardware) is in display_exports.inc, which a title includes after
+// any360/host/system.h.
 #define ANY360_REXGLUE_GRAPHICS_EXPORTS()                                  \
   ANY360_REXGLUE_BIND_GRAPHICS(VdInitializeEngines)                        \
   ANY360_REXGLUE_BIND_GRAPHICS(VdShutdownEngines)                          \

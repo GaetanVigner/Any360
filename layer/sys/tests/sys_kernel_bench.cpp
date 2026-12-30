@@ -61,7 +61,7 @@
   X(RtlUnicodeToMultiByteN) X(RtlUpcaseUnicodeChar) X(RtlComputeCrc32) X(KeQuerySystemTime)  \
   X(KeSetEvent) X(KeResetEvent) X(KeWaitForSingleObject) X(NtCreateEvent) X(NtSetEvent) X(NtClearEvent)             \
   X(NtPulseEvent) X(NtWaitForSingleObjectEx) X(NtOpenFile) X(NtSetInformationFile) X(NtQueryInformationFile)          \
-  X(NtQueryFullAttributesFile)
+  X(NtQueryFullAttributesFile) X(SetFilePointerEx) X(SetFileTime) X(CompareFileTime) X(GetFileAttributesExA)
 
 #define REFERENCE(name) extern "C" void __imp__##name(PPCContext& ctx, uint8_t* base);
 KERNEL_CALLS(REFERENCE)
@@ -250,6 +250,14 @@ Row FileRow(const char* name, Function reference, Direct direct, uint32_t info, 
                    {s.b + kFileIosb, s.b + info, length, info_class}, g_file, g_reference_file);
 }
 
+// The Win32 calls whose arguments the reference reads from other registers than XAPI passes: each side's own.
+Row OwnArguments(Row row, std::initializer_list<uint32_t> any360, std::initializer_list<uint32_t> reference) {
+  row.own_handle = true;
+  std::copy(any360.begin(), any360.end(), row.args);
+  std::copy(reference.begin(), reference.end(), row.reference_args);
+  return row;
+}
+
 std::vector<Row> Rows() {
   const uint32_t lock = s.a, list = s.a, entry = s.b + 0x800;
   const uint32_t kAnsi = s.b + 0x200, kAnsi2 = s.b + 0x280, kWide = s.b + 0x400, kTime = s.b + 0x600, kFields = s.b + 0x700;
@@ -430,6 +438,31 @@ std::vector<Row> Rows() {
       ROWX(NtQueryFullAttributesFile,
            [](Guest g, uint32_t, const uint32_t* a) -> uint64_t { return sys::Files().QueryFullAttributes(g, a[0], a[1]); },
            Nothing, A(s.b + kFileName, s.b + kFileOut), W(0, 0, 0), kR3, HostStat),
+      OwnArguments(ROWX(SetFilePointerEx,
+                        [](Guest g, uint32_t, const uint32_t* a) -> uint64_t {
+                          return sys::Files().Win32SetFilePointerEx(g, a[0], a[1], a[2], a[3]);
+                        },
+                        Nothing, A(), W(0, 1, 0), kR3, nullptr),
+                   {g_file, 8, s.b + kFileOut, 0}, {g_reference_file, 0, 8, s.b + kFileOut, 0}),
+      OwnArguments(ROWX(SetFileTime,
+                        [](Guest g, uint32_t, const uint32_t* a) -> uint64_t {
+                          return sys::Files().Win32SetFileTime(g, a[0], a[1], a[2], a[3]);
+                        },
+                        Nothing, A(), W(1, 0, 0), kR3, HostSetTime),
+                   {g_file, 0, 0, s.b + kSetTime + 16}, {g_reference_file, 0, 0, s.b + kSetTime + 16}),
+      OwnArguments(ROWX(GetFileAttributesExA,
+                        [](Guest g, uint32_t, const uint32_t* a) -> uint64_t {
+                          return sys::Files().Win32GetFileAttributesEx(g, a[0], a[2]);
+                        },
+                        Nothing, A(), W(3, 5, 0), kR3, HostStat),
+                   {s.b + kFileName + 32, 0, s.b + kFileOut}, {0, s.b + kFileName + 32, s.b + kFileOut}),
+      ROWX(CompareFileTime,
+           [](Guest g, uint32_t, const uint32_t* a) -> uint64_t {
+             const uint64_t x = g.Load64(a[0]);
+             const uint64_t y = g.Load64(a[1]);
+             return x < y ? 0xFFFFFFFF : x > y ? 1 : 0;
+           },
+           Nothing, A(s.b + kSetTime + 16, s.b + kSetTime + 16), W(2, 0, 0), kR3, nullptr),
       FileRow("NtSetInformationFile (basic, hidden)", &__imp__NtSetInformationFile, DirectSet, kSetHidden, 40, 4, HostSetTime),
       FileRow("NtQueryInformationFile (network open, hidden)", &__imp__NtQueryInformationFile, DirectQuery, kFileOut, 56, 34, HostStat),
   };

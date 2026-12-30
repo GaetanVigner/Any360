@@ -30,7 +30,7 @@
         {"name": "_strtoi64 core", "address": "0x82AC4618", "proven": true},
         {"name": "ceil", "address": "0x82AB5FD0", "proven": true},
         {"name": "qsort", "address": "0x82AB6A20", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x826AB8D0", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x826AB8D0", "proven": true}
       ],
       "covered": ["D3D_ClearDraw", "D3D_ClearRects", "D3D_CopyPatchedShader", "D3D_EmptyShaderExports", "D3D_GpuTimestamp", "D3D_LinkShaders", "D3D_PatchVertexFetches", "D3D_PatchedShaderCache", "D3D_RemapShaderExports", "D3D_UpdateShaderControl"],
       "pacing": {"owner": "refresh-codbo", "functions": ["D3DQuery_GetData", "D3D GPU wait step"]},
@@ -62,13 +62,13 @@
         {"name": "D3DDevice_BeginVertices", "address": "0x8244C450", "proven": false},
         {"name": "D3DDevice_Clear", "address": "0x82453478", "proven": false},
         {"name": "D3DDevice_CreateTexture", "address": "0x82440578", "proven": false},
-        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x8244D360", "proven": true},
-        {"name": "D3DDevice_DrawVertices", "address": "0x8244CF78", "proven": true},
+        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x8244D360", "proven": false},
+        {"name": "D3DDevice_DrawVertices", "address": "0x8244CF78", "proven": false},
         {"name": "D3DDevice_EndTiling", "address": "0x82467B50", "proven": false},
         {"name": "D3DDevice_GetRenderState_BlendFactor", "address": "0x8243A570", "proven": true},
         {"name": "D3DDevice_Resolve", "address": "0x82455570", "proven": false},
         {"name": "D3DDevice_SetClipPlane", "address": "0x8243CB00", "proven": true},
-        {"name": "D3DDevice_SetPredication", "address": "0x82467450", "proven": true},
+        {"name": "D3DDevice_SetPredication", "address": "0x82467450", "proven": false},
         {"name": "D3DDevice_SetRenderState_ZEnable", "address": "0x8243A6C8", "proven": true},
         {"name": "D3DDevice_SetTexture", "address": "0x824408E0", "proven": false},
         {"name": "D3DResource_Unlock", "address": "0x82441470", "proven": true},
@@ -77,10 +77,10 @@
         {"name": "D3D_BlockOnFence", "address": "0x824574B8", "proven": false},
         {"name": "D3D_BlockUntilIdle", "address": "0x82458080", "proven": false},
         {"name": "D3D_FlushFetchConstants", "address": "0x8245EB08", "proven": false},
-        {"name": "D3D_FlushShaders", "address": "0x8245FA00", "proven": true},
+        {"name": "D3D_FlushShaders", "address": "0x8245FA00", "proven": false},
         {"name": "D3D_FlushStateGroup", "address": "0x8245E530", "proven": false},
         {"name": "D3D_KickOff", "address": "0x824572F8", "proven": false},
-        {"name": "D3D_LoadShaderLiterals", "address": "0x8245F810", "proven": false},
+        {"name": "D3D_LoadShaderLiterals", "address": "0x8245F810", "proven": true},
         {"name": "D3D_RingMakeSpace", "address": "0x82457CC8", "proven": false},
         {"name": "D3D_SegmentClose", "address": "0x82457B40", "proven": false},
         {"name": "D3D_SegmentEnd", "address": "0x82457210", "proven": true},
@@ -164,7 +164,7 @@
         {"name": "unsigned 64-bit to double", "address": "0x82646760", "proven": true},
         {"name": "wcschr", "address": "0x826446A0", "proven": true},
         {"name": "wcsstr", "address": "0x826441B8", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8260C7A0", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8260C7A0", "proven": true}
       ],
       "not_worth": [
         {"name": "_finite", "why": "0.67x, self-test; docs/NATIVE_FUNCTIONS.md, 2026-11-27"},
@@ -232,8 +232,8 @@
       },
       "ready": [
         {"name": "D3DDevice_CreateTexture", "address": "0x82812418", "proven": false},
-        {"name": "D3DDevice_DrawVertices", "address": "0x82805338", "proven": true},
-        {"name": "D3DDevice_SetPredication", "address": "0x8280C280", "proven": true},
+        {"name": "D3DDevice_DrawVertices", "address": "0x82805338", "proven": false},
+        {"name": "D3DDevice_SetPredication", "address": "0x8280C280", "proven": false},
         {"name": "D3DDevice_SetStreamSource", "address": "0x82802790", "proven": true},
         {"name": "XAudio I3DL2 process", "address": "0x82825B98", "proven": false},
         {"name": "XAudio XMA submit", "address": "0x8282C598", "proven": false},
@@ -243,7 +243,7 @@
         {"name": "sin", "address": "0x829E57E8", "proven": false},
         {"name": "strchr", "address": "0x829E7BC0", "proven": true},
         {"name": "tolower", "address": "0x829E7BA8", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x827FDF40", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x827FDF40", "proven": true}
       ],
       "other_build": [
         {"name": "D3DDevice_SetStreamSource", "why": "Mirror's Edge's build (sub_82802790) adds no offset to the buffer and takes none off its size, where Crackdown's (and the native) do"},
@@ -286,9 +286,9 @@
       "middleware": {"Havok": 4515, "Bink": 132, "FMOD": 2541, "other middleware": 2873},
       "ready": [
         {"name": "D3DDevice_CreateTexture", "address": "0x888D37D8", "proven": false},
-        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x888E4E08", "proven": true},
-        {"name": "D3DDevice_DrawVertices", "address": "0x888E4A18", "proven": true},
-        {"name": "D3DDevice_SetPredication", "address": "0x888D7510", "proven": true},
+        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x888E4E08", "proven": false},
+        {"name": "D3DDevice_DrawVertices", "address": "0x888E4A18", "proven": false},
+        {"name": "D3DDevice_SetPredication", "address": "0x888D7510", "proven": false},
         {"name": "D3DDevice_SetSamplerState_MagFilter", "address": "0x888D5A20", "proven": true},
         {"name": "D3DDevice_SetSamplerState_MinFilter", "address": "0x888D5878", "proven": true},
         {"name": "D3D_BlockUntilIdle", "address": "0x888E6C88", "proven": false},
@@ -299,7 +299,7 @@
         {"name": "cos", "address": "0x888BCEA0", "proven": false},
         {"name": "sin", "address": "0x888BCDC0", "proven": false},
         {"name": "tolower", "address": "0x888C0580", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8888A498", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8888A498", "proven": true}
       ],
       "waiting_for_check": {"CRT": 1},
       "ready_left_out": {"no_address": 186}
@@ -328,7 +328,7 @@
         {"name": "D3D_RingMakeSpace", "address": "0x82256938", "proven": false},
         {"name": "XAudio I3DL2 process", "address": "0x8275F548", "proven": false},
         {"name": "XAudio XMA submit", "address": "0x8275A458", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8246EE60", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8246EE60", "proven": true}
       ],
       "waiting_for_check": {"CRT": 1},
       "ready_left_out": {"no_address": 151, "not_recorded": 4}
@@ -354,11 +354,11 @@
       "ready": [
         {"name": "D3DDevice_BeginVertices", "address": "0x8868BBF8", "proven": false},
         {"name": "D3DDevice_Clear", "address": "0x88691358", "proven": false},
-        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x8868C490", "proven": true},
-        {"name": "D3DDevice_DrawVertices", "address": "0x8868C0A8", "proven": true},
+        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x8868C490", "proven": false},
+        {"name": "D3DDevice_DrawVertices", "address": "0x8868C0A8", "proven": false},
         {"name": "D3DDevice_EndTiling", "address": "0x886921D8", "proven": false},
         {"name": "D3DDevice_SetDepthStencilSurface", "address": "0x886893E8", "proven": false},
-        {"name": "D3DDevice_SetPredication", "address": "0x88691BD0", "proven": true},
+        {"name": "D3DDevice_SetPredication", "address": "0x88691BD0", "proven": false},
         {"name": "D3DDevice_SetStreamSource", "address": "0x88688770", "proven": false},
         {"name": "D3DDevice_SetVertexDeclaration", "address": "0x88688918", "proven": false},
         {"name": "D3DResource_LockCpu", "address": "0x8868E030", "proven": false},
@@ -372,7 +372,7 @@
         {"name": "D3D_FlushWaitGroup", "address": "0x88697600", "proven": false},
         {"name": "D3D_KickOff", "address": "0x8868F490", "proven": false},
         {"name": "D3D_LinkShaders", "address": "0x886981D8", "proven": true},
-        {"name": "D3D_LoadShaderLiterals", "address": "0x88698488", "proven": false},
+        {"name": "D3D_LoadShaderLiterals", "address": "0x88698488", "proven": true},
         {"name": "D3D_RingMakeSpace", "address": "0x8868FBC8", "proven": false},
         {"name": "D3D_SegmentClose", "address": "0x8868FA40", "proven": false},
         {"name": "D3D_SurfaceViewport", "address": "0x88688FE8", "proven": false},
@@ -407,7 +407,7 @@
       "ready": [
         {"name": "D3DDevice_CreateTexture", "address": "0x82B923B8", "proven": false},
         {"name": "D3DVertexBuffer_Unlock", "address": "0x82B98750", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x82B59D28", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x82B59D28", "proven": true}
       ],
       "ready_left_out": {"no_address": 172, "not_recorded": 30, "slower": 2}
     },
@@ -518,7 +518,7 @@
         {"name": "tolower", "address": "0x83611FA0", "proven": true},
         {"name": "wcslen", "address": "0x83611B70", "proven": false},
         {"name": "wcsstr", "address": "0x83611AF8", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8368ABE8", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8368ABE8", "proven": true}
       ],
       "ready_left_out": {"no_address": 130}
     },
@@ -544,11 +544,11 @@
         {"name": "D3DDevice_BeginIndexedVertices", "address": "0x82730DC0", "proven": false},
         {"name": "D3DDevice_BeginVertices", "address": "0x827308A8", "proven": false},
         {"name": "D3DDevice_Clear", "address": "0x82730068", "proven": false},
-        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x827317A0", "proven": true},
-        {"name": "D3DDevice_DrawVertices", "address": "0x827313B0", "proven": true},
+        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x827317A0", "proven": false},
+        {"name": "D3DDevice_DrawVertices", "address": "0x827313B0", "proven": false},
         {"name": "D3DDevice_DrawVerticesUP", "address": "0x82730D60", "proven": false},
         {"name": "D3DDevice_SetDepthStencilSurface", "address": "0x82371A30", "proven": false},
-        {"name": "D3DDevice_SetPredication", "address": "0x827321E0", "proven": true},
+        {"name": "D3DDevice_SetPredication", "address": "0x827321E0", "proven": false},
         {"name": "D3DDevice_SetRenderTarget", "address": "0x823716F8", "proven": false},
         {"name": "D3DQuery_Issue", "address": "0x8237ED10", "proven": false},
         {"name": "D3DResource_AddRef", "address": "0x82369D90", "proven": false},
@@ -559,13 +559,13 @@
         {"name": "D3D_BlockOnFence", "address": "0x823729E0", "proven": false},
         {"name": "D3D_BlockUntilIdle", "address": "0x823732E8", "proven": false},
         {"name": "D3D_FlushFetchConstants", "address": "0x82382B68", "proven": false},
-        {"name": "D3D_FlushShaders", "address": "0x82383A70", "proven": true},
+        {"name": "D3D_FlushShaders", "address": "0x82383A70", "proven": false},
         {"name": "D3D_FlushStateGroup", "address": "0x82382590", "proven": false},
         {"name": "D3D_FlushWaitGroup", "address": "0x823829E8", "proven": false},
         {"name": "D3D_InsertFenceInterrupt", "address": "0x82372AA8", "proven": false},
         {"name": "D3D_InternalClearDraw", "address": "0x8272FBA0", "proven": false},
         {"name": "D3D_LinkShaders", "address": "0x823835C8", "proven": true},
-        {"name": "D3D_LoadShaderLiterals", "address": "0x82383878", "proven": false},
+        {"name": "D3D_LoadShaderLiterals", "address": "0x82383878", "proven": true},
         {"name": "D3D_OcclusionQueryBeginEnd", "address": "0x8237DFD8", "proven": false},
         {"name": "D3D_ReplayCommandBuffer", "address": "0x82375ED0", "proven": false},
         {"name": "D3D_RingAlloc", "address": "0x82373280", "proven": false},
@@ -583,7 +583,7 @@
         {"name": "mbtowc", "address": "0x82424ED8", "proven": true},
         {"name": "strlen (loop of bytes)", "address": "0x82755D28", "proven": false},
         {"name": "wcscpy", "address": "0x82416D10", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x82802458", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x82802458", "proven": true}
       ],
       "ready_left_out": {"no_address": 37, "not_recorded": 2}
     },
@@ -609,18 +609,18 @@
         {"name": "D3DDevice_BeginVertices", "address": "0x829CC660", "proven": false},
         {"name": "D3DDevice_Clear", "address": "0x829D4360", "proven": false},
         {"name": "D3DDevice_CreateTexture", "address": "0x829D3400", "proven": false},
-        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x829CCEF8", "proven": true},
-        {"name": "D3DDevice_DrawVertices", "address": "0x829CCB10", "proven": true},
+        {"name": "D3DDevice_DrawIndexedVertices", "address": "0x829CCEF8", "proven": false},
+        {"name": "D3DDevice_DrawVertices", "address": "0x829CCB10", "proven": false},
         {"name": "D3DDevice_EndTiling", "address": "0x829CD958", "proven": false},
         {"name": "D3DDevice_SetDepthStencilSurface", "address": "0x829CAE68", "proven": false},
-        {"name": "D3DDevice_SetPredication", "address": "0x829CD350", "proven": true},
+        {"name": "D3DDevice_SetPredication", "address": "0x829CD350", "proven": false},
         {"name": "D3D_AddCallsToPrimaryBuffer", "address": "0x829D7828", "proven": false},
         {"name": "D3D_BlockOnFence", "address": "0x829D7D90", "proven": false},
         {"name": "D3D_BlockUntilIdle", "address": "0x829D87E8", "proven": false},
-        {"name": "D3D_FlushShaders", "address": "0x829DAD70", "proven": true},
+        {"name": "D3D_FlushShaders", "address": "0x829DAD70", "proven": false},
         {"name": "D3D_FlushStateGroup", "address": "0x829D98A0", "proven": false},
         {"name": "D3D_KickOff", "address": "0x829D7CB8", "proven": false},
-        {"name": "D3D_LoadShaderLiterals", "address": "0x829DAB80", "proven": false},
+        {"name": "D3D_LoadShaderLiterals", "address": "0x829DAB80", "proven": true},
         {"name": "D3D_RingAlloc", "address": "0x829D8780", "proven": false},
         {"name": "D3D_RingMakeSpace", "address": "0x829D8568", "proven": false},
         {"name": "D3D_SegmentClose", "address": "0x829D83E0", "proven": false},
@@ -631,7 +631,7 @@
         {"name": "XMemDecompressStream", "address": "0x829A4418", "proven": true},
         {"name": "mbtowc", "address": "0x8299C248", "proven": true},
         {"name": "strchr", "address": "0x8298FEB0", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x828087F0", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x828087F0", "proven": true}
       ],
       "ready_left_out": {"no_address": 154}
     },
@@ -690,7 +690,7 @@
         {"name": "D3DDevice_GetRenderState_BlendFactor", "address": "0x825419F8", "proven": true},
         {"name": "D3DDevice_SetDepthStencilSurface", "address": "0x82544210", "proven": false},
         {"name": "D3DDevice_SetIndices", "address": "0x825470F8", "proven": true},
-        {"name": "D3DDevice_SetPredication", "address": "0x82558E00", "proven": true},
+        {"name": "D3DDevice_SetPredication", "address": "0x82558E00", "proven": false},
         {"name": "D3DDevice_SetRenderState_BlendFactor", "address": "0x82541960", "proven": true},
         {"name": "D3DDevice_SetRenderState_PrimitiveResetIndex", "address": "0x825429F0", "proven": true},
         {"name": "D3DDevice_SetRenderTarget", "address": "0x82543EE0", "proven": false},
@@ -718,7 +718,7 @@
         {"name": "_add_exp", "address": "0x826E7D08", "proven": false},
         {"name": "mbtowc", "address": "0x826F9F60", "proven": false},
         {"name": "wcscpy", "address": "0x826E44D0", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x826DD850", "proven": false}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x826DD850", "proven": true}
       ],
       "ready_left_out": {"no_address": 149, "not_recorded": 3}
     }

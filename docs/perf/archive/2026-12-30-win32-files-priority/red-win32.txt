@@ -1,0 +1,42 @@
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:882: move(3, 0) == 1 && word(kOut) == 3 && word(kOut + 8) == 0xAAAAAAAAAAAAAAAAull
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:883: move(uint64_t(-1), 1) == 1 && word(kOut) == 2
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:884: move(uint64_t(-4), 2) == 1 && word(kOut) == 6
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:885: move(1, 3) == 1 && word(kOut) == 7
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:886: move(uint64_t(-8), 1) == 0 && word(kOut) == 0xAAAAAAAAAAAAAAAAull
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:887: move(0x123456789ull, 0) == 1 && word(kOut) == 0x123456789ull
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:888: Call("SetFilePointerEx", {file, 5, 0, 0}) == 1 && move(0, 1) == 1 && word(kOut) == 5
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:896: pointer(uint32_t(-2), 0, 1) == 3 && pointer(uint32_t(-6), 0, 1) == 0xFFFFFFFF && position() == 3
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:897: pointer(2, 0, 7) == 5
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:899: pointer(0x10, kTimes, 0) == 0x10 && G().Load32(kTimes) == 1 && position() == 0x100000010ull
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:900: pointer(1, 0, 1) == 0xFFFFFFFF && position() == 0x100000010ull
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:908: Call("GetFileAttributesExA", {path(name), 0, kOut}) == 1
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:909: G().Load32(kOut) == attributes && word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:910: G().Load32(kOut + 28) == 0 && G().Load32(kOut + 32) == 10 && g_base[kOut + 36] == 0xEE
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:913: word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:908: Call("GetFileAttributesExA", {path(name), 0, kOut}) == 1
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:909: G().Load32(kOut) == attributes && word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:910: G().Load32(kOut + 28) == 0 && G().Load32(kOut + 32) == 10 && g_base[kOut + 36] == 0xEE
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:913: word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:920: Call("SetFileTime", {0x12345678, 0, 0, kTimes + 16}) == 0
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:922: Call("SetFileAttributesA", {path(name), 0x3}) == 1 && Call("GetFileAttributesA", {path(name)}) == 0x3
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:908: Call("GetFileAttributesExA", {path(name), 0, kOut}) == 1
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:909: G().Load32(kOut) == attributes && word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:910: G().Load32(kOut + 28) == 0 && G().Load32(kOut + 32) == 10 && g_base[kOut + 36] == 0xEE
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:912: search != 0xFFFFFFFF && G().Load32(kOut) == attributes
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:913: word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:908: Call("GetFileAttributesExA", {path(name), 0, kOut}) == 1
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:909: G().Load32(kOut) == attributes && word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:910: G().Load32(kOut + 28) == 0 && G().Load32(kOut + 32) == 10 && g_base[kOut + 36] == 0xEE
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:913: word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:926: Call("SetFileAttributesA", {path("\\Device\\Win32Test\\none.bin"), 0x1}) == 0
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:929: uint32_t(Call("CompareFileTime", {kTimes, kTimes + 8})) == 1
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:930: uint32_t(Call("CompareFileTime", {kTimes + 8, kTimes})) == 0xFFFFFFFF
+F:/Any360/any360-fn-sysc/layer/sys/tests/sys_adapter_tests.cpp:936: word(kOut + 8) == total && word(kOut) <= total && word(kOut) > 0 && word(kOut + 16) <= total && g_base[kOut + 24] == 0xEE
+sys_adapter_tests: 34 failure(s)
+TEST sys_adapter_tests EXIT 1
+sys_object_tests: 0 failing checks
+TEST sys_object_tests EXIT 0
+sys_io_tests: 144 system calls, 0 failing
+TEST sys_io_tests EXIT 0
+host_module_imports_tests: 853 names, 0 failing checks
+TEST host_module_imports_tests EXIT 0

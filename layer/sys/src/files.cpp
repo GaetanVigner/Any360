@@ -1106,17 +1106,19 @@ void FileSystem::LogUnapplied(const Open& file, const std::string& what) {
 }
 
 uint32_t FileSystem::SetBasic(Guest g, const Open& file, uint32_t info) {
+  return SetBasic(file, {g.Load64(info), g.Load64(info + 8), g.Load64(info + 16)}, g.Load64(info + 24), g.Load32(info + 32));
+}
+uint32_t FileSystem::SetBasic(const Open& file, const std::array<uint64_t, 3>& asked, uint64_t change, uint32_t attributes) {
   uint64_t times[3];
   std::string left;
   for (uint32_t i = 0; i < 3; ++i) {
-    times[i] = g.Load64(info + 8 * i);
+    times[i] = asked[i];
     if (int64_t(times[i]) < 0) {
       left += " time " + Hex(uint32_t(times[i] >> 32)) + Hex(uint32_t(times[i]));
       times[i] = 0;
     }
   }
-  if (g.Load64(info + 24)) left += " change time";
-  const uint32_t attributes = g.Load32(info + 32);
+  if (change) left += " change time";
   if (attributes & ~kAttributesKnown) left += " attributes " + Hex(attributes);
   const bool nothing = !times[0] && !times[1] && !times[2] && !attributes;
   if (!nothing && file.host.empty()) left += " times and attributes of a device";
@@ -1528,16 +1530,10 @@ std::string CString(Guest g, uint32_t string) {
   return string ? std::string(reinterpret_cast<const char*>(g.host(string))) : std::string();
 }
 
-// A FILETIME as the console stores it: low word, then high word, each big-endian.
-void StoreFileTime(Guest g, uint32_t at, uint64_t time) {
-  g.Store32(at, uint32_t(time));
-  g.Store32(at + 4, uint32_t(time >> 32));
-}
-
 // The attributes, three times and size of WIN32_FILE_ATTRIBUTE_DATA, the start of WIN32_FIND_DATA too (36 bytes).
 void StoreAttributeData(Guest g, uint32_t at, const Stat& s) {
   g.Store32(at, s.attributes);
-  for (uint32_t i = 0; i < 3; ++i) StoreFileTime(g, at + 4 + 8 * i, s.times[i]);
+  for (uint32_t i = 0; i < 3; ++i) g.Store64(at + 4 + 8 * i, s.times[i]);
   g.Store32(at + 28, uint32_t(s.size >> 32));
   g.Store32(at + 32, uint32_t(s.size));
 }
@@ -1574,44 +1570,32 @@ uint32_t FileSystem::Win32Transfer(Guest g, uint32_t handle, uint32_t buffer, ui
   return status == kStatusSuccess ? 1 : 0;
 }
 
+uint64_t FileSystem::Moved(const Open& file, uint64_t distance, uint32_t method) {
+  if (method == 0) return distance;
+  if (method != 2) return file.position + distance;
+  std::error_code error;
+  const uint64_t size = file.directory ? 0 : std::filesystem::file_size(file.host, error);
+  return (error ? 0 : size) + distance;
+}
+
 uint32_t FileSystem::Win32SetFilePointer(Guest g, uint32_t handle, uint32_t low, uint32_t high_ptr, uint32_t method) {
   Open* file = Find(handle);
   if (!file) return kInvalid;
-  int64_t distance = int32_t(low);
-  if (high_ptr) distance = int64_t(uint64_t(g.Load32(high_ptr)) << 32 | low);
-  std::error_code error;
-  const uint64_t size = file->directory ? 0 : std::filesystem::file_size(file->host, error);
-  uint64_t position;
-  switch (method) {
-    case 0: position = uint64_t(distance); break;
-    case 1: position = file->position + uint64_t(distance); break;
-    case 2: position = size + uint64_t(distance); break;
-    default: return kInvalid;
-  }
+  const uint64_t distance = high_ptr ? uint64_t(g.Load32(high_ptr)) << 32 | low : uint64_t(int64_t(int32_t(low)));
+  const uint64_t position = Moved(*file, distance, method);
+  if (int64_t(position) < 0 || (!high_ptr && position >> 32)) return kInvalid;
   file->position = position;
   if (high_ptr) g.Store32(high_ptr, uint32_t(position >> 32));
   return uint32_t(position);
 }
 
-uint32_t FileSystem::Win32SetFilePointerEx(Guest g, uint32_t handle, uint32_t high, uint32_t low, uint32_t position_out, uint32_t method) {
+uint32_t FileSystem::Win32SetFilePointerEx(Guest g, uint32_t handle, uint64_t distance, uint32_t position_out, uint32_t method) {
   Open* file = Find(handle);
   if (!file) return 0;
-  const uint64_t distance = uint64_t(high) << 32 | low;
-  std::error_code error;
-  const uint64_t size = file->directory ? 0 : std::filesystem::file_size(file->host, error);
-  uint64_t position;
-  switch (method) {
-    case 0: position = distance; break;
-    case 1: position = file->position + distance; break;
-    case 2: position = size + distance; break;
-    default: return 0;
-  }
+  const uint64_t position = Moved(*file, distance, method);
+  if (int64_t(position) < 0) return 0;
   file->position = position;
-  if (position_out) {
-    // Low word first, as the reference writes it.
-    g.Store32(position_out, uint32_t(position));
-    g.Store32(position_out + 4, uint32_t(position >> 32));
-  }
+  if (position_out) g.Store64(position_out, position);
   return 1;
 }
 
@@ -1704,11 +1688,27 @@ uint32_t FileSystem::Win32GetFileAttributes(Guest g, uint32_t name) {
 }
 
 uint32_t FileSystem::Win32GetFileAttributesEx(Guest g, uint32_t name, uint32_t info) {
-  const std::filesystem::path host = Resolve(CString(g, name));
-  std::error_code error;
-  if (host.empty() || !std::filesystem::exists(host, error)) return 0;
-  StoreAttributeData(g, info, StatOf(host));
+  bool parent = false;
+  HostEntry entry;
+  Resolve(CString(g, name), &parent, &entry);
+  if (!parent || !entry.exists) return 0;
+  StoreAttributeData(g, info, StatOf(entry));
   return 1;
+}
+
+uint32_t FileSystem::Win32SetFileAttributes(Guest g, uint32_t name, uint32_t attributes) {
+  uint32_t handle = kInvalid, action = 0;
+  if (OpenPath(g, CString(g, name), 0x100100, kOpen, 0x4020, handle, action) != kStatusSuccess) return 0;
+  const uint32_t status = SetBasic(*Find(handle), {}, 0, (attributes & 0x3127) | kAttributeNormal);
+  Objects().Close(handle);
+  return status == kStatusSuccess ? 1 : 0;
+}
+
+uint32_t FileSystem::Win32SetFileTime(Guest g, uint32_t handle, uint32_t creation, uint32_t access, uint32_t write) {
+  const Open* file = Find(handle);
+  if (!file) return 0;
+  const auto time = [&](uint32_t at) { return at ? g.Load64(at) : 0; };
+  return SetBasic(*file, {time(creation), time(access), time(write)}, 0, 0) == kStatusSuccess ? 1 : 0;
 }
 
 uint32_t FileSystem::Win32GetDiskFreeSpace(Guest g, uint32_t name, uint32_t free_to_caller, uint32_t total, uint32_t free) {
@@ -1720,11 +1720,8 @@ uint32_t FileSystem::Win32GetDiskFreeSpace(Guest g, uint32_t name, uint32_t free
   if (!mount || host.empty() || !std::filesystem::exists(host, error)) return 0;
   const auto space = std::filesystem::space(mount->host, error);
   const uint64_t capacity = error ? 0 : space.capacity, available = error || mount->read_only ? 0 : space.available;
-  // Low word first, as the reference writes these.
   for (const auto& [at, value] : {std::pair{free_to_caller, available}, std::pair{total, capacity}, std::pair{free, available}}) {
-    if (!at) continue;
-    g.Store32(at, uint32_t(value));
-    g.Store32(at + 4, uint32_t(value >> 32));
+    if (at) g.Store64(at, value);
   }
   return 1;
 }

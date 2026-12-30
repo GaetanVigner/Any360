@@ -279,7 +279,7 @@ void ContentAdapters() {
   CHECK(Call("XamContentGetAttributesInternal", {kData + 0x200, kOut, 0}) == 0);
   CHECK(G().Load32(kOut) == 0 && G().Load32(kOut + 28) == 0 && G().Load32(kOut + 32) == 0 && g_base[kOut + 36] == 0xAA);
   for (uint32_t i = 0; i < 3; ++i) {
-    const uint32_t high = G().Load32(kOut + 8 + 8 * i);
+    const uint32_t high = G().Load32(kOut + 4 + 8 * i);
     CHECK(high > 0x01D00000 && high < 0x02200000);
   }
   FreshOverlapped();
@@ -858,6 +858,88 @@ void LastAdapters() {
   SetDebugPrintSink(nullptr);
 }
 
+// The Win32 file calls as XAPI's own copies in the titles answer them: 64-bit values and FILETIMEs whole, big-endian
+// (GetDiskFreeSpaceEx: GTA IV 829E8BA0), SetFilePointerEx's distance in one register (Crackdown 82743E50),
+// GetFileAttributesEx's name first (82AD6B70).
+void Win32FileAdapters() {
+  const std::filesystem::path folder = XamState().title().content_root.parent_path() / "win32";
+  std::filesystem::create_directories(folder);
+  { std::ofstream(folder / "a.bin", std::ios::binary) << "0123456789"; }
+  Files().Mount("\\Device\\Win32Test", folder, false);
+  constexpr uint32_t kPath = kData + 0x300, kTimes = kData + 0x380;
+  const auto path = [&](const char* text) {
+    std::memcpy(g_base + kPath, text, std::strlen(text) + 1);
+    return kPath;
+  };
+  const char* const name = "\\Device\\Win32Test\\a.bin";
+  const auto word = [&](uint32_t at) { return G().Load64(at); };
+  const uint32_t file = uint32_t(Call("CreateFileA", {path(name), 0xC0000000, 0, 0, 3, 0, 0}));
+  CHECK(file != 0xFFFFFFFF);
+  // (handle, distance, new position, method): begin, current, end; any other method moves from the current position.
+  const auto move = [&](uint64_t distance, uint32_t method) {
+    G().Store64(kOut, 0xAAAAAAAAAAAAAAAAull), G().Store64(kOut + 8, 0xAAAAAAAAAAAAAAAAull);
+    return Call("SetFilePointerEx", {file, distance, kOut, method});
+  };
+  CHECK(move(3, 0) == 1 && word(kOut) == 3 && word(kOut + 8) == 0xAAAAAAAAAAAAAAAAull);
+  CHECK(move(uint64_t(-1), 1) == 1 && word(kOut) == 2);
+  CHECK(move(uint64_t(-4), 2) == 1 && word(kOut) == 6);
+  CHECK(move(1, 3) == 1 && word(kOut) == 7);
+  CHECK(move(uint64_t(-8), 1) == 0 && word(kOut) == 0xAAAAAAAAAAAAAAAAull);
+  CHECK(move(0x123456789ull, 0) == 1 && word(kOut) == 0x123456789ull);
+  CHECK(Call("SetFilePointerEx", {file, 5, 0, 0}) == 1 && move(0, 1) == 1 && word(kOut) == 5);
+  CHECK(Call("SetFilePointerEx", {0x12345678, 5, 0, 0}) == 0);
+  // SetFilePointer: a distance of 32 bits signed, or of 64 with its high word in memory; a position before the start, or
+  // over 4 GB with nowhere for its high word, is refused and the position stays.
+  const auto pointer = [&](uint32_t low, uint32_t high_ptr, uint32_t method) {
+    return uint32_t(Call("SetFilePointer", {file, low, high_ptr, method}));
+  };
+  const auto position = [&] { return move(0, 1) == 1 ? word(kOut) : ~0ull; };
+  CHECK(pointer(uint32_t(-2), 0, 1) == 3 && pointer(uint32_t(-6), 0, 1) == 0xFFFFFFFF && position() == 3);
+  CHECK(pointer(2, 0, 7) == 5);
+  G().Store32(kTimes, 1);
+  CHECK(pointer(0x10, kTimes, 0) == 0x10 && G().Load32(kTimes) == 1 && position() == 0x100000010ull);
+  CHECK(pointer(1, 0, 1) == 0xFFFFFFFF && position() == 0x100000010ull);
+  CHECK(pointer(0, 0, 0) == 0);
+  // SetFileTime: each time given is set, a null pointer leaves its time; then every call reads the same.
+  constexpr uint64_t kCreation = 128539712961234567ull, kAccess = kCreation + 0x100000003ull, kWrite = kCreation + 0x300000005ull;
+  G().Store64(kTimes, kCreation), G().Store64(kTimes + 8, kAccess), G().Store64(kTimes + 16, kWrite);
+  CHECK(Call("SetFileTime", {file, kTimes, kTimes + 8, kTimes + 16}) == 1);
+  const auto times = [&](uint64_t creation, uint64_t access, uint64_t write, uint32_t attributes) {
+    std::memset(g_base + kOut, 0xEE, 0x140);
+    CHECK(Call("GetFileAttributesExA", {path(name), 0, kOut}) == 1);
+    CHECK(G().Load32(kOut) == attributes && word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write);
+    CHECK(G().Load32(kOut + 28) == 0 && G().Load32(kOut + 32) == 10 && g_base[kOut + 36] == 0xEE);
+    const uint32_t search = uint32_t(Call("FindFirstFileA", {path(name), kOut}));
+    CHECK(search != 0xFFFFFFFF && G().Load32(kOut) == attributes);
+    CHECK(word(kOut + 4) == creation && word(kOut + 12) == access && word(kOut + 20) == write);
+    CHECK(Call("CloseHandle", {search}) == 1);
+  };
+  times(kCreation, kAccess, kWrite, 0x80);
+  G().Store64(kTimes + 16, kWrite + 1);
+  CHECK(Call("SetFileTime", {file, 0, 0, kTimes + 16}) == 1);
+  times(kCreation, kAccess, kWrite + 1, 0x80);
+  CHECK(Call("SetFileTime", {0x12345678, 0, 0, kTimes + 16}) == 0);
+  // SetFileAttributesA: XAPI adds NORMAL to the word, so 0 takes the attributes away; a missing file is refused.
+  CHECK(Call("SetFileAttributesA", {path(name), 0x3}) == 1 && Call("GetFileAttributesA", {path(name)}) == 0x3);
+  times(kCreation, kAccess, kWrite + 1, 0x3);
+  CHECK(Call("SetFileAttributesA", {path(name), 0}) == 1);
+  times(kCreation, kAccess, kWrite + 1, 0x80);
+  CHECK(Call("SetFileAttributesA", {path("\\Device\\Win32Test\\none.bin"), 0x1}) == 0);
+  // CompareFileTime orders by the high word first.
+  G().Store64(kTimes, 0x0000000100000000ull), G().Store64(kTimes + 8, 0x00000000FFFFFFFFull);
+  CHECK(uint32_t(Call("CompareFileTime", {kTimes, kTimes + 8})) == 1);
+  CHECK(uint32_t(Call("CompareFileTime", {kTimes + 8, kTimes})) == 0xFFFFFFFF);
+  CHECK(uint32_t(Call("CompareFileTime", {kTimes, kTimes})) == 0);
+  // GetDiskFreeSpaceExA: three 64-bit counts, each where it is asked for.
+  std::memset(g_base + kOut, 0xEE, 32);
+  CHECK(Call("GetDiskFreeSpaceExA", {path("\\Device\\Win32Test\\"), kOut, kOut + 8, kOut + 16}) == 1);
+  const uint64_t total = std::filesystem::space(folder).capacity;
+  CHECK(word(kOut + 8) == total && word(kOut) <= total && word(kOut) > 0 && word(kOut + 16) <= total && g_base[kOut + 24] == 0xEE);
+  CHECK(Call("CloseHandle", {file}) == 1);
+  Files().Unmount("\\Device\\Win32Test");
+  std::filesystem::remove_all(folder);
+}
+
 void MediaAdapters() {
   for (const char* name : {"EnumerateMediaObjects", "EnumerateMediaObjects_", "EnumerateMediaObjects_0", "EnumerateMediaObjects_1"}) {
     CHECK(Call(name, {kData, 1, kOut}) == 0x80004001);
@@ -1384,6 +1466,7 @@ int main() {
   XamState().title().content_root = root / "content";
   XamState().title().profile_root = root / "profile";
   AvatarAdapters();
+  Win32FileAdapters();
   MediaAdapters();
   UserAdapters();
   ContentAdapters();

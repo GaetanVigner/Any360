@@ -1,6 +1,7 @@
 #include "any360/sys/graphics.h"
 
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 
 #include "any360/sys/memory.h"
@@ -20,6 +21,7 @@ void GraphicsKernel::Reset() {
   dispatch_user_ = nullptr;
   ring_base_ = ring_size_log2_ = write_back_ = write_back_block_log2_ = 0;
   callback_ = user_data_ = 0;
+  persisted_ = 0;
   context_ = {};
 }
 
@@ -44,8 +46,14 @@ void GraphicsKernel::SetInterruptCallback(Guest g, uint32_t callback, uint32_t u
   if (callback && !dispatch_ && !context_.pcr) Threads().CreateContext(g, 0x10000, context_);
 }
 
-uint32_t GraphicsKernel::PersistDisplay(Guest g, uint32_t block_ptr) {
-  if (block_ptr) g.Store32(block_ptr, Memory().AllocatePhysical(g, 0, 64, 0x4 /* PAGE_READWRITE */, 0, 0xFFFFFFFF, 32));
+uint32_t GraphicsKernel::PersistDisplay(Guest g, uint32_t image, uint32_t previous_out) {
+  const uint32_t previous = persisted_;
+  persisted_ = image ? g.Load32(image) : 0;
+  if (!previous && previous_out && !no_image_logged_.exchange(true)) {
+    std::fprintf(stderr, "any360::sys: VdPersistDisplay with no image kept: 0, nothing handed back\n");
+  }
+  if (!previous || !previous_out) return 0;
+  g.Store32(previous_out, previous);
   return 1;
 }
 

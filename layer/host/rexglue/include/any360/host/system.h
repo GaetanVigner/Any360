@@ -128,6 +128,9 @@ void CallPathExport(SysGroup group, const char* name, GuestFunction any360, Gues
 // A call both sides must see: with its group on, Any360's (its answer) and then the runtime's.
 void CallBothExport(SysGroup group, const char* name, GuestFunction any360, GuestFunction reference, PPCContext& ctx,
                     uint8_t* base);
+// A display call (display_exports.inc): Any360's while the graphics are bound (GraphicsBound), the runtime's
+// otherwise, or Any360's when the runtime has no such export.
+void CallDisplayExport(const char* name, GuestFunction any360, GuestFunction reference, PPCContext& ctx, uint8_t* base);
 
 // any360::sys's Dispatcher on the runtime: runs the guest function at `address` (the runtime's function table) on the
 // calling host thread, with r1 = `stack_top`, r13 = `pcr` and r3 onwards = `args`; returns r3, 0 for an address with
@@ -170,6 +173,15 @@ std::unique_lock<std::mutex> LockHostInput();
 // QueryPerformanceCounter and the kernel's clocks then read one time base.
 #define ANY360_REXGLUE_BIND_TIME_BASE() \
   uint64_t rex::chrono::Clock::QueryGuestTickCount() { return ::any360::host::rexglue::GuestTimeBase(); }
+
+// The display calls of display_exports.inc: the same override, routed by CallDisplayExport.
+#define ANY360_REXGLUE_BIND_DISPLAY(name)                                                                       \
+  extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                \
+  extern "C" void __imp__##name(PPCContext& __restrict ctx, uint8_t* base) {                                    \
+    static const ::any360::host::rexglue::GuestFunction reference =                                             \
+        ::any360::host::rexglue::ReferenceExport("__imp__" #name);                                              \
+    ::any360::host::rexglue::CallDisplayExport(#name, &any360_##name, reference, ctx, base);                    \
+  }
 
 #define ANY360_REXGLUE_SYSTEM_REFERENCE(name)                                \
   static const ::any360::host::rexglue::GuestFunction reference =          \

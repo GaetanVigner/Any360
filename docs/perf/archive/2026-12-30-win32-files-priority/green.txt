@@ -1,0 +1,8 @@
+BUILD EXIT 0
+TEST sys_object_tests EXIT 0
+TEST sys_adapter_tests EXIT 0
+TEST sys_file_information_tests EXIT 0
+TEST sys_io_tests EXIT 0
+TEST sys_async_io_tests EXIT 0
+TEST sys_runtime_tests EXIT 0
+TEST host_module_imports_tests EXIT 0

@@ -20574,28 +20574,6 @@
 "evidence":""
 },
 {
-"id":"NetDll_XNetGetConnectStatus",
-"family":"net",
-"state":"stub",
-"uses":13,
-"source":"static call sites",
-"titles":{
-"burnoutparadise":2,
-"codbo":1,
-"crackdown":1,
-"fable2":1,
-"farcry3":1,
-"forza2":1,
-"gta4":1,
-"mirrorsedge":1,
-"nfsmw":1,
-"simpsons":1,
-"svr2009":1,
-"tdu":1
-},
-"evidence":""
-},
-{
 "id":"XFriendsCreateEnumerator (0x58020)",
 "family":"messages",
 "state":"stub",
@@ -20773,46 +20751,6 @@
 "simpsons":1,
 "splitsecond":1,
 "svr2009":1,
-"tdu":1
-},
-"evidence":""
-},
-{
-"id":"NetDll_XNetRegisterKey",
-"family":"net",
-"state":"stub",
-"uses":11,
-"source":"static call sites",
-"titles":{
-"burnoutparadise":2,
-"crackdown":1,
-"fable2":1,
-"farcry3":1,
-"forza2":1,
-"mirrorsedge":1,
-"nfsmw":1,
-"simpsons":1,
-"splitsecond":1,
-"tdu":1
-},
-"evidence":""
-},
-{
-"id":"NetDll_XNetUnregisterKey",
-"family":"net",
-"state":"stub",
-"uses":11,
-"source":"static call sites",
-"titles":{
-"burnoutparadise":2,
-"crackdown":1,
-"fable2":1,
-"farcry3":1,
-"forza2":1,
-"mirrorsedge":1,
-"nfsmw":1,
-"simpsons":1,
-"splitsecond":1,
 "tdu":1
 },
 "evidence":""
@@ -21514,28 +21452,6 @@
 {
 "id":"XamUserCreatePlayerEnumerator",
 "family":"user",
-"state":"stub",
-"uses":1,
-"source":"static call sites",
-"titles":{
-"nfsmw":1
-},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptBnQwNeRsaKeyGen",
-"family":"crypt",
-"state":"stub",
-"uses":1,
-"source":"static call sites",
-"titles":{
-"nfsmw":1
-},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptBnQwNeRsaPrvCrypt",
-"family":"crypt",
 "state":"stub",
 "uses":1,
 "source":"static call sites",

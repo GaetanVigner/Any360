@@ -1327,13 +1327,10 @@ uint32_t Xam::ContentGetAttributesInternal(Guest g, uint32_t content_data, uint3
   if (path.empty() || !HostFileStat(path, creation, access, write, size, directory, &guest_attributes) || !directory) {
     return kErrorFunctionFailed;
   }
-  // X_FILE_ATTRIBUTE_DATA: attributes, three FILETIMEs (low word, then high word, as the file calls store them), size.
+  // X_FILE_ATTRIBUTE_DATA: attributes, three FILETIMEs, size.
   g.Store32(attributes, 0);
   const uint64_t times[3] = {creation, access, write};
-  for (uint32_t i = 0; i < 3; ++i) {
-    g.Store32(attributes + 4 + 8 * i, uint32_t(times[i]));
-    g.Store32(attributes + 8 + 8 * i, uint32_t(times[i] >> 32));
-  }
+  for (uint32_t i = 0; i < 3; ++i) g.Store64(attributes + 4 + 8 * i, times[i]);
   g.Store32(attributes + 28, 0);
   g.Store32(attributes + 32, 0);
   return Finish(g, overlapped, kErrorSuccess);

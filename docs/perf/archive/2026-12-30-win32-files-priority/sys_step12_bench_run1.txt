@@ -1,0 +1,12 @@
+sys_step12_bench: ns a call (fastest of 5 runs); host = what the host offers for the same work (ratio > 1: Any360 faster)
+sys_step12_bench: SHA paths: processor (SHA-NI) yes, host (CNG) yes; default processor. Rows marked [SHA-NI], [host] or [C++] force that path (SetShaPath)
+  call (guest state it uses)              bytes |        ns    B/call  allocs |   host ns    B/call  allocs |   speed
+  XeCryptBnQwNeRsaPrvCrypt (1024 bits)      128 |   89427.0       0.0    0.00 |   78862.6       0.0    0.00 |   0.88x
+  XeCryptBnQwNeRsaKeyGen (1024 bits)        128 | 6819065.0       0.0    0.00 | 6605560.0       0.0    0.00 |   0.97x
+  XeCryptBnQwNeRsaPrvCrypt (2048 bits)      256 |  965305.8       0.0    0.00 |  408083.4       0.0    0.00 |   0.42x
+  XeCryptBnQwNeRsaKeyGen (2048 bits)        256 | 62349950.0       0.0    0.00 | 36154900.0       0.0    0.00 |   0.58x
+  XeKeysQwNeRsaPrvCrypt                     128 |       1.0       0.0    0.00 |         -         -       - |
+    32 chunks, 317995 bytes compressed: Any360 385.9 MB/s, FDI 371.8 MB/s
+    32 chunks, 316383 bytes compressed: Any360 410.5 MB/s, FDI 380.0 MB/s
+    32 chunks, 1049172 bytes compressed: Any360 2948.8 MB/s, FDI 1037.9 MB/s
+sys_step12_bench: allocated per call 3.15 B in 0.0248 allocations over 164642530 timed calls

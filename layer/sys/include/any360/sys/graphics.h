@@ -62,8 +62,10 @@ class GraphicsKernel {
   void InitializeRingBuffer(Guest g, uint32_t base, uint32_t size_log2);
   void EnableReadPointerWriteBack(Guest g, uint32_t address, uint32_t block_log2);
   void SetInterruptCallback(Guest g, uint32_t callback, uint32_t user_data);
-  // VdPersistDisplay: a 64-byte block the title later frees with MmFreePhysicalMemory; returns 1.
-  uint32_t PersistDisplay(Guest g, uint32_t block_ptr);
+  // VdPersistDisplay: keeps the image `image` describes (its first word: the physical copy of the front buffer the title
+  // allocated; 0 or no block: none), and hands the one kept before back at `previous_out` with 1, for the title to free
+  // with MmFreePhysicalMemory; 0 with nothing written when none was kept or there is no `previous_out`.
+  uint32_t PersistDisplay(Guest g, uint32_t image, uint32_t previous_out);
   // VdSwap: 64 dwords at `buffer` (in the ring) the GPU runs as a swap: the front buffer's texture fetch constant
   // (from `fetch`, its base made physical) into fetch constant 0, then XE_SWAP with the front buffer and its size,
   // then type-2 padding. False when the front buffer has no physical address.
@@ -106,6 +108,8 @@ class GraphicsKernel {
   void* dispatch_user_ = nullptr;
   uint32_t ring_base_ = 0, ring_size_log2_ = 0, write_back_ = 0, write_back_block_log2_ = 0;
   uint32_t callback_ = 0, user_data_ = 0;
+  uint32_t persisted_ = 0;
+  std::atomic<bool> no_image_logged_{false};
   GuestContext context_{};
   std::atomic<bool> vblank_running_{false};
   std::atomic<double> vblank_hz_{60.0};

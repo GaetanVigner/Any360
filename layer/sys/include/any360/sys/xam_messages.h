@@ -50,7 +50,7 @@ const Message* Rows(uint32_t app, uint32_t* count);
 uint32_t Dispatch(Guest g, uint32_t app, uint32_t id, uint32_t buffer, uint32_t length);
 // One line to the same log; LogLineOnce drops a line already written this run.
 void LogLine(const std::string& line);
-void LogLineOnce(const std::string& line);
+void LogLineOnce(std::string_view line);
 // Where the log lines go (default: stderr). Setting it forgets the ids and lines already logged.
 void SetLog(std::function<void(const std::string&)> log);
 

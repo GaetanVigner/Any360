@@ -157,6 +157,18 @@ uint32_t XeCryptBnQwBeSigVerify();
 // word first. Returns 1, or 0 for a key of no size or an input not below the modulus (which the reference's
 // BCrypt refuses).
 uint32_t XeCryptBnQwNeRsaPubCrypt(Guest g, uint32_t in, uint32_t out, uint32_t key);
+// XeCryptBnQwNeRsaPrvCrypt: out = in ^ d mod n with the private key at `key` (XECRYPT_RSAPRV: the XECRYPT_RSA header
+// and modulus, then the primes P and Q, D mod (P - 1), D mod (Q - 1) and Q^-1 mod P, each half the modulus' words),
+// by the Chinese remainder theorem. Numbers as XeCryptBnQwNeRsaPubCrypt. Returns 1, or 0 for a key of no size, of an
+// odd size or above 4096 bits, even primes, or an input not below the modulus.
+uint32_t XeCryptBnQwNeRsaPrvCrypt(Guest g, uint32_t in, uint32_t out, uint32_t key);
+// XeCryptBnQwNeRsaKeyGen: a new key of `bits` (a multiple of 128 from 512 to 4096) with the odd public `exponent`
+// (above 1): the public key (XECRYPT_RSA) at `pub`, the private key (XECRYPT_RSAPRV) at `prv`, P above Q. Returns 1, or
+// 0 with nothing written for another size or exponent.
+uint32_t XeCryptBnQwNeRsaKeyGen(Guest g, uint32_t bits, uint32_t exponent, uint32_t pub, uint32_t prv);
+// XeKeysQwNeRsaPrvCrypt: the same with one of the console's private keys, which a host does not have:
+// STATUS_UNSUCCESSFUL, the output left as it was.
+uint32_t XeKeysQwNeRsaPrvCrypt(uint32_t key_number, uint32_t in, uint32_t out);
 // The same for a PKCS #1 signature (1, as the reference).
 uint32_t XeCryptBnDwLePkcs1Verify();
 // The console's keys are not available: STATUS_UNSUCCESSFUL, the buffer zeroed.

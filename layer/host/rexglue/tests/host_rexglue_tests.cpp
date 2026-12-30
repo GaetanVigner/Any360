@@ -29,6 +29,7 @@
 
 #include "any360/host/module_host.h"
 #include "any360/host/rexglue.h"
+#include "any360/host/system.h"
 
 namespace any360::host::rexglue::d3d_draw {
 bool DrawRecords();
@@ -36,6 +37,7 @@ bool DrawRecords();
 
 ANY360_REXGLUE_GRAPHICS_EXPORTS()
 ANY360_REXGLUE_BIND_GRAPHICS(VdSwap)
+#include "any360/host/display_exports.inc"
 
 namespace {
 
@@ -61,6 +63,16 @@ std::string g_log;  // the binding's log lines (it keeps the logger for its whol
 
 uint32_t PlaceholderRead(void*, void*, uint32_t) { return 0; }
 void PlaceholderWrite(void*, void*, uint32_t, uint32_t) { ++g_placeholder_writes; }
+
+int g_route = 0;
+void RouteAny360(PPCContext&, uint8_t*) { g_route = 1; }
+void RouteRuntime(PPCContext&, uint8_t*) { g_route = 2; }
+int Route(bool reference, PPCContext& ctx, uint8_t* base) {
+  g_route = 0;
+  any360::host::rexglue::CallDisplayExport("Route", &RouteAny360, reference ? &RouteRuntime : nullptr, ctx, base);
+  return g_route;
+}
+uint16_t Load16(uint8_t* base, uint32_t address) { return uint16_t(base[address] << 8 | base[address + 1]); }
 
 uint32_t Load32(uint8_t* base, uint32_t address) {
   uint32_t v;
@@ -94,6 +106,27 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   __imp__VdGetSystemCommandBuffer(ctx, base);
   CHECK(Load32(base, scratch) == 0xBEEF0000 && Load32(base, scratch + 0x100) == 0xBEEF0001);
 
+  // The display calls before the binding: the runtime's (with none, Any360's). Any360's mode at 1280x720 is the
+  // runtime's window's, at render scale 1 and 2 alike.
+  CHECK(Route(true, ctx, base) == 2 && Route(false, ctx, base) == 1);
+  ctx.r3.u64 = scratch;
+  __imp__VdQueryVideoMode(ctx, base);
+  const uint32_t runtime_width = Load32(base, scratch), runtime_height = Load32(base, scratch + 4);
+  std::printf("host_rexglue_tests: the runtime's display mode %ux%u\n", runtime_width, runtime_height);
+  for (const uint32_t scale : {1u, 2u}) {
+    GraphicsOptions at720;
+    at720.resolution_scale = scale;
+    ApplyDisplayMode(at720);
+    std::memset(base + scratch, 0xCD, 0x100);
+    ctx.r3.u64 = scratch;
+    any360_VdQueryVideoMode(ctx, base);
+    CHECK(Load32(base, scratch) == 1280 && Load32(base, scratch + 4) == 720);
+    CHECK(Load32(base, scratch) == runtime_width && Load32(base, scratch + 4) == runtime_height);
+    ctx.r3.u64 = scratch + 0x80;
+    any360_VdGetCurrentDisplayInformation(ctx, base);
+    CHECK(Load16(base, scratch + 0x80) == 1280 && Load16(base, scratch + 0x82) == 720);
+  }
+
   // The binding.
   GraphicsOptions options;
   options.gpu = g_gpu;
@@ -116,6 +149,18 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   }
   CHECK(GraphicsBound());
   CHECK(d3d_draw::DrawRecords());
+  // Bound: the display calls are Any360's, the guest's mode the command processor presents (320x180, render scale 2).
+  CHECK(Route(true, ctx, base) == 1);
+  std::memset(base + scratch, 0xCD, 0x100);
+  ctx.r3.u64 = scratch;
+  __imp__VdQueryVideoMode(ctx, base);
+  ctx.r3.u64 = scratch + 0x40;
+  __imp__XGetVideoMode(ctx, base);
+  CHECK(Load32(base, scratch) == 320 && Load32(base, scratch + 4) == 180);
+  CHECK(std::memcmp(base + scratch, base + scratch + 0x40, 48) == 0);
+  ctx.r3.u64 = scratch + 0x80;
+  __imp__VdGetCurrentDisplayInformation(ctx, base);
+  CHECK(Load16(base, scratch + 0x80) == 320 && Load16(base, scratch + 0x82) == 180);
   {
     std::lock_guard lock(g_log_mutex);
     CHECK(g_log.find("no display window; frames are rendered, not presented") != std::string::npos);

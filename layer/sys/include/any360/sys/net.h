@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
@@ -136,9 +137,19 @@ class Network {
   }
   uint32_t XNetXnAddrToInAddr(Guest g, uint32_t xnaddr, uint32_t in_addr);
   uint32_t XNetInAddrToXnAddr(Guest g, uint32_t in_addr, uint32_t xnaddr, uint32_t xnkid);
-  // XNetConnect / XNetGetConnectStatus: the address is the console's own: connected (2). Off: WSAENETDOWN, lost (3).
-  uint32_t XNetConnect();
-  uint32_t XNetGetConnectStatus();
+  // XNetRegisterKey / XNetUnregisterKey: the XNKID (8 bytes) and XNKEY (16) pairs of a title's sessions, up to 64. A
+  // key id registered again takes the new key. 0; WSAEINVAL for a null pointer or a key id not registered; WSAENOBUFS
+  // for a 65th.
+  uint32_t XNetRegisterKey(Guest g, uint32_t key_id, uint32_t key);
+  uint32_t XNetUnregisterKey(Guest g, uint32_t key_id);
+  // XNetConnect (`address` the IN_ADDR's value) and XNetGetConnectStatus: idle (0) before a connect, then connected (2)
+  // for the console's own address and lost (3) for any other: no other console answers. Off: WSAENETDOWN, lost (3).
+  uint32_t XNetConnect(uint32_t address);
+  uint32_t XNetGetConnectStatus(uint32_t address);
+  // XNetUnregisterInAddr: the connection to `address` forgotten (0); WSAEINVAL for an address not connected to.
+  uint32_t XNetUnregisterInAddr(uint32_t address);
+  // XNetCleanup: the keys and the connections forgotten.
+  void XNetForget();
   // XNetQosLookup: an XNQOS with one complete entry per address asked about (none was contacted: no other console
   // answers), from the kernel pool (XNetQosRelease gives it back), the event set. Off: WSAENETDOWN.
   uint32_t XNetQosLookup(Guest g, uint32_t addresses, uint32_t in_addresses, uint32_t event, uint32_t qos_ptr);
@@ -189,6 +200,13 @@ class Network {
   std::mutex mutex_;
   std::map<uint32_t, Entry> sockets_;
   uint32_t next_ = 0x100;
+  struct Key {
+    std::array<uint8_t, 8> id;
+    std::array<uint8_t, 16> key;
+  };
+  std::array<Key, 64> keys_{};
+  std::array<uint32_t, 64> connected_{};  // the addresses connected to
+  uint32_t key_count_ = 0, connected_count_ = 0;
 };
 
 inline Network& Net() { return Instance<Network>::Get(); }

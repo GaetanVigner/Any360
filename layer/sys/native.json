@@ -4,10 +4,9 @@
  "instructions": [],
  "stub_comment": "System calls any360::sys exports but only stubs: drawn as stub (to redo), not native, with what each lacks.",
  "stub": {
-  "NetDll_XNetRegisterKey": "success, nothing stored: no XNKID -> XNKEY table (N1)",
-  "NetDll_XNetUnregisterKey": "success, nothing removed: no XNKID -> XNKEY table (N1)",
-  "NetDll_XNetGetConnectStatus": "answers connected (2) for any address, with no peer behind it (N1: the connection's real state)",
-  "NetDll_XNetSetOpt": "accepted, nothing stored; XNetGetOpt answers its own values, not what was set (N1)"
+  "NetDll_XNetSetOpt": "accepted, nothing stored: no title calls it directly and which options it keeps is unknown",
+  "XamUserCreatePlayerEnumerator": "ERROR_FUNCTION_FAILED, nothing written: its arguments are not known (no title calls it directly; NFS links it)",
+  "XeKeysQwNeRsaPrvCrypt": "STATUS_UNSUCCESSFUL, nothing written: the console's private keys are not on a host"
  },
  "xdk": [
   "memcpy",

@@ -9,6 +9,7 @@
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/xam.h"
+#include "any360/sys/xam_messages.h"
 #include "host_sockets.h"
 
 namespace any360::sys {
@@ -96,7 +97,8 @@ namespace {
 constexpr uint32_t kSocketError = 0xFFFFFFFF;  // SOCKET_ERROR, INVALID_SOCKET
 constexpr uint32_t kWsaEInval = 10022, kWsaENotSock = 10038, kWsaEFault = 10014, kWsaENoProtoOpt = 10042,
                    kWsaESockTNoSupport = 10044, kWsaEAfNoSupport = 10047, kWsaENetDown = 10050, kWsaENotConn = 10057,
-                   kWsaEInProgress = 10036;
+                   kWsaEInProgress = 10036,
+                   kWsaENoBufs = 10055;
 constexpr uint32_t kAfInet = 2, kSockStream = 1, kSockDgram = 2, kIpprotoTcp = 6, kIpprotoUdp = 17, kIpprotoVdp = 254;
 constexpr uint32_t kSolSocket = 0xFFFF, kSoReuseAddr = 0x4, kSoKeepAlive = 0x8, kSoBroadcast = 0x20, kSoLinger = 0x80,
                    kSoDontLinger = 0xFFFFFF7F, kSoExclusiveAddrUse = 0xFFFFFFFB, kSoSndBuf = 0x1001, kSoRcvBuf = 0x1002,
@@ -183,6 +185,35 @@ void Network::Reset() {
   operations_.clear();
   for (auto& [s, entry] : sockets_) host_net::Close(entry.host);
   sockets_.clear();
+  key_count_ = connected_count_ = 0;
+}
+
+void Network::XNetForget() {
+  std::lock_guard lock(mutex_);
+  key_count_ = connected_count_ = 0;
+}
+
+uint32_t Network::XNetRegisterKey(Guest g, uint32_t key_id, uint32_t key) {
+  if (!key_id || !key) return kWsaEInval;
+  std::lock_guard lock(mutex_);
+  uint32_t i = 0;
+  while (i < key_count_ && std::memcmp(keys_[i].id.data(), g.host(key_id), 8) != 0) ++i;
+  if (i == keys_.size()) return kWsaENoBufs;
+  std::memcpy(keys_[i].id.data(), g.host(key_id), 8);
+  std::memcpy(keys_[i].key.data(), g.host(key), 16);
+  if (i == key_count_) ++key_count_;
+  return 0;
+}
+
+uint32_t Network::XNetUnregisterKey(Guest g, uint32_t key_id) {
+  if (!key_id) return kWsaEInval;
+  std::lock_guard lock(mutex_);
+  for (uint32_t i = 0; i < key_count_; ++i) {
+    if (std::memcmp(keys_[i].id.data(), g.host(key_id), 8) != 0) continue;
+    keys_[i] = keys_[--key_count_];
+    return 0;
+  }
+  return kWsaEInval;
 }
 
 uint32_t Network::Socket(uint32_t af, uint32_t type, uint32_t protocol) {
@@ -891,9 +922,36 @@ uint32_t Network::XNetInAddrToXnAddr(Guest g, uint32_t in_addr, uint32_t xnaddr,
   return 0;
 }
 
-uint32_t Network::XNetConnect() { return mode_ == Mode::kOff ? kWsaENetDown : 0; }
+uint32_t Network::XNetConnect(uint32_t address) {
+  if (mode_ == Mode::kOff) return kWsaENetDown;
+  std::lock_guard lock(mutex_);
+  const auto end = connected_.begin() + connected_count_;
+  if (std::find(connected_.begin(), end, address) != end) return 0;
+  if (connected_count_ == connected_.size()) return kWsaENoBufs;
+  connected_[connected_count_++] = address;
+  return 0;
+}
 
-uint32_t Network::XNetGetConnectStatus() { return mode_ == Mode::kOff ? 3 : 2; }
+uint32_t Network::XNetGetConnectStatus(uint32_t address) {
+  constexpr uint32_t kIdle = 0, kConnected = 2, kLost = 3, kOwnAddress = 0x7F000001;
+  if (mode_ == Mode::kOff) return kLost;
+  {
+    std::lock_guard lock(mutex_);
+    const auto end = connected_.begin() + connected_count_;
+    if (std::find(connected_.begin(), end, address) != end) return address == kOwnAddress ? kConnected : kLost;
+  }
+  xmsg::LogLineOnce("XNetGetConnectStatus: asked for an address never connected to; idle (0)");
+  return kIdle;
+}
+
+uint32_t Network::XNetUnregisterInAddr(uint32_t address) {
+  std::lock_guard lock(mutex_);
+  const auto end = connected_.begin() + connected_count_;
+  const auto it = std::find(connected_.begin(), end, address);
+  if (it == end) return kWsaEInval;
+  *it = connected_[--connected_count_];
+  return 0;
+}
 
 uint32_t Network::XNetQosLookup(Guest g, uint32_t addresses, uint32_t in_addresses, uint32_t event, uint32_t qos_ptr) {
   if (mode_ == Mode::kOff) return kWsaENetDown;

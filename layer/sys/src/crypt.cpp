@@ -4,10 +4,13 @@
 #include "crypt_host.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cstring>
 #include <mutex>
+#include <numeric>
 #include <random>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -867,6 +870,363 @@ uint32_t XeCryptBnQwNeRsaPubCrypt(Guest g, uint32_t in, uint32_t out, uint32_t k
   for (uint32_t i = 0; i < words; ++i) g.Store64(out + 8 * i, uint64_t(result[2 * i + 1]) << 32 | result[2 * i]);
   return 1;
 }
+
+// --- RSA's private operation and key generation ---
+
+namespace {
+
+// Numbers as 64-bit limbs, least significant first, on the stack: nothing is allocated.
+constexpr uint32_t kMaxLimbs = 64;  // 4096 bits, the largest modulus taken
+using Wide = unsigned __int128;
+using Number = std::array<uint64_t, kMaxLimbs>;
+
+void Load(Guest g, uint32_t at, uint64_t* v, uint32_t k) {
+  for (uint32_t i = 0; i < k; ++i) v[i] = g.Load64(at + 8 * i);
+}
+
+void Store(Guest g, uint32_t at, const uint64_t* v, uint32_t k) {
+  for (uint32_t i = 0; i < k; ++i) g.Store64(at + 8 * i, v[i]);
+}
+
+bool Less(const uint64_t* a, const uint64_t* b, uint32_t k) {
+  while (k--) {
+    if (a[k] != b[k]) return a[k] < b[k];
+  }
+  return false;
+}
+
+// r = a - b; the borrow.
+uint64_t Subtract(uint64_t* r, const uint64_t* a, const uint64_t* b, uint32_t k) {
+  uint64_t borrow = 0;
+  for (uint32_t i = 0; i < k; ++i) {
+    const Wide d = Wide(a[i]) - b[i] - borrow;
+    r[i] = uint64_t(d);
+    borrow = uint64_t(d >> 64) & 1;
+  }
+  return borrow;
+}
+
+// r = a + b; the carry.
+uint64_t Add(uint64_t* r, const uint64_t* a, const uint64_t* b, uint32_t k) {
+  uint64_t carry = 0;
+  for (uint32_t i = 0; i < k; ++i) {
+    const Wide s = Wide(a[i]) + b[i] + carry;
+    r[i] = uint64_t(s);
+    carry = uint64_t(s >> 64);
+  }
+  return carry;
+}
+
+// The 2 k limbs of a b.
+void Product(uint64_t* r, const uint64_t* a, const uint64_t* b, uint32_t k) {
+  std::fill_n(r, 2 * k, 0);
+  for (uint32_t i = 0; i < k; ++i) {
+    uint64_t carry = 0;
+    for (uint32_t j = 0; j < k; ++j) {
+      const Wide t = Wide(a[j]) * b[i] + r[i + j] + carry;
+      r[i + j] = uint64_t(t);
+      carry = uint64_t(t >> 64);
+    }
+    r[i + k] = carry;
+  }
+}
+
+// r = a b / 2^(64 k) mod n, below n when a or b is. K is k when the compiler is to unroll, 0 otherwise.
+template <uint32_t K>
+void MontgomeryProduct(uint64_t* r, const uint64_t* a, const uint64_t* b, const uint64_t* n, uint64_t n0, uint32_t limbs) {
+  const uint32_t k = K ? K : limbs;
+  uint64_t t[(K ? K : kMaxLimbs) + 2];
+  std::fill_n(t, k + 2, 0);
+  for (uint32_t i = 0; i < k; ++i) {
+    uint64_t carry = 0;
+    for (uint32_t j = 0; j < k; ++j) {
+      const Wide v = Wide(a[j]) * b[i] + t[j] + carry;
+      t[j] = uint64_t(v);
+      carry = uint64_t(v >> 64);
+    }
+    Wide v = Wide(t[k]) + carry;
+    t[k] = uint64_t(v);
+    t[k + 1] = uint64_t(v >> 64);
+    const uint64_t m = t[0] * n0;
+    v = Wide(m) * n[0] + t[0];
+    carry = uint64_t(v >> 64);
+    for (uint32_t j = 1; j < k; ++j) {
+      v = Wide(m) * n[j] + t[j] + carry;
+      t[j - 1] = uint64_t(v);
+      carry = uint64_t(v >> 64);
+    }
+    v = Wide(t[k]) + carry;
+    t[k - 1] = uint64_t(v);
+    t[k] = t[k + 1] + uint64_t(v >> 64);
+  }
+  if (t[k] || !Less(t, n, k)) Subtract(r, t, n, k);
+  else std::copy_n(t, k, r);
+}
+
+// Arithmetic modulo an odd n of k limbs, R = 2^(64 k). A residue x is kept as x R mod n.
+class Montgomery {
+ public:
+  Montgomery(const uint64_t* n, uint32_t k) : k_(k) {
+    std::copy_n(n, k, n_.data());
+    uint64_t inverse = 1;
+    for (int i = 0; i < 6; ++i) inverse *= 2 - n[0] * inverse;
+    n0_ = 0 - inverse;
+    Number x;
+    std::fill_n(x.data(), k, 0);
+    x[0] = 1;
+    if (!Less(x.data(), n, k)) x[0] = 0;
+    // R 2^k by doubling, then six Montgomery squarings give R 2^(64 k) = R^2.
+    for (uint32_t bit = 0; bit < 65 * k; ++bit) {
+      if (Add(x.data(), x.data(), x.data(), k) || !Less(x.data(), n, k)) Subtract(x.data(), x.data(), n, k);
+    }
+    for (int i = 0; i < 6; ++i) Multiply(x.data(), x.data(), x.data());
+    r2_ = x;
+    Multiply(r3_.data(), r2_.data(), r2_.data());
+    Number unit;
+    std::fill_n(unit.data(), k, 0);
+    unit[0] = 1;
+    Multiply(one_.data(), r2_.data(), unit.data());
+  }
+
+  void Multiply(uint64_t* r, const uint64_t* a, const uint64_t* b) const {
+    const uint64_t* n = n_.data();
+    switch (k_) {
+      case 4: return MontgomeryProduct<4>(r, a, b, n, n0_, k_);
+      case 8: return MontgomeryProduct<8>(r, a, b, n, n0_, k_);
+      case 16: return MontgomeryProduct<16>(r, a, b, n, n0_, k_);
+      default: return MontgomeryProduct<0>(r, a, b, n, n0_, k_);
+    }
+  }
+
+  // The residue of a k limb value.
+  void Enter(uint64_t* r, const uint64_t* value) const { Multiply(r, value, r2_.data()); }
+
+  // The residue of a 2 k limb value.
+  void EnterWide(uint64_t* r, const uint64_t* value) const {
+    const uint32_t k = k_;
+    uint64_t t[2 * kMaxLimbs], high = 0;
+    std::copy_n(value, 2 * k, t);
+    for (uint32_t i = 0; i < k; ++i) {
+      const uint64_t m = t[i] * n0_;
+      uint64_t carry = 0;
+      for (uint32_t j = 0; j < k; ++j) {
+        const Wide v = Wide(m) * n_[j] + t[i + j] + carry;
+        t[i + j] = uint64_t(v);
+        carry = uint64_t(v >> 64);
+      }
+      const Wide v = Wide(t[i + k]) + carry + high;
+      t[i + k] = uint64_t(v);
+      high = uint64_t(v >> 64);
+    }
+    if (high || !Less(t + k, n_.data(), k)) Subtract(t + k, t + k, n_.data(), k);
+    Multiply(r, t + k, r3_.data());
+  }
+
+  // The value of a residue.
+  void Leave(uint64_t* r, const uint64_t* residue) const {
+    Number unit;
+    std::fill_n(unit.data(), k_, 0);
+    unit[0] = 1;
+    Multiply(r, residue, unit.data());
+  }
+
+  // r = base ^ exponent, base and r residues, the exponent of k limbs, four bits at a time.
+  void Power(uint64_t* r, const uint64_t* base, const uint64_t* exponent) const {
+    Number table[16];
+    std::copy_n(one_.data(), k_, table[0].data());
+    for (int i = 1; i < 16; ++i) Multiply(table[i].data(), table[i - 1].data(), base);
+    Number x;
+    std::copy_n(one_.data(), k_, x.data());
+    bool started = false;
+    for (uint32_t nibble = 16 * k_; nibble--;) {
+      if (started) {
+        for (int i = 0; i < 4; ++i) Multiply(x.data(), x.data(), x.data());
+      }
+      const uint32_t digit = uint32_t(exponent[nibble / 16] >> (4 * (nibble % 16))) & 15;
+      if (!digit) continue;
+      Multiply(x.data(), x.data(), table[digit].data());
+      started = true;
+    }
+    std::copy_n(x.data(), k_, r);
+  }
+
+  const uint64_t* one() const { return one_.data(); }
+
+ private:
+  Number n_, r2_, r3_, one_;
+  uint64_t n0_;
+  uint32_t k_;
+};
+
+uint32_t ModSmall(const uint64_t* a, uint32_t k, uint32_t m) {
+  uint64_t r = 0;
+  while (k--) {
+    r = (r << 32 | a[k] >> 32) % m;
+    r = (r << 32 | (a[k] & 0xFFFFFFFF)) % m;
+  }
+  return uint32_t(r);
+}
+
+struct KeyRandom {
+  std::random_device device;
+  uint64_t Next() {
+    const uint64_t high = device();
+    return high << 32 | uint32_t(device());
+  }
+};
+
+constexpr uint32_t kSmallPrimes[] = {3,   5,   7,   11,  13,  17,  19,  23,  29,  31,  37,  41,  43,  47,  53,  59,
+                                     61,  67,  71,  73,  79,  83,  89,  97,  101, 103, 107, 109, 113, 127, 131, 137,
+                                     139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227};
+
+// Miller-Rabin, 40 rounds, for an odd n of k limbs with its two top bits set.
+bool ProbablePrime(const uint64_t* n, uint32_t k, KeyRandom& random) {
+  for (const uint32_t p : kSmallPrimes) {
+    if (ModSmall(n, k, p) == 0) return false;
+  }
+  Number n1, d, minus_one, a, x;
+  std::copy_n(n, k, n1.data());
+  n1[0] -= 1;
+  uint32_t s = 0;
+  while (!((n1[s / 64] >> (s % 64)) & 1)) ++s;
+  std::fill_n(d.data(), k, 0);
+  for (uint32_t bit = s; bit < 64 * k; ++bit) d[(bit - s) / 64] |= ((n1[bit / 64] >> (bit % 64)) & 1) << ((bit - s) % 64);
+  const Montgomery mont(n, k);
+  Subtract(minus_one.data(), n, mont.one(), k);
+  for (int round = 0; round < 40; ++round) {
+    for (uint32_t i = 0; i < k; ++i) a[i] = random.Next();
+    a[k - 1] >>= 2;  // below n - 1
+    a[0] |= 2;
+    mont.Enter(a.data(), a.data());
+    mont.Power(x.data(), a.data(), d.data());
+    if (std::equal(x.data(), x.data() + k, mont.one()) || std::equal(x.data(), x.data() + k, minus_one.data())) continue;
+    bool witness = true;
+    for (uint32_t i = 1; i < s && witness; ++i) {
+      mont.Multiply(x.data(), x.data(), x.data());
+      if (std::equal(x.data(), x.data() + k, minus_one.data())) witness = false;
+    }
+    if (witness) return false;
+  }
+  return true;
+}
+
+// A random prime of exactly k limbs (its two top bits set, so a product of two has 2 k), with gcd(p - 1, e) = 1.
+void RandomPrime(uint64_t* p, uint32_t k, uint32_t exponent, KeyRandom& random) {
+  for (;;) {
+    for (uint32_t i = 0; i < k; ++i) p[i] = random.Next();
+    p[k - 1] |= uint64_t(3) << 62;
+    p[0] |= 1;
+    if (std::gcd((ModSmall(p, k, exponent) + exponent - 1) % exponent, exponent) != 1) continue;
+    if (ProbablePrime(p, k, random)) return;
+  }
+}
+
+// r = e^-1 mod m, for e prime to m: (1 + c m) / e with c = -m^-1 mod e.
+void InverseOfSmall(uint64_t* r, uint32_t e, const uint64_t* m, uint32_t k) {
+  int64_t r0 = e, r1 = ModSmall(m, k, e), t0 = 0, t1 = 1;
+  while (r1) {
+    const int64_t quotient = r0 / r1;
+    std::tie(r0, r1) = std::make_pair(r1, r0 - quotient * r1);
+    std::tie(t0, t1) = std::make_pair(t1, t0 - quotient * t1);
+  }
+  const uint32_t c = uint32_t((int64_t(e) - (t0 % int64_t(e) + e) % e) % e);
+  uint64_t v[kMaxLimbs + 1], carry = 1;
+  for (uint32_t i = 0; i < k; ++i) {
+    const Wide t = Wide(m[i]) * c + carry;
+    v[i] = uint64_t(t);
+    carry = uint64_t(t >> 64);
+  }
+  v[k] = carry;
+  uint64_t remainder = v[k] % e;
+  for (uint32_t i = k; i--;) {
+    const uint64_t high = remainder << 32 | v[i] >> 32;
+    const uint64_t low = (high % e) << 32 | (v[i] & 0xFFFFFFFF);
+    r[i] = (high / e) << 32 | low / e;
+    remainder = low % e;
+  }
+}
+
+}  // namespace
+
+uint32_t XeCryptBnQwNeRsaPrvCrypt(Guest g, uint32_t in, uint32_t out, uint32_t key) {
+  const uint32_t words = g.Load32(key);
+  if (!words || (words & 1) || words > kMaxLimbs) return 0;
+  const uint32_t k = words / 2;
+  const uint32_t m_at = key + 16, p_at = m_at + 8 * words, q_at = p_at + 8 * k, dp_at = q_at + 8 * k, dq_at = dp_at + 8 * k,
+                 cr_at = dq_at + 8 * k;
+  uint64_t n[kMaxLimbs], c[kMaxLimbs];
+  Load(g, m_at, n, words);
+  Load(g, in, c, words);
+  if (!Less(c, n, words)) return 0;
+  Number p, q, dp, dq, cr, m1, m2, h;
+  Load(g, p_at, p.data(), k);
+  Load(g, q_at, q.data(), k);
+  if (!(p[0] & 1) || !(q[0] & 1)) return 0;
+  Load(g, dp_at, dp.data(), k);
+  Load(g, dq_at, dq.data(), k);
+  Load(g, cr_at, cr.data(), k);
+  // m = c ^ d mod p q from the key's CRT parts (cr = q^-1 mod p): m2 + q ((m1 - m2) cr mod p).
+  const Montgomery mod_p(p.data(), k), mod_q(q.data(), k);
+  mod_p.EnterWide(m1.data(), c);
+  mod_p.Power(m1.data(), m1.data(), dp.data());
+  mod_q.EnterWide(m2.data(), c);
+  mod_q.Power(m2.data(), m2.data(), dq.data());
+  mod_q.Leave(m2.data(), m2.data());
+  mod_p.Enter(h.data(), m2.data());
+  if (Subtract(h.data(), m1.data(), h.data(), k)) Add(h.data(), h.data(), p.data(), k);
+  mod_p.Multiply(h.data(), h.data(), cr.data());
+  uint64_t m[kMaxLimbs], carry;
+  Product(m, h.data(), q.data(), k);
+  carry = Add(m, m, m2.data(), k);
+  for (uint32_t i = k; i < words && carry; ++i) carry = ++m[i] == 0;
+  Store(g, out, m, words);
+  return 1;
+}
+
+uint32_t XeCryptBnQwNeRsaKeyGen(Guest g, uint32_t bits, uint32_t exponent, uint32_t pub, uint32_t prv) {
+  if (bits < 512 || bits > 4096 || bits % 128 || exponent < 3 || !(exponent & 1)) return 0;
+  KeyRandom random;
+  const uint32_t words = bits / 64, k = words / 2;
+  Number p, q, dp, dq, cr, t;
+  uint64_t n[kMaxLimbs];
+  do {
+    RandomPrime(p.data(), k, exponent, random);
+    do RandomPrime(q.data(), k, exponent, random);
+    while (std::equal(p.data(), p.data() + k, q.data()));
+    if (Less(p.data(), q.data(), k)) std::swap_ranges(p.data(), p.data() + k, q.data());
+    Product(n, p.data(), q.data(), k);
+  } while (!(n[words - 1] >> 63));
+  std::copy_n(p.data(), k, t.data());
+  t[0] -= 1;
+  InverseOfSmall(dp.data(), exponent, t.data(), k);
+  std::copy_n(q.data(), k, t.data());
+  t[0] -= 1;
+  InverseOfSmall(dq.data(), exponent, t.data(), k);
+  // cr = q^(p - 2) mod p.
+  std::copy_n(p.data(), k, t.data());
+  t[0] -= 1;  // p is odd: no borrow
+  for (uint32_t i = 0, borrow = 1; i < k && borrow; ++i) borrow = t[i]-- == 0;
+  const Montgomery mod_p(p.data(), k);
+  mod_p.Enter(cr.data(), q.data());
+  mod_p.Power(cr.data(), cr.data(), t.data());
+  mod_p.Leave(cr.data(), cr.data());
+  const uint32_t m_at = 16, p_at = m_at + 8 * words, q_at = p_at + 8 * k, dp_at = q_at + 8 * k, dq_at = dp_at + 8 * k,
+                 cr_at = dq_at + 8 * k;
+  for (const uint32_t key : {pub, prv}) {
+    g.Store32(key, words);
+    g.Store32(key + 4, exponent);
+    g.Store64(key + 8, 0);
+    Store(g, key + m_at, n, words);
+  }
+  Store(g, prv + p_at, p.data(), k);
+  Store(g, prv + q_at, q.data(), k);
+  Store(g, prv + dp_at, dp.data(), k);
+  Store(g, prv + dq_at, dq.data(), k);
+  Store(g, prv + cr_at, cr.data(), k);
+  return 1;
+}
+
+uint32_t XeKeysQwNeRsaPrvCrypt(uint32_t, uint32_t, uint32_t) { return 0xC0000001; }
 
 // --- step 12: MD5, HMAC-MD5, streamed HMAC-SHA-1, one-call SHA-256, single DES (source: Xenia Canary's
 // xboxkrnl_crypt.cc for the states and answers; RFC 1321, RFC 2202, FIPS 180-4 and FIPS 81 for the results) ---

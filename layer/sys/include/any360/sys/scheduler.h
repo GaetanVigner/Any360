@@ -147,7 +147,9 @@ class Scheduler {
   uint32_t Resume(Guest g, uint32_t kthread, uint32_t* previous_count);
   uint32_t Suspend(Guest g, uint32_t kthread, uint32_t* previous_count);
   uint32_t SetAffinity(Guest g, uint32_t kthread, uint32_t affinity, uint32_t previous_out);
-  uint32_t QueryBasePriority(Guest g, uint32_t kthread);
+  // The base priority as a signed increment over the process's (8): 0 for a new thread. A set returns the previous one,
+  // keeps 16 and over or -16 and under as 16 and -16, and puts the sum, in 1 to 15, in the KTHREAD's priority byte.
+  uint32_t QueryBasePriority(uint32_t kthread);
   uint32_t SetBasePriority(Guest g, uint32_t kthread, uint32_t increment);
   // KeSetPriorityThread: the KTHREAD's priority byte set (a negative value as 0), the previous one returned; 0 for no
   // thread, and a KTHREAD the scheduler does not run is read but left as it is (as Xenia).
@@ -253,8 +255,9 @@ class Scheduler {
   struct Blocks {
     uint32_t pcr, tls, stack;
   };
-  mutable std::mutex threads_mutex_;  // threads_ and blocks_
+  mutable std::mutex threads_mutex_;  // threads_, by_kthread_ and blocks_
   std::vector<Thread*> threads_;
+  std::unordered_map<uint32_t, Thread*> by_kthread_;  // the same threads, for Find
   std::unordered_map<uint32_t, Blocks> blocks_;  // reclaimable KTHREAD -> its other blocks
 };
 

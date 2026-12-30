@@ -200,6 +200,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_time_origins_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_time_origins.py)
   # What a guest DLL module's natives call in the executable (module_host.inc), against the natives' headers.
   add_test(NAME tools_module_host_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_module_host.py)
+  # Every system call any360::sys exports reaches a title through a list it includes, or is an exception with its reason.
+  add_test(NAME tools_export_bindings_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_export_bindings.py)
   # What native_recognise.py reads of a function: the state a D3D setter marks dirty too.
   add_test(NAME tools_native_recognise_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_recognise.py)
   # The titles' D3D layouts as their headers and the tests' files give them.

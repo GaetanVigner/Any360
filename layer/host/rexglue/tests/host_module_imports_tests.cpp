@@ -62,13 +62,14 @@ TableFn ModuleTable() { return reinterpret_cast<TableFn>(ModuleSymbol("test_modu
 int main() {
   uint32_t exe_count = 0;
   const ModuleImport* exe = any360_module_imports(&exe_count);
-  Check(exe && exe_count > 500, "the executable's table lists every system call and graphics export");
+  Check(exe && exe_count > 500, "the executable's table lists every system call, graphics export and display call");
   std::unordered_set<std::string> names;
   for (uint32_t i = 0; i < exe_count; ++i) {
     Check(names.insert(exe[i].name).second, std::string("one entry per name: ") + exe[i].name);
     Check(exe[i].function != nullptr, std::string("an entry has a function: ") + exe[i].name);
   }
-  for (const char* name : {"VdInitializeRingBuffer", "VdSwap", "XexLoadImage", "XamInputGetState", "NtCreateFile"}) {
+  for (const char* name : {"VdInitializeRingBuffer", "VdSwap", "XexLoadImage", "XamInputGetState", "NtCreateFile",
+                           "VdQueryVideoMode", "XGetVideoMode", "VdPersistDisplay", "VdSetDisplayModeOverride"}) {
     Check(any360::host::rexglue::FindModuleImport(exe, exe_count, name) != nullptr, std::string("listed: ") + name);
   }
   Check(any360::host::rexglue::FindModuleImport(exe, exe_count, "NoSuchCall") == nullptr, "an unknown name: null");

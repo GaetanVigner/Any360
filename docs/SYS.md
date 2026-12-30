@@ -155,8 +155,8 @@ to the reference, or, where the reference is not faithful, when the scenario tes
     `IoDismountVolumeByFileHandle`; the console-key signature pair keyed by this machine (a signature of its own, unaltered, passes); the floating-point
     state save and restore (the thread's own state, nothing to do); `XamContentLaunchImage` finding no image.
 - **The rest of Test Drive Unlimited** (MVP reached: all 278 of its system calls; scenario tests):
-  - the network: `XNetCleanup`, title server addresses not resolved (`WSAENETDOWN`), nothing to unregister
-    (`WSAEINVAL`);
+  - the network: `XNetCleanup` (the XNet keys and connections forgotten), title server addresses not resolved
+    (`WSAENETDOWN`), nothing to unregister (`WSAEINVAL`);
   - XAM: `XMsgCompleteIORequest` (result, extended error and length, the event set) and `XamGetOverlappedResult`
     (`ERROR_IO_INCOMPLETE` for a pending request unless asked to wait on its event), the virtual keyboard accepted at
     once with its default text (the reference's headless answer), a package's thumbnail kept next to its folder, the
@@ -284,10 +284,11 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   `GetFileSize`, `GetFileSizeEx`, `SetEndOfFile`, `FlushFileBuffers`, `CloseHandle` (any handle),
   `FindFirstFileA` / `FindNextFileA` (`WIN32_FIND_DATA`, matches sorted by name), `CreateDirectoryA`, `DeleteFileA`
   (files only), `MoveFileA` (never over an existing file), `CopyFileA`, `GetFileAttributesA`, `GetFileAttributesExA`,
-  `GetDiskFreeSpaceExA` (the host volume; nothing free on a read-only device), `CompareFileTime`; `SetFileAttributesA`
-  and `SetFileTime` accepted without effect, as the reference. As the reference, the last error is not set,
-  `SetFilePointerEx` takes its distance as two words (high, low), and it and `GetDiskFreeSpaceExA` store 64-bit values
-  low word first; whether the console does the same is not checked.
+  `GetDiskFreeSpaceExA` (the host volume; nothing free on a read-only device), `CompareFileTime`, `SetFileAttributesA`
+  and `SetFileTime` (kept with the file, as `NtSetInformationFile`'s). Arguments and results are those of XAPI's copies
+  in the titles: 64-bit values and FILETIMEs big-endian, high word first (the reference stores the low word first),
+  `SetFilePointerEx`'s distance in one register (the reference reads two), `GetFileAttributesExA`'s name first (the
+  reference reads it second). The last error is not set, which XAPI does.
 - **Cryptography** (`sys_io_tests`, equal to the reference over random states and data): SHA-1 and SHA-256 streamed
   through their guest states (`XeCryptShaInit` / `Update` / `Final`, `XeCryptSha256*`), `XeCryptHmacSha`, RC4
   (`XeCryptRc4Key`, `XeCryptRc4Ecb`, `XeCryptRc4`; the key schedule cycles over 16 key bytes whatever the size, as the
@@ -326,7 +327,8 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   constant mapped explicitly (address family, types, protocols, `SOL_SOCKET` and `TCP_NODELAY` options, `FIONBIO`,
   `FIONREAD`, Winsock error codes on every host). Two modes, `any360_sys_network`: `loopback` (the default: the
   console alone at 127.0.0.1, its XNADDR static at that address, binds to any address and broadcasts kept there,
-  `XNetConnect` connected, `XNetQosLookup` complete with no contact) and `off` (the console without a connection
+  `XNetConnect` then connected for the console's own address and lost for any other, up to 64 XNet keys kept,
+  `XNetQosLookup` complete with no contact) and `off` (the console without a connection
   described above, which `sys_io_tests` keeps as the reference's answers). Overlapped Winsock (`WSASend(To)`,
   `WSARecv(From)`, `WSAGetOverlappedResult`, `WSACancelOverlappedIO`) and `WSAEventSelect` work on those sockets
   (net.h). Not implemented: any network beyond the machine.

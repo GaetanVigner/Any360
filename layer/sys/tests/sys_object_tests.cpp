@@ -1020,12 +1020,23 @@ void SchedulerTests() {
   }
   CHECK(Threads().SetAffinity(gm, kx, 0x4, out + 12) == 0 && gm.Load32(out + 12) == (1u << first_cpu) && gm.Load8(kx + 0xBF) == 2);
   CHECK(Threads().SetAffinity(gm, kx, 0x2, out + 12) == 0 && gm.Load32(out + 12) == 4);
-  CHECK(Threads().QueryBasePriority(gm, kx) == 8);
-  CHECK(Threads().SetBasePriority(gm, kx, 12) == 8 && Threads().QueryBasePriority(gm, kx) == 12);
-  CHECK(Threads().SetBasePriority(gm, kx, uint32_t(-5)) == 12 && Threads().QueryBasePriority(gm, kx) == 0);
-  // KeSetPriorityThread: the previous priority back, the new one set, a negative one as 0.
-  CHECK(Threads().SetPriority(gm, kx, 17) == 0 && gm.Load8(kx + 0x70) == 17);
+  // The base priority is an increment over the process's (8), as XAPI's SetThreadPriority and GetThreadPriority use it (NFS
+  // Most Wanted 8262F400: 16 is given back as 15, -16 as -15): 0 at the start, the previous one returned by a set, 16 and
+  // over or -16 and under kept as 16 and -16; the KTHREAD's priority is the sum, in 1 to 15.
+  CHECK(Threads().QueryBasePriority(kx) == 0 && gm.Load8(kx + 0x70) == 8);
+  int32_t last = 0;
+  for (const auto& [set, kept, priority] :
+       {std::array<int32_t, 3>{1, 1, 9}, {2, 2, 10}, {-1, -1, 7}, {-2, -2, 6}, {5, 5, 13}, {-5, -5, 3}, {7, 7, 15}, {10, 7, 15},
+        {-7, -7, 1}, {-10, -7, 1}, {15, 7, 15}, {16, 16, 15}, {-16, -16, 1}, {17, 16, 15}, {-40, -16, 1}, {0, 0, 8}}) {
+    CHECK(int32_t(Threads().SetBasePriority(gm, kx, uint32_t(set))) == last);
+    CHECK(int32_t(Threads().QueryBasePriority(kx)) == kept && gm.Load8(kx + 0x70) == priority);
+    last = kept;
+  }
+  CHECK(Threads().QueryBasePriority(0) == 0 && Threads().SetBasePriority(gm, 0, 5) == 0);
+  // KeSetPriorityThread: the previous priority back, the new one set, a negative one as 0; the increment stays.
+  CHECK(Threads().SetPriority(gm, kx, 17) == 8 && gm.Load8(kx + 0x70) == 17 && Threads().QueryBasePriority(kx) == 0);
   CHECK(Threads().SetPriority(gm, kx, uint32_t(-3)) == 17 && gm.Load8(kx + 0x70) == 0);
+  CHECK(Threads().SetBasePriority(gm, kx, 3) == 0 && gm.Load8(kx + 0x70) == 11);
   CHECK(Threads().SetDisableBoost(gm, kx, 1) == 0 && Threads().SetDisableBoost(gm, kx, 0) == 1);
   // Two threads share the process TLS bitmap and have their own TLS blocks.
   std::atomic<int> slots{0};
@@ -2257,7 +2268,7 @@ void Win32FileTests() {
   g.Store32(ov + 12, 0);
   CHECK(Files().Win32Transfer(g, f, buf, 2, 0, ov, false) == 1 && g.Load32(ov) == 0 && g.Load32(ov + 4) == 2 &&
         std::memcmp(g.host(buf), "AB", 2) == 0);
-  CHECK(Files().Win32SetFilePointerEx(g, f, 0, 5, out, 0) == 1 && g.Load32(out) == 5 && g.Load32(out + 4) == 0);
+  CHECK(Files().Win32SetFilePointerEx(g, f, 5, out, 0) == 1 && g.Load64(out) == 5);
   CHECK(Files().Win32GetFileSizeEx(g, f, out) == 1 && g.Load64(out) == 16);
   CHECK(Files().Win32Transfer(g, f, buf, 1, out, 0, true) == 0);  // a read-only device
   CHECK(Files().Win32CreateFile(g, str(text, "game:\\missing"), kRead, kOpenExisting) == 0xFFFFFFFF);
@@ -2266,7 +2277,7 @@ void Win32FileTests() {
   CHECK(Files().Win32GetFileAttributes(g, str(text, "game:\\Media\\nope")) == 0xFFFFFFFF);
   CHECK(Files().Win32GetFileAttributesEx(g, str(text, "game:\\Media\\a.txt"), out) == 1 && g.Load32(out) == kAttributeNormal &&
         g.Load32(out + 32) == 2 && g.Load32(out + 20) != 0);
-  CHECK(Files().Win32GetDiskFreeSpace(g, str(text, "hdd:\\"), out, out + 8, out + 16) == 1 && g.Load32(out + 8 + 4) + g.Load32(out + 8) != 0);
+  CHECK(Files().Win32GetDiskFreeSpace(g, str(text, "hdd:\\"), out, out + 8, out + 16) == 1 && g.Load64(out + 8) != 0 && g.Load64(out) <= g.Load64(out + 8));
   const uint32_t find = Files().Win32FindFirstFile(g, str(text, "game:\\Media\\*.txt"), data);
   CHECK(find != 0xFFFFFFFF && std::string(reinterpret_cast<const char*>(g.host(data + 0x2C))) == "a.txt" && g.Load32(data + 32) == 2);
   CHECK(Files().Win32FindNextFile(g, find, data) == 1 && std::string(reinterpret_cast<const char*>(g.host(data + 0x2C))) == "b.txt");
@@ -2313,6 +2324,79 @@ void VideoTests() {
   const std::vector<uint8_t> before = g_memory;
   CHECK(VdDisplayHardwareRequest() == 0);
   CHECK(g_memory == before);
+}
+
+// The display calls display_exports.inc binds, every byte each writes against what the titles' D3D runtime and own code
+// read of them (docs/perf/archive/2026-12-25-f95-display-rsa/NOTES.md): X_VIDEO_MODE, the flags' widescreen bit,
+// X_DISPLAY_INFO, the gamma curve, the answers of the calls that write nothing, and VdPersistDisplay's kept image.
+void DisplayCallTests() {
+  Fresh();
+  auto be32 = [](uint32_t at) { return g.Load32(at); };
+  struct Mode {
+    uint32_t width, height, widescreen, hidef, flags;
+  };
+  for (const Mode& m : {Mode{1280, 720, 1, 1, 3}, Mode{640, 480, 0, 0, 0}, Mode{1920, 1080, 1, 1, 7}, Mode{1024, 768, 0, 1, 2},
+                        Mode{320, 180, 1, 0, 1}}) {
+    Video() = {};
+    Video().width = m.width, Video().height = m.height;
+    std::memset(g.host(kScratch), 0xCD, 0x100);
+    VdQueryVideoMode(g, kScratch);
+    const uint32_t expected[12] = {m.width, m.height, 0, m.widescreen, m.hidef, 0x42700000, 1, 0x4A, 1, 0, 0, 0};
+    for (uint32_t i = 0; i < 12; ++i) CHECK(be32(kScratch + 4 * i) == expected[i]);
+    CHECK(g.Load8(kScratch + 48) == 0xCD && g.Load8(kScratch + 0xFF) == 0xCD);
+    CHECK(VdQueryVideoFlags() == m.flags);
+
+    std::memset(g.host(kScratch), 0xCD, 0x100);
+    VdGetCurrentDisplayInformation(g, kScratch);
+    std::vector<uint8_t> info(0x58, 0);
+    auto put16 = [&](uint32_t at, uint32_t v) { info[at] = uint8_t(v >> 8), info[at + 1] = uint8_t(v); };
+    auto put32 = [&](uint32_t at, uint32_t v) { put16(at, v >> 16), put16(at + 2, v & 0xFFFF); };
+    put16(0x00, m.width), put16(0x02, m.height);
+    put32(0x10, m.width), put32(0x14, m.height), put32(0x18, m.width), put32(0x1C, m.height);
+    put32(0x20, 1), put32(0x30, 1);
+    put16(0x40, m.width / 4), put16(0x42, m.height / 4), put16(0x44, m.width / 4), put16(0x46, m.height / 4);
+    put16(0x48, m.width), put16(0x4A, m.height), put32(0x4C, 0x42700000), put16(0x56, m.width);
+    CHECK(std::memcmp(g.host(kScratch), info.data(), 0x58) == 0);
+    CHECK(g.Load8(kScratch + 0x58) == 0xCD && g.Load8(kScratch + 0xFF) == 0xCD);
+  }
+  Video() = {};
+
+  // VdGetCurrentDisplayGamma: type 2 (the curve the titles take for 2), power 2.2222223f; nothing else written.
+  std::memset(g.host(kScratch), 0xCD, 0x20);
+  VdGetCurrentDisplayGamma(g, kScratch, kScratch + 8);
+  CHECK(be32(kScratch) == 2 && be32(kScratch + 8) == 0x400E38E4);
+  CHECK(be32(kScratch + 4) == 0xCDCDCDCD && be32(kScratch + 12) == 0xCDCDCDCD);
+
+  // The calls the titles ignore the answer of or test once: nothing written, the answers they take the console's
+  // path on (ASIC 0x11: the retrain path and no VdInitializeEDRAM; HSIO trained; no EDRAM retrain command buffer).
+  const std::vector<uint8_t> before = g_memory;
+  CHECK(VdSetDisplayMode(0x40000000) == 0 && VdSetDisplayMode(0x48000002) == 0);
+  CHECK(VdEnableDisableClockGating(0) == 0 && VdEnableDisableClockGating(1) == 0);
+  CHECK(VdIsHSIOTrainingSucceeded() == 1);
+  CHECK(VdRetrainEDRAM() == 0 && VdRetrainEDRAMWorker() == 0);
+  CHECK(VdGetGraphicsAsicID() == 0x11);
+  CHECK(VdDisplayHardwareRequest() == 0);
+  CHECK(g_memory == before);
+
+  // VdPersistDisplay: nothing kept: 0, nothing written. D3DDevice_PersistDisplay's image ({physical copy, width,
+  // height, format}, no output): kept, 0. The reset path's zeroed block with an output: the kept copy handed back, 1,
+  // and nothing kept after it. Graphics().Reset() forgets a kept copy.
+  Graphics().Reset();
+  const uint32_t image = kScratch, zero = kScratch + 0x20, out = kScratch + 0x40;
+  std::memset(g.host(kScratch), 0, 0x60);
+  g.Store32(out, 0xCDCDCDCD);
+  CHECK(Graphics().PersistDisplay(g, zero, out) == 0 && be32(out) == 0xCDCDCDCD);
+  g.Store32(image, 0x00A00000), g.Store16(image + 4, 1280), g.Store16(image + 6, 720), g.Store32(image + 8, 0x28280106);
+  const std::vector<uint8_t> kept = g_memory;
+  CHECK(Graphics().PersistDisplay(g, image, 0) == 0 && g_memory == kept);
+  CHECK(Graphics().PersistDisplay(g, zero, out) == 1 && be32(out) == 0x00A00000);
+  g.Store32(out, 0xCDCDCDCD);
+  CHECK(Graphics().PersistDisplay(g, zero, out) == 0 && be32(out) == 0xCDCDCDCD);
+  CHECK(Graphics().PersistDisplay(g, image, 0) == 0);
+  CHECK(Graphics().PersistDisplay(g, 0, out) == 1 && be32(out) == 0x00A00000);
+  CHECK(Graphics().PersistDisplay(g, image, 0) == 0);
+  Graphics().Reset();
+  CHECK(Graphics().PersistDisplay(g, zero, out) == 0);
 }
 
 void LocaleTests() {
@@ -3923,9 +4007,7 @@ void GraphicsAudioTests() {
     CHECK(interrupts == before);
     Graphics().SetInterruptDispatch(nullptr, nullptr);
   }
-  // VdPersistDisplay: a 64-byte physical block, then 1.
   const uint32_t out = 0x1800;
-  CHECK(Graphics().PersistDisplay(gm, out) == 1);
   // VdSwap: the front buffer (a physical allocation) through its fetch constant, written into the ring as the GPU's
   // swap packets.
   {
@@ -3944,10 +4026,6 @@ void GraphicsAudioTests() {
     gm.Store32(fetch + 4, 0x00000086 | 0x7000);  // not physical memory: refused
     CHECK(!Graphics().Swap(gm, ring, fetch, 0, w, h));
   }
-  const uint32_t persisted = gm.Load32(out);
-  CHECK(persisted >= 0x100000 && persisted < 0x140000 && Memory().QueryProtect(persisted) != 0);
-  Memory().FreePhysical(0, persisted);
-  CHECK(Memory().QueryProtect(persisted) == 0);
 
   // Audio clients.
   Audio().Reset();
@@ -6165,6 +6243,170 @@ struct ConsoleIdModel {
 
 }  // namespace crypt7
 
+// RSA's private operation and key generation: PKCS #1 v2.1's RSAES-OAEP example key (oaep-int.txt: its encoded
+// message and ciphertext), the public operation undoing the private one, and the keys XeCryptBnQwNeRsaKeyGen writes.
+namespace rsa_vectors {
+constexpr const char* kN =
+    "bbf82f090682ce9c2338ac2b9da871f7368d07eed41043a440d6b6f07454f51fb8dfbaaf035c02ab61ea48ceeb6fcd4876ed520d60e1ec46"
+    "19719d8a5b8b807fafb8e0a3dfc737723ee6b4b7d93a2584ee6a649d060953748834b2454598394ee0aab12d7b61a51f527a9a41f6c1687f"
+    "e2537298ca2a8f5946f8e5fd091dbdcb";
+constexpr const char* kP =
+    "eecfae81b1b9b3c908810b10a1b5600199eb9f44aef4fda493b81a9e3d84f632124ef0236e5d1e3b7e28fae7aa040a2d5b252176459d1f39"
+    "7541ba2a58fb6599";
+constexpr const char* kQ =
+    "c97fb1f027f453f6341233eaaad1d9353f6c42d08866b1d05a0f2035028b9d869840b41666b42e92ea0da3b43204b5cfce3352524d0416a5"
+    "a441e700af461503";
+constexpr const char* kDp =
+    "54494ca63eba0337e4e24023fcd69a5aeb07dddc0183a4d0ac9b54b051f2b13ed9490975eab77414ff59c1f7692e9a2e202b38fc910a4741"
+    "74adc93c1f67c981";
+constexpr const char* kDq =
+    "471e0290ff0af0750351b7f878864ca961adbd3a8a7e991c5c0556a94c3146a7f9803f8f6f8ae342e931fd8ae47a220d1b99a495849807fe"
+    "39f9245a9836da3d";
+constexpr const char* kQInv =
+    "b06c4fdabb6301198d265bdbae9423b380f271f73453885093077fcd39e2119fc98632154f5883b167a967bf402b4e9e2e0f9656e698ea36"
+    "66edfb25798039f7";
+constexpr const char* kEm =
+    "00eb7a19ace9e3006350e329504b45e2ca82310b26dcd87d5c68f1eea8f55267c31b2e8bb4251f84d7e0b2c04626f5aff93edcfb25c9c2b3"
+    "ff8ae10e839a2ddb4cdcfe4ff47728b4a1b7c1362baad29ab48d2869d5024121435811591be392f982fb3e87d095aeb40448db972f3ac14f"
+    "7bc275195281ce32d2f1b76d4d353e2d";
+constexpr const char* kC =
+    "1253e04dc0a5397bb44a7ab87e9bf2a039a33d1e996fc82a94ccd30074c95df763722017069e5268da5d1c0b4f872cf653c11df82314a679"
+    "68dfeae28def04bb6d84b1c31d654a1970e5783bd6eb96a024c2ca2f4a90fe9f2ef5c9c140e5bb48da9536ad8700c84fc9130adea74e558d"
+    "51a74ddf85d8b50de96838d6063e0955";
+}  // namespace rsa_vectors
+
+// A big-endian hex number as the kernel's BnQwNe layout: `words` big-endian 64-bit words, the least significant first.
+void StoreBnQwNe(uint32_t at, const char* hex, uint32_t words) {
+  std::vector<uint8_t> bytes(size_t(words) * 8, 0);
+  const size_t digits = std::strlen(hex), size = digits / 2;
+  for (size_t i = 0; i < size; ++i) bytes[bytes.size() - size + i] = uint8_t(std::stoul(std::string(hex + 2 * i, 2), nullptr, 16));
+  for (uint32_t i = 0; i < words; ++i) {
+    uint64_t w = 0;
+    for (int b = 0; b < 8; ++b) w = w << 8 | bytes[8 * (words - 1 - i) + b];
+    g.Store64(at + 8 * i, w);
+  }
+}
+
+bool SameWords(uint32_t a, uint32_t b, uint32_t words) { return std::memcmp(g.host(a), g.host(b), 8 * words) == 0; }
+
+// a * b on host words (BnQwNe numbers of `wa` and `wb` words), compared with `product` of wa + wb words.
+bool ProductIs(uint32_t a, uint32_t wa, uint32_t b, uint32_t wb, uint32_t product) {
+  std::vector<uint32_t> x(2 * wa), y(2 * wb), r(2 * (wa + wb), 0);
+  for (uint32_t i = 0; i < wa; ++i) x[2 * i] = uint32_t(g.Load64(a + 8 * i)), x[2 * i + 1] = uint32_t(g.Load64(a + 8 * i) >> 32);
+  for (uint32_t i = 0; i < wb; ++i) y[2 * i] = uint32_t(g.Load64(b + 8 * i)), y[2 * i + 1] = uint32_t(g.Load64(b + 8 * i) >> 32);
+  for (size_t i = 0; i < x.size(); ++i) {
+    uint64_t carry = 0;
+    for (size_t j = 0; j < y.size(); ++j) {
+      const uint64_t t = uint64_t(x[i]) * y[j] + r[i + j] + carry;
+      r[i + j] = uint32_t(t);
+      carry = t >> 32;
+    }
+    r[i + y.size()] = uint32_t(carry);
+  }
+  for (uint32_t i = 0; i < wa + wb; ++i) {
+    if (g.Load64(product + 8 * i) != (uint64_t(r[2 * i + 1]) << 32 | r[2 * i])) return false;
+  }
+  return true;
+}
+
+void RsaPrivateTests() {
+  Fresh();
+  using namespace rsa_vectors;
+  std::mt19937_64 rng(95);
+  const uint32_t key = kScratch, in = kScratch + 0x800, out = kScratch + 0xA00, expect = kScratch + 0xC00, back = kScratch + 0xE00;
+  // XECRYPT_RSAPRV_1024: 16 words, exponent 17.
+  std::memset(g.host(key), 0xEE, 0x800);
+  g.Store32(key, 16), g.Store32(key + 4, 0x11), g.Store64(key + 8, 0);
+  StoreBnQwNe(key + 16, kN, 16);
+  StoreBnQwNe(key + 16 + 128, kP, 8);
+  StoreBnQwNe(key + 16 + 192, kQ, 8);
+  StoreBnQwNe(key + 16 + 256, kDp, 8);
+  StoreBnQwNe(key + 16 + 320, kDq, 8);
+  StoreBnQwNe(key + 16 + 384, kQInv, 8);
+  StoreBnQwNe(in, kC, 16);
+  StoreBnQwNe(expect, kEm, 16);
+  std::memset(g.host(out), 0xCD, 0x180);
+  CHECK(XeCryptBnQwNeRsaPrvCrypt(g, in, out, key) == 1);
+  CHECK(SameWords(out, expect, 16));
+  CHECK(g.Load8(out + 128) == 0xCD && g.Load8(out + 0x17F) == 0xCD);
+  CHECK(XeCryptBnQwNeRsaPubCrypt(g, expect, back, key) == 1 && SameWords(back, in, 16));
+  // The output over the input.
+  StoreBnQwNe(back, kC, 16);
+  CHECK(XeCryptBnQwNeRsaPrvCrypt(g, back, back, key) == 1 && SameWords(back, expect, 16));
+  // Random numbers below the modulus: the public operation undoes the private one, and the other way round.
+  for (int t = 0; t < 50; ++t) {
+    for (uint32_t i = 0; i < 16; ++i) g.Store64(in + 8 * i, rng());
+    g.Store64(in + 8 * 15, g.Load64(in + 8 * 15) >> 1);
+    CHECK(XeCryptBnQwNeRsaPrvCrypt(g, in, out, key) == 1);
+    CHECK(XeCryptBnQwNeRsaPubCrypt(g, out, back, key) == 1 && SameWords(back, in, 16));
+    CHECK(XeCryptBnQwNeRsaPubCrypt(g, in, out, key) == 1);
+    CHECK(XeCryptBnQwNeRsaPrvCrypt(g, out, back, key) == 1 && SameWords(back, in, 16));
+  }
+  // Refused, the output left as it was: an input not below the modulus, a key of no size or of an odd size.
+  std::memset(g.host(out), 0xCD, 128);
+  std::memcpy(g.host(in), g.host(key + 16), 128);
+  CHECK(XeCryptBnQwNeRsaPrvCrypt(g, in, out, key) == 0);
+  g.Store32(key, 0);
+  CHECK(XeCryptBnQwNeRsaPrvCrypt(g, expect, out, key) == 0);
+  g.Store32(key, 15);
+  CHECK(XeCryptBnQwNeRsaPrvCrypt(g, expect, out, key) == 0);
+  g.Store32(key, 66);  // above the largest modulus taken, 4096 bits
+  CHECK(XeCryptBnQwNeRsaPrvCrypt(g, expect, out, key) == 0);
+  CHECK(g.Load8(out) == 0xCD && g.Load8(out + 127) == 0xCD);
+
+  // XeKeysQwNeRsaPrvCrypt: the console's own keys (NFS: key 0x35, XECRYPT_RSAPRV_1024 by XeKeysGetKeyProperties) are not
+  // on a host: STATUS_UNSUCCESSFUL, which the title tests by its top two bits, and nothing written.
+  std::memset(g.host(out), 0xCD, 128);
+  for (const uint32_t number : {0x33u, 0x35u, 0x36u}) {
+    const uint32_t status = XeKeysQwNeRsaPrvCrypt(number, expect, out);
+    CHECK(status == 0xC0000001 && (status & 0xC0000000) == 0xC0000000);
+  }
+  CHECK(g.Load8(out) == 0xCD && g.Load8(out + 127) == 0xCD);
+
+  // XeCryptBnQwNeRsaKeyGen, as NFS calls it (a size from 512 to 2048 bits by 128, exponent 65537, a zeroed 34-word
+  // public key and 912-byte private key), and 4096: the headers, the modulus in both keys and P Q, P above Q, the
+  // modulus' top bit, and the private key undoing the public one.
+  for (const uint32_t bits : {512u, 640u, 1024u, 2048u, 4096u}) {
+    const uint32_t words = bits / 64, half = words / 2, pub = 0x20000, prv = 0x21000, size = 16 + 8 * words + 40 * half;
+    std::memset(g.host(pub), 0xEE, 0x1000), std::memset(g.host(prv), 0xEE, 0x2000);
+    std::memset(g.host(pub), 0, 16 + 8 * words), std::memset(g.host(prv), 0, size);
+    CHECK(XeCryptBnQwNeRsaKeyGen(g, bits, 0x10001, pub, prv) == 1);
+    for (const uint32_t k : {pub, prv}) CHECK(g.Load32(k) == words && g.Load32(k + 4) == 0x10001 && g.Load64(k + 8) == 0);
+    CHECK(SameWords(pub + 16, prv + 16, words));
+    CHECK(g.Load8(pub + 16 + 8 * words) == 0xEE && g.Load8(prv + size) == 0xEE);
+    CHECK(g.Load64(prv + 16 + 8 * (words - 1)) >> 63 == 1);
+    const uint32_t p = prv + 16 + 8 * words, q = p + 8 * half;
+    CHECK(ProductIs(p, half, q, half, prv + 16));
+    bool p_above = false;
+    for (uint32_t i = half; i-- > 0;) {
+      if (g.Load64(p + 8 * i) != g.Load64(q + 8 * i)) {
+        p_above = g.Load64(p + 8 * i) > g.Load64(q + 8 * i);
+        break;
+      }
+    }
+    CHECK(p_above);
+    const uint32_t m = 0x24000, c = m + 0x400, r = c + 0x400;
+    for (int t = 0; t < (bits > 2048 ? 1 : 4); ++t) {
+      for (uint32_t i = 0; i < words; ++i) g.Store64(m + 8 * i, rng());
+      g.Store64(m + 8 * (words - 1), g.Load64(m + 8 * (words - 1)) >> 2);
+      CHECK(XeCryptBnQwNeRsaPubCrypt(g, m, c, pub) == 1);
+      CHECK(XeCryptBnQwNeRsaPrvCrypt(g, c, r, prv) == 1 && SameWords(r, m, words));
+    }
+  }
+  // Refused with nothing written: sizes off the 128-bit step or out of range, an even or too small exponent.
+  for (const auto& [bits, exponent] : {std::pair{1000u, 0x10001u}, {256u, 0x10001u}, {4224u, 0x10001u}, {1024u, 2u}, {1024u, 1u}, {1024u, 0u}}) {
+    std::memset(g.host(0x20000), 0xEE, 0x2000);
+    CHECK(XeCryptBnQwNeRsaKeyGen(g, bits, exponent, 0x20000, 0x21000) == 0);
+    CHECK(g.Load32(0x20000) == 0xEEEEEEEE && g.Load32(0x21000) == 0xEEEEEEEE);
+  }
+  // Exponent 3: P - 1 and Q - 1 prime to it.
+  std::memset(g.host(0x20000), 0, 0x2000);
+  CHECK(XeCryptBnQwNeRsaKeyGen(g, 1024, 3, 0x20000, 0x21000) == 1);
+  for (uint32_t i = 0; i < 16; ++i) g.Store64(0x24000 + 8 * i, rng() >> (i == 15 ? 2 : 0));
+  CHECK(XeCryptBnQwNeRsaPubCrypt(g, 0x24000, 0x24400, 0x20000) == 1);
+  CHECK(XeCryptBnQwNeRsaPrvCrypt(g, 0x24400, 0x24800, 0x21000) == 1 && SameWords(0x24800, 0x24000, 16));
+}
+
 void CryptStep12SeventhTests() {
   using namespace crypt7;
   const uint32_t in = kScratch, out = kScratch + 0x400, state = kScratch + 0x600, other = kScratch + 0x700;
@@ -6743,6 +6985,7 @@ int main(int argc, char** argv) {
   GuideNuiStep12Tests();
   ProfileStep12Tests();
   CryptStep12SeventhTests();
+  RsaPrivateTests();
   MiscStep12EighthTests();
   XamStep12NinthTests();
   ObStep12TenthTests();
@@ -6763,6 +7006,7 @@ int main(int argc, char** argv) {
   CompletionPortTests();
   LocaleTests();
   VideoTests();
+  DisplayCallTests();
   Win32FileTests();
   VariableTests();
   UserProfileTests();

@@ -15,3 +15,4 @@ finished. The branches are local, in worktrees under `F:\Any360`.
 | Lock hand-over (Fable II) | `section-wait-back` 4e966cec, `section-young-waiters` d5fc1170 | tested | the owner's choice between the two |
 | Common wait counters | `wait-until-idle` 8e45cbe9 | tested | a game that counts them |
 | Fable II in slow motion under its frame rate: its loop drops late ticks | none | known, not started | the port runs its fixed step through `any360::sys::FixedSteps` (docs/SYS_BINDING.md, "Game speed"), then a run held under 30 FPS keeps real time |
+| Display calls on Any360 (display mode, widescreen, `VdPersistDisplay`: 65 calls) | on main, off by default | tested, not tried in a game | a title includes `any360/host/display_exports.inc`; check its picture size, its widescreen layout and a D3D reset |

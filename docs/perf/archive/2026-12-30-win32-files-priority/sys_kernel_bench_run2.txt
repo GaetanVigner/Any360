@@ -1,0 +1,46 @@
+sys_kernel_bench: xboxkrnl calls with the reference kernel running (tool mode, a guest thread), ns a call (fastest of 9 runs of 20000 calls); original = the reference runtime's __imp__; speed = original / Any360
+host: cycle 0.204 ns (4.90 GHz), locked compare-and-swap 1.68 ns
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  NtSetInformationFile (basic, a time)     | checking  NtSetInformationFile (basic, a time)     |       21.2 |    48285.9       0.0    0.00 |      0.0x
+  NtSetInformationFile (basic, normal)     | checking  NtSetInformationFile (basic, normal)     |       19.5 |     5678.1       0.0    0.00 |      0.0x
+  NtSetInformationFile (position)          | checking  NtSetInformationFile (position)          |       23.8 |       14.8       0.0    0.00 |      1.6x
+  NtSetInformationFile (mode)              | checking  NtSetInformationFile (mode)              |       26.7 |       25.5       0.0    0.00 |      1.0x
+  NtQueryInformationFile (network open)    | checking  NtQueryInformationFile (network open)    |     6189.3 |     6308.6       0.0    0.00 |      1.0x
+  NtQueryInformationFile (position)        | checking  NtQueryInformationFile (position)        |       26.6 |       16.1       0.0    0.00 |      1.6x
+  NtQueryFullAttributesFile                | checking  NtQueryFullAttributesFile                |     1840.0 |     5789.0     646.0    7.00 |      0.3x
+  SetFilePointerEx                         | checking  SetFilePointerEx                         |       23.0 |       11.5       0.0    0.00 |      2.0x
+  SetFileTime                              | checking  SetFileTime                              |        2.5 |    46595.1       0.0    0.00 |      0.0x
+  GetFileAttributesExA                     | checking  GetFileAttributesExA                     |     1727.3 |     5508.1     646.0    7.00 |      0.3x
+  CompareFileTime                          | checking  CompareFileTime                          |        2.7 |        3.1       0.0    0.00 |      0.9x
+  NtSetInformationFile (basic, hidden)     | checking  NtSetInformationFile (basic, hidden)     |       19.5 |   111519.4     192.0    1.00 |      0.0x
+  NtQueryInformationFile (network open, hidden) | checking  NtQueryInformationFile (network open, hidden) |     5237.3 |    72165.3     192.0    1.00 |      0.1x
+
+bounds: bound = max(floor, essential accesses at the issue rates or the work's own chain in cycles, locked RMWs x 1.68 ns, the host operation it needs timed bare); % of bound = bound / measured; ceiling = original / bound (the most any implementation gains here)
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  NtSetInformationFile (basic, a time)     | abi    |  48285.89 |     1.82 | 47229.66 | 47229.66 |        98% |     0.0x |    0.0x | limit
+  NtSetInformationFile (basic, a time)     | direct |  47784.88 |     2.46 | 47229.66 | 47229.66 |        99% |     0.0x |    0.0x | limit
+  NtSetInformationFile (basic, normal)     | abi    |   5678.09 |     2.90 |  6160.75 |  6160.75 |       109% |     0.0x |    0.0x | limit
+  NtSetInformationFile (basic, normal)     | direct |   6027.50 |     2.70 |  6160.75 |  6160.75 |       102% |     0.0x |    0.0x | limit
+  NtSetInformationFile (position)          | abi    |     14.84 |     2.48 |     0.14 |     2.48 |        17% |     9.6x |    1.6x | open
+  NtSetInformationFile (position)          | direct |     13.88 |     2.48 |     0.14 |     2.48 |        18% |     9.6x |    1.7x | open
+  NtSetInformationFile (mode)              | abi    |     25.50 |     3.18 |     0.00 |     3.18 |        12% |     8.4x |    1.0x | open
+  NtSetInformationFile (mode)              | direct |     27.82 |     2.80 |     0.00 |     2.80 |        10% |     9.5x |    1.0x | open
+  NtQueryInformationFile (network open)    | abi    |   6308.65 |     1.85 |  5822.28 |  5822.28 |        92% |     1.1x |    1.0x | limit
+  NtQueryInformationFile (network open)    | direct |   6664.72 |     2.54 |  5822.28 |  5822.28 |        87% |     1.1x |    0.9x | limit
+  NtQueryInformationFile (position)        | abi    |     16.12 |     2.46 |     0.14 |     2.46 |        15% |    10.8x |    1.6x | open
+  NtQueryInformationFile (position)        | direct |     15.34 |     2.46 |     0.14 |     2.46 |        16% |    10.8x |    1.7x | open
+  NtQueryFullAttributesFile                | abi    |   5789.03 |     2.65 |  5150.29 |  5150.29 |        89% |     0.4x |    0.3x | limit
+  NtQueryFullAttributesFile                | direct |   5889.97 |     2.46 |  5150.29 |  5150.29 |        87% |     0.4x |    0.3x | limit
+  SetFilePointerEx                         | abi    |     11.54 |     2.48 |     0.10 |     2.48 |        22% |     9.3x |    2.0x | open
+  SetFilePointerEx                         | direct |     11.34 |     2.75 |     0.10 |     2.75 |        24% |     8.4x |    2.0x | open
+  SetFileTime                              | abi    |  46595.05 |     2.67 | 44101.74 | 44101.74 |        95% |     0.0x |    0.0x | limit
+  SetFileTime                              | direct |  46283.57 |     2.48 | 44101.74 | 44101.74 |        95% |     0.0x |    0.0x | limit
+  GetFileAttributesExA                     | abi    |   5508.05 |     2.47 |  5042.08 |  5042.08 |        92% |     0.3x |    0.3x | limit
+  GetFileAttributesExA                     | direct |   5591.43 |     2.46 |  5042.08 |  5042.08 |        90% |     0.3x |    0.3x | limit
+  CompareFileTime                          | abi    |      3.09 |     2.68 |     0.14 |     2.68 |        87% |     1.0x |    0.9x | limit
+  CompareFileTime                          | direct |      2.06 |     2.48 |     0.14 |     2.48 |       120% |     1.1x |    1.3x | limit
+  NtSetInformationFile (basic, hidden)     | abi    | 111519.38 |     1.84 | 44402.39 | 44402.39 |        40% |     0.0x |    0.0x | open
+  NtSetInformationFile (basic, hidden)     | direct | 109774.26 |     2.52 | 44402.39 | 44402.39 |        40% |     0.0x |    0.0x | open
+  NtQueryInformationFile (network open, hidden) | abi    |  72165.28 |     2.67 |  4993.62 |  4993.62 |         7% |     1.0x |    0.1x | open
+  NtQueryInformationFile (network open, hidden) | direct |  71596.25 |     2.48 |  4993.62 |  4993.62 |         7% |     1.0x |    0.1x | open
+sys_kernel_bench: 13 calls, 0 answering differently

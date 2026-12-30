@@ -53,7 +53,7 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(XamLoaderSetLaunchData) X(XNetLogonGetTitleID) X(XamCreateEnumeratorHandle)                                        \
   X(XamGetPrivateEnumStructureFromHandle) X(XamNotifyCreateListener) X(XamVoiceSubmitPacket)                           \
   X(XamInputGetCapabilities) X(XMsgStartIORequestEx) X(XNotifyPositionUI) X(XamUserAreUsersFriends)                    \
-  X(XamUserCreateStatsEnumerator) X(XGetLanguage) X(XamInputSetState) X(XamEnumerate) X(XamInputGetState)              \
+  X(XamUserCreateStatsEnumerator) X(XamUserCreatePlayerEnumerator) X(XGetLanguage) X(XamInputSetState) X(XamEnumerate) X(XamInputGetState)              \
   X(XamInputGetKeystrokeEx) X(XMsgSystemProcessCall) X(XamContentCreateEnumerator) X(XamGetExecutionId)                \
   X(XamUserGetName) X(XamContentGetDeviceState) X(XGetAVPack) X(XamContentGetDeviceData) X(XamUserGetSigninInfo)       \
   X(XamShowSigninUI) X(XamShowMarketplaceUI) X(XamShowGamerCardUIForXUID) X(XamShowFriendsUI) X(XamShowMessageBoxUIEx)   \
@@ -558,6 +558,7 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   ROW(XNotifyPositionUI, {0});
   ROW(XamUserAreUsersFriends, {0, xuids + 8, 1, g_out, 0});
   ROW(XamUserCreateStatsEnumerator, {0, 0, 0, 0, 0, 0, g_out, g_out + 4});
+  ROW(XamUserCreatePlayerEnumerator, {0, 0, 0, 0, g_out, g_out + 4});
   ROW(XGetLanguage, {});
   NATIVE_ONLY(XamInputSetState, Args({0, 0, vibration}));
   NATIVE_ONLY(XamEnumerate, Args({enumerator[1], 0, g_out, 0x400, g_out + 0x800, 0}));
