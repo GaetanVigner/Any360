@@ -1,5 +1,7 @@
 # Any360: working rules
 
+[AGENTS.md](AGENTS.md) holds the rules shared by every agent, whatever tool runs it: read it too.
+
 Rules the owner set for every session working in this repository. A new session follows them as written; when the
 owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the same change.
 
