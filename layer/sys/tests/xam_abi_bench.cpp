@@ -64,7 +64,7 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(NetDll_XNetGetConnectStatus) X(NetDll_XNetQosListen) X(NetDll___WSAFDIsSet) X(NetDll_socket) X(NetDll_closesocket) \
   X(NetDll_setsockopt) X(NetDll_ioctlsocket) X(NetDll_select) X(NetDll_bind) X(NetDll_sendto) X(NetDll_recvfrom)      \
   X(NetDll_getsockname) X(NetDll_connect) X(NetDll_XNetGetEthernetLinkStatus) X(NetDll_WSACleanup) X(NetDll_XNetCleanup) \
-  X(NetDll_WSACreateEvent) X(NetDll_WSACloseEvent) X(NetDll_XNetRegisterKey) X(NetDll_XNetUnregisterKey) X(NetDll_XNetCreateKey) \
+  X(NetDll_WSACreateEvent) X(NetDll_WSAEventSelect) X(NetDll_WSACloseEvent) X(NetDll_XNetRegisterKey) X(NetDll_XNetUnregisterKey) X(NetDll_XNetCreateKey) \
   X(NetDll_XNetInAddrToString) X(NetDll_XNetInAddrToXnAddr) X(NetDll_WSAResetEvent) X(NetDll_WSAWaitForMultipleEvents) X(NetDll_getsockopt) \
   X(NetDll_listen) X(NetDll_shutdown) X(XamShowFriendRequestUI) X(XamShowGameInviteUI) X(XamShowPlayerReviewUI) \
   X(XamUserGetMembershipTierFromXUID) X(XamUserGetOnlineCountryFromXUID)
@@ -666,6 +666,7 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
     OWN(NetDll_getsockopt, Args({0, g_udp[0], 0xFFFF, 0x1008, g_out, length}), Args({0, g_udp[1], 0xFFFF, 0x1008, g_out, length}));
     OWN(NetDll_listen, Args({0, tcp[0], 1}), Args({0, tcp[1], 1}));
     OWN(NetDll_shutdown, Args({0, udp_other[0], 1}), Args({0, udp_other[1], 1}));
+    OWN(NetDll_WSAEventSelect, Args({0, g_udp[0], event[0], 1}), Args({0, g_udp[1], event[1], 1}));
     const uint64_t xuid = any360::sys::XamState().title().xuid;
     ROW(XamShowFriendRequestUI, {0, xuid});
     ROW(XamShowGameInviteUI, {0, xuid});

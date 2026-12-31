@@ -1,0 +1,51 @@
+xam_abi_bench: process affinity mask 0xFFFF
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 65319
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000014 listen 0, event F8000018
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F800000C
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  (ABI floor)                          |       2.21 |       2.16       0.0    0.00 |      1.0x
+  (bound: clock read)                  |      19.64 |      19.57       0.0    0.00 |      1.0x
+  (bound: lock + unlock)               |      14.12 |      14.02       0.0    0.00 |      1.0x
+  (bound: zero 4 KB)                   |      28.30 |      38.04       0.0    0.00 |      0.7x
+  (bound: package exists)              |    6172.50 |    4915.80       0.0    0.00 |      1.3x
+  (bound: exists + create folder)      |  274692.98 |  207587.93     160.0    1.00 |      1.3x
+  (bound: socket + no UDP reset + closesocket) |   11010.38 |   11166.80       0.0    0.00 |      1.0x
+  (bound: setsockopt)                  |     512.88 |     357.64       0.0    0.00 |      1.4x
+  (bound: ioctlsocket)                 |     398.22 |     387.39       0.0    0.00 |      1.0x
+  (bound: select)                      |     928.37 |     905.40       0.0    0.00 |      1.0x
+  (bound: getsockname)                 |    1075.95 |    1208.27       0.0    0.00 |      0.9x
+  (bound: sendto + recvfrom)           |    4694.19 |    4792.94       0.0    0.00 |      1.0x
+  (bound: connect)                     |    2050.40 |    2077.23       0.0    0.00 |      1.0x
+  NetDll_WSAEventSelect                |     101.73 |      85.42       0.0    0.00 |      1.2x
+  (bound: getsockopt)                  |      54.67 |      55.48       0.0    0.00 |      1.0x
+  (bound: listen)                      |      40.59 |      23.20       0.0    0.00 |      1.7x
+  (bound: shutdown)                    |     396.12 |     416.68       0.0    0.00 |      1.0x
+xam_abi_bench: against the (ABI floor), 1.46 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       2.21 |       2.16 |     67 |      1.5x | =
+  (bound: clock read)                  |      19.64 |      19.57 |      7 |     13.5x | r3 CEE9060/CEE92B8
+  (bound: lock + unlock)               |      14.12 |      14.02 |     10 |      9.7x | =
+  (bound: zero 4 KB)                   |      28.30 |      38.04 |      4 |     19.4x | =
+  (bound: package exists)              |    6172.50 |    4915.80 |      0 |   4235.0x | =
+  (bound: exists + create folder)      |  274692.98 |  207587.93 |      0 | 188468.6x | =
+  (bound: socket + no UDP reset + closesocket) |   11010.38 |   11166.80 |      0 |   7554.3x | =
+  (bound: setsockopt)                  |     512.88 |     357.64 |      0 |    351.9x | =
+  (bound: ioctlsocket)                 |     398.22 |     387.39 |      0 |    273.2x | =
+  (bound: select)                      |     928.37 |     905.40 |      0 |    637.0x | =
+  (bound: getsockname)                 |    1075.95 |    1208.27 |      0 |    738.2x | =
+  (bound: sendto + recvfrom)           |    4694.19 |    4792.94 |      0 |   3220.7x | =
+  (bound: connect)                     |    2050.40 |    2077.23 |      0 |   1406.8x | =
+  NetDll_WSAEventSelect                |     101.73 |      85.42 |      2 |     69.8x | -
+  (bound: getsockopt)                  |      54.67 |      55.48 |      3 |     37.5x | =
+  (bound: listen)                      |      40.59 |      23.20 |      6 |     27.8x | =
+  (bound: shutdown)                    |     396.12 |     416.68 |      0 |    271.8x | =
+xam_abi_bench: Any360 allocated per call 0.04 B in 0.0003 allocations over 1918674 timed calls
+xam_abi_bench: done

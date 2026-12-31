@@ -105,7 +105,8 @@ class Network {
   uint32_t CancelOverlapped(Guest g, uint32_t s);
   // WSAEventSelect: the socket turns non-blocking and `event` is set when one of `events` (FD_READ 1, FD_WRITE 2,
   // FD_ACCEPT 8, FD_CONNECT 0x10, FD_CLOSE 0x20) happens, once until the call that takes it (a receive, an accept, a
-  // send that would block, a connect). An accepted socket has its listener's.
+  // send that would block, a connect). The call clears the event and sets it again at once for what its sockets hold,
+  // so a title that re-selects before each wait needs no reset of its own. An accepted socket has its listener's.
   uint32_t EventSelect(uint32_t s, uint32_t event, uint32_t events);
   // Ends the thread behind the pending operations and events: the guest memory is about to go.
   void StopWatch();
@@ -164,6 +165,7 @@ class Network {
     uint32_t event = 0, events = 0;                 // WSAEventSelect's
     bool receive_seen = false, send_seen = false;   // reported, until the call that takes it
     bool connect_seen = false, close_seen = false;  // reported
+    uint32_t latched = 0;                           // FD_CONNECT, FD_CLOSE signalled: a re-select signals them again
   };
   struct Operation {
     uint32_t socket = 0;

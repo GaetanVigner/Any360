@@ -16791,6 +16791,19 @@
 "limit":"open"
 },
 {
+"function":"NetDll_WSAEventSelect",
+"measure":"through the ABI",
+"ns":85.42,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":101.73,
+"speed":null,
+"archive":"2026-12-31-wsa-event-select",
+"first":"2026-12-31-wsa-event-select",
+"limit":"stub"
+},
+{
 "function":"NetDll_WSAGetLastError",
 "measure":"through the ABI",
 "ns":2.25,

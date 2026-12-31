@@ -1258,6 +1258,73 @@ uint64_t NetResult(uint64_t s, uint32_t overlapped, uint32_t wait) {
   return Call("NetDll_WSAGetOverlappedResult", {1, s, overlapped, kNetBytes, wait, kNetFlags});
 }
 
+// A title's network loop, as Crackdown's system link runs it: both sockets re-selected, one wait, never a reset of its
+// own. A signal a call already answered must not keep the other socket from being seen.
+void ReselectedSockets() {
+  const uint64_t listening = Call("NetDll_socket", {1, 2, 1, 6}), client = Call("NetDll_socket", {1, 2, 1, 6});
+  const uint32_t to = kNetName + 0x100;
+  NetAddress(to, NetBind(listening));
+  CHECK(Call("NetDll_listen", {1, listening, 4}) == 0 && Call("NetDll_connect", {1, client, to, 16}) == 0);
+  const uint64_t stream = Call("NetDll_accept", {1, listening, 0, 0});
+  const uint64_t datagrams = Call("NetDll_socket", {1, 2, 2, 17}), sender = Call("NetDll_socket", {1, 2, 2, 17});
+  NetAddress(to, NetBind(datagrams));
+  const uint32_t first = uint32_t(Call("NetDll_WSACreateEvent", {})), second = uint32_t(Call("NetDll_WSACreateEvent", {}));
+  const auto wait = [&](uint32_t ms) {
+    CHECK(Call("NetDll_WSAEventSelect", {1, stream, first, 1}) == 0);
+    CHECK(Call("NetDll_WSAEventSelect", {1, datagrams, second, 1}) == 0);
+    G().Store32(kNetEvents, first), G().Store32(kNetEvents + 4, second);
+    return uint32_t(Call("NetDll_WSAWaitForMultipleEvents", {2, kNetEvents, 0, ms, 0}));
+  };
+  std::memcpy(g_base + kNetSend, "reselect", 8);
+  CHECK(wait(20) == 0x102);
+  CHECK(Call("NetDll_send", {1, client, kNetSend, 8, 0}) == 8);
+  CHECK(wait(5000) == 0);
+  CHECK(Call("NetDll_recv", {1, stream, kNetReceive, 64, 0}) == 8);
+  CHECK(wait(20) == 0x102);
+  CHECK(Call("NetDll_sendto", {1, sender, kNetSend, 8, 0, to, 16}) == 8);
+  CHECK(wait(5000) == 1);
+  // Data still there is signalled again by the call itself: no wait for the watch.
+  CHECK(wait(0) == 1);
+  CHECK(Call("NetDll_send", {1, client, kNetSend, 8, 0}) == 8);
+  for (int i = 0; i < 100 && wait(50) != 0; ++i) {
+  }
+  CHECK(wait(0) == 0);
+  CHECK(Call("NetDll_recv", {1, stream, kNetReceive, 64, 0}) == 8);
+  CHECK(wait(0) == 1);
+  CHECK(Call("NetDll_recvfrom", {1, datagrams, kNetReceive, 64, 0, 0, 0}) == 8);
+  CHECK(wait(20) == 0x102);
+  // One event for both: re-selecting one socket keeps the other's data signalled.
+  CHECK(Call("NetDll_sendto", {1, sender, kNetSend, 8, 0, to, 16}) == 8);
+  CHECK(wait(5000) == 1);
+  CHECK(Call("NetDll_WSAEventSelect", {1, datagrams, first, 1}) == 0);
+  CHECK(Call("NetDll_WSAEventSelect", {1, stream, first, 1}) == 0 && EventState(first, 0) == 0);
+  // FD_CONNECT and FD_CLOSE, once signalled, are signalled again by a re-select: neither happens twice.
+  const uint64_t listener = Call("NetDll_socket", {1, 2, 1, 6}), caller = Call("NetDll_socket", {1, 2, 1, 6});
+  NetAddress(to, NetBind(listener));
+  CHECK(Call("NetDll_listen", {1, listener, 4}) == 0 && Call("NetDll_WSAEventSelect", {1, caller, first, 0x30}) == 0);
+  CHECK(Call("NetDll_connect", {1, caller, to, 16}) == 0 || NetError() == 10035);
+  CHECK(EventState(first, 5000) == 0);
+  CHECK(Call("NetDll_WSAEventSelect", {1, caller, first, 0x30}) == 0 && EventState(first, 0) == 0);
+  const uint64_t taken = Call("NetDll_accept", {1, listener, 0, 0});
+  CHECK(Call("NetDll_closesocket", {1, taken}) == 0);
+  CHECK(EventState(first, 5000) == 0);
+  for (int i = 0; i < 2; ++i) CHECK(Call("NetDll_WSAEventSelect", {1, caller, second, 0x20}) == 0 && EventState(second, 5000) == 0);
+  CHECK(Call("NetDll_closesocket", {1, caller}) == 0 && Call("NetDll_closesocket", {1, listener}) == 0);
+  // A new connect starts over: the failed one's signals are not raised again while it is still pending.
+  const uint64_t deaf = Call("NetDll_socket", {1, 2, 1, 6}), again = Call("NetDll_socket", {1, 2, 1, 6});
+  const uint32_t own = uint32_t(Call("NetDll_WSACreateEvent", {}));
+  NetAddress(to, NetBind(deaf));
+  CHECK(Call("NetDll_WSAEventSelect", {1, again, own, 0x30}) == 0);
+  CHECK(Call("NetDll_connect", {1, again, to, 16}) != 0 && NetError() == 10035);
+  CHECK(EventState(own, 10000) == 0);
+  CHECK(Call("NetDll_connect", {1, again, to, 16}) != 0 && NetError() == 10035);
+  CHECK(Call("NetDll_WSAEventSelect", {1, again, own, 0x30}) == 0 && EventState(own, 0) == 0x102);
+  CHECK(Call("NetDll_closesocket", {1, again}) == 0 && Call("NetDll_closesocket", {1, deaf}) == 0);
+  for (const uint64_t socket : {stream, client, listening, datagrams, sender}) {
+    CHECK(Call("NetDll_closesocket", {1, socket}) == 0);
+  }
+}
+
 void OverlappedSockets() {
   constexpr uint64_t kSocketError = 0xFFFFFFFF;
   const uint64_t a = Call("NetDll_socket", {1, 2, 2, 17}), b = Call("NetDll_socket", {1, 2, 2, 17});
@@ -1374,6 +1441,50 @@ void OverlappedSockets() {
   Net().Reset();
 }
 
+// Crackdown's system link loop: a TCP stream and a VDP socket, each with its own event selected for FD_READ, selected
+// again before every wait-any over both, with no WSAResetEvent or WSAEnumNetworkEvents. Once the stream's bytes are
+// read, a datagram on the VDP socket must be what the wait reports.
+void StreamAndDatagramEvents() {
+  constexpr uint64_t kSocketError = 0xFFFFFFFF;
+  const uint64_t listening = Call("NetDll_socket", {1, 2, 1, 6}), client = Call("NetDll_socket", {1, 2, 1, 6});
+  const uint64_t vdp = Call("NetDll_socket", {1, 2, 2, 254}), sender = Call("NetDll_socket", {1, 2, 2, 254});
+  const uint32_t stream_to = kNetName + 0x100, datagram_to = kNetName + 0x120;
+  NetAddress(stream_to, NetBind(listening));
+  NetAddress(datagram_to, NetBind(vdp));
+  NetBind(sender);
+  CHECK(Call("NetDll_listen", {1, listening, 4}) == 0 && Call("NetDll_connect", {1, client, stream_to, 16}) == 0);
+  const uint64_t accepted = Call("NetDll_accept", {1, listening, 0, 0});
+  CHECK(accepted != kSocketError);
+  const uint32_t stream_event = uint32_t(Call("NetDll_WSACreateEvent", {}));
+  const uint32_t datagram_event = uint32_t(Call("NetDll_WSACreateEvent", {}));
+  G().Store32(kNetEvents + 0x30, stream_event), G().Store32(kNetEvents + 0x34, datagram_event);
+  const auto select_both = [&] {
+    CHECK(Call("NetDll_WSAEventSelect", {1, accepted, stream_event, 1}) == 0);
+    CHECK(Call("NetDll_WSAEventSelect", {1, vdp, datagram_event, 1}) == 0);
+  };
+  const auto wait_any = [&](uint32_t ms) {
+    return uint32_t(Call("NetDll_WSAWaitForMultipleEvents", {2, kNetEvents + 0x30, 0, ms, 0}));
+  };
+  select_both();
+  CHECK(wait_any(20) == 0x102);
+  std::memcpy(g_base + kNetSend, "tcp!vdp-frame", 13);
+  CHECK(Call("NetDll_send", {1, client, kNetSend, 4, 0}) == 4);
+  CHECK(wait_any(5000) == 0);
+  CHECK(Call("NetDll_recv", {1, accepted, kNetReceive, 64, 0}) == 4);
+  select_both();
+  CHECK(Call("NetDll_recv", {1, accepted, kNetReceive, 64, 0}) == kSocketError && NetError() == 10035);
+  CHECK(Call("NetDll_sendto", {1, sender, kNetSend + 4, 9, 0, datagram_to, 16}) == 9);
+  select_both();
+  CHECK(wait_any(5000) == 1);
+  CHECK(Call("NetDll_recvfrom", {1, vdp, kNetReceive, 64, 0, 0, 0}) == 9);
+  CHECK(std::memcmp(g_base + kNetReceive, "vdp-frame", 9) == 0);
+  select_both();
+  CHECK(wait_any(20) == 0x102);
+  for (const uint64_t s : {listening, client, accepted, vdp, sender}) CHECK(Call("NetDll_closesocket", {1, s}) == 0);
+  CHECK(Call("NetDll_WSACloseEvent", {stream_event}) == 1 && Call("NetDll_WSACloseEvent", {datagram_event}) == 1);
+  Net().Reset();
+}
+
 // RtlCaptureContext: the caller's registers in a 0xA40-byte CONTEXT, every byte of it.
 void CapturedContext() {
   constexpr uint32_t kContext = kData + 0x2000, kSize = 0xA40;
@@ -1481,6 +1592,8 @@ int main() {
   EarlierBatchAdapters();
   ConsoleSignatures();
   OverlappedSockets();
+  ReselectedSockets();
+  StreamAndDatagramEvents();
   CapturedContext();
   CompletedRequest();
   TitleEnd();

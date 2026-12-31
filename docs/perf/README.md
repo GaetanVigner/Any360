@@ -415,3 +415,4 @@ GPU functions, their cost per frame, owners and 100x targets: [gpu-functions.md]
 - [2026-12-31-cpu-mfmsr](archive/2026-12-31-cpu-mfmsr/): translated `mfmsr` without the global lock (two `cpu_flow_bench` runs)
 - [2026-12-31-cpu-bench-lines](archive/2026-12-31-cpu-bench-lines/): rows for the instructions titles use that had no time of their own: hinted and indirect branches, `twi`, `lfdux` (two runs; NOTES.md)
 - [2026-12-31-cpu-mftb](archive/2026-12-31-cpu-mftb/): mftb: the ordered counter read is the cost; `rdtsc` goes back across threads; no code change.
+- [2026-12-31-wsa-event-select](archive/2026-12-31-wsa-event-select/): a re-selected socket's event starts over, so a title that never resets its events sees its second socket

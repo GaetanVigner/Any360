@@ -280,6 +280,8 @@ uint32_t Network::Connect(Guest g, uint32_t s, uint32_t name, uint32_t length) {
   if (!refused || error == host_net::kWouldBlock || error == kWsaEInProgress) {
     std::lock_guard lock(mutex_);
     e->connected = true, e->connect_seen = e->send_seen = false;
+    // A new attempt: what the one before signalled is not signalled again.
+    e->receive_seen = e->close_seen = false, e->latched = 0;
     if (e->events) Wake();
   }
   return refused ? Fail(error) : 0;
@@ -611,6 +613,7 @@ uint32_t Network::CancelOverlapped(Guest g, uint32_t s) {
 }
 
 uint32_t Network::EventSelect(uint32_t s, uint32_t event, uint32_t events) {
+  bool watch_more = false;
   {
     std::lock_guard lock(mutex_);
     const auto it = sockets_.find(s);
@@ -618,14 +621,38 @@ uint32_t Network::EventSelect(uint32_t s, uint32_t event, uint32_t events) {
     Entry& entry = it->second;
     if (events && !event) return Fail(kWsaEInval);
     uint32_t error = 0;
-    if (host_net::SetNonBlocking(entry.host, true, error) < 0) return Fail(error);
+    if (!entry.events && host_net::SetNonBlocking(entry.host, true, error) < 0) return Fail(error);
+    const bool selected_before = entry.events != 0, fresh = entry.event != event || entry.events != events;
     entry.event = events ? event : 0, entry.events = events;
-    entry.receive_seen = entry.send_seen = false;
-    if (!events) return 0;
+    if (!events) {
+      entry.receive_seen = entry.send_seen = false;
+      return 0;
+    }
+    // The event starts over from what its sockets hold now. A direction no event asks for counts as reported; a socket
+    // the watch thread still waits on is left to it, without a host call.
+    const Guest g = Objects().guest();
+    Objects().NtClearEvent(g, event);
+    for (auto& [other, selected] : sockets_) {
+      if (selected.events == 0 || selected.event != event) continue;
+      const bool received = selected.receive_seen;
+      const bool own = &selected == &entry;
+      if (selected.latched & selected.events) Objects().NtSetEvent(g, event, 0);
+      selected.receive_seen = !(selected.events & (kFdRead | kFdAccept | kFdClose));
+      if (own) selected.send_seen = !(selected.events & (kFdWrite | kFdConnect));
+      if (!received && selected.send_seen && !(own && fresh)) {
+        selected.receive_seen = false;
+        continue;
+      }
+      Report(g, selected);
+      watch_more |= received && !selected.receive_seen;
+    }
+    watch_more |= !selected_before || !entry.send_seen;
   }
   StartWatch();
-  std::lock_guard lock(mutex_);
-  Wake();
+  if (watch_more) {
+    std::lock_guard lock(mutex_);
+    Wake();
+  }
   return 0;
 }
 
@@ -661,6 +688,7 @@ void Network::Report(Guest g, Entry& entry) {
       entry.connect_seen = true;
     }
   }
+  entry.latched |= happened & entry.events & (kFdConnect | kFdClose);
   if (happened & entry.events) Objects().NtSetEvent(g, entry.event, 0);
 }
 
