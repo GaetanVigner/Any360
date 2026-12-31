@@ -304,6 +304,6 @@
   "XMemDecompressStream": ["0.1.1203", "0.1.1203", "kXMemFailed"],
   "XMemSet": ["0.1.568", "0.1.568", "XMemSetAccepts"],
   "zlib inflate_fast": ["0.1.568", "0.1.902", "StoreGprSaveFrom"],
-  "zlib 1.2.3 inflate_fast": ["0.1.1554", "0.1.1667", "ZlibInflateFast123"]
+  "zlib 1.2.3 inflate_fast": ["0.1.1554", "0.1.1564", "InflateFast123Form"]
  }
 }
