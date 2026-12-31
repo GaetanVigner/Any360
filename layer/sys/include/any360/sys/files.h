@@ -154,6 +154,7 @@ class FileSystem {
   uint32_t QueryDirectory(Guest g, uint32_t handle, uint32_t io_status, uint32_t info, uint32_t length, uint32_t pattern, uint32_t restart);
   uint32_t QueryVolume(Guest g, uint32_t handle, uint32_t io_status, uint32_t info, uint32_t length, uint32_t info_class);
   uint32_t Flush(Guest g, uint32_t handle, uint32_t io_status);
+  uint32_t NtDeleteFile(Guest g, uint32_t attributes);
 
   // The Win32 file calls XAM exports (CreateFileA, ReadFile...), on the same open files and handles. They answer as
   // Win32 does (a handle or INVALID_HANDLE_VALUE, TRUE or FALSE) without setting the last error, as the reference.

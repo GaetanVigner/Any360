@@ -95,7 +95,7 @@
         {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
       ],
-      "proofs": {"D3D runtime": {"limit": 44, "open": 39, "unmeasured": 3}, "CRT": {"limit": 13, "open": 15, "unmeasured": 18}, "XAPI": {"limit": 1, "unmeasured": 3}, "audio (XAudio, XMA)": {"open": 2}},
+      "proofs": {"D3D runtime": {"limit": 44, "open": 39, "unmeasured": 3}, "CRT": {"limit": 13, "open": 15, "unmeasured": 18}, "XAPI": {"limit": 1, "open": 1, "unmeasured": 2}, "audio (XAudio, XMA)": {"open": 2}},
       "counted": "2026-12-30",
       "repo": "6dca86d5 2026-12-30 (fork/main)",
       "middleware": {"Lua": 883, "Havok": 6789},
@@ -211,7 +211,7 @@
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
       ],
       "note": "Counts from titles/codbo/modules.json (tools/library_ranges.py over titles/codbo/library_evidence.json, 2026-11-30), not landmark estimates. D3D: names from titles/codbo/d3d_names.json (30: 18 matched to Crackdown's and xdk_seed's by instructions with addresses and immediates masked: CoD links a newer XDK, xdk-main-jun10, whose device fields moved, mostly by +128; 12 more found by body on 2026-12-23: the stencil reference and masks, Wrap1-6) and the device layout from titles/codbo/d3d_layout.json (tools/d3d_layout_map.py: 74 of 101 fields read; a native reading an unknown field, index_buffer for SetIndices among them, is not bound until it is read). Each ready function is bound only after its in-game check on CoD's layout. Frame pacing (refresh-codbo): the GPU wait step is bound (counted as ported); D3D_RingMakeSpace and D3D_BlockUntilIdle have a native, to prove in this title; D3DQuery_GetData is not found by body.",
-      "proofs": {"D3D runtime": {"limit": 38, "open": 36, "unmeasured": 1}, "CRT": {"limit": 11, "open": 7, "unmeasured": 5}, "XAPI": {"open": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 1}},
+      "proofs": {"D3D runtime": {"limit": 38, "open": 36, "unmeasured": 1}, "CRT": {"limit": 11, "open": 7, "unmeasured": 5}, "XAPI": {"open": 3}, "audio (XAudio, XMA)": {"open": 1}},
       "counted": "2026-12-30",
       "repo": "e743e24 2026-12-26 (origin/main)",
       "middleware": {"Bink": 130},
@@ -279,7 +279,7 @@
         "Xbox Live and voice (XOnline, XHV)": [257, 0],
         "libpng / zlib": [416, 0]
       },
-      "proofs": {"D3D runtime": {"limit": 3, "open": 12, "unmeasured": 2}, "CRT": {"limit": 14, "open": 12, "unmeasured": 18}, "XAPI": {"open": 2, "unmeasured": 2}},
+      "proofs": {"D3D runtime": {"limit": 3, "open": 12, "unmeasured": 2}, "CRT": {"limit": 14, "open": 12, "unmeasured": 18}, "XAPI": {"open": 4}},
       "counted": "2026-12-30",
       "repo": "293813c 2026-12-30 (origin/main)",
       "note": "Library ranges from titles/splitsecond/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, not on any360::sys yet.",
@@ -316,7 +316,7 @@
         "Xbox Live and voice (XOnline, XHV)": [281, 0],
         "libpng / zlib": [257, 0]
       },
-      "proofs": {"D3D runtime": {"limit": 27, "open": 11, "unmeasured": 1}, "CRT": {"limit": 12, "open": 12, "unmeasured": 10}, "XAPI": {"limit": 2, "open": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 3}},
+      "proofs": {"D3D runtime": {"limit": 27, "open": 11, "unmeasured": 1}, "CRT": {"limit": 12, "open": 12, "unmeasured": 10}, "XAPI": {"limit": 2, "open": 3}, "audio (XAudio, XMA)": {"open": 3}},
       "counted": "2026-12-30",
       "repo": "a63b8cf 2026-12-25 (master)",
       "note": "Library ranges from titles/svr2009/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default.",
@@ -345,7 +345,7 @@
         "Xbox Live and voice (XOnline, XHV)": [696, 0],
         "libpng / zlib": [34, 0]
       },
-      "proofs": {"D3D runtime": {"limit": 3, "open": 18, "unmeasured": 2}, "CRT": {"limit": 15, "open": 17, "unmeasured": 18}, "XAPI": {"open": 2, "unmeasured": 2}, "audio (XAudio, XMA)": {"open": 1, "unmeasured": 1}},
+      "proofs": {"D3D runtime": {"limit": 3, "open": 18, "unmeasured": 2}, "CRT": {"limit": 15, "open": 17, "unmeasured": 18}, "XAPI": {"open": 4}, "audio (XAudio, XMA)": {"open": 1, "unmeasured": 1}},
       "counted": "2026-12-30",
       "repo": "aeed5fb 2026-12-25 (origin/main)",
       "note": "Library ranges from titles/burnoutparadise/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
@@ -423,7 +423,7 @@
         "Xbox Live and voice (XOnline, XHV)": [213, 0],
         "libpng / zlib": [291, 0]
       },
-      "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 8, "open": 3, "unmeasured": 7}, "XAPI": {"limit": 2, "unmeasured": 4}},
+      "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 8, "open": 3, "unmeasured": 7}, "XAPI": {"limit": 2, "open": 1, "unmeasured": 3}},
       "counted": "2026-12-30",
       "repo": "9808608 2026-12-25 (origin/main)",
       "note": "Library ranges from titles/farcry3/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) and the XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
@@ -534,7 +534,7 @@
         "Xbox Live and voice (XOnline, XHV)": [373, 0],
         "libpng / zlib": [30, 0]
       },
-      "proofs": {"D3D runtime": {"100x": 1, "limit": 59, "open": 38, "unmeasured": 1}, "D3DX / XGraphics": {"unmeasured": 2}, "CRT": {"limit": 16, "open": 18, "unmeasured": 6}, "XAPI": {"limit": 4, "open": 2, "unmeasured": 4}, "audio (XAudio, XMA)": {"open": 8}},
+      "proofs": {"D3D runtime": {"100x": 1, "limit": 59, "open": 38, "unmeasured": 1}, "D3DX / XGraphics": {"unmeasured": 2}, "CRT": {"limit": 16, "open": 18, "unmeasured": 6}, "XAPI": {"limit": 4, "open": 3, "unmeasured": 3}, "audio (XAudio, XMA)": {"open": 8}},
       "counted": "2026-12-30",
       "repo": "6696725 2026-12-25 (origin/main)",
       "note": "Library ranges from titles/forza2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) and the XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
@@ -599,7 +599,7 @@
         "Xbox Live and voice (XOnline, XHV)": [360, 0],
         "libpng / zlib": [23, 0]
       },
-      "proofs": {"D3D runtime": {"limit": 3, "open": 27, "unmeasured": 68}, "CRT": {"limit": 14, "open": 11, "unmeasured": 8}, "XAPI": {"limit": 1, "open": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 2}},
+      "proofs": {"D3D runtime": {"limit": 3, "open": 27, "unmeasured": 68}, "CRT": {"limit": 14, "open": 11, "unmeasured": 8}, "XAPI": {"limit": 1, "open": 3}, "audio (XAudio, XMA)": {"open": 2}},
       "counted": "2026-12-30",
       "repo": "26285a7 2026-12-26 (origin/main)",
       "note": "Library ranges from titles/gta4/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
@@ -646,7 +646,7 @@
         "audio (XAudio, XMA)": [1131, 7],
         "Xbox Live and voice (XOnline, XHV)": [887, 0]
       },
-      "proofs": {"D3D runtime": {"100x": 1, "open": 2, "unmeasured": 1}, "D3DX / XGraphics": {"unmeasured": 1}, "CRT": {"limit": 10, "open": 15, "unmeasured": 20}, "XAPI": {"limit": 1, "open": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 2}},
+      "proofs": {"D3D runtime": {"100x": 1, "open": 2, "unmeasured": 1}, "D3DX / XGraphics": {"unmeasured": 1}, "CRT": {"limit": 10, "open": 15, "unmeasured": 20}, "XAPI": {"limit": 1, "open": 3}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 2}},
       "counted": "2026-12-30",
       "repo": "e98d689 2026-12-25 (origin/main)",
       "note": "Library ranges from titles/nfsmw/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default.",
@@ -679,7 +679,7 @@
         "libpng / zlib": [8, 0],
         "Xbox Live and voice (XOnline, XHV)": [11, 0]
       },
-      "proofs": {"D3D runtime": {"100x": 1, "open": 19, "unmeasured": 25}, "D3DX / XGraphics": {"unmeasured": 2}, "CRT": {"limit": 8, "open": 15, "unmeasured": 12}, "XAPI": {"limit": 1, "open": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 5}},
+      "proofs": {"D3D runtime": {"100x": 1, "open": 19, "unmeasured": 25}, "D3DX / XGraphics": {"unmeasured": 2}, "CRT": {"limit": 8, "open": 15, "unmeasured": 12}, "XAPI": {"limit": 1, "open": 3}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 5}},
       "counted": "2026-12-30",
       "repo": "bf2107f 2026-12-25 (origin/main)",
       "note": "Library ranges from titles/sonic06/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",

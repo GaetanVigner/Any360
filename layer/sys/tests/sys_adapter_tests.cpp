@@ -611,6 +611,15 @@ void InputNetNotifyAdapters() {
         Win32LastError(G(), kKThread) == 6);
   CHECK(G().Load32(kOut) == 0x55 && G().Load32(kOut + 4) == 0x66);
   CHECK(Call("NetDll_XHttpShutdown", {1}) == 1 && Win32LastError(G(), kKThread) == 0);
+  // RtlSetLastError: kept for the thread, nothing while the word at r13 + 0x150 is set (a DPC runs).
+  SetWin32LastError(G(), kKThread, 99);
+  Call("RtlSetLastError", {7});
+  CHECK(Win32LastError(G(), kKThread) == 7);
+  const uint32_t dpc = G().Load32(kPcr + 0x150);
+  G().Store32(kPcr + 0x150, 1);
+  Call("RtlSetLastError", {8});
+  CHECK(Win32LastError(G(), kKThread) == 7);
+  G().Store32(kPcr + 0x150, dpc);
   // NtYieldExecution: STATUS_SUCCESS when another thread of this processor ran, else STATUS_NO_YIELD_PERFORMED.
   {
     const uint32_t alone = Call("NtYieldExecution", {});

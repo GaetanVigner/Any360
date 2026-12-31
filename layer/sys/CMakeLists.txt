@@ -21,7 +21,7 @@ function(any360_copy_glyphs target)
 endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/xhttp.cpp
-            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/sessions.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp
+            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/sessions.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp src/crypt_more.cpp src/crypt_sched.cpp src/rtl_strings.cpp src/object_queries.cpp src/xmem.cpp src/file_delete.cpp src/xam_win32.cpp src/misc_calls.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/time_base.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
 target_include_directories(any360_sys PUBLIC include)
@@ -95,6 +95,18 @@ add_executable(sys_version_tests tests/sys_version_tests.cpp)
 target_link_libraries(sys_version_tests PRIVATE any360_sys)
 target_compile_options(sys_version_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_version_tests COMMAND sys_version_tests)
+
+add_executable(sys_crypt_more_tests tests/sys_crypt_more_tests.cpp)
+target_link_libraries(sys_crypt_more_tests PRIVATE any360_sys)
+target_compile_options(sys_crypt_more_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_crypt_more_tests COMMAND sys_crypt_more_tests)
+any360_parallel_tests(sys_crypt_more_tests)
+
+add_executable(sys_crypt_sched_tests tests/sys_crypt_sched_tests.cpp)
+target_link_libraries(sys_crypt_sched_tests PRIVATE any360_sys)
+target_compile_options(sys_crypt_sched_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_crypt_sched_tests COMMAND sys_crypt_sched_tests)
+any360_parallel_tests(sys_crypt_sched_tests)
 # The first title a window shows names no runtime (include/any360/sys/window_titles.h): real windows on Windows.
 add_executable(sys_host_names_tests tests/sys_host_names_tests.cpp)
 target_link_libraries(sys_host_names_tests PRIVATE any360_sys)
@@ -305,6 +317,26 @@ if(WIN32)
 endif()
 add_test(NAME sys_ldi_tests COMMAND sys_ldi_tests)
 any360_parallel_tests(sys_ldi_tests)
+
+add_executable(sys_rtl_mem_io_tests tests/sys_rtl_mem_io_tests.cpp)
+target_link_libraries(sys_rtl_mem_io_tests PRIVATE any360_sys any360_alloc_meter)
+target_include_directories(sys_rtl_mem_io_tests PRIVATE tests)
+target_compile_options(sys_rtl_mem_io_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_rtl_mem_io_tests COMMAND sys_rtl_mem_io_tests)
+any360_parallel_tests(sys_rtl_mem_io_tests)
+add_executable(sys_xam_win32_tests tests/sys_xam_win32_tests.cpp)
+target_link_libraries(sys_xam_win32_tests PRIVATE any360_sys any360_alloc_meter)
+target_include_directories(sys_xam_win32_tests PRIVATE tests)
+target_compile_options(sys_xam_win32_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_xam_win32_tests COMMAND sys_xam_win32_tests)
+any360_parallel_tests(sys_xam_win32_tests)
+add_executable(sys_misc_calls_tests tests/sys_misc_calls_tests.cpp)
+target_link_libraries(sys_misc_calls_tests PRIVATE any360_sys any360_alloc_meter)
+target_include_directories(sys_misc_calls_tests PRIVATE tests)
+target_compile_options(sys_misc_calls_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_misc_calls_tests COMMAND sys_misc_calls_tests)
+any360_parallel_tests(sys_misc_calls_tests)
+
 add_executable(sys_xmem_stream_tests tests/sys_xmem_stream_tests.cpp)
 target_link_libraries(sys_xmem_stream_tests PRIVATE any360_sys)
 target_include_directories(sys_xmem_stream_tests PRIVATE tests)
@@ -439,6 +471,57 @@ if(ANY360_REFERENCE_SDK)
     add_test(NAME sys_io_tests COMMAND sys_io_tests)
     any360_parallel_tests(sys_io_tests)
     # The original against Any360 through the PowerPC ABI for step 12's calls (a benchmark, not a test).
+    add_executable(sys_crypt_more_bench tests/sys_crypt_more_bench.cpp)
+    target_include_directories(sys_crypt_more_bench PRIVATE tests)
+    target_compile_options(sys_crypt_more_bench PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_crypt_more_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_crypt_more_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+    add_executable(sys_crypt_sched_bench tests/sys_crypt_sched_bench.cpp)
+    target_include_directories(sys_crypt_sched_bench PRIVATE tests)
+    target_compile_options(sys_crypt_sched_bench PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_crypt_sched_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_crypt_sched_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+    add_executable(sys_rtl_mem_io_bench tests/sys_rtl_mem_io_bench.cpp)
+    target_include_directories(sys_rtl_mem_io_bench PRIVATE tests)
+    target_compile_options(sys_rtl_mem_io_bench PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_rtl_mem_io_bench PRIVATE any360_sys_ppc any360_alloc_meter
+            "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib" "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib"
+            "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_rtl_mem_io_bench PRIVATE any360_sys_ppc any360_alloc_meter
+            "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+    add_executable(sys_xam_win32_bench tests/sys_xam_win32_bench.cpp)
+    target_include_directories(sys_xam_win32_bench PRIVATE tests)
+    target_compile_options(sys_xam_win32_bench PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_xam_win32_bench PRIVATE any360_sys_ppc any360_alloc_meter
+            "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib" "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib"
+            "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_xam_win32_bench PRIVATE any360_sys_ppc any360_alloc_meter
+            "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+    add_executable(sys_misc_calls_bench tests/sys_misc_calls_bench.cpp)
+    target_include_directories(sys_misc_calls_bench PRIVATE tests)
+    target_compile_options(sys_misc_calls_bench PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_misc_calls_bench PRIVATE any360_sys_ppc any360_alloc_meter
+            "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib" "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib"
+            "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_misc_calls_bench PRIVATE any360_sys_ppc any360_alloc_meter
+            "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
     add_executable(sys_abi_bench tests/sys_abi_bench.cpp)
     target_include_directories(sys_abi_bench PRIVATE tests)
     target_compile_options(sys_abi_bench PRIVATE -Wall -Wextra)

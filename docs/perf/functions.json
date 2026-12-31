@@ -272,6 +272,32 @@
 "limit":"limit < 100x"
 },
 {
+"function":"_scprintf",
+"measure":"through the ABI",
+"ns":122.6,
+"bytes":80.0,
+"allocs":2.0,
+"versus":"stub",
+"versus_ns":68.0,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
+"function":"_scwprintf",
+"measure":"through the ABI",
+"ns":180.3,
+"bytes":254.0,
+"allocs":4.0,
+"versus":"stub",
+"versus_ns":68.3,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
 "function":"_set_exp",
 "measure":"a call, against the recompiled code",
 "ns":2.26,
@@ -606,6 +632,19 @@
 "ceiling":4.074418604651163,
 "of_bound":90.9090909090909,
 "limit":"limit < 100x"
+},
+{
+"function":"_vscprintf",
+"measure":"through the ABI",
+"ns":122.1,
+"bytes":80.0,
+"allocs":2.0,
+"versus":"stub",
+"versus_ns":67.9,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
 },
 {
 "function":"_wcsicmp",
@@ -2050,6 +2089,19 @@
 "limit":"open"
 },
 {
+"function":"CancelWaitableTimer",
+"measure":"through the ABI",
+"ns":12.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":94.2,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
 "function":"cctph (translated instruction)",
 "measure":"ns an instruction, registers in the context",
 "ns":0.0,
@@ -2947,6 +2999,19 @@
 "limit":"open"
 },
 {
+"function":"CreateEventA",
+"measure":"through the ABI",
+"ns":76.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":69.8,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
 "function":"CreateFiber (farcry3)",
 "measure":"through the ABI",
 "ns":17.22,
@@ -2985,6 +3050,32 @@
 "ceiling":2.873538011695907,
 "of_bound":79.35034802784223,
 "limit":"limit < 100x"
+},
+{
+"function":"CreateMutexA",
+"measure":"through the ABI",
+"ns":120.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.8,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
+"function":"CreateMutexA, named",
+"measure":"through the ABI",
+"ns":79.7,
+"bytes":32.0,
+"allocs":1.0,
+"versus":"original",
+"versus_ns":69.6,
+"speed":0.8732747804265997,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"open (slower than the original)"
 },
 {
 "function":"CreateTexture (burnoutparadise burnoutupdate)",
@@ -3285,6 +3376,19 @@
 "ceiling":9.730960854092526,
 "of_bound":54.49961210240496,
 "limit":"open"
+},
+{
+"function":"CreateWaitableTimerA",
+"measure":"through the ABI",
+"ns":75.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.3,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
 },
 {
 "function":"creqv (translated instruction)",
@@ -5525,6 +5629,19 @@
 "archive":"2026-11-19-d3d-texture-sizes",
 "first":"2026-11-19-d3d-resource-type",
 "limit":""
+},
+{
+"function":"DuplicateHandle",
+"measure":"through the ABI",
+"ns":71.2,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":103.5,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
 },
 {
 "function":"eieio (translated instruction)",
@@ -8957,6 +9074,32 @@
 "limit":"open (slower than the host)"
 },
 {
+"function":"FileTimeToLocalFileTime",
+"measure":"through the ABI",
+"ns":23.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.8,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
+"function":"FileTimeToSystemTime",
+"measure":"through the ABI",
+"ns":12.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":76.7,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
 "function":"floor",
 "measure":"a call, against the recompiled code",
 "ns":1.3,
@@ -10181,6 +10324,19 @@
 "limit":"open"
 },
 {
+"function":"GetLocalTime",
+"measure":"through the ABI",
+"ns":47.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":66.6,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
 "function":"GetModuleHandleA",
 "measure":"0 bytes, without the ABI",
 "ns":24.3,
@@ -10211,6 +10367,19 @@
 "bound_archive":"2026-12-10-fx-abi-glue",
 "ceiling":null,
 "of_bound":7.82122905027933,
+"limit":"stub"
+},
+{
+"function":"GetOverlappedResult",
+"measure":"through the ABI",
+"ns":7.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":104.3,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
 "limit":"stub"
 },
 {
@@ -10411,6 +10580,19 @@
 "archive":"2026-12-22-fable2-recognised",
 "first":"2026-12-22-fable2-recognised",
 "limit":"not bound"
+},
+{
+"function":"GetSystemTime",
+"measure":"through the ABI",
+"ns":31.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.4,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
 },
 {
 "function":"GetSystemTimeAsFileTime",
@@ -11544,6 +11726,32 @@
 "limit":""
 },
 {
+"function":"IsBadReadPtr",
+"measure":"through the ABI",
+"ns":25.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.0,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
+"function":"IsBadWritePtr",
+"measure":"through the ABI",
+"ns":24.8,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":66.4,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
 "function":"isdigit",
 "measure":"a call, against the recompiled code",
 "ns":1.63,
@@ -11608,6 +11816,19 @@
 "ceiling":1.680672268907563,
 "of_bound":91.53846153846153,
 "limit":"limit < 100x"
+},
+{
+"function":"KeCancelTimer",
+"measure":"through the ABI",
+"ns":52.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":104.3,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
 },
 {
 "function":"KeDelayExecutionThread (0)",
@@ -11741,6 +11962,19 @@
 "ceiling":2.495081967213115,
 "of_bound":91.86746987951808,
 "limit":"limit < 100x"
+},
+{
+"function":"KeInitializeMutant",
+"measure":"through the ABI",
+"ns":6.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.0,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
 },
 {
 "function":"KeLeaveCriticalRegion",
@@ -12009,6 +12243,19 @@
 "limit":"limit < 100x"
 },
 {
+"function":"KeReleaseMutant",
+"measure":"through the ABI",
+"ns":17.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":69.7,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
 "function":"KeReleaseSpinLockFromRaisedIrql",
 "measure":"through the ABI",
 "ns":2.6,
@@ -12217,6 +12464,19 @@
 "bound_archive":"2026-12-10-fx-abi-glue",
 "ceiling":null,
 "of_bound":14.736842105263158,
+"limit":"stub"
+},
+{
+"function":"KeStallExecutionProcessor",
+"measure":"through the ABI",
+"ns":1000.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.7,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
 "limit":"stub"
 },
 {
@@ -13419,6 +13679,32 @@
 "limit":""
 },
 {
+"function":"LocalAlloc",
+"measure":"through the ABI",
+"ns":39.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":66.9,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
+"function":"LocalFree",
+"measure":"through the ABI",
+"ns":47.2,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":66.3,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
 "function":"LockCpu (direct, not bound)",
 "measure":"D3D native against the title",
 "ns":420.0,
@@ -13437,6 +13723,97 @@
 "ceiling":156.86274509803923,
 "of_bound":0.6071428571428571,
 "limit":"open (slower than the title)"
+},
+{
+"function":"lstrcatA",
+"measure":"through the ABI",
+"ns":10.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":66.6,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
+"function":"lstrcatW",
+"measure":"through the ABI",
+"ns":13.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.7,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
+"function":"lstrcpyA",
+"measure":"through the ABI",
+"ns":8.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":81.0,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
+"function":"lstrcpynA",
+"measure":"through the ABI",
+"ns":6.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":66.9,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
+"function":"lstrcpynW",
+"measure":"through the ABI",
+"ns":19.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.9,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
+"function":"lstrcpyW",
+"measure":"through the ABI",
+"ns":11.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":72.0,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
+"function":"lstrlenA",
+"measure":"through the ABI",
+"ns":5.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":75.6,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
 },
 {
 "function":"lstrlenW",
@@ -16431,6 +16808,19 @@
 "limit":"open"
 },
 {
+"function":"MultiByteToWideChar",
+"measure":"through the ABI",
+"ns":50.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.6,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
 "function":"nand (translated instruction)",
 "measure":"ns an instruction, registers in the context",
 "ns":1.669,
@@ -17410,6 +17800,19 @@
 "limit":""
 },
 {
+"function":"NtDeleteFile, r5 0",
+"measure":"through the ABI",
+"ns":12131.1,
+"bytes":992.5,
+"allocs":15.01,
+"versus":"original",
+"versus_ns":71.9,
+"speed":0.0059269151189916824,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"open (slower than the original)"
+},
+{
 "function":"NtPulseEvent",
 "measure":"through the ABI",
 "ns":10.9,
@@ -17559,6 +17962,58 @@
 "archive":"2026-12-30-win32-files-priority",
 "first":"2026-12-30-file-information",
 "limit":""
+},
+{
+"function":"NtQueryIoCompletion",
+"measure":"through the ABI",
+"ns":12.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":69.0,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
+"function":"NtQueryMutant, r5 0",
+"measure":"through the ABI",
+"ns":5.2,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":71.0,
+"speed":13.653846153846153,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"NtQuerySemaphore, r5 0",
+"measure":"through the ABI",
+"ns":4.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":73.2,
+"speed":16.636363636363637,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"NtQueryTimer",
+"measure":"through the ABI",
+"ns":61.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.6,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
 },
 {
 "function":"NtSetEvent",
@@ -17947,6 +18402,19 @@
 "ceiling":47.216699801192846,
 "of_bound":2.874285714285714,
 "limit":"open"
+},
+{
+"function":"OpenMutexA, named",
+"measure":"through the ABI",
+"ns":134.0,
+"bytes":64.0,
+"allocs":2.0,
+"versus":"original",
+"versus_ns":79.8,
+"speed":0.5955223880597015,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"open (slower than the original)"
 },
 {
 "function":"or (translated instruction)",
@@ -18499,6 +18967,19 @@
 "limit":"open"
 },
 {
+"function":"QueryPerformanceCounter",
+"measure":"through the ABI",
+"ns":19.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":96.1,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
 "function":"QueryPerformanceFrequency",
 "measure":"0 bytes, without the ABI",
 "ns":1.0,
@@ -18536,6 +19017,19 @@
 "bound_archive":"2026-12-10-fx-abi-glue",
 "ceiling":null,
 "of_bound":50.0,
+"limit":"stub"
+},
+{
+"function":"ReleaseMutex",
+"measure":"through the ABI",
+"ns":32.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":82.4,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
 "limit":"stub"
 },
 {
@@ -18683,6 +19177,19 @@
 "ceiling":5.167138810198301,
 "of_bound":81.14942528735631,
 "limit":"limit < 100x"
+},
+{
+"function":"ResetEvent",
+"measure":"through the ABI",
+"ns":19.2,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":73.0,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
 },
 {
 "function":"Resolve (PM4)",
@@ -19144,6 +19651,71 @@
 "limit":"open"
 },
 {
+"function":"RtlAnsiStringToUnicodeString, r5 0",
+"measure":"through the ABI",
+"ns":12.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":73.9,
+"speed":5.959677419354839,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"RtlAnsiStringToUnicodeString, r5 1",
+"measure":"through the ABI",
+"ns":102.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":102.2,
+"speed":1.0019607843137255,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"RtlAppendStringToString, r5 0",
+"measure":"through the ABI",
+"ns":7.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":73.8,
+"speed":9.972972972972972,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"RtlAppendUnicodeStringToString, r5 0",
+"measure":"through the ABI",
+"ns":8.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":70.6,
+"speed":8.114942528735632,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"RtlAppendUnicodeToString, r5 0",
+"measure":"through the ABI",
+"ns":22.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":72.8,
+"speed":3.2941176470588234,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
 "function":"RtlCompareMemoryUlong (256 bytes equal)",
 "measure":"through the ABI",
 "ns":6.3,
@@ -19190,6 +19762,19 @@
 "limit":""
 },
 {
+"function":"RtlCompareUnicodeString, r5 1",
+"measure":"through the ABI",
+"ns":84.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":71.1,
+"speed":0.8404255319148936,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"open (slower than the original)"
+},
+{
 "function":"RtlComputeCrc32",
 "measure":"through the ABI",
 "ns":17.3,
@@ -19221,6 +19806,19 @@
 "ceiling":30.15037593984962,
 "of_bound":80.12048192771084,
 "limit":"limit < 100x"
+},
+{
+"function":"RtlCreateUnicodeString, r5 0",
+"measure":"through the ABI",
+"ns":74.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":72.0,
+"speed":0.96514745308311,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"open (slower than the original)"
 },
 {
 "function":"RtlDowncaseUnicodeChar",
@@ -19565,6 +20163,19 @@
 "limit":"open (slower than the original)"
 },
 {
+"function":"RtlMultiByteToUnicodeSize, r5 32",
+"measure":"through the ABI",
+"ns":2.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":71.3,
+"speed":31.0,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
 "function":"RtlNtStatusToDosError",
 "measure":"through the ABI",
 "ns":5.4,
@@ -19642,6 +20253,19 @@
 "ceiling":null,
 "of_bound":38.888888888888886,
 "limit":"stub"
+},
+{
+"function":"RtlSetLastError, r5 0",
+"measure":"through the ABI",
+"ns":2.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":71.0,
+"speed":30.869565217391308,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
 },
 {
 "function":"RtlSetLastNTError",
@@ -19779,6 +20403,32 @@
 "archive":"2026-12-11-fx-kernel-rtl",
 "first":"2026-12-10-fx-kernel",
 "limit":"open (slower than the original)"
+},
+{
+"function":"RtlUnicodeToMultiByteSize, r5 64",
+"measure":"through the ABI",
+"ns":2.8,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":71.0,
+"speed":25.357142857142858,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"RtlUniform",
+"measure":"through the ABI",
+"ns":3.2,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":66.0,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
 },
 {
 "function":"RtlUpcaseUnicodeChar",
@@ -19994,6 +20644,19 @@
 "limit":"open"
 },
 {
+"function":"SetEvent",
+"measure":"through the ABI",
+"ns":24.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.5,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
+},
+{
 "function":"SetFilePointerEx",
 "measure":"through the ABI",
 "ns":11.5,
@@ -20084,6 +20747,19 @@
 "archive":"2026-12-22-fable2-recognised",
 "first":"2026-12-22-fable2-recognised",
 "limit":""
+},
+{
+"function":"SetLastError",
+"measure":"through the ABI",
+"ns":4.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.6,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
 },
 {
 "function":"SetLastError (Fable II)",
@@ -20616,6 +21292,19 @@
 "ceiling":69.58250497017893,
 "of_bound":2.2968036529680367,
 "limit":"open"
+},
+{
+"function":"SetWaitableTimer",
+"measure":"through the ABI",
+"ns":77.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":72.6,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
 },
 {
 "function":"Shader helper (PM4)",
@@ -25478,6 +26167,19 @@
 "ceiling":null,
 "of_bound":0.0,
 "limit":"open"
+},
+{
+"function":"SystemTimeToFileTime",
+"measure":"through the ABI",
+"ns":10.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.2,
+"speed":null,
+"archive":"2026-12-31-sys-win32",
+"first":"2026-12-31-sys-win32",
+"limit":"stub"
 },
 {
 "function":"Texture dimensions",
@@ -32479,6 +33181,19 @@
 "limit":"open"
 },
 {
+"function":"WideCharToMultiByte",
+"measure":"through the ABI",
+"ns":104.2,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.4,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
 "function":"WindowScissorPackets (PM4)",
 "measure":"D3D native against the title",
 "ns":20.0,
@@ -32517,6 +33232,32 @@
 "ceiling":28.628230616302186,
 "of_bound":5.748571428571428,
 "limit":"open"
+},
+{
+"function":"wsprintfA",
+"measure":"through the ABI",
+"ns":79.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.9,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
+},
+{
+"function":"wsprintfW",
+"measure":"through the ABI",
+"ns":81.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.1,
+"speed":null,
+"archive":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-lot9",
+"limit":"stub"
 },
 {
 "function":"XamAlloc + XamFree",
@@ -37700,6 +38441,110 @@
 "limit":"stub"
 },
 {
+"function":"XeCryptAesCbcDecrypt",
+"measure":"through the ABI",
+"ns":43.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":70.1,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-sched",
+"first":"2026-12-31-sys-crypt-sched",
+"limit":"stub"
+},
+{
+"function":"XeCryptAesCbcEncrypt",
+"measure":"through the ABI",
+"ns":150.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":70.7,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-sched",
+"first":"2026-12-31-sys-crypt-sched",
+"limit":"stub"
+},
+{
+"function":"XeCryptAesCreateKeySchedule",
+"measure":"through the ABI",
+"ns":340.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.3,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-sched",
+"first":"2026-12-31-sys-crypt-sched",
+"limit":"stub"
+},
+{
+"function":"XeCryptAesDecryptOne",
+"measure":"through the ABI",
+"ns":16.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":70.9,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-sched",
+"first":"2026-12-31-sys-crypt-sched",
+"limit":"stub"
+},
+{
+"function":"XeCryptAesEncryptOne",
+"measure":"through the ABI",
+"ns":16.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":71.6,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-sched",
+"first":"2026-12-31-sys-crypt-sched",
+"limit":"stub"
+},
+{
+"function":"XeCryptBnDw_Copy",
+"measure":"through the ABI",
+"ns":4.8,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":66.9,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptBnDw_SwapLeBe",
+"measure":"through the ABI",
+"ns":39.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.3,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptBnDw_Zero",
+"measure":"through the ABI",
+"ns":3.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.3,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
 "function":"XeCryptBnDwLePkcs1Format",
 "measure":"256 bytes, without the ABI",
 "ns":8.4,
@@ -37797,6 +38642,45 @@
 "bound_archive":"2026-12-10-fx-abi-glue",
 "ceiling":null,
 "of_bound":32.55813953488372,
+"limit":"stub"
+},
+{
+"function":"XeCryptBnQw_SwapDwQw",
+"measure":"through the ABI",
+"ns":21.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":69.1,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptBnQw_SwapLeBe",
+"measure":"through the ABI",
+"ns":39.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":69.3,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptBnQw_Zero",
+"measure":"through the ABI",
+"ns":3.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.8,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
 "limit":"stub"
 },
 {
@@ -38598,6 +39482,45 @@
 "limit":"limit < 100x"
 },
 {
+"function":"XeCryptHmacMd5Final",
+"measure":"through the ABI",
+"ns":155.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.5,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptHmacMd5Init",
+"measure":"through the ABI",
+"ns":131.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.0,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptHmacMd5Update",
+"measure":"through the ABI",
+"ns":242.8,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.3,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
 "function":"XeCryptHmacSha (new key each call)",
 "measure":"0 bytes, without the ABI",
 "ns":128.7,
@@ -39078,6 +40001,32 @@
 "limit":"stub"
 },
 {
+"function":"XeCryptParveCbcMac",
+"measure":"through the ABI",
+"ns":4918.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":70.7,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-sched",
+"first":"2026-12-31-sys-crypt-sched",
+"limit":"stub"
+},
+{
+"function":"XeCryptParveEcb",
+"measure":"through the ABI",
+"ns":139.2,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.2,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-sched",
+"first":"2026-12-31-sys-crypt-sched",
+"limit":"stub"
+},
+{
 "function":"XeCryptSha",
 "measure":"0 bytes, without the ABI",
 "ns":42.3,
@@ -39398,6 +40347,19 @@
 "archive":"2026-11-21-sys-step12-resolve",
 "first":"2026-11-18-sys-step12-fixed-costs",
 "limit":""
+},
+{
+"function":"XeCryptSha224Init",
+"measure":"through the ABI",
+"ns":4.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":75.3,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
 },
 {
 "function":"XeCryptSha256",
@@ -39740,6 +40702,71 @@
 "archive":"2026-11-21-sys-step12-resolve",
 "first":"2026-11-18-sys-step12-fixed-costs",
 "limit":""
+},
+{
+"function":"XeCryptSha384",
+"measure":"through the ABI",
+"ns":442.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.2,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptSha384Final",
+"measure":"through the ABI",
+"ns":155.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":105.6,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptSha384Init",
+"measure":"through the ABI",
+"ns":4.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.6,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptSha384Update",
+"measure":"through the ABI",
+"ns":325.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":67.4,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
+},
+{
+"function":"XeCryptSha512",
+"measure":"through the ABI",
+"ns":444.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":65.8,
+"speed":null,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"stub"
 },
 {
 "function":"XeCryptSha512 Init+Update+Final",
@@ -40515,6 +41542,45 @@
 "limit":"limit < 100x"
 },
 {
+"function":"XMemCpy, r5 64",
+"measure":"through the ABI",
+"ns":5.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":70.5,
+"speed":12.818181818181818,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"XMemCpy, r5 65536",
+"measure":"through the ABI",
+"ns":911.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":70.1,
+"speed":0.07693996268247173,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"open (slower than the original)"
+},
+{
+"function":"XMemCpyStreaming, r5 65536",
+"measure":"through the ABI",
+"ns":904.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":71.9,
+"speed":0.0794914317302377,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"open (slower than the original)"
+},
+{
 "function":"XMemDecompressStream (gta4, code, 150000 bytes)",
 "measure":"through the ABI",
 "ns":418541.0,
@@ -40919,6 +41985,32 @@
 "ceiling":3.4797979797979797,
 "of_bound":123.36448598130842,
 "limit":"limit < 100x"
+},
+{
+"function":"XMemSet, r5 64",
+"measure":"through the ABI",
+"ns":5.7,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":71.6,
+"speed":12.561403508771928,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":""
+},
+{
+"function":"XMemSet, r5 65536",
+"measure":"through the ABI",
+"ns":474.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":71.2,
+"speed":0.15002107037505266,
+"archive":"2026-12-31-sys-crypt-rtl-mem-io",
+"first":"2026-12-31-sys-crypt-rtl-mem-io",
+"limit":"open (slower than the original)"
 },
 {
 "function":"XMsgCancelIORequest",

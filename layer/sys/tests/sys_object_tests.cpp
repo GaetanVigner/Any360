@@ -7016,6 +7016,9 @@ void SessionTests() {
     CHECK(XamState().SessionCreateHandle(g, ph) == 0 && XamState().SessionRefObjByHandle(g, g.Load32(ph), pobj) == 0);
     return g.Load32(pobj);
   };
+  // An address the object manager does not own: refused, nothing written (no release would ever drop its entry).
+  std::memset(g.host(info), 0xEE, 60);
+  CHECK(send(0xB0010, 28, {details, 0x21, 2, 1, 0, info, pnonce}) == xmsg::kHrFail && g.Load32(info) == 0xEEEEEEEEu);
   const uint32_t object = new_object();
   // Create as host with the peer network: id, key, address and nonce written, the key registered.
   std::memset(g.host(info), 0xEE, 60);

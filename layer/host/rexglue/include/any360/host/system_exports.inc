@@ -183,6 +183,117 @@ ANY360_REXGLUE_BIND_SYSTEM(KeTlsSetValue, kThreads)
 #ifndef ANY360_REXGLUE_SKIP_KeQueryPerformanceFrequency
 ANY360_REXGLUE_BIND_SYSTEM(KeQueryPerformanceFrequency, kThreads)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha224Init
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha224Init, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha384Init
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha384Init, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha384Update
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha384Update, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha384Final
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha384Final, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha384
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha384, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha512
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha512, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptHmacMd5Init
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptHmacMd5Init, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptHmacMd5Update
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptHmacMd5Update, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptHmacMd5Final
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptHmacMd5Final, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnDw_Zero
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnDw_Zero, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnDw_Copy
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnDw_Copy, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnDw_SwapLeBe
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnDw_SwapLeBe, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQw_Zero
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQw_Zero, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQw_SwapLeBe
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQw_SwapLeBe, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQw_SwapDwQw
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQw_SwapDwQw, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptAesCreateKeySchedule
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptAesCreateKeySchedule, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptAesEncryptOne
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptAesEncryptOne, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptAesDecryptOne
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptAesDecryptOne, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptAesCbcEncrypt
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptAesCbcEncrypt, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptAesCbcDecrypt
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptAesCbcDecrypt, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptParveEcb
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptParveEcb, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptParveCbcMac
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptParveCbcMac, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlAnsiStringToUnicodeString
+ANY360_REXGLUE_BIND_SYSTEM(RtlAnsiStringToUnicodeString, kMemory)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlAppendStringToString
+ANY360_REXGLUE_BIND_SYSTEM(RtlAppendStringToString, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlAppendUnicodeStringToString
+ANY360_REXGLUE_BIND_SYSTEM(RtlAppendUnicodeStringToString, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlAppendUnicodeToString
+ANY360_REXGLUE_BIND_SYSTEM(RtlAppendUnicodeToString, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlCompareUnicodeString
+ANY360_REXGLUE_BIND_SYSTEM(RtlCompareUnicodeString, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlCreateUnicodeString
+ANY360_REXGLUE_BIND_SYSTEM(RtlCreateUnicodeString, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlMultiByteToUnicodeSize
+ANY360_REXGLUE_BIND_SYSTEM(RtlMultiByteToUnicodeSize, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlUnicodeToMultiByteSize
+ANY360_REXGLUE_BIND_SYSTEM(RtlUnicodeToMultiByteSize, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlSetLastError
+ANY360_REXGLUE_BIND_SYSTEM(RtlSetLastError, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NtQuerySemaphore
+ANY360_REXGLUE_BIND_SYSTEM(NtQuerySemaphore, kFiles)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NtQueryMutant
+ANY360_REXGLUE_BIND_SYSTEM(NtQueryMutant, kFiles)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NtDeleteFile
+ANY360_REXGLUE_BIND_SYSTEM(NtDeleteFile, kFiles)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XMemCpy
+ANY360_REXGLUE_BIND_SYSTEM(XMemCpy, kMemory)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XMemCpyStreaming
+ANY360_REXGLUE_BIND_SYSTEM(XMemCpyStreaming, kMemory)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XMemSet
+ANY360_REXGLUE_BIND_SYSTEM(XMemSet, kMemory)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_KeInitializeEvent
 ANY360_REXGLUE_BIND_SYSTEM(KeInitializeEvent, kObjects)
 #endif
@@ -1467,6 +1578,75 @@ ANY360_REXGLUE_BIND_SYSTEM(XamIsSystemTitleId, kStateless)
 #ifndef ANY360_REXGLUE_SKIP_XamIsXbox1TitleId
 ANY360_REXGLUE_BIND_SYSTEM(XamIsXbox1TitleId, kStateless)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_lstrlenA
+ANY360_REXGLUE_BIND_SYSTEM(lstrlenA, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_lstrcpyA
+ANY360_REXGLUE_BIND_SYSTEM(lstrcpyA, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_lstrcpyW
+ANY360_REXGLUE_BIND_SYSTEM(lstrcpyW, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_lstrcpynA
+ANY360_REXGLUE_BIND_SYSTEM(lstrcpynA, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_lstrcpynW
+ANY360_REXGLUE_BIND_SYSTEM(lstrcpynW, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_lstrcatA
+ANY360_REXGLUE_BIND_SYSTEM(lstrcatA, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_lstrcatW
+ANY360_REXGLUE_BIND_SYSTEM(lstrcatW, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_SetLastError
+ANY360_REXGLUE_BIND_SYSTEM(SetLastError, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_CreateEventA
+ANY360_REXGLUE_BIND_SYSTEM(CreateEventA, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_CreateMutexA
+ANY360_REXGLUE_BIND_SYSTEM(CreateMutexA, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_CreateWaitableTimerA
+ANY360_REXGLUE_BIND_SYSTEM(CreateWaitableTimerA, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_OpenMutexA
+ANY360_REXGLUE_BIND_SYSTEM(OpenMutexA, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_SetEvent
+ANY360_REXGLUE_BIND_SYSTEM(SetEvent, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_ResetEvent
+ANY360_REXGLUE_BIND_SYSTEM(ResetEvent, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_ReleaseMutex
+ANY360_REXGLUE_BIND_SYSTEM(ReleaseMutex, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_SetWaitableTimer
+ANY360_REXGLUE_BIND_SYSTEM(SetWaitableTimer, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_CancelWaitableTimer
+ANY360_REXGLUE_BIND_SYSTEM(CancelWaitableTimer, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_DuplicateHandle
+ANY360_REXGLUE_BIND_SYSTEM(DuplicateHandle, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_GetOverlappedResult
+ANY360_REXGLUE_BIND_SYSTEM(GetOverlappedResult, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_GetSystemTime
+ANY360_REXGLUE_BIND_SYSTEM(GetSystemTime, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_SystemTimeToFileTime
+ANY360_REXGLUE_BIND_SYSTEM(SystemTimeToFileTime, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_FileTimeToSystemTime
+ANY360_REXGLUE_BIND_SYSTEM(FileTimeToSystemTime, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_QueryPerformanceCounter
+ANY360_REXGLUE_BIND_SYSTEM(QueryPerformanceCounter, kThreads)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_RtlGetLastError
 ANY360_REXGLUE_BIND_SYSTEM(RtlGetLastError, kStateless)
 #endif
@@ -2336,4 +2516,64 @@ ANY360_REXGLUE_BIND_SYSTEM(XamShowMarketplaceDownloadItemsUI, kXam)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLogonGetStatus
 ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLogonGetStatus, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_MultiByteToWideChar
+ANY360_REXGLUE_BIND_SYSTEM(MultiByteToWideChar, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_WideCharToMultiByte
+ANY360_REXGLUE_BIND_SYSTEM(WideCharToMultiByte, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_wsprintfA
+ANY360_REXGLUE_BIND_SYSTEM(wsprintfA, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_wsprintfW
+ANY360_REXGLUE_BIND_SYSTEM(wsprintfW, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_IsBadReadPtr
+ANY360_REXGLUE_BIND_SYSTEM(IsBadReadPtr, kMemory)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_IsBadWritePtr
+ANY360_REXGLUE_BIND_SYSTEM(IsBadWritePtr, kMemory)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_LocalAlloc
+ANY360_REXGLUE_BIND_SYSTEM(LocalAlloc, kMemory)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_LocalFree
+ANY360_REXGLUE_BIND_SYSTEM(LocalFree, kMemory)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_FileTimeToLocalFileTime
+ANY360_REXGLUE_BIND_SYSTEM(FileTimeToLocalFileTime, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_GetLocalTime
+ANY360_REXGLUE_BIND_SYSTEM(GetLocalTime, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP__scprintf
+ANY360_REXGLUE_BIND_SYSTEM(_scprintf, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP__scwprintf
+ANY360_REXGLUE_BIND_SYSTEM(_scwprintf, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP__vscprintf
+ANY360_REXGLUE_BIND_SYSTEM(_vscprintf, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlUniform
+ANY360_REXGLUE_BIND_SYSTEM(RtlUniform, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_KeInitializeMutant
+ANY360_REXGLUE_BIND_SYSTEM(KeInitializeMutant, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_KeReleaseMutant
+ANY360_REXGLUE_BIND_SYSTEM(KeReleaseMutant, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_KeCancelTimer
+ANY360_REXGLUE_BIND_SYSTEM(KeCancelTimer, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_KeStallExecutionProcessor
+ANY360_REXGLUE_BIND_SYSTEM(KeStallExecutionProcessor, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NtQueryTimer
+ANY360_REXGLUE_BIND_HANDLE(NtQueryTimer, kObjects, r3)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NtQueryIoCompletion
+ANY360_REXGLUE_BIND_HANDLE(NtQueryIoCompletion, kObjects, r3)
 #endif

@@ -49,6 +49,19 @@ of Electronic Arts and Twentieth Century Fox. This project is not affiliated wit
 `layer/sys/src/error_tables.cpp` is data derived from Xenia (`xboxkrnl_error.cc`, Copyright 2022 Ben Vanik, BSD 3-Clause
 license), through the ReXGlue SDK. The mapping itself is the one the Xbox 360 kernel applies; the lookup code is Any360's.
 
+## ExCrypt: AES schedule and Parve
+
+The XECRYPT_AES_SCHEDULE layout and the Parve block cipher of `layer/sys/src/crypt_sched.cpp` follow
+[ExCrypt](https://github.com/emoose/ExCrypt) (copyright (c) 2020 emoose, BSD 3-Clause License). The AES rounds are
+written from FIPS 197; the Parve loop (`Parve`) follows ExCrypt's `ExCryptParveEcb` step for step, same structure.
+
+## Kernel prototypes, structure layouts and behaviour read from other projects
+
+Read as descriptions of what a call takes and does, with no code copied:
+[nxdk](https://github.com/XboxDev/nxdk)'s `lib/xboxkrnl/xboxkrnl.h` (CC0-1.0; prototypes and structure layouts of the
+original Xbox), [ReactOS](https://github.com/reactos/reactos) (GPL-2.0, parts LGPL-2.1; behaviour, and RtlUniform's
+multiplier, increment and modulus) and [Wine](https://github.com/wine-mirror/wine) (LGPL-2.1 or later; behaviour). Each call's sources are in its `docs/perf/archive` notes.
+
 ## vpkd3d128 test values
 
 The `vpkd3d128` register values in `layer/cpu/tests/cpu_isa_tests.cpp` (`PackVectors`) come from Xenia's instruction

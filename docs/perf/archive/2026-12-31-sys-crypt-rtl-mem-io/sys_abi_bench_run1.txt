@@ -1,0 +1,18 @@
+sys_crypt_more_bench: ns a call (fastest of 9 runs), 256-byte inputs and arrays; original = the reference runtime's __imp__ (it stubs these: returns at once); speed = original / Any360
+  call                         |   original |     Any360    B/call  allocs |     speed
+  XeCryptSha224Init            |       75.3 |        4.4       0.0    0.00 |    17.27x
+  XeCryptSha384Init            |       67.6 |        4.1       0.0    0.00 |    16.45x
+  XeCryptSha384Update          |       67.4 |      325.9       0.0    0.00 |     0.21x
+  XeCryptSha384Final           |      105.6 |      155.4       0.0    0.00 |     0.68x
+  XeCryptSha384                |       67.2 |      442.9       0.0    0.00 |     0.15x
+  XeCryptSha512                |       65.8 |      444.0       0.0    0.00 |     0.15x
+  XeCryptHmacMd5Init           |       68.0 |      131.7       0.0    0.00 |     0.52x
+  XeCryptHmacMd5Update         |       68.3 |      242.8       0.0    0.00 |     0.28x
+  XeCryptHmacMd5Final          |       67.5 |      155.9       0.0    0.00 |     0.43x
+  XeCryptBnDw_Zero             |       67.3 |        3.6       0.0    0.00 |    18.52x
+  XeCryptBnDw_Copy             |       66.9 |        4.8       0.0    0.00 |    13.95x
+  XeCryptBnDw_SwapLeBe         |       67.3 |       39.7       0.0    0.00 |     1.69x
+  XeCryptBnQw_Zero             |       67.8 |        3.9       0.0    0.00 |    17.36x
+  XeCryptBnQw_SwapLeBe         |       69.3 |       39.5       0.0    0.00 |     1.75x
+  XeCryptBnQw_SwapDwQw         |       69.1 |       21.9       0.0    0.00 |     3.16x
+  host: memset 3.1 ns, memcpy 2.9 ns, Sha512Digest 414.5 ns (256 bytes)

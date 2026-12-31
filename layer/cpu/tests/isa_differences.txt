@@ -1,0 +1,22 @@
+# Instructions whose translation is known to give another result than the PowerPC architecture (docs/CPU.md, "Where the
+# translation differs from the ISA"), or whose result on the console no document settles. tools/cpu_tested.py keeps
+# their ids out of the "translated" state, whatever their tests and benchmarks. <mnemonic> ...: <difference>
+fadd fsub fmul fdiv fadds fsubs fmuls fdivs fsqrt fsqrts: a NaN the operation makes has the sign set, the console's has not; the payload kept of two NaN operands is the host compiler's choice
+fmadd fmsub: a NaN the operation makes has the sign set, the console's has not; the payload kept of two NaN operands is the host compiler's choice
+fmadds fmsubs fnmadds fnmsubs: rounded to double, then to single; the console rounds once
+fnmadd fnmsub: a NaN operand comes out negated; the console leaves it unchanged
+fres frsqrte: the exact result rounded; the console's estimate tables are not known
+stfs stfsu stfsx stfsux: a value that is not a single is rounded; the console truncates it
+mffs mtfsf: only the rounding mode is kept; mtfsf reads its field mask from the other end
+sraw srad: CA is clear for a shift of the most negative value by the width or more; the console sets it
+stwcx. stdcx.: store whenever memory holds the value loaded, reservation or not
+mfmsr mtmsrd: the runtime's global lock in place of the machine state's bits
+vaddfp vaddfp128 vsubfp vsubfp128 vmaddfp: a NaN the operation makes has the sign set, the console's has not; the payload kept of two NaN operands is the host's choice
+vmulfp128 vmaddfp128 vmaddcfp128: as vmaddfp; which operand's NaN the console keeps is unknown
+vnmsubfp vnmsubfp128: as vmaddfp, and a NaN result is negated; the console leaves it unchanged
+vmsum3fp128 vmsum4fp128: the console's rounding, order of the sums and NaNs are unknown
+vmaxfp vmaxfp128 vminfp vminfp128: vB when either operand is a NaN, and for two zeros; the console gives the NaN, and +0 (max) or -0 (min)
+vcmpbfp vcmpbfp128: a NaN sets no bound bit, the console both; the record form sets cr6's lt
+vrefp vrefp128 vrsqrtefp vrsqrtefp128: the bits of the console's estimates are unknown
+vexptefp vexptefp128: a NaN for +inf and -inf, 1.0 for -2^31; the bits of the console's estimates are unknown
+vlogefp vlogefp128: a NaN for a negative denormal; the bits of the console's estimates are unknown

@@ -1,0 +1,21 @@
+  call                         | original ns |  Any360 ns     bytes  allocs |     speed
+  MultiByteToWideChar          |       67.6 |       50.0       0.0    0.00 |     1.35x
+  WideCharToMultiByte          |       67.4 |      104.2       0.0    0.00 |     0.65x
+  wsprintfA                    |       67.9 |       79.7       0.0    0.00 |     0.85x
+  wsprintfW                    |       67.1 |       81.7       0.0    0.00 |     0.82x
+  IsBadReadPtr                 |       68.0 |       25.1       0.0    0.00 |     2.71x
+  IsBadWritePtr                |       66.4 |       24.8       0.0    0.00 |     2.67x
+  LocalAlloc                   |       66.9 |       39.5       0.0    0.00 |     1.69x
+  LocalFree                    |       66.3 |       47.2       0.0    0.00 |     1.41x
+  FileTimeToLocalFileTime      |       68.8 |       23.7       0.0    0.00 |     2.90x
+  GetLocalTime                 |       66.6 |       47.6       0.0    0.00 |     1.40x
+  _scprintf                    |       68.0 |      122.6      80.0    2.00 |     0.55x
+  _scwprintf                   |       68.3 |      180.3     254.0    4.00 |     0.38x
+  _vscprintf                   |       67.9 |      122.1      80.0    2.00 |     0.56x
+  RtlUniform                   |       66.0 |        3.2       0.0    0.00 |    20.32x
+  KeInitializeMutant           |       67.0 |        6.0       0.0    0.00 |    11.18x
+  KeReleaseMutant              |       69.7 |       17.9       0.0    0.00 |     3.90x
+  NtQueryTimer                 |       68.6 |       61.7       0.0    0.00 |     1.11x
+  KeCancelTimer                |      104.3 |       52.1       0.0    0.00 |     2.00x
+  KeStallExecutionProcessor    |       67.7 |     1000.4       0.0    0.00 |     0.07x
+  NtQueryIoCompletion          |       69.0 |       12.6       0.0    0.00 |     5.49x

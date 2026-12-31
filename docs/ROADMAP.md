@@ -8,7 +8,7 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 
 | section | native | total | share (progress.json) |
 |---|---:|---:|---:|
-| System calls | 879 | 2,947 | 29.8% |
+| System calls | 945 | 2,947 | 32.1% |
 | CPU instructions | 0 | 1,842 | 0.0% |
 | XDK library functions | 253 | 341 | 74.2% |
 | GPU (Xenos) | 285 | 286 | 99.7% |
@@ -20,23 +20,23 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 | 3 | GPU units | 1 / 286 | native 285, missing 1 | measured uses (captures) | fn-handler (in-game proof: Ports handler) | a native any360::gfx path with a unit test against the reference, 0 different, drawn in a title | docs/GFX.md |
 | 4 | System calls imported by a known title | 7 / 360 | native 353, stub 7 | static (imports) | fn-handler (in-game proof: Ports handler) | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 5 | Network layer: online play (sessions, matchmaking, QoS, presence) through Any360's own server; system link on a real local network | 280 / 381 | scoping, survey in progress: stub 280, native 101 | static (imports) | fn-handler (in-game proof: Ports handler) | online play tested with two clients and a loopback server; system link tested with two instances discovering and joining each other on one network; private console functions (Xnp...) of these groups: a correct local answer with a test | docs/SYS.md |
-| 6 | System calls imported by no known title: xboxkrnl crypt | 97 / 132 | stub 97, native 35 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 7 | System calls imported by no known title: xboxkrnl threading | 68 / 82 | stub 68, native 14 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 6 | System calls imported by no known title: xboxkrnl crypt | 77 / 132 | stub 77, native 55 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 7 | System calls imported by no known title: xboxkrnl threading | 64 / 82 | stub 64, native 18 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 8 | System calls imported by no known title: xboxkrnl hid | 51 / 55 | stub 51, native 4 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 9 | System calls imported by no known title: xboxkrnl usb | 40 / 42 | stub 40, native 2 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 10 | System calls imported by no known title: xboxkrnl io | 31 / 40 | stub 31, native 9 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 11 | System calls imported by no known title: xboxkrnl module | 28 / 31 | stub 28, native 3 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 10 | System calls imported by no known title: xboxkrnl module | 28 / 31 | stub 28, native 3 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 11 | System calls imported by no known title: xboxkrnl io | 27 / 40 | stub 27, native 13 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 12 | System calls imported by no known title: xboxkrnl hal | 25 / 28 | stub 23, native 3, missing 2 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 13 | System calls imported by no known title: xboxkrnl audio | 22 / 22 | stub 22 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 14 | System calls imported by no known title: xboxkrnl rtl | 21 / 32 | stub 21, native 11 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 15 | System calls imported by no known title: xboxkrnl devices | 16 / 16 | stub 16 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 16 | System calls imported by no known title: xboxkrnl misc | 14 / 28 | native 14, stub 13, missing 1 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 14 | System calls imported by no known title: xboxkrnl devices | 16 / 16 | stub 16 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 15 | System calls imported by no known title: xboxkrnl misc | 14 / 28 | native 14, stub 13, missing 1 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 16 | System calls imported by no known title: xboxkrnl rtl | 14 / 32 | native 18, stub 14 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 17 | System calls imported by no known title: xboxkrnl debug | 13 / 13 | stub 12, missing 1 | none (unused) | fn-handler | a documented offline answer with a test, never a silent stub | docs/SYS.md |
 | 18 | System calls imported by no known title: xboxkrnl memory | 13 / 17 | stub 13, native 4 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 19 | System calls imported by no known title: xboxkrnl ob | 4 / 10 | native 6, stub 4 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 20 | System calls imported by no known title: xboxkrnl strings | 4 / 5 | stub 3, missing 1, native 1 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 21 | System calls imported by no known title: xboxkrnl video | 2 / 52 | native 50, missing 2 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 22 | System calls imported by no known title: xboxkrnl info | 1 / 4 | native 3, missing 1 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 20 | System calls imported by no known title: xboxkrnl video | 2 / 52 | native 50, missing 2 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 21 | System calls imported by no known title: xboxkrnl info | 1 / 4 | native 3, missing 1 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 22 | System calls imported by no known title: xboxkrnl strings | 1 / 5 | native 4, missing 1 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 23 | System calls imported by no known title: xboxkrnl audio xma | 0 / 1 | native 1 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 24 | System calls imported by no known title: xboxkrnl usbcam | 0 / 5 | native 5 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 25 | System calls imported by no known title: xam ui | 300 / 319 | stub 299, native 19, missing 1 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
@@ -47,13 +47,13 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 | 30 | System calls imported by no known title: xam content | 48 / 66 | stub 48, native 18 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 31 | System calls imported by no known title: xam module | 45 / 50 | stub 45, native 5 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 32 | System calls imported by no known title: xam media | 44 / 54 | stub 44, native 10 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 33 | System calls imported by no known title: xam win32 | 40 / 54 | stub 40, native 14 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 34 | System calls imported by no known title: xam background download | 34 / 34 | stub 34 | none (unused) | fn-handler | a documented offline answer with a test, never a silent stub | docs/SYS.md |
-| 35 | System calls imported by no known title: xam nui | 30 / 50 | stub 30, native 20 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 36 | System calls imported by no known title: xam rtl | 29 / 33 | stub 29, native 4 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 37 | System calls imported by no known title: xam input | 24 / 30 | stub 24, native 6 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 38 | System calls imported by no known title: xam fitness | 22 / 22 | stub 22 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
-| 39 | System calls imported by no known title: xam debug | 20 / 25 | stub 20, native 5 | none (unused) | fn-handler | a documented offline answer with a test, never a silent stub | docs/SYS.md |
+| 33 | System calls imported by no known title: xam background download | 34 / 34 | stub 34 | none (unused) | fn-handler | a documented offline answer with a test, never a silent stub | docs/SYS.md |
+| 34 | System calls imported by no known title: xam nui | 30 / 50 | stub 30, native 20 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 35 | System calls imported by no known title: xam rtl | 27 / 33 | stub 27, native 6 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 36 | System calls imported by no known title: xam input | 24 / 30 | stub 24, native 6 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 37 | System calls imported by no known title: xam fitness | 22 / 22 | stub 22 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
+| 38 | System calls imported by no known title: xam debug | 20 / 25 | stub 20, native 5 | none (unused) | fn-handler | a documented offline answer with a test, never a silent stub | docs/SYS.md |
+| 39 | System calls imported by no known title: xam win32 | 14 / 54 | native 40, stub 14 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 40 | System calls imported by no known title: xam task | 13 / 13 | stub 13 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 41 | System calls imported by no known title: xam other | 7 / 7 | stub 7 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
 | 42 | System calls imported by no known title: xam crypt | 6 / 6 | stub 6 | none (unused) | fn-handler | unit tests of every output, a bench, 100x or an archived limit proof | docs/SYS.md |
@@ -84,7 +84,7 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 | CPU instructions | 1081 | 64 | 400 | 41,556,565 | this toolkit: an Any360 translator from the XEX's PowerPC words (layer/cpu) |
 | XDK library functions | 88 | 0 | 78 | 7,844 | the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository |
 | GPU units | 1 | 0 | 1 | 1,502 | the GPU sessions (any360::gfx) |
-| System calls | 2068 | 0 | 63 | 339 | any360::sys |
+| System calls | 2002 | 0 | 63 | 339 | any360::sys |
 
 ## Xbox platform functions by title
 
@@ -102,7 +102,7 @@ Counted on 2026-12-30: what each title imports or links from the Xbox platform, 
 | libpng / zlib | 2 / 203 | - | 0 / 67 | 0 / 32 | 0 / 146 | 0 / 416 | 0 / 257 | 0 / 34 | 0 / 383 | 0 / 291 | 0 / 30 | 0 / 23 | - | 0 / 8 |
 | kernel import thunks | 0 / 2 | 0 / 96 | - | - | - | - | - | - | - | - | - | - | - | - |
 | **all** | **456 / 6,831 (6.7%)** | **455 / 16,554 (2.7%)** | **414 / 5,305 (7.8%)** | **357 / 2,725 (13.1%)** | **353 / 6,341 (5.6%)** | **65 / 9,522 (0.7%)** | **348 / 2,973 (11.7%)** | **373 / 5,189 (7.2%)** | **300 / 7,011 (4.3%)** | **351 / 3,724 (9.4%)** | **424 / 3,649 (11.6%)** | **374 / 2,225 (16.8%)** | **414 / 6,462 (6.4%)** | **252 / 6,101 (4.1%)** |
-| bound, proof 100x / limit / open / unmeasured | 1 / 78 / 91 / 38 | 0 / 58 / 56 / 24 | 1 / 40 / 64 / 6 | 0 / 49 / 46 / 7 | 0 / 35 / 33 / 10 | 0 / 17 / 26 / 22 | 0 / 41 / 28 / 12 | 0 / 18 / 38 / 23 | 0 / 11 / 22 / 13 | 0 / 10 / 3 / 12 | 1 / 79 / 66 / 13 | 0 / 18 / 42 / 77 | 1 / 11 / 24 / 25 | 1 / 9 / 41 / 45 |
+| bound, proof 100x / limit / open / unmeasured | 1 / 78 / 91 / 38 | 0 / 58 / 57 / 23 | 1 / 40 / 64 / 6 | 0 / 49 / 47 / 6 | 0 / 35 / 33 / 10 | 0 / 17 / 28 / 20 | 0 / 41 / 29 / 11 | 0 / 18 / 40 / 21 | 0 / 11 / 22 / 13 | 0 / 10 / 4 / 11 | 1 / 79 / 67 / 12 | 0 / 18 / 43 / 76 | 1 / 11 / 25 / 24 | 1 / 9 / 42 / 44 |
 | covered by a bound parent | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | bound, waiting for the in-game check (not in use) | 2 | 17 | 0 | 2 | 2 | 1 | 1 | 5 | 1 | 0 | 3 | 0 | 6 | 4 |
 | Any360 build is optional (its switch) | - | SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR) | - | - | - | - | - | - | - | - | - | - | - | - |
@@ -661,7 +661,7 @@ The full list is in db/roadmap.json.
 
 ## System calls
 
-2068 not native, 63 used by a known title. Owner: any360::sys.
+2002 not native, 63 used by a known title. Owner: any360::sys.
 
 | rank | unit | family | state | use | share | cumulative | source | by title |
 |---:|---|---|---|---:|---:|---:|---|---|
@@ -729,5 +729,5 @@ The full list is in db/roadmap.json.
 | 62 | XamUserCreatePlayerEnumerator | user | stub | 1 | 0.29% | 99.7% | static call sites | nfsmw 1 |
 | 63 | XeKeysQwNeRsaPrvCrypt | crypt | stub | 1 | 0.29% | 100.0% | static call sites | nfsmw 1 |
 
-Not used by any known title (2005), by family and state: ui (stub) 299, debug monitor (stub) 255, misc (stub) 181, net (stub) 168, crypt (stub) 103, info (stub) 94, module (stub) 73, graphics (stub) 69, threading (stub) 68, user (stub) 57, hid (stub) 51, rtl (stub) 50, content (stub) 48, media (stub) 44, win32 (stub) 40, usb (stub) 40, background download (stub) 34, debug (stub) 32, io (stub) 31, nui (stub) 30, party (stub) 25, input (stub) 24, hal (stub) 23, audio (stub) 22, fitness (stub) 22, memory (stub) 19, live (stub) 18, devices (stub) 16, voice (stub) 13, task (stub) 13, other (stub) 7, notify (stub) 6, file (stub) 6, ob (stub) 4, msg (stub) 3, content device (stub) 3, strings (stub) 3, hal (missing) 2, misc (missing) 2, video (missing) 2, debug (missing) 1, strings (missing) 1, locale (stub) 1, info (missing) 1, ui (missing) 1.
+Not used by any known title (1939), by family and state: ui (stub) 299, debug monitor (stub) 255, misc (stub) 181, net (stub) 168, info (stub) 94, crypt (stub) 83, module (stub) 73, graphics (stub) 69, threading (stub) 64, user (stub) 57, hid (stub) 51, content (stub) 48, media (stub) 44, rtl (stub) 41, usb (stub) 40, background download (stub) 34, debug (stub) 32, nui (stub) 30, io (stub) 27, party (stub) 25, input (stub) 24, hal (stub) 23, audio (stub) 22, fitness (stub) 22, memory (stub) 19, live (stub) 18, devices (stub) 16, win32 (stub) 14, voice (stub) 13, task (stub) 13, other (stub) 7, notify (stub) 6, file (stub) 6, ob (stub) 4, msg (stub) 3, content device (stub) 3, hal (missing) 2, misc (missing) 2, video (missing) 2, debug (missing) 1, strings (missing) 1, locale (stub) 1, info (missing) 1, ui (missing) 1.
 The full list is in db/roadmap.json.

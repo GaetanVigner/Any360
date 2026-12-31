@@ -682,7 +682,14 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   // The session table: each side gets the same message buffers. Session A is made and closed by its row; session B is
   // made once here, with one public member added and removed by its row. Neither hosts, so no key is made.
   {
-    const uint32_t a = g_side + 0x800, b = g_side + 0x840, info = g_in + 0x900, nonce = g_in + 0x940;
+    uint32_t objects[2] = {};
+    for (uint32_t& object : objects) {
+      const uint32_t at = g_side + 0x800;
+      Call(Native("XamSessionCreateHandle"), Args({at}));
+      Call(Native("XamSessionRefObjByHandle"), Args({Load32(at), at + 4}));
+      object = Load32(at + 4);
+    }
+    const uint32_t a = objects[0], b = objects[1], info = g_in + 0x900, nonce = g_in + 0x940;
     const uint32_t create_a = g_in + 0x800, create_b = g_in + 0x820, close_a = g_in + 0x840, join_b = g_in + 0x860,
                    modify_b = g_in + 0x880, details_b = g_in + 0x8A0, users = g_in + 0x960, size = g_in + 0x970;
     for (const auto& [at, object] : {std::pair{create_a, a}, std::pair{create_b, b}}) {

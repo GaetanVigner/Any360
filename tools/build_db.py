@@ -197,6 +197,7 @@ def build_system_calls(sdk, known, native):
     used = {t: {i['name'] for i in k['coverage'].get('imports', [])} for t, k in known.items()}
     ported = {t: port_imports(Path(k['config']['port_src'])) & used[t] if k['config'].get('port_src') else set() for t, k in known.items()}
     stub = native.get('stub', {})
+    notes = native.get('notes', {})  # what a native call's behaviour rests on
     rows = []
     for name, e in exports.items():
         if e['ordinal'] is None and name.startswith(XDK_PREFIXES):
@@ -210,6 +211,8 @@ def build_system_calls(sdk, known, native):
                'any360': state, 'titles': titles_using}
         if name in stub:
             row['note'] = stub[name]
+        elif name in notes:
+            row['note'] = notes[name]
         rows.append(row)
     # Imports of a known title the reference does not know at all.
     for t in known:

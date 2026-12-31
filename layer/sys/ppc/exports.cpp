@@ -9,6 +9,11 @@
 #include <cstddef>
 #include <cstring>
 
+#include "any360/sys/crypt_sched.h"
+#include "any360/sys/crypt_more.h"
+#include "any360/sys/object_queries.h"
+#include "any360/sys/rtl_strings.h"
+#include "any360/sys/xmem.h"
 #include "any360/sys/audio.h"
 #include "any360/sys/camera.h"
 #include "any360/sys/variables.h"
@@ -31,6 +36,8 @@
 #include "any360/sys/win32.h"
 #include "any360/sys/xam_messages.h"
 #include "any360/sys/xam.h"
+#include "any360/sys/xam_win32.h"
+#include "any360/sys/misc_calls.h"
 
 #define ANY360_SYS_EXPORT(name) extern "C" void any360_##name(PPCContext& ctx, [[maybe_unused]] uint8_t* base)
 
@@ -275,6 +282,50 @@ ANY360_SYS_EXPORT(KeQueryPerformanceFrequency) { ctx.r3.u64 = KeQueryPerformance
 
 // Batch 5: the object manager (verified by sys_object_tests against the NT semantics, see docs/SYS.md).
 static uint32_t ThreadOf(PPCContext& ctx, uint8_t* base) { return Guest{base}.Load32(ctx.r13.u32 + 0x100); }
+
+ANY360_SYS_EXPORT(XeCryptSha224Init) { XeCryptSha224Init({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(XeCryptSha384Init) { XeCryptSha384Init({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(XeCryptSha384Update) { XeCryptSha384Update({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptSha384Final) { XeCryptSha384Final({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptSha384) {
+  XeCryptSha384({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32);
+}
+ANY360_SYS_EXPORT(XeCryptSha512) {
+  XeCryptSha512({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32);
+}
+ANY360_SYS_EXPORT(XeCryptHmacMd5Init) { XeCryptHmacMd5Init({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptHmacMd5Update) { XeCryptHmacMd5Update({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptHmacMd5Final) { XeCryptHmacMd5Final({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptBnDw_Zero) { XeCryptBnDw_Zero({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(XeCryptBnDw_Copy) { XeCryptBnDw_Copy({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptBnDw_SwapLeBe) { XeCryptBnDw_SwapLeBe({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptBnQw_Zero) { XeCryptBnQw_Zero({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(XeCryptBnQw_SwapLeBe) { XeCryptBnQw_SwapLeBe({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptBnQw_SwapDwQw) { XeCryptBnQw_SwapDwQw({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptAesCreateKeySchedule) { XeCryptAesCreateKeySchedule({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptAesEncryptOne) { XeCryptAesEncryptOne({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptAesDecryptOne) { XeCryptAesDecryptOne({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XeCryptAesCbcEncrypt) { XeCryptAesCbcEncrypt({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32); }
+ANY360_SYS_EXPORT(XeCryptAesCbcDecrypt) { XeCryptAesCbcDecrypt({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32); }
+ANY360_SYS_EXPORT(XeCryptParveEcb) { XeCryptParveEcb({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
+ANY360_SYS_EXPORT(XeCryptParveCbcMac) { XeCryptParveCbcMac({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32); }
+ANY360_SYS_EXPORT(RtlAnsiStringToUnicodeString) { ctx.r3.u64 = RtlAnsiStringToUnicodeString({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(RtlAppendStringToString) { ctx.r3.u64 = RtlAppendStringToString({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(RtlAppendUnicodeStringToString) { ctx.r3.u64 = RtlAppendUnicodeStringToString({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(RtlAppendUnicodeToString) { ctx.r3.u64 = RtlAppendUnicodeToString({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(RtlCompareUnicodeString) { ctx.r3.u64 = RtlCompareUnicodeString({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(RtlCreateUnicodeString) { ctx.r3.u64 = RtlCreateUnicodeString({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(RtlMultiByteToUnicodeSize) { ctx.r3.u64 = RtlMultiByteToUnicodeSize({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(RtlUnicodeToMultiByteSize) { ctx.r3.u64 = RtlUnicodeToMultiByteSize({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(RtlSetLastError) {
+  if (!Guest{base}.Load32(ctx.r13.u32 + 0x150)) SetWin32LastError({base}, ThreadOf(ctx, base), ctx.r3.u32);
+}
+ANY360_SYS_EXPORT(NtQuerySemaphore) { ctx.r3.u64 = NtQuerySemaphore({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(NtQueryMutant) { ctx.r3.u64 = NtQueryMutant({base}, ctx.r3.u32, ctx.r4.u32, ThreadOf(ctx, base)); }
+ANY360_SYS_EXPORT(NtDeleteFile) { ctx.r3.u64 = Files().NtDeleteFile({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(XMemCpy) { ctx.r3.u64 = XMemCpy({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XMemCpyStreaming) { ctx.r3.u64 = XMemCpyStreaming({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XMemSet) { ctx.r3.u64 = XMemSet({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
 // An alertable wait first runs the user APCs queued on the calling thread and then returns STATUS_USER_APC without
 // waiting; one that an APC ends runs it the same way.
 // The I/O calls' completion APC: routine in r5, context in r6, I/O status block in r7.
@@ -1195,6 +1246,36 @@ ANY360_SYS_EXPORT(XamIsSystemExperienceTitleId) { ctx.r3.u64 = XamIsSystemExperi
 ANY360_SYS_EXPORT(XamIsSystemTitleId) { ctx.r3.u64 = XamIsSystemTitleId(ctx.r3.u32); }
 ANY360_SYS_EXPORT(XamIsXbox1TitleId) { ctx.r3.u64 = XamIsXbox1TitleId(ctx.r3.u32); }
 
+// xam.xex's Win32 string, synchronization and time calls (xam_win32.h).
+// Guest stack below the frames a title may still use, as the APC deliveries take it.
+static uint32_t ObjectScratch(PPCContext& ctx) { return ((ctx.r1.u32 - 0x400) & ~0xFu) + 0x40; }
+static uint32_t WaitOverlapped(Guest g, uint32_t handle, uint32_t thread) {
+  return Objects().WaitForHandle(g, handle, thread, nullptr);
+}
+ANY360_SYS_EXPORT(lstrlenA) { ctx.r3.u64 = Win32LstrlenA({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(lstrcpyA) { ctx.r3.u64 = Win32LstrcpyA({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(lstrcpyW) { ctx.r3.u64 = Win32LstrcpyW({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(lstrcpynA) { ctx.r3.u64 = Win32LstrcpynA({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(lstrcpynW) { ctx.r3.u64 = Win32LstrcpynW({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(lstrcatA) { ctx.r3.u64 = Win32LstrcatA({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(lstrcatW) { ctx.r3.u64 = Win32LstrcatW({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(SetLastError) { SetWin32LastError({base}, ThreadOf(ctx, base), ctx.r3.u32); }
+ANY360_SYS_EXPORT(CreateEventA) { ctx.r3.u64 = Win32CreateEvent({base}, ThreadOf(ctx, base), ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ObjectScratch(ctx)); }
+ANY360_SYS_EXPORT(CreateMutexA) { ctx.r3.u64 = Win32CreateMutex({base}, ThreadOf(ctx, base), ctx.r4.u32, ctx.r5.u32, ObjectScratch(ctx)); }
+ANY360_SYS_EXPORT(CreateWaitableTimerA) { ctx.r3.u64 = Win32CreateWaitableTimer({base}, ThreadOf(ctx, base), ctx.r4.u32, ctx.r5.u32, ObjectScratch(ctx)); }
+ANY360_SYS_EXPORT(OpenMutexA) { ctx.r3.u64 = Win32OpenMutex({base}, ThreadOf(ctx, base), ctx.r5.u32, ObjectScratch(ctx)); }
+ANY360_SYS_EXPORT(SetEvent) { ctx.r3.u64 = Win32SetEvent({base}, ThreadOf(ctx, base), ctx.r3.u32); }
+ANY360_SYS_EXPORT(ResetEvent) { ctx.r3.u64 = Win32ResetEvent({base}, ThreadOf(ctx, base), ctx.r3.u32); }
+ANY360_SYS_EXPORT(ReleaseMutex) { ctx.r3.u64 = Win32ReleaseMutex({base}, ThreadOf(ctx, base), ctx.r3.u32); }
+ANY360_SYS_EXPORT(SetWaitableTimer) { ctx.r3.u64 = Win32SetWaitableTimer({base}, ThreadOf(ctx, base), ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32); }
+ANY360_SYS_EXPORT(CancelWaitableTimer) { ctx.r3.u64 = Win32CancelWaitableTimer({base}, ThreadOf(ctx, base), ctx.r3.u32); }
+ANY360_SYS_EXPORT(DuplicateHandle) { ctx.r3.u64 = Win32DuplicateHandle({base}, ThreadOf(ctx, base), ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r9.u32); }
+ANY360_SYS_EXPORT(GetOverlappedResult) { ctx.r3.u64 = Win32GetOverlappedResult({base}, ThreadOf(ctx, base), ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, &WaitOverlapped); }
+ANY360_SYS_EXPORT(GetSystemTime) { Win32GetSystemTime({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(SystemTimeToFileTime) { ctx.r3.u64 = Win32SystemTimeToFileTime({base}, ThreadOf(ctx, base), ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(FileTimeToSystemTime) { ctx.r3.u64 = Win32FileTimeToSystemTime({base}, ThreadOf(ctx, base), ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(QueryPerformanceCounter) { ctx.r3.u64 = Win32QueryPerformanceCounter({base}, ctx.r3.u32); }
+
 // Step 12: the kernel and XAM calls Xenia implements (rtl.h, scheduler.h, variables.h, info.h, win32.h).
 ANY360_SYS_EXPORT(RtlGetLastError) { ctx.r3.u64 = Win32LastError({base}, ThreadOf(ctx, base)); }
 ANY360_SYS_EXPORT(RtlSetLastNTError) { ctx.r3.u64 = SetWin32LastNtError({base}, ThreadOf(ctx, base), ctx.r3.u32); }
@@ -1766,8 +1847,106 @@ ANY360_SYS_EXPORT(NetDll_XnpLogonGetStatus) {
   ctx.r3.u64 = 0;
 }
 
+// Lot 9 (misc_calls.h).
+ANY360_SYS_EXPORT(MultiByteToWideChar) { ctx.r3.u64 = Win32MultiByteToWideChar({base}, ThreadOf(ctx, base), ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32); }
+ANY360_SYS_EXPORT(WideCharToMultiByte) { ctx.r3.u64 = Win32WideCharToMultiByte({base}, ThreadOf(ctx, base), ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32); }
+ANY360_SYS_EXPORT(wsprintfA) {
+  RegisterArguments args(ctx, base, 2);
+  ctx.r3.u64 = Win32Wsprintf({base}, ctx.r3.u32, ctx.r4.u32, args, false);
+}
+ANY360_SYS_EXPORT(wsprintfW) {
+  RegisterArguments args(ctx, base, 2);
+  ctx.r3.u64 = Win32Wsprintf({base}, ctx.r3.u32, ctx.r4.u32, args, true);
+}
+ANY360_SYS_EXPORT(IsBadReadPtr) {
+  if (const auto bad = Win32IsBadPtr({base}, ctx.r3.u32, ctx.r4.u32, false)) ctx.r3.u64 = *bad;
+}
+ANY360_SYS_EXPORT(IsBadWritePtr) {
+  if (const auto bad = Win32IsBadPtr({base}, ctx.r3.u32, ctx.r4.u32, true)) ctx.r3.u64 = *bad;
+}
+ANY360_SYS_EXPORT(LocalAlloc) { ctx.r3.u64 = Win32LocalAlloc({base}, ThreadOf(ctx, base), ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(LocalFree) { ctx.r3.u64 = Win32LocalFree({base}, ThreadOf(ctx, base), ctx.r3.u32); }
+ANY360_SYS_EXPORT(FileTimeToLocalFileTime) { ctx.r3.u64 = Win32FileTimeToLocalFileTime({base}, ThreadOf(ctx, base), ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(GetLocalTime) { Win32GetLocalTime({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(_scprintf) {
+  RegisterArguments args(ctx, base, 1);
+  ctx.r3.u64 = uint64_t(int64_t(Scprintf({base}, ctx.r3.u32, args, false)));
+}
+ANY360_SYS_EXPORT(_scwprintf) {
+  RegisterArguments args(ctx, base, 1);
+  ctx.r3.u64 = uint64_t(int64_t(Scprintf({base}, ctx.r3.u32, args, true)));
+}
+ANY360_SYS_EXPORT(_vscprintf) {
+  ArrayArguments args({base}, ctx.r4.u32);
+  ctx.r3.u64 = uint64_t(int64_t(Scprintf({base}, ctx.r3.u32, args, false)));
+}
+ANY360_SYS_EXPORT(RtlUniform) { ctx.r3.u64 = RtlUniform({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(KeInitializeMutant) { KeInitializeMutant({base}, ctx.r3.u32, ctx.r4.u32, ThreadOf(ctx, base)); }
+ANY360_SYS_EXPORT(KeReleaseMutant) { ctx.r3.u64 = KeReleaseMutant({base}, ctx.r3.u32, ctx.r5.u32, ThreadOf(ctx, base)); }
+ANY360_SYS_EXPORT(KeCancelTimer) { ctx.r3.u64 = KeCancelTimer({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(KeStallExecutionProcessor) { KeStallExecutionProcessor(ctx.r3.u32); }
+ANY360_SYS_EXPORT(NtQueryTimer) { ctx.r3.u64 = NtQueryTimer({base}, ctx.r3.u32, ctx.r4.u32); }
+ANY360_SYS_EXPORT(NtQueryIoCompletion) { ctx.r3.u64 = Objects().QueryIoCompletion({base}, ctx.r3.u32, ctx.r4.u32); }
+
 #define ANY360_SYS_ENTRY(name) {#name, &any360_##name}
 const Export kExports[] = {
+    ANY360_SYS_ENTRY(MultiByteToWideChar),
+    ANY360_SYS_ENTRY(WideCharToMultiByte),
+    ANY360_SYS_ENTRY(wsprintfA),
+    ANY360_SYS_ENTRY(wsprintfW),
+    ANY360_SYS_ENTRY(IsBadReadPtr),
+    ANY360_SYS_ENTRY(IsBadWritePtr),
+    ANY360_SYS_ENTRY(LocalAlloc),
+    ANY360_SYS_ENTRY(LocalFree),
+    ANY360_SYS_ENTRY(FileTimeToLocalFileTime),
+    ANY360_SYS_ENTRY(GetLocalTime),
+    ANY360_SYS_ENTRY(_scprintf),
+    ANY360_SYS_ENTRY(_scwprintf),
+    ANY360_SYS_ENTRY(_vscprintf),
+    ANY360_SYS_ENTRY(RtlUniform),
+    ANY360_SYS_ENTRY(KeInitializeMutant),
+    ANY360_SYS_ENTRY(KeReleaseMutant),
+    ANY360_SYS_ENTRY(KeCancelTimer),
+    ANY360_SYS_ENTRY(KeStallExecutionProcessor),
+    ANY360_SYS_ENTRY(NtQueryTimer),
+    ANY360_SYS_ENTRY(NtQueryIoCompletion),
+    ANY360_SYS_ENTRY(XeCryptSha224Init),
+    ANY360_SYS_ENTRY(XeCryptSha384Init),
+    ANY360_SYS_ENTRY(XeCryptSha384Update),
+    ANY360_SYS_ENTRY(XeCryptSha384Final),
+    ANY360_SYS_ENTRY(XeCryptSha384),
+    ANY360_SYS_ENTRY(XeCryptSha512),
+    ANY360_SYS_ENTRY(XeCryptHmacMd5Init),
+    ANY360_SYS_ENTRY(XeCryptHmacMd5Update),
+    ANY360_SYS_ENTRY(XeCryptHmacMd5Final),
+    ANY360_SYS_ENTRY(XeCryptBnDw_Zero),
+    ANY360_SYS_ENTRY(XeCryptBnDw_Copy),
+    ANY360_SYS_ENTRY(XeCryptBnDw_SwapLeBe),
+    ANY360_SYS_ENTRY(XeCryptBnQw_Zero),
+    ANY360_SYS_ENTRY(XeCryptBnQw_SwapLeBe),
+    ANY360_SYS_ENTRY(XeCryptBnQw_SwapDwQw),
+    ANY360_SYS_ENTRY(XeCryptAesCreateKeySchedule),
+    ANY360_SYS_ENTRY(XeCryptAesEncryptOne),
+    ANY360_SYS_ENTRY(XeCryptAesDecryptOne),
+    ANY360_SYS_ENTRY(XeCryptAesCbcEncrypt),
+    ANY360_SYS_ENTRY(XeCryptAesCbcDecrypt),
+    ANY360_SYS_ENTRY(XeCryptParveEcb),
+    ANY360_SYS_ENTRY(XeCryptParveCbcMac),
+    ANY360_SYS_ENTRY(RtlAnsiStringToUnicodeString), ANY360_SYS_ENTRY(RtlAppendStringToString),
+    ANY360_SYS_ENTRY(RtlAppendUnicodeStringToString), ANY360_SYS_ENTRY(RtlAppendUnicodeToString),
+    ANY360_SYS_ENTRY(lstrlenA), ANY360_SYS_ENTRY(lstrcpyA), ANY360_SYS_ENTRY(lstrcpyW), ANY360_SYS_ENTRY(lstrcpynA),
+    ANY360_SYS_ENTRY(lstrcpynW), ANY360_SYS_ENTRY(lstrcatA), ANY360_SYS_ENTRY(lstrcatW),
+    ANY360_SYS_ENTRY(SetLastError), ANY360_SYS_ENTRY(CreateEventA), ANY360_SYS_ENTRY(CreateMutexA),
+    ANY360_SYS_ENTRY(CreateWaitableTimerA), ANY360_SYS_ENTRY(OpenMutexA), ANY360_SYS_ENTRY(SetEvent),
+    ANY360_SYS_ENTRY(ResetEvent), ANY360_SYS_ENTRY(ReleaseMutex), ANY360_SYS_ENTRY(SetWaitableTimer),
+    ANY360_SYS_ENTRY(CancelWaitableTimer), ANY360_SYS_ENTRY(DuplicateHandle), ANY360_SYS_ENTRY(GetOverlappedResult),
+    ANY360_SYS_ENTRY(GetSystemTime), ANY360_SYS_ENTRY(SystemTimeToFileTime), ANY360_SYS_ENTRY(FileTimeToSystemTime),
+    ANY360_SYS_ENTRY(QueryPerformanceCounter),
+    ANY360_SYS_ENTRY(RtlCompareUnicodeString), ANY360_SYS_ENTRY(RtlCreateUnicodeString),
+    ANY360_SYS_ENTRY(RtlMultiByteToUnicodeSize), ANY360_SYS_ENTRY(RtlUnicodeToMultiByteSize),
+    ANY360_SYS_ENTRY(RtlSetLastError), ANY360_SYS_ENTRY(NtQuerySemaphore), ANY360_SYS_ENTRY(NtQueryMutant),
+    ANY360_SYS_ENTRY(NtDeleteFile), ANY360_SYS_ENTRY(XMemCpy), ANY360_SYS_ENTRY(XMemCpyStreaming),
+    ANY360_SYS_ENTRY(XMemSet),
     ANY360_SYS_ENTRY(RtlCompareMemoryUlong), ANY360_SYS_ENTRY(RtlFillMemoryUlong),     ANY360_SYS_ENTRY(RtlUpperChar),
     ANY360_SYS_ENTRY(RtlLowerChar),          ANY360_SYS_ENTRY(RtlCompareString),       ANY360_SYS_ENTRY(RtlCompareStringN),
     ANY360_SYS_ENTRY(RtlInitAnsiString),     ANY360_SYS_ENTRY(RtlInitUnicodeString),   ANY360_SYS_ENTRY(RtlMultiByteToUnicodeN),

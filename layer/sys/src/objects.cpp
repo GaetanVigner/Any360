@@ -159,9 +159,11 @@ uint32_t ObjectManager::AllocatePlainObject(uint32_t size, int close_hook) {
   return Allocate(size, true, hinted ? kHintPlain | uint32_t(close_hook + 1) << 1 : 0);
 }
 
-void ObjectManager::ClearHint(uint32_t object) {
+bool ObjectManager::ClearHint(uint32_t object) {
   std::lock_guard lock(lifetime_mutex_);
-  if (uint32_t* owned = freeable_.Find(object)) *owned &= ~kHintMask;
+  uint32_t* owned = freeable_.Find(object);
+  if (owned) *owned &= ~kHintMask;
+  return owned != nullptr;
 }
 
 void ObjectManager::HintBroken(uint32_t object, const char* what) {
@@ -1178,6 +1180,18 @@ void ObjectManager::QueueCompletion(uint32_t port, uint32_t key, uint32_t apc_co
     it->second.push_back({key, apc_context, status, bytes});
   }
   ports_ready_.notify_all();
+}
+
+// IO_COMPLETION_BASIC_INFORMATION: the number of packets waiting.
+uint32_t ObjectManager::QueryIoCompletion(Guest g, uint32_t handle, uint32_t out) {
+  const uint32_t port = Lookup(handle);
+  if (!port) return kStatusInvalidHandle;
+  if (!IsCompletionPort(g, port)) return 0xC0000024;  // STATUS_OBJECT_TYPE_MISMATCH
+  if (!out) return 0xC0000005;                        // STATUS_ACCESS_VIOLATION
+  std::lock_guard lock(ports_mutex_);
+  const auto it = ports_.find(port);
+  g.Store32(out, it == ports_.end() ? 0 : uint32_t(it->second.size()));
+  return kStatusSuccess;
 }
 
 uint32_t ObjectManager::SetIoCompletion(Guest g, uint32_t handle, uint32_t key, uint32_t apc_context, uint32_t status, uint32_t bytes) {

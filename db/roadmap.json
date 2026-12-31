@@ -15384,15 +15384,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"CancelWaitableTimer",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"ControlPackGetCursorPosition",
 "family":"input",
 "state":"stub",
@@ -15440,33 +15431,6 @@
 {
 "id":"ControlpackNuiCursorSetTrackingId",
 "family":"input",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"CreateEventA",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"CreateMutexA",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"CreateWaitableTimerA",
-"family":"win32",
 "state":"stub",
 "uses":0,
 "source":"imported by no known title",
@@ -17967,15 +17931,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"DuplicateHandle",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"EmaExecute",
 "family":"devices",
 "state":"stub",
@@ -18246,15 +18201,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"FileTimeToSystemTime",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"GamerCardCleanup",
 "family":"user",
 "state":"stub",
@@ -18319,15 +18265,6 @@
 },
 {
 "id":"GetProcessHeap",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"GetSystemTime",
 "family":"win32",
 "state":"stub",
 "uses":0,
@@ -18903,15 +18840,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"KeCancelTimer",
-"family":"threading",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"KeConnectInterrupt",
 "family":"threading",
 "state":"stub",
@@ -19128,15 +19056,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"KeInitializeMutant",
-"family":"threading",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"KeInitializeQueue",
 "family":"threading",
 "state":"stub",
@@ -19219,15 +19138,6 @@
 },
 {
 "id":"KeRegisterSwapNotification",
-"family":"threading",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"KeReleaseMutant",
 "family":"threading",
 "state":"stub",
 "uses":0,
@@ -19416,15 +19326,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"KeStallExecutionProcessor",
-"family":"threading",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"KeSweepDcacheRange",
 "family":"threading",
 "state":"stub",
@@ -19468,24 +19369,6 @@
 "source":"imported by no known title",
 "titles":{},
 "evidence":""
-},
-{
-"id":"LocalAlloc",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"LocalFree",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
 },
 {
 "id":"McaDeviceRequest",
@@ -20379,42 +20262,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"NtQueryIoCompletion",
-"family":"io",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"NtQueryMutant",
-"family":"io",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"NtQuerySemaphore",
-"family":"io",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"NtQueryTimer",
-"family":"io",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"NtSetSystemTime",
 "family":"io",
 "state":"stub",
@@ -20471,15 +20318,6 @@
 {
 "id":"OnReconnect",
 "family":"other",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"OpenMutexA",
-"family":"win32",
 "state":"stub",
 "uses":0,
 "source":"imported by no known title",
@@ -20631,15 +20469,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"QueryPerformanceCounter",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"RaiseException",
 "family":"win32",
 "state":"stub",
@@ -20676,24 +20505,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"ReleaseMutex",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"ResetEvent",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"RgcBindInfo",
 "family":"misc",
 "state":"missing",
@@ -20713,42 +20524,6 @@
 },
 {
 "id":"RtlAllocateHeapSlowly",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"RtlAnsiStringToUnicodeString",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"RtlAppendStringToString",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"RtlAppendUnicodeStringToString",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"RtlAppendUnicodeToString",
 "family":"rtl",
 "state":"stub",
 "uses":0,
@@ -20821,15 +20596,6 @@
 },
 {
 "id":"RtlCreateHeap",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"RtlCreateUnicodeString",
 "family":"rtl",
 "state":"stub",
 "uses":0,
@@ -20991,15 +20757,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"RtlMultiByteToUnicodeSize",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"RtlRaiseStatus",
 "family":"rtl",
 "state":"stub",
@@ -21036,15 +20793,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"RtlSetLastError",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"RtlSetVectoredExceptionHandler",
 "family":"rtl",
 "state":"stub",
@@ -21063,15 +20811,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"RtlUnicodeToMultiByteSize",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"RtlUnicodeToUtf8",
 "family":"rtl",
 "state":"stub",
@@ -21082,15 +20821,6 @@
 },
 {
 "id":"RtlUnicodeToUtf8Size",
-"family":"rtl",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"RtlUniform",
 "family":"rtl",
 "state":"stub",
 "uses":0,
@@ -21162,34 +20892,7 @@
 "evidence":"never-seen"
 },
 {
-"id":"SetEvent",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"SetLastError",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"SetUnhandledExceptionFilter",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"SetWaitableTimer",
 "family":"win32",
 "state":"stub",
 "uses":0,
@@ -21200,15 +20903,6 @@
 {
 "id":"SvodCreateDevice",
 "family":"devices",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"SystemTimeToFileTime",
-"family":"win32",
 "state":"stub",
 "uses":0,
 "source":"imported by no known title",
@@ -30387,34 +30081,7 @@
 "evidence":"never-seen"
 },
 {
-"id":"XeCryptAesCbcDecrypt",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptAesCbcEncrypt",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"XeCryptAesCbcMac",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptAesCreateKeySchedule",
 "family":"crypt",
 "state":"stub",
 "uses":0,
@@ -30432,25 +30099,7 @@
 "evidence":"never-seen"
 },
 {
-"id":"XeCryptAesDecryptOne",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"XeCryptAesDmMac",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptAesEncryptOne",
 "family":"crypt",
 "state":"stub",
 "uses":0,
@@ -30513,33 +30162,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"XeCryptBnDw_Copy",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptBnDw_SwapLeBe",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptBnDw_Zero",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"XeCryptBnQwBeSigCreate",
 "family":"crypt",
 "state":"stub",
@@ -30568,33 +30190,6 @@
 },
 {
 "id":"XeCryptBnQwNeModExpRoot",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptBnQw_SwapDwQw",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptBnQw_SwapLeBe",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptBnQw_Zero",
 "family":"crypt",
 "state":"stub",
 "uses":0,
@@ -30657,97 +30252,16 @@
 "evidence":"never-seen"
 },
 {
+"id":"XeCryptHmacMd5",
+"family":"crypt",
+"state":"stub",
+"uses":0,
+"source":"imported by no known title",
+"titles":{},
+"evidence":""
+},
+{
 "id":"XeCryptHmacMd5Final",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptHmacMd5Init",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptHmacMd5Update",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptParveCbcMac",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptParveEcb",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptSha224Init",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptSha384",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptSha384Final",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptSha384Init",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptSha384Update",
-"family":"crypt",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"XeCryptSha512",
 "family":"crypt",
 "state":"stub",
 "uses":0,
@@ -33312,33 +32826,6 @@
 "evidence":"debug-only"
 },
 {
-"id":"_scprintf",
-"family":"strings",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"_scwprintf",
-"family":"strings",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"_vscprintf",
-"family":"strings",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
 "id":"g_XuiAutomation",
 "family":"ui",
 "state":"missing",
@@ -33346,87 +32833,6 @@
 "source":"imported by no known title",
 "titles":{},
 "evidence":""
-},
-{
-"id":"lstrcatA",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"lstrcatW",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"lstrcpyA",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"lstrcpyW",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"lstrcpynA",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"lstrcpynW",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"lstrlenA",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"wsprintfA",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"wsprintfW",
-"family":"win32",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
 }
 ]
 }

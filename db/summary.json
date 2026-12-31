@@ -234,9 +234,9 @@
   "total": 2947,
   "used": 508,
   "any360": {
-   "native": 879,
-   "stub": 34,
-   "todo": 2034
+   "native": 945,
+   "stub": 48,
+   "todo": 1954
   },
   "reference": {
    "implemented": 517,

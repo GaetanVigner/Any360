@@ -21,6 +21,7 @@ READERS = {
     'layer/sys/src/time_base.cpp': {'TimeBase'},
     'layer/sys/src/variables.cpp': {'TimeBase', 'InterruptTime', 'UptimeMilliseconds'},
     'layer/sys/src/win32.cpp': {'TickCount', 'UptimeMilliseconds'},
+    'layer/sys/src/xam_win32.cpp': {'TimeBase'},  # QueryPerformanceCounter
     'layer/sys/ppc/exports.cpp': {'TickCount', 'InterruptTime'},
 }
 

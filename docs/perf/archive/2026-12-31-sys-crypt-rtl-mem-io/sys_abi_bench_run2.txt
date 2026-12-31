@@ -1,0 +1,21 @@
+  call                         |   original |     Any360    B/call  allocs |     speed
+  RtlAnsiStringToUnicodeString, r5 0 |       73.9 |       12.4       0.0    0.00 |     5.95x
+  RtlAnsiStringToUnicodeString, r5 1 |      102.2 |      102.0       0.0    0.00 |     1.00x
+  RtlAppendStringToString, r5 0 |       73.8 |        7.4       0.0    0.00 |     9.96x
+  RtlAppendUnicodeStringToString, r5 0 |       70.6 |        8.7       0.0    0.00 |     8.14x
+  RtlAppendUnicodeToString, r5 0 |       72.8 |       22.1       0.0    0.00 |     3.29x
+  RtlCompareUnicodeString, r5 1 |       71.1 |       84.6       0.0    0.00 |     0.84x
+  RtlCreateUnicodeString, r5 0 |       72.0 |       74.6       0.0    0.00 |     0.96x
+  RtlMultiByteToUnicodeSize, r5 32 |       71.3 |        2.3       0.0    0.00 |    30.46x
+  RtlUnicodeToMultiByteSize, r5 64 |       71.0 |        2.8       0.0    0.00 |    25.81x
+  RtlSetLastError, r5 0        |       71.0 |        2.3       0.0    0.00 |    30.66x
+  NtQuerySemaphore, r5 0       |       73.2 |        4.4       0.0    0.00 |    16.47x
+  NtQueryMutant, r5 0          |       71.0 |        5.2       0.0    0.00 |    13.54x
+  NtDeleteFile, r5 0           |       71.9 |    12131.1     992.5   15.01 |     0.01x
+  XMemCpy, r5 64               |       70.5 |        5.5       0.0    0.00 |    12.74x
+  XMemCpy, r5 65536            |       70.1 |      911.1       0.0    0.00 |     0.08x
+  XMemCpyStreaming, r5 65536   |       71.9 |      904.5       0.0    0.00 |     0.08x
+  XMemSet, r5 64               |       71.6 |        5.7       0.0    0.00 |    12.55x
+  XMemSet, r5 65536            |       71.2 |      474.6       0.0    0.00 |     0.15x
+host 64 bytes: memmove 3.3 ns, memset 2.7 ns
+host 65536 bytes: memmove 904.0 ns, memset 439.2 ns

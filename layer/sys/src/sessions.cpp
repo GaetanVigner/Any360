@@ -69,15 +69,15 @@ uint32_t Sessions::Create(Guest g, uint32_t buffer, uint32_t length) {
   const uint32_t object = g.Load32(buffer), flags = g.Load32(buffer + 4), info = g.Load32(buffer + 20),
                  nonce = g.Load32(buffer + 24);
   if (!object || !info || !nonce) return kHrInvalidArg;
+  // Before the table's lock: the object manager's comes first, and it calls OnFree under it.
+  Objects().AddFreeHook([](uint32_t freed) { return LocalSessions().OnFree(freed); });
+  if (!Objects().ClearHint(object)) return Refuse("xam: XSessionCreate of a session object not known");
   if (flags & kHost) {
     // The host makes the id, key and nonce and tells its address; a console without Live creates system link ids only.
     XamState().XNetCreateKey(g, info, info + kInfoKey);
     Net().XNetGetTitleXnAddr(g, info + kInfoAddress);
     XamState().XNetRandom(g, nonce, 8);
   }
-  // Before the table's lock: the object manager's comes first, and it calls OnFree under it.
-  Objects().AddFreeHook([](uint32_t freed) { return LocalSessions().OnFree(freed); });
-  Objects().ClearHint(object);
   std::lock_guard lock(mutex_);
   // The entry of the same object (a session made again) or a free one.
   Session* entry = nullptr;

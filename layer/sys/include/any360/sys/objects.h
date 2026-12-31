@@ -135,6 +135,7 @@ class ObjectManager {
   // removed oldest first. Remove waits as the waits do (a null timeout for ever, relative or absolute ones); it holds
   // the port while it waits. A port that is not one is STATUS_OBJECT_TYPE_MISMATCH.
   uint32_t CreateIoCompletion(Guest g, uint32_t handle_out);
+  uint32_t QueryIoCompletion(Guest g, uint32_t handle, uint32_t out);
   uint32_t SetIoCompletion(Guest g, uint32_t handle, uint32_t key, uint32_t apc_context, uint32_t status, uint32_t bytes);
   uint32_t RemoveIoCompletion(Guest g, uint32_t handle, uint32_t key_out, uint32_t apc_out, uint32_t io_status, const int64_t* timeout);
   // A packet on a port object (a file associated with it finished a transfer).
@@ -191,8 +192,9 @@ class ObjectManager {
   // state for such an object stops the process.
   static constexpr int kNoCloseHook = -1;
   uint32_t AllocatePlainObject(uint32_t size, int close_hook);
-  // Drops a plain object's hint: another keeper holds state for it, so its release runs every hook.
-  void ClearHint(uint32_t object);
+  // Drops a plain object's hint: another keeper holds state for it, so its release runs every hook. False when the
+  // address is no freed-on-close object here: no release, so no free hook, will ever come for it.
+  bool ClearHint(uint32_t object);
   uint32_t OpenHandle(uint32_t object) { return AddHandle(object, {}); }
   Guest guest() const { return guest_; }
   void SetGuest(Guest g) { guest_ = g; }
