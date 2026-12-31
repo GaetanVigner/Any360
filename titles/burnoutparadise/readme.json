@@ -3,7 +3,7 @@
  "readme": "F:/BurnoutParadise/BurnoutParadiseRewrite/README.md",
  "game": "Burnout Paradise - The Ultimate Box (Xbox 360, 2009)",
  "release": {
-  "any360": "0.1.1025 (b66f1eef)"
+  "any360": "0.1.1553 (9d2d2b20)"
  },
  "screens": [],
  "pitch": "It starts from a recompilation of the game's two code modules with ReXGlue v0.10.0, built directly on Any360 from its first day: a launcher executable that loads the game itself as a title DLL, and the first open-world racing game among the toolkit's titles.",
