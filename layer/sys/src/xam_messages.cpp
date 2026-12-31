@@ -6,7 +6,18 @@
 #include <mutex>
 #include <vector>
 
+#include "any360/sys/sessions.h"
+
 namespace any360::sys::xmsg {
+namespace {
+
+// A session message: the local session table's answer (sessions.h).
+template <uint32_t (Sessions::*call)(Guest, uint32_t, uint32_t)>
+uint32_t Session(Guest g, uint32_t buffer, uint32_t length) {
+  return (LocalSessions().*call)(g, buffer, length);
+}
+
+}  // namespace
 
 uint32_t Accept(Guest, uint32_t, uint32_t) { return kHrSuccess; }
 uint32_t Fail(Guest, uint32_t, uint32_t) { return kHrFail; }
@@ -35,19 +46,19 @@ constexpr Message kXgi[] = {
     {0xB0006, Accept, "XUserSetContextEx"},
     {0xB0007, Accept, "XUserSetPropertyEx"},
     {0xB0008, Accept, "XUserWriteAchievements"},
-    {0xB0010, Accept, "XSessionCreate"},
-    {0xB0011, Accept, "XSessionDelete"},
-    {0xB0012, Accept, "XSessionJoin"},
-    {0xB0013, Accept, "XSessionLeave"},
-    {0xB0014, Accept, "XSessionStart"},
-    {0xB0015, Accept, "XSessionEnd"},
+    {0xB0010, Session<&Sessions::Create>, "XSessionCreate"},
+    {0xB0011, Session<&Sessions::Delete>, "XSessionDelete"},
+    {0xB0012, Session<&Sessions::Join>, "XSessionJoin"},
+    {0xB0013, Session<&Sessions::Leave>, "XSessionLeave"},
+    {0xB0014, Session<&Sessions::Start>, "XSessionStart"},
+    {0xB0015, Session<&Sessions::End>, "XSessionEnd"},
     {0xB0016, Accept, "XSessionSearch"},
-    {0xB0018, Accept, "XSessionModify"},
+    {0xB0018, Session<&Sessions::Modify>, "XSessionModify"},
     {0xB0019, Accept, "XSessionGetInvitationData"},
     {0xB001A, Accept, "XSessionArbitrationRegister"},
     {0xB001B, Accept, "XSessionSearchByID"},
     {0xB001C, Accept, "XSessionSearchEx"},
-    {0xB001D, Accept, "XSessionGetDetails"},
+    {0xB001D, Session<&Sessions::GetDetails>, "XSessionGetDetails"},
     {0xB001E, Accept, "XSessionMigrateHost"},
     {0xB001F, Accept, "XSessionModifySkill"},
     {0xB0020, Accept, "XUserResetStatsView"},

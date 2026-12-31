@@ -1,0 +1,26 @@
+zlib 1.2.3 inflate_fast, mostly literals (symbols), ns a call: fable2, recompiled -> native | the chain of lookups alone
+       0 |     33.1 ->     36.3 ( 0.91x) |      4.4 | 0.000 -> 0.000 ns a byte, 0 bytes, 1 lookups
+       1 |     41.9 ->     43.8 ( 0.96x) |      5.6 | 33.502 -> 35.002 ns a byte, 1 bytes, 2 lookups
+       2 |     80.6 ->     67.5 ( 1.19x) |      8.8 | 3.209 -> 2.687 ns a byte, 25 bytes, 3 lookups
+       8 |    133.8 ->    103.1 ( 1.30x) |     21.9 | 3.019 -> 2.327 ns a byte, 44 bytes, 10 lookups
+      64 |    719.4 ->    227.5 ( 3.16x) |    103.8 | 1.736 -> 0.549 ns a byte, 414 bytes, 54 lookups
+     512 |   6277.3 ->   1813.9 ( 3.46x) |   1123.2 | 1.822 -> 0.527 ns a byte, 3445 bytes, 599 lookups
+    4096 |  45984.3 ->  16611.1 ( 2.77x) |   6954.8 | 2.178 -> 0.787 ns a byte, 21111 bytes, 3789 lookups
+zlib 1.2.3 inflate_fast, half matches (symbols), ns a call: fable2, recompiled -> native | the chain of lookups alone
+       0 |     33.8 ->     36.3 ( 0.93x) |      3.8 | 0.000 -> 0.000 ns a byte, 0 bytes, 1 lookups
+       1 |     68.1 ->     53.1 ( 1.28x) |      6.3 | 3.264 -> 2.545 ns a byte, 21 bytes, 2 lookups
+       2 |    118.8 ->     81.9 ( 1.45x) |      8.8 | 2.273 -> 1.567 ns a byte, 52 bytes, 4 lookups
+       8 |    325.6 ->    172.5 ( 1.89x) |     21.9 | 1.610 -> 0.853 ns a byte, 202 bytes, 11 lookups
+      64 |   2268.3 ->    445.0 ( 5.10x) |    145.0 | 1.416 -> 0.278 ns a byte, 1602 bytes, 78 lookups
+     512 |  15533.5 ->   2632.7 ( 5.90x) |   1073.8 | 1.412 -> 0.239 ns a byte, 10998 bytes, 578 lookups
+    4096 | 152445.0 ->  39580.1 ( 3.85x) |   9039.3 | 1.677 -> 0.435 ns a byte, 90899 bytes, 4910 lookups
+zlib 1.2.3 inflate_fast, mostly matches (symbols), ns a call: fable2, recompiled -> native | the chain of lookups alone
+       0 |     33.8 ->     36.3 ( 0.93x) |      4.4 | 0.000 -> 0.000 ns a byte, 0 bytes, 1 lookups
+       1 |     76.3 ->     62.5 ( 1.22x) |      7.5 | 3.408 -> 2.793 ns a byte, 22 bytes, 3 lookups
+       2 |    211.3 ->    121.3 ( 1.74x) |      8.1 | 1.753 -> 1.006 ns a byte, 120 bytes, 4 lookups
+       8 |    545.7 ->    175.0 ( 3.12x) |     26.3 | 1.421 -> 0.456 ns a byte, 384 bytes, 13 lookups
+      64 |   3726.5 ->    686.3 ( 5.43x) |    202.5 | 1.354 -> 0.249 ns a byte, 2752 bytes, 110 lookups
+     512 |  26549.2 ->   3853.4 ( 6.89x) |   1353.8 | 1.362 -> 0.198 ns a byte, 19498 bytes, 734 lookups
+    4096 | 266198.1 ->  57434.4 ( 4.63x) |  12591.5 | 1.546 -> 0.334 ns a byte, 172163 bytes, 6775 lookups
+clock and loop taken off every time
+xdk_zlib_123_bench: allocated per call 0.00 B in 0.0000 allocations over 1491696 timed calls (at most 0.00 B a call in a run)

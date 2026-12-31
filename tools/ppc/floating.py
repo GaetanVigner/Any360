@@ -1,12 +1,22 @@
 """Floating-point instructions: loads and stores, arithmetic, conversions, estimates, the compare and the rounding
-mode's moves (mffs, mtfsf)."""
+mode's moves (mffs, mtfsf). Where ReXGlue's result is not the console's, the statement calls any360/xdk/ppc_console.h
+(CONSOLE), unless common.REFERENCE_RULES."""
+from ppc import common
 from ppc.common import Unsupported, ea, eax, s16, update
 
+# (primary opcode, extended opcode): the function of any360/xdk/ppc_console.h and its operands.
+CONSOLE = {
+    (63, 21): ('Fadd', 'ab'), (63, 20): ('Fsub', 'ab'), (63, 25): ('Fmul', 'ac'), (63, 18): ('Fdiv', 'ab'),
+    (63, 22): ('Fsqrt', 'b'), (63, 26): ('Frsqrte', 'b'), (63, 29): ('Fmadd', 'acb'), (63, 28): ('Fmsub', 'acb'),
+    (63, 31): ('Fnmadd', 'acb'), (63, 30): ('Fnmsub', 'acb'),
+    (59, 21): ('Fadds', 'ab'), (59, 20): ('Fsubs', 'ab'), (59, 25): ('Fmuls', 'ac'), (59, 18): ('Fdivs', 'ab'),
+    (59, 22): ('Fsqrts', 'b'), (59, 29): ('Fmadds', 'acb'), (59, 28): ('Fmsubs', 'acb'), (59, 31): ('Fnmadds', 'acb'),
+    (59, 30): ('Fnmsubs', 'acb')}
 SINGLE = {18: '/', 20: '-', 21: '+'}
 DOUBLE = {18: '/', 20: '-', 21: '+'}
 FLOAT_UPDATES = {49: 'ctx.f{f}.f64 = double(std::bit_cast<float>(Load32(base, {ea})));',
                  51: 'ctx.f{f}.u64 = Load64(base, {ea});',
-                 53: 'Store32(base, {ea}, std::bit_cast<uint32_t>(float(ctx.f{f}.f64)));',
+                 53: 'Store32(base, {ea}, {single});',
                  55: 'Store64(base, {ea}, ctx.f{f}.u64);'}
 X_FLOAT = {599: FLOAT_UPDATES[51], 727: FLOAT_UPDATES[55], 983: 'Store32(base, {ea}, ctx.f{f}.u32);'}
 X_FLOAT_UPDATES = {567: FLOAT_UPDATES[49], 631: FLOAT_UPDATES[51], 695: FLOAT_UPDATES[53], 759: FLOAT_UPDATES[55]}
@@ -22,18 +32,42 @@ FLOAT_CONVERT = {
     846: 'ctx.f{d}.f64 = double(ctx.f{b}.s64);'}
 
 
+def stored_single(f):
+    """The word stfs stores of register f."""
+    if common.REFERENCE_RULES:
+        return f'std::bit_cast<uint32_t>(float(ctx.f{f}.f64))'
+    return f'console::StoredSingle(ctx.f{f}.f64)'
+
+
+def console(instr):
+    """The statement of an operation of CONSOLE, None for any other word."""
+    w, op, rd, ra, rb, _, rc = instr.fields
+    frc = (w >> 6) & 31
+    name, operands = CONSOLE.get((op, (w >> 1) & 31), (None, ''))
+    unused = (0 if 'a' in operands else ra) | (0 if 'b' in operands else rb) | (0 if 'c' in operands else frc)
+    if name is None or rc or unused or common.REFERENCE_RULES:
+        return None
+    instr.fpu = True
+    fields = {'a': ra, 'b': rb, 'c': frc}
+    return [f'ctx.f{rd}.f64 = console::{name}({", ".join(f"ctx.f{fields[o]}.f64" for o in operands)});']
+
+
 def decode(instr):
     w, op, rd, ra, rb, imm, rc = instr.fields
+    code = console(instr)
+    if code is not None:
+        return code
     if op in FLOAT_UPDATES:
         instr.fpu = True
-        return update(ra, rd, ea(ra, s16(imm)), FLOAT_UPDATES[op].format(f=rd, ea='ea'), False)
+        return update(ra, rd, ea(ra, s16(imm)), FLOAT_UPDATES[op].format(f=rd, ea='ea', single=stored_single(rd)), False)
     if op == 63 and (w >> 1) & 0x3FF == 583 and not rc and not w & 0x001FF800:
         return [f'ctx.f{rd}.u64 = ctx.fpscr.loadFromHost();']
     if op == 63 and (w >> 1) & 0x3FF == 711 and not rc and not w & 0x02010000:
         fields = (w >> 17) & 0xFF
         if fields == 0xFF:
             return [f'ctx.fpscr.storeFromGuest(ctx.f{rb}.u32);']
-        mask = sum(0xF << (4 * j) for j in range(8) if fields & (1 << (7 - j)))
+        # FM's bit i (from the left) is the word's 4-bit field i; ReXGlue reads FM from the other end.
+        mask = sum(0xF << (4 * j) for j in range(8) if fields & (1 << (7 - j if common.REFERENCE_RULES else j)))
         return [f'ctx.fpscr.storeFromGuest((ctx.fpscr.loadFromHost() & 0x{~mask & 0xFFFFFFFF:08X}u) | '
                 f'(ctx.f{rb}.u32 & 0x{mask:08X}u));']
     if op == 59 and not rc:
@@ -52,7 +86,7 @@ def decode(instr):
         return [f'ctx.f{rd}.u64 = Load64(base, {ea(ra, s16(imm))});']
     if op == 52:
         instr.fpu = True
-        return [f'Store32(base, {ea(ra, s16(imm))}, std::bit_cast<uint32_t>(float(ctx.f{rd}.f64)));']
+        return [f'Store32(base, {ea(ra, s16(imm))}, {stored_single(rd)});']
     if op == 54:
         instr.fpu = True
         return [f'Store64(base, {ea(ra, s16(imm))}, ctx.f{rd}.u64);']
@@ -100,13 +134,13 @@ def decode_x(instr):
         return [X_FLOAT[xo].format(f=rd, ea=eax(ra, rb))]
     if xo in X_FLOAT_UPDATES and not rc:
         instr.fpu = True
-        return update(ra, rd, f'ctx.r{ra}.u32 + ctx.r{rb}.u32', X_FLOAT_UPDATES[xo].format(f=rd, ea='ea'), False)
+        return update(ra, rd, f'ctx.r{ra}.u32 + ctx.r{rb}.u32', X_FLOAT_UPDATES[xo].format(f=rd, ea='ea', single=stored_single(rd)), False)
     if xo == 535:
         instr.fpu = True
         return [f'ctx.f{rd}.f64 = double(std::bit_cast<float>(Load32(base, {eax(ra, rb)})));']
     if xo == 663:
         instr.fpu = True
-        return [f'Store32(base, {eax(ra, rb)}, std::bit_cast<uint32_t>(float(ctx.f{rd}.f64)));']
+        return [f'Store32(base, {eax(ra, rb)}, {stored_single(rd)});']
     return None
 
 

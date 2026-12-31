@@ -203,6 +203,28 @@ inline void Inflate123Copy(uint8_t* to, const uint8_t* from, size_t apart, size_
 
 }  // namespace detail
 
+// The call that meets the end of its block at its first symbol: it moves the input on and marks the block's end,
+// whatever the output and the window are. `word`: that symbol's entry, `hold` and `bits` with the `taken` bytes in.
+template <bool kValueFirst>
+[[gnu::noinline, gnu::cold]] inline bool InflateFast123Empty(const Memory& memory, uint32_t strm, uint32_t state,
+                                                             uint32_t r1, const InflateFast123Build& build,
+                                                             uint32_t next_in, uint32_t avail_in, uint32_t hold,
+                                                             uint32_t bits, uint32_t taken, uint32_t word) {
+  using detail::GuestStore32;
+  const uint32_t drop = kValueFirst ? word & 255 : (word >> 16) & 255;
+  if (drop > bits) return false;
+  hold >>= drop, bits -= drop;
+  const uint32_t whole = bits >> 3, in = next_in + taken - whole;
+  bits -= whole << 3;
+  GuestStore32(memory, state, 11);
+  GuestStore32(memory, strm + 0, in);
+  GuestStore32(memory, strm + 4, next_in + avail_in - in);
+  GuestStore32(memory, state + 56, hold & ((1u << bits) - 1));
+  GuestStore32(memory, state + 60, bits);
+  if (build.spills) GuestStore32(memory, r1 - 144, word);
+  return true;
+}
+
 template <bool kValueFirst>
 [[gnu::noinline]] inline bool InflateFast123Form(const Memory& memory, uint32_t strm, uint32_t start, uint32_t r1,
                                                  const InflateFast123Build& build) {
@@ -218,6 +240,26 @@ template <bool kValueFirst>
   const uint32_t hold = GuestLoad32(memory, state + 56), bits = GuestLoad32(memory, state + 60);
   const uint32_t lens = GuestLoad32(memory, state + 76), dists = GuestLoad32(memory, state + 80);
   const uint32_t lens_bits = GuestLoad32(memory, state + 84), dists_bits = GuestLoad32(memory, state + 88);
+  // The first symbol, looked at for the end of the block alone.
+  if (avail_in >= 6 && bits <= 31 && !(hold >> bits) && lens_bits <= 10 && IsPlainMemory(next_in, avail_in)) {
+    uint32_t first = hold, held = bits, taken = 0;
+    if (held < 15) {
+      first += uint32_t(*memory.Host(next_in)) << held;
+      first += uint32_t(*memory.Host(next_in + 1)) << (held + 8);
+      held += 16, taken = 2;
+    }
+    const uint32_t at = lens + ((first & ((1u << lens_bits) - 1)) << 2);
+    if (IsPlainMemory(at, 4)) {
+      const uint32_t word = GuestLoad32(memory, at);
+      const uint32_t op = kValueFirst ? (word >> 8) & 255 : word >> 24;
+      if ((op & (16 | 32 | 64)) == (32 | 64)) [[unlikely]] {
+        if (InflateFast123Empty<kValueFirst>(memory, strm, state, r1, build, next_in, avail_in, first, held, taken,
+                                             word)) {
+          return true;
+        }
+      }
+    }
+  }
   constexpr uint32_t kTable = 2048 * 4;  // more than zlib's largest tables
   if (avail_in < 6 || avail_out < 258 || start < avail_out || bits > 31 || (hold >> bits) || lens_bits > 10 ||
       dists_bits > 10 || whave > wsize || write > wsize || next_out < start - avail_out) {

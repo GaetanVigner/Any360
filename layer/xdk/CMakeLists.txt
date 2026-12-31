@@ -89,8 +89,13 @@ add_test(NAME xdk_d3d_wait_forms_tests COMMAND xdk_d3d_wait_forms_tests)
 add_executable(xdk_d3d_state_tests tests/xdk_d3d_state_tests.cpp)
 target_link_libraries(xdk_d3d_state_tests PRIVATE any360_xdk)
 target_compile_options(xdk_d3d_state_tests PRIVATE -Wall -Wextra)
-add_test(NAME xdk_d3d_state_tests COMMAND xdk_d3d_state_tests)
+# The state tests in independent parts, each a test: the titles' layouts in four, the rest.
+add_test(NAME xdk_d3d_state_tests COMMAND xdk_d3d_state_tests rest)
 any360_parallel_tests(xdk_d3d_state_tests)
+foreach(_part RANGE 3)
+  add_test(NAME xdk_d3d_state_tests_titles_${_part} COMMAND xdk_d3d_state_tests titles ${_part})
+  any360_parallel_tests(xdk_d3d_state_tests_titles_${_part})
+endforeach()
 
 # Not tests: they print timings (xdk_crt_bench [repeats], xdk_xapi_bench [repeats]).
 add_executable(xdk_crt_bench tests/xdk_crt_bench.cpp)

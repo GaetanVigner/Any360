@@ -84,6 +84,13 @@ int main() {
   CHECK(g_compared == 1000 && g_declined == 0 && g_errors == 0);
   for (uint32_t i = 0; i < 1000; ++i) Run(MakeCall(rng, RandomShape(rng, false)), i % 4, rng(), true);
   CHECK(g_compared == 2000 && g_declined == 0);
+  // A block that ends at the call's first symbol.
+  for (uint32_t i = 0; i < 2000; ++i) {
+    CallShape shape = RandomShape(rng, false);
+    shape.symbols = 0, shape.end_of_block = true, shape.fixed = i % 5 == 0;
+    Run(MakeCall(rng, shape), i % 4, rng(), true);
+  }
+  CHECK(g_compared == 4000 && g_declined == 0);
   // Distances past what the window holds: the error with its message; in zlib 1.2.5's form with `sane` off, a copy of
   // whatever is there.
   for (uint32_t i = 0; i < 500; ++i) Run(MakeCall(rng, RandomShape(rng, true)), i % 4, rng(), true);

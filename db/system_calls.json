@@ -24859,7 +24859,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360 (xam_messages.h): success, nothing written, as the reference; lacks XSESSION_INFO, the nonce and a session table (N3)",
+"note":"Any360 (sessions.h): local session table; as host, XSESSION_INFO (id, address, key) and the nonce written and the key registered; a joining console's are read. Stub until the console's create inputs for a joiner and its error codes are known",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24900,7 +24900,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
+"note":"Any360 (sessions.h): local session table, state and slots kept. Stub until the console's error codes are known (E_FAIL and one log line)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -24941,7 +24941,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
+"note":"Any360 (sessions.h): local session table, state and slots kept. Stub until the console's error codes are known (E_FAIL and one log line)",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -24982,7 +24982,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: success, as XSessionJoin (the reference fails it: no case); input only, right once a session table exists (N3)",
+"note":"Any360 (sessions.h): local session table, state and slots kept. Stub until the console's error codes are known (E_FAIL and one log line)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25022,7 +25022,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
+"note":"Any360 (sessions.h): local session table, state and slots kept. Stub until the console's error codes are known (E_FAIL and one log line)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25061,7 +25061,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
+"note":"Any360 (sessions.h): local session table, state and slots kept. Stub until the console's error codes are known (E_FAIL and one log line)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25127,7 +25127,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: success, as the reference; input only, right once a session table exists (N3)",
+"note":"Any360 (sessions.h): local session table, state and slots kept. Stub until the console's error codes are known (E_FAIL and one log line)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25249,7 +25249,7 @@
 "codbo",
 "gta4"
 ],
-"note":"Any360: success, as the reference; output-bearing, left unwritten (N3)",
+"note":"Any360 (sessions.h): XSESSION_LOCAL_DETAILS and its members written from the local table. Stub: game type and mode are not kept (user contexts), the console's error codes are not known",
 "sites":{
 "codbo":1,
 "gta4":1

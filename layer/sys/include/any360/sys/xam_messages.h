@@ -2,7 +2,8 @@
 // XMsgStartIORequestEx), and the answer of a console with one local profile signed in and no Xbox Live: one table
 // per app, one row per message id. A row's handler writes the message's outputs and returns its X_HRESULT.
 //
-// - Accept: success, nothing written (sessions, stats, contexts, the music player, presence; XSessionLeave too).
+// - XSessionCreate, Delete, Join, Leave, Start, End, Modify and GetDetails: the local session table (sessions.h).
+// - Accept: success, nothing written (session search and arbitration, stats, contexts, the music player, presence).
 // - XLiveBaseGetLogonId and XOnlineGetNatType write 1 at the buffer; XOnlineGetServiceInfo answers 0x80151802;
 //   XFriendsCreateEnumerator and XInviteGetAcceptedInfo answer E_FAIL.
 // - An id no row names, of a known app: E_FAIL, and one log line for the app and id.

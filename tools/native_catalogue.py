@@ -41,6 +41,8 @@ HOST = ROOT / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' / 'host'
 NATIVES_H = HOST / 'xdk_natives.h'
 DRAW_H = HOST / 'd3d_draw.h'
 FIBERS_H = HOST / 'guest_fibers.h'
+XAPI_H = FIBERS_H.with_name('xapi_natives.h')
+LUA_H = FIBERS_H.with_name('lua_natives.h')
 ENGINES_H = HOST / 'engine_natives.h'
 STATE_H = ROOT / 'layer' / 'xdk' / 'include' / 'any360' / 'xdk' / 'd3d_state.h'
 
@@ -50,7 +52,8 @@ STATES = ('proven', 'to_review', 'proven_before_change', 'to_prove', 'title_code
 SHOWN = {'proven': 'proven', 'to_review': 'proven, to review', 'proven_before_change': 'proven before its last change',
          'to_prove': 'to prove', 'title_code': "title's code kept"}
 HANDLER = re.compile(r'^(?:inline )?void (\w+)\(PPCContext& ctx, uint8_t\* base,\s*GuestFunction original', re.M)
-HANDLER_LINE = re.compile(r'^ANY360_XDK_(?:DOUBLE_TO_\w+|CRT_HANDLER|CRT_BUILD_HANDLER)\((\w+),', re.M)
+HANDLER_LINE = re.compile(r'^ANY360_(?:XDK_(?:DOUBLE_TO_\w+|CRT_HANDLER|CRT_BUILD_HANDLER)\((\w+),|XAPI_HANDLER\((\w+)\))',
+                          re.M)
 MACRO = re.compile(r'^#define (ANY360_\w+)\(([^)]*)\)((?:[^\n]*\\\n)*[^\n]*)', re.M)
 
 
@@ -108,21 +111,23 @@ def code_kinds():
     handlers of xdk_natives.h and guest_fibers.h, 'state': the D3dState kinds, 'draw': d3d_draw.h's, 'engine': the
     engines' bind macros}, and the handler each XAudio macro names."""
     natives, draw = NATIVES_H.read_text(encoding='utf-8'), DRAW_H.read_text(encoding='utf-8')
+    xapi, lua = XAPI_H.read_text(encoding='utf-8'), LUA_H.read_text(encoding='utf-8')
     engines, state = ENGINES_H.read_text(encoding='utf-8'), STATE_H.read_text(encoding='utf-8')
     macros, named = {}, {}
-    for m in MACRO.finditer(natives + '\n' + draw + '\n' + engines):
+    for m in MACRO.finditer(natives + '\n' + lua + '\n' + draw + '\n' + engines):
         if '_BIND' in m.group(1):
             macros[m.group(1)] = len(split_args(m.group(2)))
-            h = re.search(r'rexglue::xdk::((?:XAudio|Zlib)\w+)\(', m.group(3))
+            h = re.search(r'rexglue::xdk::((?:XAudio|Zlib|Lua)\w+)\(', m.group(3))
             if h:
                 named[m.group(1)] = h.group(1)
-    handlers = {h for text in (natives, FIBERS_H.read_text(encoding='utf-8')) for h in HANDLER.findall(text)
-                if not h.startswith('Run')}
+    handlers = {h for text in (natives, lua, FIBERS_H.read_text(encoding='utf-8')) for h in HANDLER.findall(text)
+                if not h.startswith('Run') and not h.endswith('With')}
     kinds = state_kinds(natives)
     kinds |= {f'Field<{k}>' for k in re.findall(r'^inline constexpr D3dField (k\w+) =', state, re.M)}
     kinds |= {f'GetRenderState<{k}>' for k in members(state, 'D3dRenderStateRead')}
     kinds |= {f'BlendField<{k}>' for k in members(state, 'D3dBlendField')}
-    return {'macros': macros, 'named': named, 'handlers': handlers | set(HANDLER_LINE.findall(natives)), 'state': kinds,
+    return {'macros': macros, 'named': named, 'handlers': handlers | {a or b for a, b in HANDLER_LINE.findall(natives + '\n' + xapi)},
+            'state': kinds,
             'draw': set(re.findall(r'^inline void (\w+(?:OrOriginal|With))\(PPCContext& ctx, uint8_t\* base, GuestFunction original\)', draw, re.M)),
             'engine': {m for m in macros if m.startswith('ANY360_ENGINE_BIND_')}}
 
@@ -244,7 +249,7 @@ LEFT_OUT = re.compile(r'(?:Crt)?SlowCall|Run\w*Slow|RunSides|RunDynamics|Resolve
                       r'SlowMode|Counters|Note(?:Shape|Verified)|Timed|Bound\w*|\w*RegisterDifference|CountD3dWait|D3dEndsWait|'
                       r'ReportTimes|kNames')
 
-NATIVE_STEMS = {p.stem for p in (NATIVES_H, FIBERS_H, DRAW_H, ENGINES_H)}
+NATIVE_STEMS = {p.stem for p in (NATIVES_H, FIBERS_H, XAPI_H, LUA_H, DRAW_H, ENGINES_H)}
 VERIFY_FILES = ('xdk_natives', 'engine_natives')
 
 
@@ -261,7 +266,7 @@ class Code:
     USED = re.compile(r'(?<![.>\w])((?:[A-Z]|k[A-Z])\w+|[a-z_]\w+(?=\s*\())')
 
     def __init__(self):
-        files = [NATIVES_H, FIBERS_H, DRAW_H, ENGINES_H]
+        files = [NATIVES_H, FIBERS_H, XAPI_H, LUA_H, DRAW_H, ENGINES_H]
         for folder in ('layer/xdk/include', 'layer/xdk/src', 'layer/engines', 'layer/host/rexglue/src'):
             files += [p for p in sorted((ROOT / folder).rglob('*')) if p.suffix in ('.h', '.cpp')
                       and not re.search('test|bench|reference|harness', p.name)]
@@ -326,7 +331,7 @@ class Code:
         """{(name, file): [(file, first line, last line)]}: the bind line's handler and every definition its code names,
         in turn."""
         where, what = bound_kind(line, code)
-        homes = {'state': [NATIVES_H], 'handlers': [NATIVES_H, FIBERS_H], 'draw': [DRAW_H], 'engine': [ENGINES_H]}[where]
+        homes = {'state': [NATIVES_H], 'handlers': [NATIVES_H, FIBERS_H, XAPI_H, LUA_H], 'draw': [DRAW_H], 'engine': [ENGINES_H]}[where]
         names = re.findall(r'\w+', what)
         if where == 'engine':
             what = 'Lionhead' + ''.join(w.capitalize() for w in what.split('LIONHEAD_')[1].split('_'))

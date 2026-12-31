@@ -142,7 +142,7 @@ def areas():
 
     units = []
     for i in load(DB / 'instructions.json', []):
-        if i['any360'] == 'native':
+        if i['any360'] in ('native', 'not_xenon'):  # not_xenon: another processor's, nothing to translate
             continue
         uses = sum(i['titles'].values())
         state = NOT_NATIVE_INSTRUCTION[i['reference']]

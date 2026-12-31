@@ -338,6 +338,20 @@ def reservation_rows(path):
             'versus_ns': clock}
 
 
+# The ReXGlue column is `-` for a word no title has; a lowest of nothing measured can read below zero.
+INSTRUCTION_ROW = re.compile(rf'^ {{2}}([a-z][a-z0-9_.]*) \(one\) +\| +(?:{NUMBER} \(-?[\d.]+\)|-) \| +{NUMBER} \(-?[\d.]+\) \|'
+                             rf'[^|]*\|[^|]*\| +(\d+) / (\d+)', re.M)
+
+
+def instruction_rows(path):
+    for m in INSTRUCTION_ROW.finditer(path.read_text(encoding='utf-8-sig', errors='replace')):
+        name, original, ns, size, allocs = m.groups()
+        yield (f'{name} (translated instruction)', 'ns an instruction, registers in the context'), {
+            'ns': float(ns), 'bytes': float(size), 'allocs': float(allocs),
+            'versus': 'reference recompilation' if original else None,
+            'versus_ns': float(original) if original else None}
+
+
 def affinity_rows(path):
     m = AFFINITY.search(path.read_text(encoding='utf-8', errors='replace'))
     if not m:
@@ -406,10 +420,30 @@ def call_rows(path):
             'versus_ns': None}
 
 
+# host_d3d_own_draw_tests --bench: a case's two sides, then its least work, which names the title's address.
+OWN_DRAW_LINE = re.compile(rf'^\s+\S+\s+(\w+)\s+(clean|dirty)\s+\|\s*original\s+\S+\s+{NUMBER}.*\|\s*Any360\s+\S+\s+{NUMBER}')
+OWN_DRAW_LEAST = re.compile(r'^\s+LEAST\|(\w+)\|([0-9A-F]{8})\|')
+
+
+def own_draw_rows(path):
+    case = None
+    for line in path.read_text(encoding='utf-8-sig', errors='replace').splitlines():
+        m = OWN_DRAW_LINE.match(line)
+        if m:
+            case = m.groups()
+            continue
+        m = OWN_DRAW_LEAST.match(line)
+        if m and case:
+            function, state, title_ns, ns = case
+            yield (f'D3DDevice_{function} ({m.group(1)} {m.group(2)})', state), {
+                'ns': float(ns), 'bytes': None, 'allocs': None, 'versus': "the title's code", 'versus_ns': float(title_ns)}
+            case = None
+
+
 SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows), ('host_d3d_limit_bench_run*.txt', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows), ('xdk_xaudio_mix_bench_run*.txt', crt_limit_rows),
-           ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),
+           ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows), ('cpu_instruction_bench_run*.txt', instruction_rows),
            ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows),
            ('host_guest_fibers*.txt', fiber_rows), ('host_xapi_fiber_create_run*.txt', abi_rows),
            ('xdk_xaudio_i3dl2_bench_run*.txt', crt_limit_rows), ('bench_lane*_*-*.txt', build_rows),
@@ -417,7 +451,8 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('host_d3d_texture_run*.txt', abi_rows), ('xdk_d3d_binder_variants_run*.txt', abi_rows),
            ('xdk_xmem_stream_run*.txt', abi_rows),
            ('*bench.txt', call_rows), ('lionhead_huffman_bench_run*.txt', abi_rows),
-           ('lionhead_noise_shaping_bench_run*.txt', abi_rows)]
+           ('lionhead_noise_shaping_bench_run*.txt', abi_rows), ('draws-[0-9]*.txt', own_draw_rows),
+           ('times/draws-[0-9]*.txt', own_draw_rows)]
 
 
 def limit_rows(path):

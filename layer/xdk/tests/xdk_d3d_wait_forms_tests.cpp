@@ -231,8 +231,9 @@ struct Run {
 };
 
 // `waits` BlockOnFence waits: the caller asks for fence i, the GPU thread writes the read pointer and then the fence
-// after `delay` (random when zero), and the caller loops: look at the fence, step (0: the wait ends).
-Run Waits(const Form& f, bool bound, uint32_t waits, microseconds delay) {
+// after `delay` (random when zero), and the caller loops: look at the fence, step (0: the wait ends). A sleep lasts
+// `longest` at most; `parked`: the GPU thread sleeps until the caller asks, else it yields until then.
+Run Waits(const Form& f, bool bound, uint32_t waits, microseconds delay, microseconds longest, bool parked) {
   Guest g = Device(f);
   Gpu gpu;
   Calls calls;
@@ -241,7 +242,12 @@ Run Waits(const Form& f, bool bound, uint32_t waits, microseconds delay) {
   std::thread writer([&] {
     std::mt19937 rng(11);
     for (uint32_t i = 1; i <= waits; ++i) {
-      while (asked.load(std::memory_order_acquire) < i) std::this_thread::yield();
+      for (uint32_t at; (at = asked.load(std::memory_order_acquire)) < i;) {
+        if (parked)
+          asked.wait(at, std::memory_order_acquire);
+        else
+          std::this_thread::yield();
+      }
       if (delay.count()) {
         const auto until = steady_clock::now() + delay;
         while (steady_clock::now() < until) std::this_thread::yield();
@@ -259,9 +265,10 @@ Run Waits(const Form& f, bool bound, uint32_t waits, microseconds delay) {
   const uint64_t cpu = ThreadCpuNs();
   for (uint32_t i = 1; i <= waits; ++i) {
     asked.store(i, std::memory_order_release);
+    asked.notify_one();
     while (g.AtomicLoad(kFence) < i) {
       ++run.steps;
-      const uint32_t r3 = bound ? BoundStep(f, g, kState, calls, gpu, wait, milliseconds(2)) : Step(f, g, kState, calls);
+      const uint32_t r3 = bound ? BoundStep(f, g, kState, calls, gpu, wait, longest) : Step(f, g, kState, calls);
       if (!r3) {
         ++run.ended_by_zero;
         break;
@@ -279,8 +286,10 @@ Run Waits(const Form& f, bool bound, uint32_t waits, microseconds delay) {
 
 void Raced(const Form& f) {
   constexpr uint32_t kWaits = 2000;
-  const Run spin = Waits(f, false, kWaits, microseconds(0));
-  const Run sleep = Waits(f, true, kWaits, microseconds(0));
+  // A sleep far longer than any time the GPU thread waits for a processor: one that times out lost its wake.
+  constexpr microseconds kLongest = milliseconds(5000);
+  const Run spin = Waits(f, false, kWaits, microseconds(0), kLongest, true);
+  const Run sleep = Waits(f, true, kWaits, microseconds(0), kLongest, true);
   CHECK(spin.ended_by_zero == 0 && sleep.ended_by_zero == 0);
   CHECK(sleep.timed_out == 0);  // no wake lost: every sleep ended on the GPU's write
   // The state's read pointer: the last one a step saw, a value the GPU wrote.
@@ -339,7 +348,7 @@ void Bench(bool native_first) {
       const uint32_t waits = delay_us >= 5000 ? 100 : 400;
       for (int k = 0; k < 2; ++k) {
         const bool native = (k == 0) == native_first;
-        const Run r = Waits(f, native, waits, microseconds(delay_us));
+        const Run r = Waits(f, native, waits, microseconds(delay_us), milliseconds(2), false);
         row(f, delay_us, native ? "native" : "spin", r, waits);
       }
     }

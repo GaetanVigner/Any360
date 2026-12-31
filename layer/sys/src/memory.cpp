@@ -113,7 +113,8 @@ bool AnyBit(const std::vector<uint64_t>& bits, uint64_t first, uint64_t count) {
   return false;
 }
 
-// Whole pages zeroed; from 1 MB with stores that bypass the caches.
+// Whole pages zeroed; from 1 MB with stores that bypass the caches. Every non-temporal store to guest memory ends with
+// sfence before returning: the translated sync (tools/ppc/memory.py) does not order it.
 void ZeroPages(uint8_t* p, uint32_t size) {
 #if defined(__SSE2__) || defined(_M_X64) || defined(_M_AMD64)
   if (size >= 0x100000 && reinterpret_cast<uintptr_t>(p) % 64 == 0 && size % 64 == 0) {

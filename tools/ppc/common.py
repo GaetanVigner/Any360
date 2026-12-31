@@ -4,6 +4,11 @@ IMAGE_BASE = 0x82000000
 BCTR = 0x4E800420
 CR_BITS = ('lt', 'gt', 'eq', 'so')
 
+# The statements follow the console (docs/CPU.md, "The console's results"). True: ReXGlue's results instead, where the
+# two differ, for the comparisons of whole functions with the titles' recompiled code (tools/cpu_e2e.py): what they
+# prove is everything but those results, which cpu_isa_tests proves one instruction at a time.
+REFERENCE_RULES = False
+
 
 class Unsupported(Exception):
     pass

@@ -79,8 +79,9 @@ int main(int argc, char** argv) {
       }));
       restore();
       const auto before = any360::sys::ThreadAllocations();
-      times[1].push_back(Nanoseconds([&] { collect([&] { any360::xdk::LuaStep(m, g_outside, kState); }); }));
+      const double ns = Nanoseconds([&] { collect([&] { any360::xdk::LuaStep(m, g_outside, kState); }); });
       allocated += (any360::sys::ThreadAllocations() - before).bytes;
+      times[1].push_back(ns);
       restore();
       times[2].push_back(Nanoseconds([&] {
         uint32_t sum = 0;

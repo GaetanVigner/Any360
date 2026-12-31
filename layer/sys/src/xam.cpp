@@ -19,6 +19,7 @@
 #include "any360/sys/pool.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/win32.h"
+#include "any360/sys/sessions.h"
 #include "any360/sys/xam_messages.h"
 
 namespace any360::sys {
@@ -71,6 +72,7 @@ void Xam::Reset() {
   system_ui_close_at_ = 0;
   enumerators_.clear();
   online_schema_ = 0;
+  LocalSessions().Reset();
   std::memset(dash_app_info_, 0, sizeof dash_app_info_);
   dash_context_ = 0;
   nui_session_id_ = 0;

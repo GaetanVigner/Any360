@@ -69,6 +69,7 @@ inline uint64_t GlobalLockState() { return g_count.load() ? 0 : 0x8000; }
 
 #include "cpu_isa_cases.h"
 #include "cpu_reservation_locked.h"
+#include "cpu_reservation_unchecked.h"
 
 using any360::xdk::Memory;
 using any360::xdk::ppc_model::Ctx;
@@ -166,18 +167,19 @@ int main(int argc, char** argv) {
   space.Page(kWord / any360::cpu::test::kPage);
   struct Case {
     const char* name;
-    Section locked, free, bound;
+    Section locked, unchecked, free, bound;
     bool counts;
   };
   const Case cases[] = {
       {"atomic add (lwarx / addi / stwcx.)", &any360::cpu::translated::isa_locked::lockfree_add,
-       &any360::cpu::translated::isa::lockfree_add, &BoundAdd, true},
+       &any360::cpu::translated::isa_unchecked::lockfree_add, &any360::cpu::translated::isa::lockfree_add, &BoundAdd, true},
       {"compare and swap (ld, ldarx / cmpd / stdcx.)", &any360::cpu::translated::isa_locked::lockfree_cas_hit,
-       &any360::cpu::translated::isa::lockfree_cas_hit, &BoundCas, false},
+       &any360::cpu::translated::isa_unchecked::lockfree_cas_hit, &any360::cpu::translated::isa::lockfree_cas_hit, &BoundCas, false},
   };
   int failures = 0;
   std::printf("cpu_reservation_bench: %llu sections a thread, the slowest thread's time; original = every section "
-              "under the process-wide recursive lock, Any360 = without it, bound = one load and one locked compare and swap "
+              "under the process-wide recursive lock, Any360 = without it, unchecked = Any360's "
+              "without the check that the reservation is held (as ReXGlue's statements), bound = one load and one locked compare and swap "
               "by hand; ceiling = original / bound, the most any translation can gain\n",
               (unsigned long long)sections);
   {
@@ -206,19 +208,21 @@ int main(int argc, char** argv) {
     std::printf("cpu_reservation_bench: time base: the host's clock read %.2f ns, the time stamp counter alone %.2f ns "
                 "(ceiling %.2fx) [%llu]\n", clock_ns, tsc_ns, clock_ns / tsc_ns, (unsigned long long)(sink & 1));
   }
-  std::printf("  %-46s %7s %6s | %11s %11s %9s | %7s %8s %9s | %12s %12s | %s\n", "section", "threads", "holder",
+  std::printf("  %-46s %7s %6s | %11s %11s %9s | %7s %8s %9s | %12s %12s | %13s | %s\n", "section", "threads", "holder",
               "original ns", "Any360 ns", "bound ns", "speed", "ceiling", "of bound", "original /s", "Any360 /s",
-              "B / allocations a section");
+              "unchecked ns", "B / allocations a section");
   for (const Case& c : cases) {
     for (bool holder : {false, true}) {
       for (int threads : {1, 2, 4}) {
-        Result original{}, any360{}, bound{};
+        Result original{}, unchecked{}, any360{}, bound{};
         for (int repeat = 0; repeat < 3; ++repeat) {
           const Result o = Run(c.locked, memory, threads, sections, holder);
+          const Result u = Run(c.unchecked, memory, threads, sections, holder);
           const Result a = Run(c.free, memory, threads, sections, holder);
           const Result b = Run(c.bound, memory, threads, sections, holder);
           if (repeat == 0 || o.ns < original.ns) original = o;
           if (repeat == 0 || a.ns < any360.ns) any360 = a;
+          if (repeat == 0 || u.ns < unchecked.ns) unchecked = u;
           if (repeat == 0 || b.ns < bound.ns) bound = b;
           if (c.counts) {
             const uint64_t want = uint64_t(threads) * sections;
@@ -230,10 +234,10 @@ int main(int argc, char** argv) {
             }
           }
         }
-        std::printf("  %-46s %7d %6s | %11.1f %11.1f %9.1f | %6.2fx %7.2fx %8.0f%% | %12.0f %12.0f | %.0f / %.0f\n",
+        std::printf("  %-46s %7d %6s | %11.1f %11.1f %9.1f | %6.2fx %7.2fx %8.0f%% | %12.0f %12.0f | %13.1f | %.0f / %.0f\n",
                     c.name, threads, holder ? "yes" : "no", original.ns, any360.ns, bound.ns, original.ns / any360.ns,
                     original.ns / bound.ns, 100.0 * bound.ns / any360.ns, original.per_second, any360.per_second,
-                    any360.bytes, any360.allocations);
+                    unchecked.ns, any360.bytes, any360.allocations);
       }
     }
   }

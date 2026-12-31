@@ -95,7 +95,8 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp", "CreateFiber",
                                             "ConvertThreadToFiber", "XAudio mix", "D3D CreateTexture",
                                             "XAudio XMA submit", "XAudio I3DL2 process", "XMemDecompressStream",
-                                            "QueryPerformanceCounter", "qsort", "zlib 1.2.3 inflate_fast"};
+                                            "QueryPerformanceCounter", "qsort", "zlib 1.2.3 inflate_fast",
+                                            "LzmaDec_DecodeReal"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -726,7 +727,11 @@ void ReportBound(bool all) {
 bool CountedByAddress(const std::string& handler) {
   static constexpr std::string_view kByKindOnly[] = {
       "XMemCreateDecompressionContext", "XMemResetDecompressionContext", "XMemDestroyDecompressionContext",
-      "XMemDecompressStream", "XapiSwitchToFiber", "XapiDeleteFiber", "XapiConvertFiberToThread", "D3dGpuWaitStep"};
+      "XMemDecompressStream", "XapiSwitchToFiber", "XapiDeleteFiber", "XapiConvertFiberToThread", "D3dGpuWaitStep",
+      "XapiSetEvent", "XapiResetEvent", "XapiPulseEvent", "XapiReleaseSemaphore",
+      "XapiReleaseMutex", "XapiCloseHandle", "XapiWaitForSingleObject", "XapiWaitForSingleObjectEx",
+      "XapiSleep", "XapiSleepEx", "XapiSwitchToThread", "XapiCancelOverlapped",
+      "XapiSetLastNtError", "XapiCreateEventA", "XapiUserGetXuid", "XapiUserCheckPrivilege"};
   return std::find(std::begin(kByKindOnly), std::end(kByKindOnly), handler) == std::end(kByKindOnly);
 }
 std::atomic<bool> g_bound_reported{false};
@@ -924,6 +929,41 @@ void ReportTimes() {
 }
 
 }  // namespace
+
+void ResolveMode(uint8_t* base) {
+  if (g_mode == Mode::kUnresolved) Resolve(base);
+}
+
+namespace {
+std::mutex g_xapi_lock;
+XapiCount* g_xapi_counts = nullptr;
+void ReportXapiCalls() {
+  std::lock_guard<std::mutex> hold(g_xapi_lock);
+  for (const XapiCount* count = g_xapi_counts; count; count = count->next) {
+    REXLOG_INFO("Any360 xdk: {} ran {} calls", count->name, count->calls.load(std::memory_order_relaxed));
+  }
+}
+}  // namespace
+
+void XapiFirstCall(XapiCount& count) {
+  std::lock_guard<std::mutex> hold(g_xapi_lock);
+  for (const XapiCount* seen = g_xapi_counts; seen; seen = seen->next) {
+    if (seen == &count) return;
+  }
+  if (!g_xapi_counts) std::atexit(&ReportXapiCalls);
+  count.next = g_xapi_counts;
+  g_xapi_counts = &count;
+  REXLOG_INFO("Any360 xdk: {} is bound and called", count.name);
+}
+
+uint64_t XapiCalls(const char* name) {
+  std::lock_guard<std::mutex> hold(g_xapi_lock);
+  uint64_t calls = 0;
+  for (const XapiCount* count = g_xapi_counts; count; count = count->next) {
+    if (!std::strcmp(count->name, name)) calls += count->calls.load(std::memory_order_relaxed);
+  }
+  return calls;
+}
 
 void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t value) {
   const Attribute attribute(original);
@@ -1801,6 +1841,50 @@ void RunInflateFast123Slow(PPCContext& ctx, uint8_t* base, GuestFunction origina
   };
   sides.call = fmt::format("stream {:08X} state {:08X} in {} out {:08X} room {} start {}", z, state, avail_in, next_out,
                            avail_out, ctx.r4.u32);
+  RunSides(mode, sides, ctx, base, original);
+}
+
+void RunLzmaDecodeSlow(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  using any360::xdk::IsPlainMemory;
+  using any360::xdk::detail::GuestLoad32;
+  namespace lzma = any360::xdk::lzma;
+  const Attribute attribute(original);
+  constexpr uint32_t f = uint32_t(Function::kLzmaDecodeReal);
+  const Mode mode = SlowMode(f, base);
+  if (mode == Mode::kNative) {
+    if (!LzmaDecodeRealCall(ctx)) original(ctx, base);
+    return;
+  }
+  // What either side may write: the structure, the probabilities, the dictionary up to the limit, the registers below
+  // r1 and r4 above it.
+  const uint32_t decoder = ctx.r3.u32, limit = ctx.r4.u32, r1 = ctx.r1.u32;
+  uint32_t probs = 0, probs_size = 0, dic = 0, dic_pos = 0;
+  bool readable = IsPlainMemory(decoder, lzma::kSize) && IsPlainMemory(r1 - 152, 184);
+  if (readable) {
+    const uint32_t lc = GuestLoad32(g_memory, decoder + lzma::kLc), lp = GuestLoad32(g_memory, decoder + lzma::kLp);
+    probs = GuestLoad32(g_memory, decoder + lzma::kProbs), dic = GuestLoad32(g_memory, decoder + lzma::kDic);
+    dic_pos = GuestLoad32(g_memory, decoder + lzma::kDicPos);
+    readable = lc <= 8 && lp <= 4 && dic_pos < limit && limit - dic_pos <= kMostChecked;
+    if (readable) probs_size = 2 * lzma::Probs(lc, lp);
+    readable = readable && probs_size <= kMostChecked && IsPlainMemory(probs, probs_size) &&
+               IsPlainMemory(dic + dic_pos, limit - dic_pos);
+  }
+  if (mode == Mode::kOriginal || !readable) {
+    original(ctx, base);
+    if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  Sides sides;
+  sides.f = f;
+  sides.writes = {{decoder, lzma::kSize}, {probs, probs_size}, {dic + dic_pos, limit - dic_pos}, {r1 - 152, 152}, {r1 + 28, 4}};
+  sides.work = limit - dic_pos;
+  sides.native = [&](PPCContext& c) {
+    if (!LzmaDecodeRealCall(c)) original(c, base);
+  };
+  sides.differs = [](const PPCContext& a, const PPCContext& b) -> const char* {
+    return a.r3.u64 != b.r3.u64 ? "r3" : a.r12.u32 != b.r12.u32 ? "r12" : nullptr;
+  };
+  sides.call = fmt::format("decoder {:08X} limit {} position {}", decoder, limit, dic_pos);
   RunSides(mode, sides, ctx, base, original);
 }
 

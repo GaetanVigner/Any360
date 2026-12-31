@@ -1,8 +1,21 @@
 """A decoded PowerPC word: its C++ statements, from the family that covers it."""
+import json
+from pathlib import Path
+
 from ppc import branch, compare, floating, integer, memory, system, vector
 from ppc.common import Unsupported
 
 FAMILIES = (vector, memory, integer, compare, branch, system, floating)
+
+# The opcodes of the Xenon's instructions and of the words no document at hand settles (tools/xenon_isa.py --words).
+OPCODES = {}  # {primary opcode: {mask: {opcode}}}
+for _opcode, _mask in json.loads((Path(__file__).parent / 'xenon_words.json').read_text(encoding='utf-8')):
+    OPCODES.setdefault(_opcode >> 26, {}).setdefault(_mask, set()).add(_opcode)
+
+
+def illegal(word):
+    """Whether the word names no instruction of the Xenon: the processor takes the illegal instruction exception."""
+    return all(word & mask not in opcodes for mask, opcodes in OPCODES.get(word >> 26, {}).items())
 
 
 class Instruction:
@@ -22,6 +35,9 @@ class Instruction:
         self.code = self.decode()
 
     def decode(self):
+        if illegal(self.word):
+            self.ends = True
+            return ['__builtin_trap();']
         for family in FAMILIES:
             code = family.decode(self)
             if code is not None:

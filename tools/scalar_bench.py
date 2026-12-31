@@ -2,7 +2,9 @@
 """The blocks of layer/cpu/tests/cpu_scalar_bench.cpp: for each timed floating-point instruction, its PowerPC words
 in a dependency chain of N and of 2N instructions and over eight independent registers (N and 2N), and one instruction
 alone (the fused operations' bit-exactness test, cpu_scalar_fma_tests). Writes, in <folder>:
-- scalar_bench_cases.txt, the blocks as a cases file of tools/ppc_translate.py, and its translation twice (Any360's
+- scalar_bench_cases.txt, the blocks as a cases file of tools/ppc_translate.py, and its translation twice, with
+  ReXGlue's results (--rexglue-rules; the console's: tools/instruction_bench.py), so that the check of the statements
+  below shows that switch gives ReXGlue's own (Any360's
   code, cpu_scalar_translated.h, and the same in another namespace for the build with the host's FMA unit,
   cpu_scalar_translated_fma.h);
 - cpu_scalar_reference.h, the same blocks as ReXGlue's recompiler writes them (REFERENCE: each statement as it stands
@@ -216,7 +218,7 @@ def main():
     cases.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     for header, namespace in (('cpu_scalar_translated.h', 'scalar'), ('cpu_scalar_translated_fma.h', 'scalar_fma')):
         subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_translate.py'), '--cases', str(cases),
-                        '--bench-cases', '--namespace', f'any360::cpu::translated::{namespace}',
+                        '--bench-cases', '--rexglue-rules', '--namespace', f'any360::cpu::translated::{namespace}',
                         '--out', str(args.out / header)], check=True, stdout=subprocess.DEVNULL)
         path = args.out / header
         path.write_text(path.read_text(encoding='utf-8').replace('\ninline void ', '\nstatic inline void '),

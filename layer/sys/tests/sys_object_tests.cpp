@@ -26,7 +26,9 @@ extern "C" __declspec(dllimport) int __stdcall CloseHandle(void* handle);
 #include "any360/sys/files.h"
 #include "any360/sys/graphics.h"
 #include "any360/sys/memory.h"
+#include "any360/sys/net.h"
 #include "any360/sys/pool.h"
+#include "any360/sys/sessions.h"
 #include <filesystem>
 #include <fstream>
 #include "any360/sys/info.h"
@@ -990,6 +992,47 @@ void SchedulerTests() {
     CHECK(Objects().Close(h1) == 0 && Objects().Close(h2) == 0);
     Threads().SetFirstThreadId(1);  // as the other tests expect
     std::printf("sys_object_tests: thread ids from the host's first id: %X, %X\n", first, second_id);
+  }
+  // A thread's own KTHREAD is answered from the thread itself; once it ends, its host thread forgets it: a freed KTHREAD
+  // reads as no thread, and one reused by a new thread reads the new thread's values. The host thread checks it itself,
+  // after the thread's body, and frees the thread by closing its handle.
+  {
+    static std::atomic<bool> opened, done;
+    static thread_local bool first_thread;
+    static std::atomic<uint32_t> own_kthread, own_handle;
+    static std::function<void()> after_body;
+    opened = done = false;
+    after_body = [&] {
+      while (!opened) std::this_thread::yield();
+      CHECK(Objects().Close(own_handle) == 0 && Threads().QueryBasePriority(own_kthread) == 0);
+      CHECK(Threads().CreateThread(gm, out + 4, 0, 0, 0, 0x1B10, 0, kCreateSuspended) == 0);
+      const uint32_t next = gm.Load32(out + 4);
+      CHECK(Objects().Lookup(next) == own_kthread);  // the heap gives the freed block back
+      CHECK(Threads().SetBasePriority(gm, own_kthread, 3) == 0 && Threads().QueryBasePriority(own_kthread) == 3);
+      CHECK(Threads().NtResumeThread(gm, next, out + 8) == 0);
+      CHECK(Objects().WaitForHandle(gm, next, kMainThread, &hang) == 0 && Objects().Close(next) == 0);
+    };
+    Threads().SetThreadRunner(
+        [](void (*body)(void*), void* arg, void*) {
+          body(arg);
+          if (!first_thread) return;
+          first_thread = false;
+          after_body();
+          done = true;
+        },
+        nullptr);
+    g_code[0x1B00] = [&](uint32_t pcr, uint64_t, uint64_t) {
+      first_thread = true;
+      own_kthread = gm.Load32(pcr + 0x100);
+      CHECK(Threads().SetBasePriority(gm, own_kthread, 5) == 0 && Threads().QueryBasePriority(own_kthread) == 5);
+      return 0;
+    };
+    g_code[0x1B10] = [&](uint32_t, uint64_t, uint64_t) { return 0; };
+    CHECK(Threads().CreateThread(gm, out, 0, 0, 0, 0x1B00, 0, 0) == 0);
+    own_handle = gm.Load32(out);
+    opened = true;
+    while (!done) std::this_thread::yield();
+    Threads().SetThreadRunner(nullptr, nullptr);
   }
   // The XAPI start-up path receives (start, context); ExTerminateThread inside the thread records its code; the
   // handle-is-object flag hands the KTHREAD back; a delay sleeps for its interval.
@@ -3186,7 +3229,7 @@ void XamMessageTests() {
   // Without an overlapped structure: the answer itself; the last error cleared on success, ERROR_NOT_FOUND for an
   // unknown app, kept on a failure.
   g.Store32(kthread + kKThreadLastError, 0x1234);
-  CHECK(XamState().MsgStartIORequest(g, 0xFB, 0xB0014, 0, buf, 16, kthread) == 0 && Win32LastError(g, kthread) == 0);
+  CHECK(XamState().MsgStartIORequest(g, 0xFB, 0xB0026, 0, buf, 16, kthread) == 0 && Win32LastError(g, kthread) == 0);
   g.Store32(kthread + kKThreadLastError, 0x1234);
   CHECK(XamState().MsgStartIORequest(g, 0xFC, 0x58020, 0, buf, 16, kthread) == xmsg::kHrFail && Win32LastError(g, kthread) == 0x1234);
   CHECK(XamState().MsgStartIORequest(g, 0xF4, 0x50001F, 0, buf, 16, kthread) == xmsg::kHrInvalidArg && Win32LastError(g, kthread) == kErrorNotFound);
@@ -3207,11 +3250,11 @@ void XamTests() {
   XamState().title().content_root = content;
   const uint32_t out = kScratch + 0x200, ov = kScratch + 0x300, buf = kScratch + 0x400, str = kScratch + 0x800;
   // Messages complete at once; through an overlapped structure, its event is set and the call is pending.
-  CHECK(XamState().MsgStartIORequest(g, 0xFB, 0xB0014, 0, buf, 16) == 0);
+  CHECK(XamState().MsgStartIORequest(g, 0xFB, 0xB0026, 0, buf, 16) == 0);
   CHECK(Objects().CreateEvent(g, out, 0, 0, 0) == 0);
   std::memset(g.host(ov), 0xEE, 0x1C);
   g.Store32(ov + 0x0C, g.Load32(out));
-  CHECK(XamState().MsgStartIORequest(g, 0xFB, 0xB0014, ov, buf, 16) == kErrorIoPending && g.Load32(ov) == 0 && g.Load32(ov + 4) == 0);
+  CHECK(XamState().MsgStartIORequest(g, 0xFB, 0xB0026, ov, buf, 16) == kErrorIoPending && g.Load32(ov) == 0 && g.Load32(ov + 4) == 0);
   const int64_t zero = 0;
   CHECK(Objects().WaitForHandle(g, g.Load32(out), kMainThread, &zero) == 0);
   // Notifications: a new system listener hears the sign-in first; filters; the guide when the sign-in UI is shown.
@@ -6954,6 +6997,116 @@ void WakeBench() {
   show("frame (release to the last worker's event)", frame_ns);
 }
 
+// The local session table: the XGI messages' buffers as the XDK wrappers send them, on a session object from
+// XamSessionCreateHandle; every output pre-filled with 0xEE so an unwritten byte shows.
+void SessionTests() {
+  Fresh();
+  XamState().Reset();
+  Net().Reset();
+  const uint32_t ph = kScratch + 0x200, pobj = kScratch + 0x204, buf = kScratch + 0x400, info = kScratch + 0x480,
+                 pnonce = kScratch + 0x4C0, list = kScratch + 0x500, flags_at = kScratch + 0x540, size_at = kScratch + 0x560,
+                 details = kScratch + 0x600;
+  auto send = [&](uint32_t id, uint32_t length, std::initializer_list<uint32_t> words) {
+    std::memset(g.host(buf), 0, 32);
+    uint32_t at = buf;
+    for (const uint32_t w : words) g.Store32(at, w), at += 4;
+    return XamState().MsgInProcessCall(g, 0xFB, id, buf, length);
+  };
+  auto new_object = [&] {
+    CHECK(XamState().SessionCreateHandle(g, ph) == 0 && XamState().SessionRefObjByHandle(g, g.Load32(ph), pobj) == 0);
+    return g.Load32(pobj);
+  };
+  const uint32_t object = new_object();
+  // Create as host with the peer network: id, key, address and nonce written, the key registered.
+  std::memset(g.host(info), 0xEE, 60);
+  std::memset(g.host(pnonce), 0xEE, 8);
+  CHECK(send(0xB0010, 28, {object, 0x21, 2, 1, 0, info, pnonce}) == 0);
+  CHECK((g.Load8(info) & 0xF0) == 0 && g.Load32(info + 8) == 0x7F000001 && g.Load32(info + 12) == 0);
+  CHECK(g.Load64(pnonce) != 0xEEEEEEEEEEEEEEEEull && g.Load64(info + 44) != 0xEEEEEEEEEEEEEEEEull);
+  CHECK(Net().ForgetKey(g.host(info)) == 0 && Net().XNetRegisterKey(g, info, info + 44) == 0);
+  // The details: 128 bytes, the state word at +40, nothing past them.
+  auto read = [&](uint32_t size) {
+    std::memset(g.host(details), 0xEE, 256);
+    g.Store32(size_at, size);
+    return send(0xB001D, 24, {object, size_at, details});
+  };
+  CHECK(read(128) == 0 && g.Load32(details) == 0 && g.Load32(details + 12) == 0x21 && g.Load32(details + 16) == 2);
+  CHECK(g.Load32(details + 20) == 1 && g.Load32(details + 24) == 2 && g.Load32(details + 28) == 1 && g.Load32(details + 40) == 0);
+  CHECK(g.Load64(details + 48) == g.Load64(pnonce) && std::memcmp(g.host(details + 56), g.host(info), 60) == 0);
+  CHECK(g.Load32(details + 44) == 0 && g.Load64(details + 116) == 0 && g.Load32(details + 124) == 0 && g.Load8(details + 128) == 0xEE);
+  CHECK(read(64) == xmsg::kHrInvalidArg && g.Load8(details) == 0xEE);
+  // Join: the local user by index, two remote ones by XUID; a member again changes nothing; all or none past the slots.
+  g.Store32(list, 0), g.Store32(flags_at, 0);
+  CHECK(send(0xB0012, 20, {object, 1, 0, list, flags_at}) == 0);
+  g.Store64(list, 0x0009000000000001ull), g.Store64(list + 8, 0x0009000000000002ull);
+  g.Store32(flags_at, 0), g.Store32(flags_at + 4, 1);
+  CHECK(send(0xB0012, 20, {object, 2, list, 0, flags_at}) == 0 && send(0xB0012, 20, {object, 2, list, 0, flags_at}) == 0);
+  CHECK(read(256) == 0 && g.Load32(details + 32) == 3 && g.Load32(details + 36) == 3 && g.Load32(details + 24) == 0 &&
+        g.Load32(details + 28) == 0 && g.Load32(details + 124) == details + 128);
+  CHECK(g.Load64(details + 128) == XamState().title().xuid && g.Load32(details + 136) == 0 && g.Load32(details + 140) == 0);
+  CHECK(g.Load64(details + 160) == 0x0009000000000002ull && g.Load32(details + 168) == 0xFE && g.Load32(details + 172) == 1);
+  g.Store64(list, 0x0009000000000003ull), g.Store32(flags_at, 0);
+  CHECK(send(0xB0012, 20, {object, 1, list, 0, flags_at}) == xmsg::kHrFail && read(128) == 0 && g.Load32(details + 32) == 3);
+  g.Store32(list, 1);  // a user not signed in: accepted, not added
+  CHECK(send(0xB0012, 20, {object, 1, 0, list, flags_at}) == 0 && read(128) == 0 && g.Load32(details + 32) == 3);
+  CHECK(send(0xB0012, 20, {object, 33, list, 0, flags_at}) == xmsg::kHrInvalidArg);
+  // Leave: a remote member out, its slot free again; one never joined changes nothing.
+  g.Store64(list, 0x0009000000000001ull), g.Store64(list + 8, 0x0009000000000009ull);
+  CHECK(send(0xB0013, 20, {object, 2, list, 0}) == 0 && read(128) == 0 && g.Load32(details + 32) == 2 &&
+        g.Load32(details + 24) == 1);
+  // Start and end: a second round on the same session; a call the state does not apply to succeeds and changes
+  // nothing. Modify keeps who hosts.
+  CHECK(send(0xB0015, 16, {object}) == 0 && read(128) == 0 && g.Load32(details + 40) == 0);
+  CHECK(send(0xB0014, 16, {object, 0}) == 0 && read(128) == 0 && g.Load32(details + 40) == 2);
+  CHECK(send(0xB0014, 16, {object, 0}) == 0 && read(128) == 0 && g.Load32(details + 40) == 2);
+  CHECK(send(0xB0015, 16, {object}) == 0 && read(128) == 0 && g.Load32(details + 40) == 3);
+  CHECK(send(0xB0014, 16, {object, 0}) == 0 && read(128) == 0 && g.Load32(details + 40) == 2);
+  CHECK(send(0xB0015, 16, {object}) == 0 && read(128) == 0 && g.Load32(details + 40) == 3);
+  CHECK(send(0xB0018, 16, {object, 0x08, 4, 2}) == 0 && read(128) == 0 && g.Load32(details + 12) == 0x29 &&
+        g.Load32(details + 16) == 4 && g.Load32(details + 20) == 2);
+  // Another layout than the wrappers': accepted, nothing done. An object never created: refused.
+  CHECK(send(0xB0011, 12, {object}) == 0 && read(128) == 0);
+  CHECK(send(0xB0011, 16, {object + 0x1000}) == xmsg::kHrFail && send(0xB0014, 16, {0}) == xmsg::kHrFail);
+  // Delete: the key forgotten, the session gone.
+  CHECK(send(0xB0011, 16, {object}) == 0 && read(128) == xmsg::kHrFail && Net().ForgetKey(g.host(info)) != 0);
+  CHECK(send(0xB0011, 16, {object}) == xmsg::kHrFail);
+  // A joining console: the id, key and nonce are the title's, left as they are.
+  std::memset(g.host(info), 0x05, 60);
+  g.Store64(pnonce, 0x1122334455667788ull);
+  CHECK(send(0xB0010, 28, {object, 0, 4, 0, 0, info, pnonce}) == 0 && g.Load64(pnonce) == 0x1122334455667788ull);
+  CHECK(g.Load32(info) == 0x05050505 && g.Load32(info + 56) == 0x05050505);
+  CHECK(read(128) == 0 && g.Load32(details) == 0xFE && g.Load64(details + 48) == 0x1122334455667788ull);
+  // A session closed and its object's memory reused by a new one: the old entry does not answer for it.
+  CHECK(Objects().Close(g.Load32(ph)) == 0);
+  CHECK(new_object() == object && read(128) == xmsg::kHrFail);
+  CHECK(Objects().Close(g.Load32(ph)) == 0);
+  // The table holds kCapacity sessions; the closed ones' entries are taken again.
+  for (uint32_t i = 0; i < 2 * Sessions::kCapacity; ++i) {
+    const uint32_t o = new_object();
+    CHECK(send(0xB0010, 28, {o, 1, 1, 0, 0, info, pnonce}) == 0);
+    CHECK(Objects().Close(g.Load32(ph)) == 0);
+  }
+  std::vector<uint32_t> handles;
+  uint32_t full = 0;
+  for (uint32_t i = 0; i <= Sessions::kCapacity; ++i) {
+    const uint32_t o = new_object();
+    handles.push_back(g.Load32(ph));
+    full += send(0xB0010, 28, {o, 1, 1, 0, 0, info, pnonce}) != 0;
+  }
+  CHECK(full == 1);
+  for (const uint32_t h : handles) CHECK(Objects().Close(h) == 0);
+  // A session closed without a delete forgets its key as its object goes: more of them than the key table holds.
+  std::memset(g.host(info), 0, 60);
+  CHECK(send(0xB0010, 28, {new_object(), 0x21, 2, 1, 0, info, pnonce}) == 0 && Objects().Close(g.Load32(ph)) == 0);
+  CHECK(Net().ForgetKey(g.host(info)) != 0);
+  for (uint32_t i = 0; i < 80; ++i) {
+    CHECK(send(0xB0010, 28, {new_object(), 0x21, 2, 1, 0, info, pnonce}) == 0 && Objects().Close(g.Load32(ph)) == 0);
+  }
+  CHECK(Net().XNetRegisterKey(g, info, info + 44) == 0 && Net().ForgetKey(g.host(info)) == 0);
+  XamState().Reset();
+  std::printf("sys_object_tests: local sessions: create, details, join, leave, start, end, modify, delete\n");
+}
+
 int main(int argc, char** argv) {
   if (argc > 1 && std::strcmp(argv[1], "--bench-wake") == 0) {
     WakeBench();
@@ -7001,6 +7154,7 @@ int main(int argc, char** argv) {
   SonicTests();
   XamTests();
   XamMessageTests();
+  SessionTests();
   FileTests();
   KernelOddsTests();
   CompletionPortTests();

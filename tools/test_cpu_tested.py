@@ -69,11 +69,28 @@ class Rule(unittest.TestCase):
         self.assertEqual(cpu_tested.case_words(cases, 'ANY360_CPU_TRANSLATED(&isa::add), x'), {0x7C642A14, 0x4E800020})
 
     def test_differences(self):
-        self.assertEqual(cpu_tested.differences('# note\na b.: why: so\n'), {'a': 'why: so', 'b.': 'why: so'})
+        table = json.dumps({'expected': [{'ids': ['c']}], 'differs': [{'ids': ['a']}], 'unknown': [{'ids': ['b', 'c']}]})
+        self.assertEqual(cpu_tested.differences(table, {'a': 1, 'a.': 2, 'b': 3, 'c': 4}), ({'a', 'a.'}, {'b', 'c'}))
+        with self.assertRaises(SystemExit):
+            cpu_tested.differences(table, {'a': 1, 'b': 3})
+
+    def test_referenced_words(self):
+        with_rexglue = {'rexglue': ['ctx.r3.u64 = 0;']}
+        rows = [('vslb', 1, [], with_rexglue), ('vslb128', 2, [], with_rexglue), ('vcmpequb.', 3, [], with_rexglue),
+                ('vperm', 4, [], with_rexglue), ('lvewx128', 5, [], with_rexglue), ('lvsl', 6, [], with_rexglue),
+                ('addo', 7, [], {'rexglue': None})]
+        text = '      {"vslb", Each(8)},\n      {"vcmpequb", Compare(8)},\n// {"vperm"'
+        self.assertEqual(cpu_tested.referenced_words(rows, text), {1, 2, 3, 5, 7})
 
     def test_bench_rows(self):
         text = '  call   | original |\n  fadd (chain)   |     0.748 |   0.5\n  fneg (independent, kept)  |  0.3 |  0.2\n'
         self.assertEqual(cpu_tested.BENCH_ROW.findall(text), ['fadd', 'fneg'])
+
+    def test_bench_rows_with_medians(self):
+        text = ('  instruction | ReXGlue | Any360 | hand | speed\n'
+                '  fadd (one)             |    0.748 (0.750) |    0.700 (0.710) |                - |   1.07x\n'
+                '  vslb (one)             |                - |    0.300 (0.310) |                - |   0.00x\n')
+        self.assertEqual(cpu_tested.BENCH_ROW.findall(text), ['fadd', 'vslb'])
 
 
 class Database(unittest.TestCase):

@@ -134,4 +134,5 @@ freeze.exe (6 s before and after each) saw no stop. Ranges over every title and 
 ## Lua's collector step (Forza 2 824BB158)
 
 `times/lua-*.txt`, whole collections, ns an object, two rounds. The title over the native: 1.77x to 3.62x. The bound leaves
-27x (100,000 objects) to 105x (1,000 objects): no 100x, and no limit proof. 456 B allocated a collection.
+27x (100,000 objects) to 105x (1,000 objects): no 100x, and no limit proof. 456 B a collection in these files was the bench's own vector of times, counted with the call; the native allocates
+0 B (tests/xdk_lua_gc_bench.cpp fixed).

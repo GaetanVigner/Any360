@@ -27,7 +27,8 @@ REPOS = {'crackdown': 'https://github.com/GaetanVigner/CrackdownRewrite',
 BG, TEXT, MUTED = '#0d1117', '#c9d1d9', '#8b949e'
 # Any360 states first (what this repository provides), then the reference runtime's states (what runs today).
 CALL_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('reference', '#8957e5'), ('stub', '#d29922'), ('missing', '#f85149')]
-INSTRUCTION_STATES = [('native', '#2ea043'), ('translated', '#39c5cf'), ('reference', '#8957e5'), ('missing', '#f85149')]
+INSTRUCTION_STATES = [('native', '#2ea043'), ('translated', '#39c5cf'), ('reference', '#8957e5'), ('not_xenon', '#6e7681'),
+                      ('missing', '#f85149')]
 TITLE_CODE = '#4d6b55'
 XDK_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('reference', '#8957e5'), ('todo', '#f85149'), ('title_code', TITLE_CODE)]
 GREY = '#6e7681'
@@ -56,8 +57,9 @@ def call_state(row):
 
 def instruction_state(row):
     """native: runs in a title, 0 different; translated: Any360's translation, unit-tested and benched, not run in a
-    title yet (not counted as native); else the reference's state."""
-    if row['any360'] in ('native', 'translated'):
+    title yet (not counted as native); not_xenon: another processor's, the console has no such instruction; else the
+    reference's state."""
+    if row['any360'] in ('native', 'translated', 'not_xenon'):
         return row['any360']
     return 'reference' if row['reference'] == 'handled' else 'missing'
 
@@ -192,7 +194,7 @@ def overview_svg(calls, instructions, xdk, gpu, href_base):
                    f'{href_base}#instructions', f'· {translated} translated, tested and benched (not counted) · {pct(handled, len(instructions))} '
                    'handled by the reference · one square per id')
     out += legend(0, y + 160 + 6, [('native (runs in a title)', '#2ea043'), ('translated (tested, benched, not in a title)', '#39c5cf'),
-                                       ('reference (recompiler)', '#8957e5'), ('missing', '#f85149')])
+                                       ('reference (recompiler)', '#8957e5'), ('not on the Xenon', '#6e7681'), ('missing', '#f85149')])
     y += 160 + gap
     xdk_h = 140
     out += treemap(0, y, width, xdk_h, 'XDK library functions native', sorted(by_library.items()), XDK_STATES, ['native', 'ported'],
@@ -292,6 +294,7 @@ def main():
                          'native': sum(1 for r in instructions if r['state'] == 'native'),
                          'translated': sum(1 for r in instructions if r['state'] == 'translated'),
                          'reference': sum(1 for r in instructions if r['state'] == 'reference'),
+                         'not_xenon': sum(1 for r in instructions if r['state'] == 'not_xenon'),
                          'by_family': {f: dict(c) for f, c in sorted(
                              ((f, Counter(r['state'] for r in instructions if r['family'] == f)) for f in {r['family'] for r in instructions}))}},
         'xdk': {'total': sum(1 for r in xdk if r['any360'] != 'title_code'), 'native': sum(1 for r in xdk if r['any360'] == 'native'),
@@ -384,7 +387,7 @@ label.t{color:var(--muted);font-size:12.5px;cursor:pointer}.muted{color:var(--mu
 
 <section class="panel" id="panel-instructions">
 <h2>CPU instructions</h2>
-<p>Every instruction id of the reference recompiler's table (PowerPC, VMX and VMX128). <b>reference</b>: the recompiler emits C++ for it; <b>translated</b>: Any360's translation covers it, unit-tested and benched, but no title has run it yet (not counted as native); <b>native</b>: Any360's translation runs in a title, 0 different; <b>missing</b>: neither Any360 nor the recompiler. "used" is the number of occurrences in the known titles' code.</p>
+<p>Every instruction id of the reference recompiler's table (PowerPC, VMX and VMX128). <b>reference</b>: the recompiler emits C++ for it; <b>translated</b>: Any360's translation covers it, unit-tested and benched, but no title has run it yet (not counted as native); <b>native</b>: Any360's translation runs in a title, 0 different; <b>not_xenon</b>: another processor\'s instruction, which the console does not have (its word is another instruction there, or illegal: the translation traps); <b>missing</b>: neither Any360 nor the recompiler. "used" is the number of occurrences in the known titles' code.</p>
 <div class="tools"><input type="search" id="ins-q" placeholder="mnemonic, id, family"><span id="ins-chips"></span><label class="t"><input type="checkbox" id="ins-used"> used by a known title only</label><span class="muted" id="ins-info"></span></div>
 <div id="instructions"></div>
 </section>
@@ -436,7 +439,7 @@ __HISTORY__
 <script type="application/json" id="data">__DATA__</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
-const CS = {native:'#2ea043',translated:'#39c5cf',ported:'#2f81f7',reference:'#8957e5',stub:'#d29922',missing:'#f85149',todo:'#f85149',nosource:'#6e7681',title_code:'#4d6b55',proven:'#2ea043',to_review:'#7a9a3a',proven_before_change:'#b0803a',to_prove:'#d29922'};
+const CS = {native:'#2ea043',translated:'#39c5cf',not_xenon:'#6e7681',ported:'#2f81f7',reference:'#8957e5',stub:'#d29922',missing:'#f85149',todo:'#f85149',nosource:'#6e7681',title_code:'#4d6b55',proven:'#2ea043',to_review:'#7a9a3a',proven_before_change:'#b0803a',to_prove:'#d29922'};
 const SC = {done:'#2ea043','in progress':'#d29922',planned:'#6e7681','game-specific':'#8957e5'};
 const $ = (s, r=document) => r.querySelector(s);
 const h = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -500,7 +503,7 @@ $('#overview-cards').innerHTML = `
   const cols = [{k:'family',t:'Family'},{k:'mnemonic',t:'Mnemonic',f:v=>`<code>${h(v)}</code>`},{k:'id',t:'Id',f:v=>`<span class="muted">${h(v)}</span>`},{k:'state',t:'State',f:v=>dot(CS[v], v)},
                 {k:'used',t:'Used (occurrences)',n:1,f:(v,r)=>v ? `${num(v)} <span class="muted">(${Object.entries(r.titles).map(([t,c])=>t+' '+num(c)).join(', ')})</span>` : '<span class="muted">0</span>'}];
   let t = null;
-  const on = chips('#ins-chips', ['native','translated','reference','missing'], apply);
+  const on = chips('#ins-chips', ['native','translated','reference','not_xenon','missing'], apply);
   function apply() {
     const q = $('#ins-q').value.trim().toLowerCase(), used = $('#ins-used').checked;
     const rs = D.instructions.filter(r => on.has(r.state) && (!used || r.used) && (!q || (r.mnemonic + ' ' + r.id + ' ' + r.family).toLowerCase().includes(q)));

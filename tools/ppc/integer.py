@@ -1,4 +1,5 @@
 """Integer instructions: arithmetic, carries, logic, rotates, shifts, extensions, multiplies and divides."""
+from ppc import common
 from ppc.common import cr0, mask64, s16
 
 X_LOGICAL = {28: '{s} & {b}', 60: '{s} & ~{b}', 316: '{s} ^ {b}', 124: '~({s} | {b})'}
@@ -38,6 +39,34 @@ CARRY = {
                           f'ctx.r{d}.u64 = ~ctx.r{a}.u64 + ctx.xer.ca;', 'ctx.xer.ca = carry; }'],
 }
 
+# OV of the OE forms, by the extended opcode without OE. The sums and differences: a carry into the sign of the low
+# word that does not come out of it, x + y being the operands added (32-bit mode: PEM 4.1.2). The products and quotients:
+# the exact result does not fit.
+OVERFLOW = {
+    **{xo: ('uint32_t(oa)', 'uint32_t(ob)') for xo in (266, 10, 138)},
+    **{xo: ('~uint32_t(oa)', 'uint32_t(ob)') for xo in (40, 8, 136)},
+    234: ('uint32_t(oa)', '0xFFFFFFFFu'), 232: ('~uint32_t(oa)', '0xFFFFFFFFu'), 202: ('uint32_t(oa)', '0u'),
+    200: ('~uint32_t(oa)', '0u'), 104: ('~uint32_t(oa)', '0u'),
+    235: 'int64_t(int32_t(oa)) * int32_t(ob) != int32_t(int64_t(int32_t(oa)) * int32_t(ob))',
+    233: '[](int64_t x, int64_t y) { int64_t p; return __builtin_mul_overflow(x, y, &p); }(int64_t(oa), int64_t(ob))',
+    491: 'uint32_t(ob) == 0 || (uint32_t(oa) == 0x80000000u && uint32_t(ob) == 0xFFFFFFFFu)', 459: 'uint32_t(ob) == 0',
+    489: 'ob == 0 || (oa == 0x8000000000000000ull && ob == 0xFFFFFFFFFFFFFFFFull)', 457: 'ob == 0'}
+
+
+def overflowing(fields):
+    """An OE form: the plain form's statements, then OV and SO (PEM, XER), then the record form's cr0, which copies the
+    new SO."""
+    w, op, rd, ra, rb, imm, rc = fields
+    xo = (w >> 1) & 0x1FF
+    plain = decode_x((w & ~0x401, op, rd, ra, rb, imm & ~0x401, 0))
+    if plain is None:
+        return None
+    rule = OVERFLOW[xo]
+    if isinstance(rule, tuple):
+        rule = f'((({rule[0]}) ^ ctx.r{rd}.u32) & (({rule[1]}) ^ ctx.r{rd}.u32)) >> 31'
+    return ([f'{{ [[maybe_unused]] const uint64_t oa = ctx.r{ra}.u64, ob = ctx.r{rb}.u64;'] + plain +
+            [f'ctx.xer.ov = {rule};', 'ctx.xer.so |= ctx.xer.ov; }'] + ([cr0(rd)] if rc else []))
+
 
 def decode(instr):
     w, op, rd, ra, rb, imm, rc = instr.fields
@@ -47,6 +76,8 @@ def decode(instr):
         return [f'ctx.r{ra}.u64 = ctx.r{rd}.u64 ^ {imm << 16};']
     if op == 23:
         m = mask64(((w >> 6) & 31) + 32, ((w >> 1) & 31) + 32)
+        if m == 0xFFFFFFFF:
+            return [f'ctx.r{ra}.u64 = std::rotl(ctx.r{rd}.u32, ctx.r{rb}.u8 & 0x1F);'] + ([cr0(ra)] if rc else [])
         return [f'ctx.r{ra}.u64 = std::rotl(uint64_t(ctx.r{rd}.u32) | (uint64_t(ctx.r{rd}.u32) << 32), '
                 f'ctx.r{rb}.u8 & 0x1F) & 0x{m:X}ull;'] + ([cr0(ra)] if rc else [])
     if op == 30 and (w >> 2) & 7 == 2:
@@ -55,6 +86,11 @@ def decode(instr):
         m = mask64(((field & 1) << 5) | (field >> 1), 63 - sh)
         rot = f'std::rotl(ctx.r{rd}.u64, {sh})' if sh else f'ctx.r{rd}.u64'
         return [f'ctx.r{ra}.u64 = {rot} & 0x{m:X}ull;'] + ([cr0(ra)] if rc else [])
+    if op == 30 and (w >> 1) & 15 in (8, 9):  # rldcl, rldcr: rotated by rB's low six bits
+        field = (w >> 5) & 0x3F
+        m6 = ((field & 1) << 5) | (field >> 1)
+        m = mask64(m6, 63) if (w >> 1) & 15 == 8 else mask64(0, m6)
+        return [f'ctx.r{ra}.u64 = std::rotl(ctx.r{rd}.u64, ctx.r{rb}.u8 & 0x3F) & 0x{m:X}ull;'] + ([cr0(ra)] if rc else [])
     if op == 14:
         return [f'ctx.r{rd}.s64 = {s16(imm)};' if ra == 0 else f'ctx.r{rd}.s64 = ctx.r{ra}.s64 + {s16(imm)};']
     if op == 15:
@@ -100,17 +136,22 @@ def decode(instr):
     if op == 21:
         sh, mb, me = rb, (w >> 6) & 31, (w >> 1) & 31
         m = mask64(mb + 32, me + 32)
+        if m == 0xFFFFFFFF:
+            word = f'std::rotl(ctx.r{rd}.u32, {sh})' if sh else f'ctx.r{rd}.u32'
+            return [f'ctx.r{ra}.u64 = {word};'] + ([cr0(ra)] if rc else [])
         rot = (f'std::rotl(uint64_t(ctx.r{rd}.u32) | (uint64_t(ctx.r{rd}.u32) << 32), {sh})' if sh
                else f'(uint64_t(ctx.r{rd}.u32) | (uint64_t(ctx.r{rd}.u32) << 32))')
         return [f'ctx.r{ra}.u64 = {rot} & 0x{m:X}ull;'] + ([cr0(ra)] if rc else [])
     if op == 31:
-        return decode_x(instr)
+        return decode_x(instr.fields)
     return None
 
 
-def decode_x(instr):
-    w, _, rd, ra, rb, _, rc = instr.fields
+def decode_x(fields):
+    w, _, rd, ra, rb, _, rc = fields
     xo = (w >> 1) & 0x3FF
+    if xo & 0x200 and xo & 0x1FF in OVERFLOW:
+        return overflowing(fields)
     record = [cr0(ra)] if rc else []
     arithmetic = [cr0(rd)] if rc else []
     if xo == 444 and rd == ra == rb and not rc:
@@ -121,6 +162,14 @@ def decode_x(instr):
     if xo in (27, 539):
         shift = '<<' if xo == 27 else '>>'
         return [f'ctx.r{ra}.u64 = ctx.r{rb}.u8 & 0x40 ? 0 : (ctx.r{rd}.u64 {shift} (ctx.r{rb}.u8 & 0x3F));'] + record
+    if xo == 792 and not common.REFERENCE_RULES:
+        return [f'{{ const int64_t s = ctx.r{rd}.s32; const uint32_t n = ctx.r{rb}.u32 & 0x3F;',
+                'ctx.xer.ca = (s < 0) & ((s & ((1ll << n) - 1)) != 0);', f'ctx.r{ra}.s64 = s >> n; }}'] + record
+    if xo == 794 and not common.REFERENCE_RULES:
+        return [f'{{ const int64_t s = ctx.r{rd}.s64; const uint32_t n = ctx.r{rb}.u32 & 0x3F; '
+                f'const bool all = ctx.r{rb}.u32 & 0x40;',
+                'ctx.xer.ca = (s < 0) & (all | ((s & ((1ull << n) - 1)) != 0));',
+                f'ctx.r{ra}.s64 = s >> (all ? 63 : n); }}'] + record
     if xo == 792:
         return [f'{{ const uint32_t amount = ctx.r{rb}.u32 & 0x3F, n = amount > 31 ? 31 : amount;',
                 f'ctx.xer.ca = (ctx.r{rd}.s32 < 0) & ((ctx.r{rd}.u32 & ((1u << n) - 1)) != 0);',

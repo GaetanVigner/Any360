@@ -257,7 +257,10 @@ class Scheduler {
   };
   mutable std::mutex threads_mutex_;  // threads_, by_kthread_ and blocks_
   std::vector<Thread*> threads_;
-  std::unordered_map<uint32_t, Thread*> by_kthread_;  // the same threads, for Find
+  struct KthreadHash {  // KTHREADs are aligned heap addresses: the product's high bits spread them
+    size_t operator()(uint32_t kthread) const { return (kthread * 0x9E3779B1u) >> 16; }
+  };
+  std::unordered_map<uint32_t, Thread*, KthreadHash> by_kthread_;  // the same threads, for Find
   std::unordered_map<uint32_t, Blocks> blocks_;  // reclaimable KTHREAD -> its other blocks
 };
 

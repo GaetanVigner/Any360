@@ -834,7 +834,8 @@ bool SameBytes(const Pages& a, const Pages& b) {
         if (ByteOf(a, page * kPage + k) != ByteOf(b, page * kPage + k)) return false;
   return true;
 }
-void TestUnreadDeclined() {
+// Of the readers, the one at `only`, or all of them (-1); the moved bits with the first.
+void TestUnreadDeclined(int only) {
   struct Reader {
     const char* name;
     std::vector<uint32_t D3dLayout::*> fields;
@@ -851,6 +852,7 @@ void TestUnreadDeclined() {
   const char* const moved[] = {"StateHelper<false>", "OcclusionHelper<false>", "BeginTiledRecording",
                                "EndTiledRecording",  "BeginTiling (PM4)",      "EndTiling"};
   for (const Reader& r : readers) {
+    if (only >= 0 && &r != &readers[only]) continue;
     const auto kind = std::find_if(Kinds().begin(), Kinds().end(), [&](const Kind& k) { return k.name == std::string(r.name); });
     CHECK(kind != Kinds().end());
     if (kind == Kinds().end()) continue;
@@ -873,6 +875,7 @@ void TestUnreadDeclined() {
     CHECK(taken > 8);
   }
   for (const char* name : moved) {
+    if (only > 0) break;
     const auto kind = std::find_if(Kinds().begin(), Kinds().end(), [&](const Kind& k) { return k.name == std::string(name); });
     CHECK(kind != Kinds().end());
     if (kind == Kinds().end()) continue;
@@ -1110,7 +1113,11 @@ void TestNoNumericOffsets() {
 
 }  // namespace
 
-int main() {
+// Run: host_d3d_layout_tests [unread <reader, 0 to 4> | rest]; without an argument, every case.
+int main(int argc, char** argv) {
+  const std::string part = argc > 1 ? argv[1] : "";
+  const bool unread = part == "unread" && argc > 2;
+  if (!part.empty() && !unread && part != "rest") return 2;
   ReserveGuest();
   g_calls.reserve(1u << 14);
   hx::g_memory.base = g_base;
@@ -1118,11 +1125,17 @@ int main() {
   cases::g_selftest_memory = hx::g_memory;
   SetRuntime();
   any360::sys::Graphics().SetBackend(&g_backend);
+  if (unread) {
+    TestUnreadDeclined(std::atoi(argv[2]));
+    any360::sys::Graphics().SetBackend(nullptr);
+    std::printf("host_d3d_layout_tests: %ld checks, %d failed\n", g_checks, g_failures);
+    return g_failures ? 1 : 0;
+  }
   TestNoNumericOffsets();
   TestWordsListed();
   TestSurfaceWrites();
   TestPlans();
-  TestUnreadDeclined();
+  if (part.empty()) TestUnreadDeclined(-1);
   TestQueryBit();
   TestLayoutWithoutBits();
   D3dLayout relocated;

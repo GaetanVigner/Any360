@@ -37,6 +37,15 @@ with 0 different, at least one call taken by the native, and every way of the fu
 an address without a row is printed as not proven, with the reason
 (docs/perf/archive/2026-12-24-crt-own-code-checks/NOTES.md).
 
+XAPI's functions over one kernel or xam call (`any360/host/xapi_natives.h`) have no verify mode: a second run would
+make the kernel call twice. Their proof is `xdk_xapi_kernel_tests` (each title's own code against the native: the
+imports called, their arguments, r1 and the frame at each call, the last error, r3, the registers kept), and a
+handler logs its first call and its count at exit, so a title's log shows the bind is live.
+
+Lua 5.1.1's `luaC_step` (`ANY360_XDK_BIND_LUA_STEP_511`, `any360/host/lua_natives.h`) calls thirteen functions the
+title keeps, so a step cannot run twice either. `xdk_lua_gc_tests` holds the model against the title's code and
+`host_xdk_lua_tests` the handler against the model; a bound title runs it only with `any360_xdk_unchecked`.
+
 Then, and only then, optimization:
 
 - A change to a native function is kept when the benchmark shows it faster on the measured titles' mixes (all of

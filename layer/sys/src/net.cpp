@@ -206,10 +206,13 @@ uint32_t Network::XNetRegisterKey(Guest g, uint32_t key_id, uint32_t key) {
 }
 
 uint32_t Network::XNetUnregisterKey(Guest g, uint32_t key_id) {
-  if (!key_id) return kWsaEInval;
+  return key_id ? ForgetKey(g.host(key_id)) : kWsaEInval;
+}
+
+uint32_t Network::ForgetKey(const uint8_t* key_id) {
   std::lock_guard lock(mutex_);
   for (uint32_t i = 0; i < key_count_; ++i) {
-    if (std::memcmp(keys_[i].id.data(), g.host(key_id), 8) != 0) continue;
+    if (std::memcmp(keys_[i].id.data(), key_id, 8) != 0) continue;
     keys_[i] = keys_[--key_count_];
     return 0;
   }

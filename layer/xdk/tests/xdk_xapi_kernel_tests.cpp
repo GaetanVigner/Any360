@@ -1,7 +1,7 @@
 // XAPI's functions over one kernel or xam call (any360/xdk/xapi_kernel.h) against the title's own (tools/xapi_kernel.py,
 // from its generated code, their callees with them), the kernel scripted the same on both sides. Compared: the calls in
-// their order, their arguments and what those point to, r3, r1, r13-r31, every byte of memory above the call's stack.
-// The control runs the next function's native, which must be caught.
+// their order, their arguments and what those point to, r1 and the frame's back chain at each, r3, r1, r13-r31, every
+// byte of memory above the call's stack. The control runs the next function's native, which must be caught.
 // Run: xdk_xapi_kernel_tests <title>   (77: the title has none here)
 #include <algorithm>
 #include <cstdint>
@@ -62,12 +62,15 @@ void Import(Ctx& ctx, const Memory& m, Call call) {
   const uint64_t arguments[] = {ctx.r3.u64, ctx.r4.u64, ctx.r5.u64, ctx.r6.u64};
   g_log.push_back(uint64_t(call));
   g_log.insert(g_log.end(), arguments, arguments + Arguments(call));
+  g_log.push_back(ctx.r1.u64);
+  if (ctx.r1.u32 < kTop) g_log.push_back(Get(m, ctx.r1.u32));
   const auto pointed = [&](uint64_t at, int words) {
     for (int i = 0; at && i < words; ++i) g_log.push_back(Get(m, uint32_t(at) + 4 * i));
   };
   if (call == Call::kNtWaitForSingleObjectEx) pointed(ctx.r6.u64, 2);
   if (call == Call::kKeDelayExecutionThread) pointed(ctx.r5.u64, 2);
   if (call == Call::kNtCreateEvent) pointed(ctx.r4.u64, 3);
+  if (call == Call::kNtCreateEvent && ctx.r4.u32) pointed(Get(m, ctx.r4.u32 + 4), 2);
   const uint32_t n = g_calls++;
   const uint64_t answer = g_script.answers[n % 8];
   switch (call) {

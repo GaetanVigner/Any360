@@ -21,7 +21,7 @@ function(any360_copy_glyphs target)
 endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/xhttp.cpp
-            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp
+            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/sessions.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/time_base.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
 target_include_directories(any360_sys PUBLIC include)
@@ -245,6 +245,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_ppc_discover_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_discover.py)
   # The instruction ids translated, tested and benched (tools/cpu_tested.py), and the database's state against them.
   add_test(NAME tools_cpu_tested_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_cpu_tested.py)
+  # What each instruction id is on the Xenon, from the manuals, and the words the translator traps on (tools/xenon_isa.py).
+  add_test(NAME tools_xenon_isa_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xenon_isa.py)
   # The generated functions' index: bodies by address read on demand, hooks, temp-folder cache (tools/ppc_model.py).
   add_test(NAME tools_ppc_model_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_model_index.py)
   # The perf index's limit labels: stub originals, slower rows, stated differences, the limit factor (tools/perf_index.py).

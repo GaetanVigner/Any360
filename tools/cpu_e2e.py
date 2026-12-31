@@ -35,6 +35,10 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import ppc_model  # noqa: E402
 import ppc_translate  # noqa: E402
 
+# The two versions of a function are compared bit for bit: the translation with ReXGlue's results where the console's
+# are others. Those results are proven one instruction at a time (cpu_instruction_tests, cpu_isa_tests).
+ppc_translate.common.REFERENCE_RULES = True
+
 
 # The statements of an older recompiler whose results differ from the current one's, which the translation follows:
 # vmaddfp / vnmsubfp rounded twice, vmsum3fp128 / vmsum4fp128 through dpps (rounded after each step), vrsqrtefp as an

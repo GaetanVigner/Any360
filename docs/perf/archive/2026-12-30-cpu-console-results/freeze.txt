@@ -1,0 +1,21 @@
+# ib4_run1
+12:21:23 6 s: 0 stops of all three processors, 0 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 
+# ib4_run2
+12:22:08 6 s: 1 stops of all three processors, 1 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 
+# rb4
+12:22:54 6 s: 1 stops of all three processors, 1 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 
+# ib3_run1
+12:15:27 6 s: 2 stops of all three processors, 3 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 
+# ib3_run2
+12:16:12 6 s: 0 stops of all three processors, 0 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 
+# sync_run1
+12:33:05 6 s: 1 stops of all three processors, 1 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 
+# sync_run2
+12:33:12 6 s: 2 stops of all three processors, 1 ms; bursts over 5 ms: 0, stopped 0.0 ms on average, 0.0 at most
+spacing (ms): 

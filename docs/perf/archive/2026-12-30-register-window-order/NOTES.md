@@ -47,6 +47,10 @@ turns, medians. strncat: 1.01x to 1.25x faster in 40 of 42 cases; the same in on
 a step is 0.78) in the other when both strings are empty. wcslen, wcscmp and _wcsicmp: the same to one step of the clock,
 but for _wcsicmp on 1,000 elements in one round (52.3 -> 53.9 ns).
 
+`ab-3.txt`: one more round after c0d60962 (strncat accepts again a source of exactly its count below the window), the
+same program: strncat 0.89x to 1.18x, 20 of 21 cases above 1x; the other is the empty strings, one step of the clock
+(6.25 -> 7.03 ns).
+
 ## What was read for the same fault
 
 Every place in layer/xdk/include/any360/xdk that turns a guest address into a host pointer, and the check before it.

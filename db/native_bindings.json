@@ -1,5 +1,5 @@
 {
- "_comment": "How a port binds each Any360 native (hand-kept, one entry a line; tools/native_catalogue.py reads it). `bind`: the lines, <address> eight hexadecimal digits without 0x, the other <...> the title's own values; `in`: the natives it runs inside, with no line of its own; `generator`: what writes the line for a port; `settings`: what the native needs to run (keys of `settings`); `variants`: which line is for which build. `arrived`: the first version with it, when its database entry came later than its code. `no_effect`: the changes of a native's code read by hand as having no effect on what it computes, which leave its proofs (native, definition, file, version, commit, reason). `handlers_without_entry`: the host handlers that are no native of db/xdk.json, and why.",
+ "_comment": "How a port binds each Any360 native (hand-kept, one entry a line; tools/native_catalogue.py reads it). `bind`: the lines, <address> eight hexadecimal digits without 0x, the other <...> the title's own values; `in`: the natives it runs inside, with no line of its own; `generator`: what writes the line for a port; `settings`: what the native needs to run (keys of `settings`); `variants`: which line is for which build; `note`: what a port must know before it binds it. `arrived`: the first version with it, when its database entry came later than its code. `no_effect`: the changes of a native's code read by hand as having no effect on what it computes, which leave its proofs (native, definition, file, version, commit, reason). `handlers_without_entry`: the host handlers that are no native of db/xdk.json, and why.",
  "settings": {"any360_xdk_unchecked": "--any360_xdk_unchecked=true (off by default: the title's own code runs)", "d3d_layout": "the title's D3D layout: any360_d3d_layout(<target> <title> <generated folder>)", "d3d_runtime": "the title's D3D runtime values, any360::host::rexglue::d3d_draw"},
  "no_effect": [
   {"native": "XAudio XMA submit", "definition": "XmaRegisterStore", "file": "layer/host/rexglue/src/xdk_natives.cpp", "version": "0.1.1140", "commit": "4dd83a6a7bcd", "reason": "XmaRegisterStores::Store32 made a free function, its body (MMIOHandler CheckStore) the same"},
@@ -308,9 +308,27 @@
   {"native": "XMemDecompressStream", "bind": ["ANY360_XDK_BIND(<address>, XMemDecompressStream)"], "settings": ["any360_xdk_unchecked"]},
   {"native": "XMemSet", "bind": ["ANY360_XDK_BIND_WITH(<address>, XMemSet, <vector step address>)"]},
   {"native": "zlib inflate_fast", "bind": ["ANY360_XDK_BIND(<address>, ZlibInflateFast)"]},
-  {"native": "zlib 1.2.3 inflate_fast", "bind": ["ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(<address>, <messages and build fields>)"]}
+  {"native": "zlib 1.2.3 inflate_fast", "bind": ["ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(<address>, <messages and build fields>)"], "note": "not to be bound in Fable II until at 1x there: a call of one literal is 0.92x to 0.94x (docs/perf/archive/2026-12-30-zlib-123-empty-block)"}
  ],
  "handlers_without_entry": [
+  {"handler": "LuaStepNative", "why": "not yet counted native: bound by ANY360_XDK_BIND_LUA_STEP_511 with the thirteen functions the title keeps, under any360_xdk_unchecked while its in-game check is pending (Forza 2)"},
+  {"handler": "LzmaSdkDecodeReal", "why": "not yet counted native: to be timed through its binding and verified in a title (Far Cry 3)"},
+  {"handler": "XapiSetEvent", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiResetEvent", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiPulseEvent", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiReleaseSemaphore", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiReleaseMutex", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiCloseHandle", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiWaitForSingleObject", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiWaitForSingleObjectEx", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiSleep", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiSleepEx", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiSwitchToThread", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiCancelOverlapped", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiSetLastNtError", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiCreateEventA", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiUserGetXuid", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
+  {"handler": "XapiUserCheckPrivilege", "why": "over one kernel call, proven by the own-code test: not yet counted native (to be timed through its binding)"},
   {"handler": "D3dEndVertices", "why": "slower than the title's code (0.60 to 0.67x): D3DDevice_EndVertices stays to do"},
   {"handler": "XMemCreateDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"},
   {"handler": "XMemResetDecompressionContext", "why": "only serves XMemDecompressStream; to do in the database"},

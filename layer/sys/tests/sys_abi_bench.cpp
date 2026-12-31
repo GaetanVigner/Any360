@@ -13,6 +13,7 @@
 #include <rex/ppc.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -929,6 +930,23 @@ int main(int argc, char** argv) {
         std::printf("    !! %s returned 0x%X, not 0x%X\n", row.name, ctx.r3.u32, uint32_t(row.expect));
       }
     }
+  }
+  // A thread asking about itself, which only a scheduler thread can: timed from inside one.
+  if (!g_only || std::strstr("KeQueryBasePriorityThread (own thread)", g_only)) {
+    static std::atomic<bool> done;
+    static Measure own;
+    any360::sys::Threads().SetDispatcher(
+        [](uint32_t, uint32_t, uint32_t pcr, const uint64_t*, uint32_t, void*) -> uint64_t {
+          const uint32_t kthread = any360::sys::Guest{g_base}.Load32(pcr + 0x100);
+          own = Time(Native("KeQueryBasePriorityThread"), Args({kthread}), 20000, true);
+          done = true;
+          return 0;
+        },
+        nullptr);
+    any360::sys::Threads().CreateThread({g_base}, kOwnThread, 0x4000, 0, 0, 0x82000000, 0, any360::sys::kCreateHandleIsObject);
+    while (!done) std::this_thread::yield();
+    std::printf("  %-36s | %10s | %10.1f %9.1f %7.2f |\n", "KeQueryBasePriorityThread (own thread)", "-", own.ns, own.bytes,
+                own.allocations);
   }
   if (!g_only || std::strstr("KeDelayExecutionThread", g_only)) {
     double best = 1e30;

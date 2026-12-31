@@ -2,6 +2,7 @@
 // models (any360/xdk/d3d_reference.h): random devices, values, registers, counts and sources, in the default layout
 // and in a shifted one. A call the replacement takes must leave the same bytes as the model; one it declines must
 // leave memory as it was (the runtime's own code then runs; for a count of 0 it would loop for ever).
+#include <string_view>
 #include <cmath>
 #include <limits>
 #include <array>
@@ -1233,10 +1234,14 @@ const TitleLayout kTitleBindingLayouts[] = {
 };
 
 // Each title's layout: the device offsets of the setters' fields inside the 32 KB a device copy holds, and every case
-// that takes a layout run on it.
-void TestTitleLayouts() {
-  uint32_t seed = 5000;
+// that takes a layout run on it; of `shards` parts, the titles of part `shard`.
+void TestTitleLayouts(uint32_t shard, uint32_t shards) {
+  uint32_t seed = 5000, title = 0;
   for (const TitleLayout& t : kTitleLayouts) {
+    if (title++ % shards != shard) {
+      seed += 10;
+      continue;
+    }
     // The models have the reference's dirty bits: on the title's fields, those (TestDirtyGroups moves them).
     xdk::D3dLayout l = t.layout;
     l.variant = xdk::kD3dVariantFields;
@@ -1717,12 +1722,18 @@ void TestUnknownFieldsDecline(uint32_t seed) {
   CHECK(xdk::D3dGetField<xdk::d3d_fields::kGetZFunc>(p.a, known, kDevice, 0, value) && value == 3);
 }
 
-int main() {
+// Run: xdk_d3d_state_tests [titles <part of 4> | rest]; without an argument, every case.
+int main(int argc, char** argv) {
+  const std::string_view part = argc > 1 ? argv[1] : "";
+  if (part == "titles" && argc > 2) {
+    TestTitleLayouts(uint32_t(std::atoi(argv[2])), 4);
+    return xdk_test::Finish("xdk_d3d_state_tests");
+  }
+  if (!part.empty() && part != "rest") return 2;
   const xdk::D3dLayout standard, shifted = Shifted();
   TestUnknownFieldsDecline(7100);
   TestFlagBits(7200);
   TestDeviceHost();
-  TestTitleLayouts();
   TestDirtyGroups(6500);
   TestTitleBindings();
   TestStateFields(2800);
@@ -1761,5 +1772,6 @@ int main() {
   TestSetShader(shifted, 1800);
   TestAllocMeter();
   TestTileOps();
+  if (part.empty()) TestTitleLayouts(0, 1);
   return xdk_test::Finish("xdk_d3d_state_tests");
 }

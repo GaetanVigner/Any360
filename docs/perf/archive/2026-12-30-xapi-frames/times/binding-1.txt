@@ -1,0 +1,17 @@
+bench XapiSetEvent handler 2.41 direct 2.49
+bench XapiResetEvent handler 2.67 direct 2.57
+bench XapiPulseEvent handler 2.80 direct 2.60
+bench XapiReleaseSemaphore handler 2.29 direct 2.21
+bench XapiReleaseMutex handler 2.53 direct 2.57
+bench XapiCloseHandle handler 2.80 direct 2.60
+bench XapiWaitForSingleObject handler 3.39 direct 3.12
+bench XapiWaitForSingleObjectEx handler 3.32 direct 3.17
+bench XapiSleep handler 3.03 direct 2.83
+bench XapiSleepEx handler 3.25 direct 3.04
+bench XapiSwitchToThread handler 2.37 direct 2.59
+bench XapiCancelOverlapped handler 2.42 direct 2.60
+bench XapiSetLastNtError handler 3.27 direct 3.05
+bench XapiCreateEventA handler 5.14 direct 4.79
+bench XapiUserGetXuid handler 3.10 direct 2.75
+bench XapiUserCheckPrivilege handler 5.54 direct 5.54
+host_xdk_xapi_tests: 480 checks, 0 failed

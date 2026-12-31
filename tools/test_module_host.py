@@ -16,6 +16,7 @@ OTHERWISE = {
     'xdk::GetBoundCounts',  # the verify's counts by bound address, read by host_xdk_crt_tests
     'xdk::ReportVerifyByAddress',  # logged by the executable when the runtime stops
     'xdk::VerifyByAddressLines',  # that report's lines, read by host_xdk_crt_tests
+    'xdk::XapiCalls',  # the XAPI handlers' counts, read by host_xdk_xapi_tests
 }
 # rexglue.h is the title's side of the binding (start, stop, settings): its functions the natives call.
 REXGLUE = {'GraphicsBound', 'GpuProgress', 'GuestTimeBase', 'WaitGpuProgress', 'SubmitIndirect', 'SubmitBins'}
@@ -89,7 +90,7 @@ def listed():
 class ModuleHost(unittest.TestCase):
     def test_every_function_listed(self):
         headers = {}
-        for name in ('xdk_natives.h', 'd3d_draw.h', 'd3d_selftest.h', 'guest_fibers.h', 'rexglue.h'):
+        for name in ('xdk_natives.h', 'xapi_natives.h', 'lua_natives.h', 'd3d_draw.h', 'd3d_selftest.h', 'guest_fibers.h', 'rexglue.h'):
             for f, s in declared((HOST / name).read_text(encoding='utf-8')).items():
                 if name == 'rexglue.h' and f.split('::')[1] not in REXGLUE:
                     continue

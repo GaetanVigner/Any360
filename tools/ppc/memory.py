@@ -2,6 +2,7 @@
 I/O (mark_mmio). The floating-point and vector loads and stores are their own families'."""
 import re
 
+from ppc import common
 from ppc.common import Unsupported, ea, eax, load_statement, s14, s16, update
 
 LOADS = {34: 'Load8', 40: 'Load16'}
@@ -87,13 +88,17 @@ def decode_x(instr):
         return [f'{name}(base, {eax(ra, rb)}, std::byteswap(ctx.r{rd}.{field}));']
     if xo in (20, 84):
         width = 32 if xo == 20 else 64
+        if not common.REFERENCE_RULES:
+            return [f'ea = {eax(ra, rb)};', f'ctx.reserved.u{width} = guest_reservation::Reserve<uint{width}_t>(Raw(base, ea), ea);',
+                    f'ctx.r{rd}.u64 = std::byteswap(ctx.reserved.u{width});']
         return [f'ea = {eax(ra, rb)};', f'ctx.reserved.u{width} = *reinterpret_cast<uint{width}_t*>(Raw(base, ea));',
                 f'ctx.r{rd}.u64 = std::byteswap(ctx.reserved.u{width});']
     if xo in (150, 214) and rc:
         width = 32 if xo == 150 else 64
+        store = (f'__sync_bool_compare_and_swap(reinterpret_cast<uint{width}_t*>(Raw(base, ea)), '
+                 if common.REFERENCE_RULES else f'guest_reservation::StoreConditional<uint{width}_t>(Raw(base, ea), ea, ')
         return [f'ea = {eax(ra, rb)};', 'ctx.cr0.lt = 0;', 'ctx.cr0.gt = 0;',
-                f'ctx.cr0.eq = __sync_bool_compare_and_swap(reinterpret_cast<uint{width}_t*>(Raw(base, ea)), '
-                f'ctx.reserved.u{width}, std::byteswap(ctx.r{rd}.u{width}));', 'ctx.cr0.so = ctx.xer.so;']
+                f'ctx.cr0.eq = {store}ctx.reserved.u{width}, std::byteswap(ctx.r{rd}.u{width}));', 'ctx.cr0.so = ctx.xer.so;']
     if xo == 1014 and rd in (0, 1) and not rc:
         size = 32 if rd == 0 else 128
         return [f'ea = ({eax(ra, rb)}) & ~{size - 1}u;', f'std::memset(Raw(base, ea), 0, {size});']
@@ -102,7 +107,13 @@ def decode_x(instr):
     if xo in X_STORES:
         name, field = X_STORES[xo]
         return [f'{name}(base, {eax(ra, rb)}, ctx.r{rd}.{field});']
-    if xo in (86, 278, 598, 854) and not rc:
+    if xo == 598 and not rc and (w >> 21) & 3 == 0:  # sync (L = 0): orders a store before a later load too
+        # A locked no-op on the stack: a full fence for ordinary memory. It relies on every non-temporal store to guest
+        # memory ending with sfence before it returns (ZeroPages, layer/sys/src/memory.cpp).
+        return ['__asm__ volatile("lock orl $0, (%%rsp)" : : : "memory", "cc");']
+    if xo in (598, 854) and not rc:  # lwsync, eieio: the host keeps their order, the compiler must too
+        return ['__asm__ volatile("" ::: "memory");']
+    if xo in (86, 278) and not rc:
         return []
     return None
 

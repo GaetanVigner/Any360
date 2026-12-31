@@ -57,6 +57,7 @@
 #include "any360/xdk/libpng.h"
 #include "any360/xdk/zlib.h"
 #include "any360/xdk/zlib_123.h"
+#include "any360/xdk/lzma.h"
 #include "d3d_selftest.h"
 #include "d3d_wait_watch.h"
 #include "any360/xdk/xapi.h"
@@ -81,12 +82,14 @@ enum class Function : uint32_t {
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
   kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kD3dCreateTexture,
   kXAudioXmaSubmit, kXAudioI3dl2Process, kXMemDecompressStream, kQueryPerformanceCounter, kQsort,
-  kInflateFast123, kCount
+  kInflateFast123, kLzmaDecodeReal, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
 enum class Mode : uint32_t { kUnresolved, kNative, kOriginal, kVerify, kBench, kSelect };
 extern Mode g_mode;
+// Resolves g_mode and g_memory, for a handler that has no slow path of its own.
+void ResolveMode(uint8_t* base);
 // Guest memory as the runtime maps it (the physical view's host offset), resolved with the mode.
 extern any360::xdk::Memory g_memory;
 
@@ -885,6 +888,34 @@ inline void SaveGprLr16(PPCContext& ctx, uint32_t first) {
     any360::xdk::detail::Store64(frame + 8 * (n - first), any360::xdk::detail::ByteSwap64(gpr[n - 16]));
   }
   SaveGprLr(ctx, 22);
+}
+
+// The LZMA SDK's LzmaDec_DecodeReal (any360/xdk/lzma.h): r3 the decoder, r4 the dictionary limit; r3 back 0 or 1.
+// Saves r14-r31 and the return address below r1 and r4 in the caller's parameter area, as the function does; what it
+// keeps below those registers is not written. A call declined is the function's own code.
+inline bool LzmaDecodeRealCall(PPCContext& ctx) {
+  const uint32_t r1 = ctx.r1.u32, limit = ctx.r4.u32;
+  uint64_t r3 = 0;
+  if (!any360::xdk::IsPlainMemory(r1 - 152, 184) ||
+      any360::xdk::LzmaDecodeReal(g_memory, {ctx.r3.u32, limit}, r3) != any360::xdk::LzmaOutcome::kDone) {
+    return false;
+  }
+  const uint64_t gpr[8] = {ctx.r14.u64, ctx.r15.u64, ctx.r16.u64, ctx.r17.u64,
+                           ctx.r18.u64, ctx.r19.u64, ctx.r20.u64, ctx.r21.u64};
+  uint8_t* const frame = g_memory.Host(r1 - 152);
+  for (uint32_t n = 0; n < 8; ++n) any360::xdk::detail::Store64(frame + 8 * n, any360::xdk::detail::ByteSwap64(gpr[n]));
+  SaveGprLr(ctx, 22);
+  any360::xdk::detail::GuestStore32(g_memory, r1 + 28, limit);
+  ctx.r3.u64 = r3;
+  return true;
+}
+void RunLzmaDecodeSlow(PPCContext& ctx, uint8_t* base, GuestFunction original);
+inline void LzmaSdkDecodeReal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (!LzmaDecodeRealCall(ctx)) [[unlikely]] original(ctx, base);
+    return;
+  }
+  RunLzmaDecodeSlow(ctx, base, original);
 }
 
 // The C runtime's functions bound while their in-game check is pending (any360_xdk_unchecked, off by default: their
@@ -2738,3 +2769,6 @@ ANY360_IMAGE_LOCAL_END
                                                     ::any360::xdk::VectorMultiplyAdd::madd);               \
   }                                                                                                        \
   ANY360_XDK_BOUND(address, XAudioI3dl2Reverb)
+
+#include "xapi_natives.h"
+#include "lua_natives.h"

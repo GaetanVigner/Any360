@@ -4,7 +4,7 @@
 # SSE4.1, as the titles' recompiled code is.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(ANY360_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
-file(GLOB CPU_TRANSLATOR CONFIGURE_DEPENDS ${ANY360_ROOT}/tools/ppc/*.py)
+file(GLOB CPU_TRANSLATOR CONFIGURE_DEPENDS ${ANY360_ROOT}/tools/ppc/*.py ${ANY360_ROOT}/tools/ppc/xenon_words.json)
 set(ANY360_CPU_TRANSLATOR ${ANY360_ROOT}/tools/ppc_translate.py ${CPU_TRANSLATOR} CACHE INTERNAL "")
 set(CPU_GENERATED ${CMAKE_CURRENT_BINARY_DIR}/generated)
 file(MAKE_DIRECTORY ${CPU_GENERATED})
@@ -80,6 +80,48 @@ if(ANY360_REFERENCE_SDK)
            COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/check_vex_isolation.py --llvm ${SCALAR_LLVM}
                    $<TARGET_OBJECTS:cpu_scalar_tables>)
 endif()
+# vmx_float_reference_tests: the console's VMX floating-point rules (tests/vmx_float_reference.h, docs/VMX_FLOAT.md) on
+# hand-computed cases.
+add_executable(vmx_float_reference_tests tests/vmx_float_reference_tests.cpp)
+target_include_directories(vmx_float_reference_tests PRIVATE tests)
+target_compile_options(vmx_float_reference_tests PRIVATE ${CPU_TEST_OPTIONS})
+add_test(NAME vmx_float_reference_tests COMMAND vmx_float_reference_tests)
+# vrsqrtefp_tests: the four elements at once against one at a time, on all 2^32 inputs.
+add_executable(vrsqrtefp_tests tests/vrsqrtefp_tests.cpp)
+target_link_libraries(vrsqrtefp_tests PRIVATE any360_xdk)
+target_compile_options(vrsqrtefp_tests PRIVATE -O2 -Wall -Wextra)
+add_test(NAME vrsqrtefp_tests COMMAND vrsqrtefp_tests)
+
+# cpu_instruction_tests, cpu_instruction_bench: each instruction the titles use as ReXGlue writes it, as Any360
+# translates it and by hand (tools/instruction_bench.py), built for x86-64-v3 as the titles' translated code is.
+if(ANY360_REFERENCE_SDK AND WIN32)
+  set(INSTRUCTION_OUTPUTS ${CPU_GENERATED}/cpu_instruction_tables.h)
+  foreach(form rexglue any360 hand)
+    list(APPEND INSTRUCTION_OUTPUTS ${CPU_GENERATED}/cpu_instruction_${form}.cpp)
+  endforeach()
+  add_custom_command(
+    OUTPUT ${INSTRUCTION_OUTPUTS}
+    COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/instruction_bench.py --out ${CPU_GENERATED}
+    DEPENDS ${ANY360_ROOT}/tools/instruction_bench.py ${ANY360_CPU_TRANSLATOR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/rexglue_statements.json ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_differences.json
+    VERBATIM)
+  add_library(cpu_instruction_forms OBJECT ${INSTRUCTION_OUTPUTS})
+  add_executable(cpu_instruction_tests tests/cpu_instruction_tests.cpp)
+  add_executable(cpu_instruction_bench tests/cpu_instruction_bench.cpp)
+  foreach(target cpu_instruction_forms cpu_instruction_tests cpu_instruction_bench)
+    target_include_directories(${target} PRIVATE ${CPU_GENERATED} tests)
+    target_include_directories(${target} SYSTEM PRIVATE "${ANY360_REFERENCE_SDK}/include")
+    target_link_libraries(${target} PRIVATE any360_xdk)
+    target_compile_options(${target} PRIVATE -march=x86-64-v3 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter
+                           -Wno-unused-but-set-variable -Wno-unused-function)
+    if(NOT target STREQUAL cpu_instruction_forms)
+      add_dependencies(${target} cpu_instruction_forms)
+      target_link_libraries(${target} PRIVATE cpu_instruction_forms)
+    endif()
+  endforeach()
+  add_test(NAME cpu_instruction_tests COMMAND cpu_instruction_tests)
+  any360_parallel_tests(cpu_instruction_tests)
+endif()
 add_test(NAME tools_cpu_e2e_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_cpu_e2e.py)
 any360_parallel_tests(tools_cpu_e2e_tests)
 add_test(NAME tools_vector_alias_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_vector_alias_check.py)
@@ -94,8 +136,19 @@ add_custom_command(
           --keep-global-lock --namespace any360::cpu::translated::isa_locked --out ${CPU_GENERATED}/cpu_reservation_locked.h
   DEPENDS ${ANY360_CPU_TRANSLATOR} ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
   VERBATIM)
+add_custom_command(
+  OUTPUT ${CPU_GENERATED}/cpu_reservation_unchecked.h
+  COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/ppc_translate.py --cases ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
+          --rexglue-rules --namespace any360::cpu::translated::isa_unchecked --out ${CPU_GENERATED}/cpu_reservation_unchecked.h
+  DEPENDS ${ANY360_CPU_TRANSLATOR} ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
+  VERBATIM)
 add_executable(cpu_reservation_bench tests/cpu_reservation_bench.cpp ${CPU_GENERATED}/cpu_isa_cases.h
-               ${CPU_GENERATED}/cpu_reservation_locked.h)
+               ${CPU_GENERATED}/cpu_reservation_locked.h ${CPU_GENERATED}/cpu_reservation_unchecked.h)
+add_executable(cpu_reservation_tests tests/cpu_reservation_tests.cpp ${CPU_GENERATED}/cpu_isa_cases.h)
+target_include_directories(cpu_reservation_tests PRIVATE ${CPU_GENERATED} tests)
+target_link_libraries(cpu_reservation_tests PRIVATE any360_xdk)
+target_compile_options(cpu_reservation_tests PRIVATE ${CPU_TEST_OPTIONS})
+add_test(NAME cpu_reservation_tests COMMAND cpu_reservation_tests)
 target_include_directories(cpu_reservation_bench PRIVATE ${CPU_GENERATED} tests)
 target_link_libraries(cpu_reservation_bench PRIVATE any360_xdk)
 target_compile_options(cpu_reservation_bench PRIVATE ${CPU_TEST_OPTIONS})
@@ -242,4 +295,23 @@ if(ANY360_REFERENCE_SDK AND WIN32)
                        "${ANY360_REFERENCE_SDK}/bin/${dll}" "$<TARGET_FILE_DIR:cpu_imports_tests>")
   endforeach()
   add_test(NAME cpu_imports_tests COMMAND cpu_imports_tests)
+endif()
+
+# cpu_flow_bench: the translated branches, traps, mfmsr and mftb (tools/flow_bench.py).
+if(ANY360_REFERENCE_SDK AND WIN32)
+  add_custom_command(
+    OUTPUT ${CPU_GENERATED}/cpu_flow_forms.h
+    COMMAND Python3::Interpreter -I -B ${ANY360_ROOT}/tools/flow_bench.py --out ${CPU_GENERATED}
+    DEPENDS ${ANY360_ROOT}/tools/flow_bench.py ${ANY360_CPU_TRANSLATOR}
+    VERBATIM)
+  add_executable(cpu_flow_bench tests/cpu_flow_bench.cpp ${CPU_GENERATED}/cpu_flow_forms.h)
+  target_include_directories(cpu_flow_bench PRIVATE ${CPU_GENERATED})
+  target_link_libraries(cpu_flow_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                        "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+  target_compile_options(cpu_flow_bench PRIVATE -march=x86-64-v3 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter
+                         -Wno-tautological-compare -Wno-tautological-unsigned-zero-compare)
+  foreach(dll rexruntimerd.dll TracyClientrd.dll)
+    add_custom_command(TARGET cpu_flow_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                       "${ANY360_REFERENCE_SDK}/bin/${dll}" "$<TARGET_FILE_DIR:cpu_flow_bench>")
+  endforeach()
 endif()

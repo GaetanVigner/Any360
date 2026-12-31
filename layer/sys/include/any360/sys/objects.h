@@ -191,6 +191,8 @@ class ObjectManager {
   // state for such an object stops the process.
   static constexpr int kNoCloseHook = -1;
   uint32_t AllocatePlainObject(uint32_t size, int close_hook);
+  // Drops a plain object's hint: another keeper holds state for it, so its release runs every hook.
+  void ClearHint(uint32_t object);
   uint32_t OpenHandle(uint32_t object) { return AddHandle(object, {}); }
   Guest guest() const { return guest_; }
   void SetGuest(Guest g) { guest_ = g; }
@@ -251,7 +253,6 @@ class ObjectManager {
   // The hint: bit 0 a plain object (AllocatePlainObject), bits 1-3 its close hook's index + 1 (0: none).
   static constexpr uint32_t kHintMask = 15, kHintPlain = 1;
   bool verify_hints_ = false;
-  void ClearHint(uint32_t object);
   [[noreturn]] void HintBroken(uint32_t object, const char* what);
   std::recursive_mutex lifetime_mutex_;              // allocation, references, release, the handle table
   // The dispatcher's lock, as the kernel's: signal states, timers and their APCs change under it, and a wait takes or

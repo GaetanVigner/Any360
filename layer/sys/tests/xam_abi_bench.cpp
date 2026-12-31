@@ -31,6 +31,7 @@
 #include <filesystem>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 #if defined(_WIN32)
 #include <winsock2.h>
@@ -349,6 +350,25 @@ void PairRun(PPCContext& ctx, uint8_t* base) {
   if (p.result_to >= 0) regs[p.result_to]->u64 = result;
   p.second[S](ctx, base);
 }
+// Session messages (app 0xFB) in a row through XMsgStartIORequest, without an overlapped.
+struct Messages {
+  uint32_t count = 0;
+  struct {
+    uint32_t message, buffer, length;
+  } step[4];
+};
+Messages g_messages[5];
+Function g_message[2];
+template <int I, int S>
+void MessageRun(PPCContext& ctx, uint8_t* base) {
+  const Messages& m = g_messages[I];
+  for (uint32_t i = 0; i < m.count; ++i) {
+    ctx.r3.u64 = 0xFB, ctx.r4.u64 = m.step[i].message, ctx.r5.u64 = 0, ctx.r6.u64 = m.step[i].buffer,
+    ctx.r7.u64 = m.step[i].length;
+    g_message[S](ctx, base);
+  }
+}
+
 void ContentOpenCloseNative(PPCContext& ctx, uint8_t* base) {
   g_content_open(ctx, base);
   ctx.r3.u64 = g_root, ctx.r4.u64 = 0;
@@ -534,8 +554,8 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   add("XMsgInProcessCall XInviteGetAcceptedInfo", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x58023, g_in + 0x80, 16}));
   add("XMsgInProcessCall unknown Live id 0x5800E", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x5800E, g_in + 0x80, g_out}));
   add("XMsgInProcessCall unknown app 0xF4", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xF4, 0x50001F, g_in + 0x80, 0}));
-  add("XMsgStartIORequest XSessionStart", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0014, 0, g_in + 0x80, 16}));
-  add("XMsgStartIORequest XSessionLeave", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0013, 0, g_in + 0x80, 16}));
+  add("XMsgStartIORequest XSessionStart, unknown session", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0014, 0, g_in + 0x80, 16}));
+  add("XMsgStartIORequest XSessionLeave, unknown session", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0013, 0, g_in + 0x80, 16}));
   add("XMsgStartIORequest unknown Live id 0x58017", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFC, 0x58017, 0, g_in + 0x80, 16}));
   add("XMsgStartIORequest unknown app 0xF4", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xF4, 0x50001F, 0, g_in + 0x80, 16}));
   ROW(XamGetSystemVersion, {});
@@ -657,6 +677,35 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
     add("(bound: listen)", HostListen, HostListen, Args({}));
     add("(bound: shutdown)", HostShutdown, HostShutdown, Args({}));
 #endif
+  }
+  // The session table: each side gets the same message buffers. Session A is made and closed by its row; session B is
+  // made once here, with one public member added and removed by its row. Neither hosts, so no key is made.
+  {
+    const uint32_t a = g_side + 0x800, b = g_side + 0x840, info = g_in + 0x900, nonce = g_in + 0x940;
+    const uint32_t create_a = g_in + 0x800, create_b = g_in + 0x820, close_a = g_in + 0x840, join_b = g_in + 0x860,
+                   modify_b = g_in + 0x880, details_b = g_in + 0x8A0, users = g_in + 0x960, size = g_in + 0x970;
+    for (const auto& [at, object] : {std::pair{create_a, a}, std::pair{create_b, b}}) {
+      Store32(at, object), Store32(at + 4, 0), Store32(at + 8, 8), Store32(at + 12, 0), Store32(at + 16, 0);
+      Store32(at + 20, info), Store32(at + 24, nonce);
+    }
+    Store32(close_a, a), Store32(close_a + 4, 0), Store32(close_a + 8, 0), Store32(close_a + 12, 0);
+    Store32(join_b, b), Store32(join_b + 4, 1), Store32(join_b + 8, 0), Store32(join_b + 12, users), Store32(join_b + 16, 0);
+    Store32(users, 0);
+    Store32(modify_b, b), Store32(modify_b + 4, 0), Store32(modify_b + 8, 8), Store32(modify_b + 12, 0);
+    Store32(size, 128 + 16);
+    Store32(details_b, b), Store32(details_b + 4, size), Store32(details_b + 8, g_out);
+    g_message[0] = __imp__XMsgStartIORequest, g_message[1] = Native("XMsgStartIORequest");
+    g_messages[0] = {2, {{0xB0010, create_a, 28}, {0xB0011, close_a, 16}}};
+    g_messages[1] = {4, {{0xB0010, create_a, 28}, {0xB0014, close_a, 16}, {0xB0015, close_a, 16}, {0xB0011, close_a, 16}}};
+    g_messages[2] = {1, {{0xB001D, details_b, 24}}};
+    g_messages[3] = {1, {{0xB0018, modify_b, 16}}};
+    g_messages[4] = {2, {{0xB0012, join_b, 20}, {0xB0013, join_b, 20}}};
+    for (int side = 0; side < 2; ++side) Call(g_message[side], Args({0xFB, 0xB0010, 0, create_b, 28}));
+    add("XSessionCreate + Delete", MessageRun<0, 0>, MessageRun<0, 1>, Args({}));
+    add("XSessionCreate+Start+End+Delete", MessageRun<1, 0>, MessageRun<1, 1>, Args({}));
+    add("XSessionGetDetails", MessageRun<2, 0>, MessageRun<2, 1>, Args({}));
+    add("XSessionModify", MessageRun<3, 0>, MessageRun<3, 1>, Args({}));
+    add("XSessionJoin + XSessionLeave", MessageRun<4, 0>, MessageRun<4, 1>, Args({}));
   }
 #undef ROW
 #undef OWN

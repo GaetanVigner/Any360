@@ -30,7 +30,7 @@
         {"name": "_strtoi64 core", "address": "0x82AC4618", "proven": true},
         {"name": "ceil", "address": "0x82AB5FD0", "proven": true},
         {"name": "qsort", "address": "0x82AB6A20", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x826AB8D0", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x826AB8D0", "proven": false}
       ],
       "covered": ["D3D_ClearDraw", "D3D_ClearRects", "D3D_CopyPatchedShader", "D3D_EmptyShaderExports", "D3D_GpuTimestamp", "D3D_LinkShaders", "D3D_PatchVertexFetches", "D3D_PatchedShaderCache", "D3D_RemapShaderExports", "D3D_UpdateShaderControl"],
       "pacing": {"owner": "refresh-codbo", "functions": ["D3DQuery_GetData", "D3D GPU wait step"]},
@@ -164,7 +164,7 @@
         {"name": "unsigned 64-bit to double", "address": "0x82646760", "proven": true},
         {"name": "wcschr", "address": "0x826446A0", "proven": true},
         {"name": "wcsstr", "address": "0x826441B8", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8260C7A0", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8260C7A0", "proven": false}
       ],
       "not_worth": [
         {"name": "_finite", "why": "0.67x, self-test; docs/NATIVE_FUNCTIONS.md, 2026-11-27"},
@@ -243,7 +243,7 @@
         {"name": "sin", "address": "0x829E57E8", "proven": false},
         {"name": "strchr", "address": "0x829E7BC0", "proven": true},
         {"name": "tolower", "address": "0x829E7BA8", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x827FDF40", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x827FDF40", "proven": false}
       ],
       "other_build": [
         {"name": "D3DDevice_SetStreamSource", "why": "Mirror's Edge's build (sub_82802790) adds no offset to the buffer and takes none off its size, where Crackdown's (and the native) do"},
@@ -299,7 +299,7 @@
         {"name": "cos", "address": "0x888BCEA0", "proven": false},
         {"name": "sin", "address": "0x888BCDC0", "proven": false},
         {"name": "tolower", "address": "0x888C0580", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8888A498", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8888A498", "proven": false}
       ],
       "waiting_for_check": {"CRT": 1},
       "ready_left_out": {"no_address": 186}
@@ -328,7 +328,7 @@
         {"name": "D3D_RingMakeSpace", "address": "0x82256938", "proven": false},
         {"name": "XAudio I3DL2 process", "address": "0x8275F548", "proven": false},
         {"name": "XAudio XMA submit", "address": "0x8275A458", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8246EE60", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8246EE60", "proven": false}
       ],
       "waiting_for_check": {"CRT": 1},
       "ready_left_out": {"no_address": 151, "not_recorded": 4}
@@ -407,7 +407,7 @@
       "ready": [
         {"name": "D3DDevice_CreateTexture", "address": "0x82B923B8", "proven": false},
         {"name": "D3DVertexBuffer_Unlock", "address": "0x82B98750", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x82B59D28", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x82B59D28", "proven": false}
       ],
       "ready_left_out": {"no_address": 172, "not_recorded": 30, "slower": 2}
     },
@@ -518,7 +518,7 @@
         {"name": "tolower", "address": "0x83611FA0", "proven": true},
         {"name": "wcslen", "address": "0x83611B70", "proven": false},
         {"name": "wcsstr", "address": "0x83611AF8", "proven": true},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8368ABE8", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x8368ABE8", "proven": false}
       ],
       "ready_left_out": {"no_address": 130}
     },
@@ -583,7 +583,7 @@
         {"name": "mbtowc", "address": "0x82424ED8", "proven": true},
         {"name": "strlen (loop of bytes)", "address": "0x82755D28", "proven": false},
         {"name": "wcscpy", "address": "0x82416D10", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x82802458", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x82802458", "proven": false}
       ],
       "ready_left_out": {"no_address": 37, "not_recorded": 2}
     },
@@ -631,7 +631,7 @@
         {"name": "XMemDecompressStream", "address": "0x829A4418", "proven": true},
         {"name": "mbtowc", "address": "0x8299C248", "proven": true},
         {"name": "strchr", "address": "0x8298FEB0", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x828087F0", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x828087F0", "proven": false}
       ],
       "ready_left_out": {"no_address": 154}
     },
@@ -718,7 +718,7 @@
         {"name": "_add_exp", "address": "0x826E7D08", "proven": false},
         {"name": "mbtowc", "address": "0x826F9F60", "proven": false},
         {"name": "wcscpy", "address": "0x826E44D0", "proven": false},
-        {"name": "zlib 1.2.3 inflate_fast", "address": "0x826DD850", "proven": true}
+        {"name": "zlib 1.2.3 inflate_fast", "address": "0x826DD850", "proven": false}
       ],
       "ready_left_out": {"no_address": 149, "not_recorded": 3}
     }

@@ -609,6 +609,7 @@ int ObjectManager::AddCloseHook(bool (*hook)(uint32_t object)) {
 }
 
 void ObjectManager::AddFreeHook(bool (*hook)(uint32_t object)) {
+  std::lock_guard lock(lifetime_mutex_);  // Release walks the hooks under it
   if (std::find(free_hooks_.begin(), free_hooks_.end(), hook) == free_hooks_.end()) free_hooks_.push_back(hook);
 }
 

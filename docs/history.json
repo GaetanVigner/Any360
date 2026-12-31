@@ -1122,5 +1122,40 @@
    "waiting": 44
   },
   "toolkit_done": 7
+ },
+ {
+  "date": "2026-12-31",
+  "system_calls": {
+   "native": 879,
+   "ported": 0,
+   "runnable": 879,
+   "total": 2947
+  },
+  "instructions": {
+   "native": 0,
+   "translated": 440,
+   "reference": 170,
+   "total": 1842
+  },
+  "xdk": {
+   "native": 253,
+   "ported": 0,
+   "total": 341
+  },
+  "gpu": {
+   "native": 285,
+   "reference": 0,
+   "nosource": 37,
+   "counted": 286,
+   "total": 323
+  },
+  "libraries": {
+   "total": 80793,
+   "ported": 1386,
+   "100x": 5,
+   "limit": 474,
+   "waiting": 44
+  },
+  "toolkit_done": 7
  }
 ]

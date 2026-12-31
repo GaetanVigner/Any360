@@ -391,7 +391,8 @@ if(WIN32)
     # stand-in on a stream of its own. zlib 1.2.3's inflate_fast in native and verify mode, the model as the title's own
     # code.
     foreach(_test host_xdk_xaudio_xma_verify_tests host_xdk_xaudio_process_verify_tests host_xdk_xmem_tests
-                  host_xdk_zlib_123_verify_tests)
+                  host_xdk_zlib_123_verify_tests host_xdk_xapi_tests host_xdk_lua_tests
+                  host_xdk_lzma_verify_tests)
         add_executable(${_test} tests/${_test}.cpp)
         target_link_libraries(${_test} PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                               "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
@@ -403,6 +404,8 @@ if(WIN32)
         endforeach()
     endforeach()
     target_include_directories(host_xdk_zlib_123_verify_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/tests)
+    target_include_directories(host_xdk_lzma_verify_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/tests)
+    target_include_directories(host_xdk_lua_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/tests)
     # The smallest C runtime natives through the bound function a title calls against their own code, and the bench
     # mode's two sides, compiled as the titles compile their code; the test runs it short (the same results, checked).
     add_executable(host_xdk_bind_bench tests/host_xdk_bind_bench.cpp)
@@ -806,10 +809,15 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
                                ANY360_D3D_DRAW_H="${CMAKE_CURRENT_SOURCE_DIR}/include/any360/host/d3d_draw.h"
                                ANY360_D3D_CASES_H="${CMAKE_CURRENT_SOURCE_DIR}/include/any360/host/d3d_cases.h")
     target_compile_options(host_d3d_layout_tests PRIVATE -Wall -Wextra)
-    add_test(NAME host_d3d_layout_tests COMMAND host_d3d_layout_tests)
+    add_test(NAME host_d3d_layout_tests COMMAND host_d3d_layout_tests rest)
     set_tests_properties(host_d3d_layout_tests PROPERTIES COST 290)
     any360_cpu_tests(host_d3d_layout_tests)
     any360_parallel_tests(host_d3d_layout_tests)
+    foreach(_reader RANGE 4)
+      add_test(NAME host_d3d_layout_tests_unread_${_reader} COMMAND host_d3d_layout_tests unread ${_reader})
+      any360_cpu_tests(host_d3d_layout_tests_unread_${_reader})
+      any360_parallel_tests(host_d3d_layout_tests_unread_${_reader})
+    endforeach()
     # The self-test's own rules: cases refused on a layout that lacks a field they use, differences run again, the
     # physical memory, the draws' inputs against the title's helpers, the character cases.
     add_executable(host_d3d_selftest_tests tests/host_d3d_selftest_tests.cpp)

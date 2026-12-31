@@ -1,8 +1,9 @@
 // The CPU translator's instruction tests: each case of isa_cases.txt, translated by tools/ppc_translate.py at build
 // time, against the PowerPC ISA's definition of its instructions (Power ISA 2.06, Book I) written here by hand, on
 // many register states and the same guest memory. Floating-point cases draw their operands from edge values (zeros,
-// infinities, a NaN, denormals, values that round or overflow). The known differences between the titles'
-// recompilation, which the translation follows, and the ISA are checked by name at the end.
+// infinities, NaNs, denormals, values that round or overflow); the scalar ones' expectations are
+// float_reference.h's, in integers. The known differences left between the translation and the ISA are checked by name
+// at the end, with the results where it follows the console and ReXGlue does not.
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -28,8 +29,10 @@ constexpr char kContext[] = "";
 #include "cpu_indirect.h"
 #include "cpu_isa_cases.h"
 #include "cpu_test.h"
+#include "float_reference.h"
 
 using namespace any360::cpu::test;
+namespace ref = any360::cpu::ref;
 using any360::xdk::ppc_model::Load16;
 using any360::xdk::ppc_model::Load32;
 using any360::xdk::ppc_model::Load64;
@@ -87,14 +90,18 @@ void ExpectLdStd(Ctx& c, const Memory& m) {
   c.r3.u64 = Load64(m, uint32_t(c.r4.u64 + 8));
   Store64(m, uint32_t(c.r4.u64 + 16), c.r5.u64);
 }
+// frD of a scalar operation on frA, frB, frC in the rounding mode of the states (to nearest).
+uint64_t Reference(ref::Op op, bool single, bool negated, uint64_t a, uint64_t b, uint64_t c) {
+  return ref::Scalar(op, single, negated, a, b, c, ref::Rounding::kNearest).bits;
+}
 void ExpectLfsFmulsStfs(Ctx& c, const Memory& m) {
   c.fpscr.disableFlushMode();
   const float a = std::bit_cast<float>(Load32(m, uint32_t(c.r4.u64 + 4)));
   const float b = std::bit_cast<float>(Load32(m, uint32_t(c.r4.u64 + 12)));
   c.f1.f64 = a;
   c.f2.f64 = b;
-  c.f3.f64 = double(a * b);
-  Store32(m, uint32_t(c.r4.u64 + 8), std::bit_cast<uint32_t>(a * b));
+  c.f3.u64 = Reference(ref::Op::kMultiply, true, false, c.f1.u64, 0, c.f2.u64);
+  Store32(m, uint32_t(c.r4.u64 + 8), uint32_t(ref::StoreSingle(c.f3.u64).bits));
 }
 void ExpectCompare(Ctx& c, const Memory&) {
   const uint8_t so = c.xer.so;
@@ -224,11 +231,11 @@ void ExpectLfsx(Ctx& c, const Memory& m) {
 void ExpectStfsx(Ctx& c, const Memory& m) {
   c.r7.u64 = 32;
   c.fpscr.disableFlushMode();
-  Store32(m, Ea(c.r4.u64, 32), std::bit_cast<uint32_t>(float(c.f2.f64)));
+  Store32(m, Ea(c.r4.u64, 32), uint32_t(ref::StoreSingle(c.f2.u64).bits));
 }
 void ExpectStfs(Ctx& c, const Memory& m) {
   c.fpscr.disableFlushMode();
-  Store32(m, Ea(c.r4.u64, 40), std::bit_cast<uint32_t>(float(c.f1.f64)));
+  Store32(m, Ea(c.r4.u64, 40), uint32_t(ref::StoreSingle(c.f1.u64).bits));
 }
 void ExpectFmr(Ctx& c, const Memory&) {
   c.fpscr.disableFlushMode();
@@ -259,17 +266,15 @@ void ExpectFcmpu(Ctx& c, const Memory&) {
 template <char kOp, bool kSingle>
 void ExpectArithmetic(Ctx& c, const Memory&) {
   c.fpscr.disableFlushMode();
-  const double a = c.f1.f64, b = c.f2.f64;
-  const double exact = kOp == '+' ? a + b : kOp == '-' ? a - b : kOp == '*' ? a * b : a / b;
-  c.f3.f64 = kSingle ? Single(exact) : exact;
+  const ref::Op op = kOp == '+' ? ref::Op::kAdd : kOp == '-' ? ref::Op::kSubtract : kOp == '*' ? ref::Op::kMultiply
+                                                                                                 : ref::Op::kDivide;
+  c.f3.u64 = Reference(op, kSingle, false, c.f1.u64, c.f2.u64, c.f2.u64);
 }
 template <int kForm, bool kSingle>
 void ExpectFused(Ctx& c, const Memory&) {
   c.fpscr.disableFlushMode();
-  const double a = c.f1.f64, cc = c.f2.f64, b = c.f3.f64;
-  const double product_sum = kForm == 0 || kForm == 3 ? std::fma(a, cc, b) : std::fma(a, cc, -b);
-  const double result = kForm >= 2 ? -product_sum : product_sum;
-  c.f4.f64 = kSingle ? Single(result) : result;
+  const ref::Op op = kForm == 0 || kForm == 3 ? ref::Op::kMultiplyAdd : ref::Op::kMultiplySubtract;
+  c.f4.u64 = Reference(op, kSingle, kForm >= 2, c.f1.u64, c.f3.u64, c.f2.u64);
 }
 void ExpectLogicalImmediate(Ctx& c, const Memory&) {
   const uint64_t x = c.r4.u64;
@@ -639,7 +644,8 @@ void ExpectSharedFailureHit(Ctx& c, const Memory& m) {
 void ExpectEnteredSection(Ctx& c, const Memory& m) {
   Compare(c.cr6, int32_t(c.r3.u32), 0, c.xer.so);
   const uint32_t ea = uint32_t(c.r4.u64);
-  if (!c.cr6.eq) {
+  const bool reserved = !c.cr6.eq;
+  if (reserved) {
     c.r9.u64 = CheckGlobalLock();
     SetMsr(c, c.r13.u64);
     EnterGlobalLock();
@@ -647,9 +653,7 @@ void ExpectEnteredSection(Ctx& c, const Memory& m) {
     c.reserved.u32 = std::byteswap(uint32_t(c.r10.u64));
     c.r10.u64 += 1;
   }
-  uint32_t word;
-  std::memcpy(&word, any360::xdk::ppc_model::Raw(m, ea), 4);
-  c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = word == c.reserved.u32, c.cr0.so = c.xer.so;
+  c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = reserved, c.cr0.so = c.xer.so;
   if (c.cr0.eq) Store32(m, ea, uint32_t(c.r10.u64));
   SetMsr(c, c.r9.u64);
   LeaveGlobalLock();
@@ -902,7 +906,7 @@ void ExpectLfdu(Ctx& c, const Memory& m) {
 }
 void ExpectStfsu(Ctx& c, const Memory& m) {
   c.fpscr.disableFlushMode();
-  Store32(m, Update(c, 4), std::bit_cast<uint32_t>(float(c.f1.f64)));
+  Store32(m, Update(c, 4), uint32_t(ref::StoreSingle(c.f1.u64).bits));
 }
 void ExpectStfdu(Ctx& c, const Memory& m) {
   c.fpscr.disableFlushMode();
@@ -921,7 +925,7 @@ void ExpectLfdux(Ctx& c, const Memory& m) {
 void ExpectStfsux(Ctx& c, const Memory& m) {
   c.r9.u64 = 8;
   c.fpscr.disableFlushMode();
-  Store32(m, Update(c, 8), std::bit_cast<uint32_t>(float(c.f1.f64)));
+  Store32(m, Update(c, 8), uint32_t(ref::StoreSingle(c.f1.u64).bits));
 }
 void ExpectStfdux(Ctx& c, const Memory& m) {
   c.r9.u64 = 8;
@@ -987,8 +991,7 @@ void ExpectConvertDouble(Ctx& c, const Memory&) {
 template <bool kSingle>
 void ExpectSquareRoot(Ctx& c, const Memory&) {
   c.fpscr.disableFlushMode();
-  const double root = std::sqrt(c.f1.f64);
-  c.f3.f64 = kSingle ? Single(root) : root;
+  c.f3.u64 = Reference(ref::Op::kRoot, kSingle, false, 0, c.f1.u64, 0);
 }
 // fres / frsqrte: estimates the ISA bounds (1/256 and 1/32 of the result); here the exact result rounded to single.
 void ExpectFres(Ctx& c, const Memory&) {
@@ -997,7 +1000,9 @@ void ExpectFres(Ctx& c, const Memory&) {
 }
 void ExpectFrsqrte(Ctx& c, const Memory&) {
   c.fpscr.disableFlushMode();
+  const bool nan = ref::IsNan(c.f1.u64) || c.f1.f64 < 0;
   c.f3.f64 = Single(1.0 / std::sqrt(c.f1.f64));
+  if (nan) c.f3.u64 = Reference(ref::Op::kRoot, false, false, 0, c.f1.u64, 0);
 }
 void ExpectFsel(Ctx& c, const Memory&) {
   c.fpscr.disableFlushMode();
@@ -1022,7 +1027,7 @@ void EnterVmx(Ctx& c) { c.fpscr.enableFlushMode(); }
 
 bool IsNan(uint32_t x) { return (x & 0x7F800000u) == 0x7F800000u && (x & 0x007FFFFFu); }
 uint32_t Quiet(uint32_t x) { return x | 0x00400000u; }
-constexpr uint32_t kHostDefaultNan = 0xFFC00000u;
+constexpr uint32_t kDefaultNan = 0x7FC00000u;
 double In(uint32_t x) {
   if ((x & 0x7F800000u) == 0) x &= 0x80000000u;
   return double(std::bit_cast<float>(x));
@@ -1040,14 +1045,14 @@ uint32_t Out(double r) {
 }
 // a op b: the first NaN operand quieted, else the exact result rounded once (a sum, difference or product of two
 // singles in a double rounds to the same single as the exact value); an invalid operation (inf - inf, 0 * inf) gives
-// the host's default NaN.
+// the console's default NaN, sign 0.
 template <char kOp>
 uint32_t Arith(uint32_t a, uint32_t b) {
   if (IsNan(a)) return Quiet(a);
   if (IsNan(b)) return Quiet(b);
   const double x = In(a), y = In(b);
   const double r = kOp == '+' ? x + y : kOp == '-' ? x - y : x * y;
-  return std::isnan(r) ? kHostDefaultNan : Out(r);
+  return std::isnan(r) ? kDefaultNan : Out(r);
 }
 [[gnu::noinline]] float FusedNearest(float a, float b, float c) { return std::fmaf(a, b, c); }
 // a * b + c rounded once; NaN operands in the order a, b, c.
@@ -1056,7 +1061,7 @@ uint32_t Fused(uint32_t a, uint32_t b, uint32_t c) {
     if (IsNan(x)) return Quiet(x);
   }
   const double x = In(a), y = In(b), z = In(c);
-  if (std::isnan(x * y + z)) return kHostDefaultNan;
+  if (std::isnan(x * y + z)) return kDefaultNan;
   const uint32_t saved = _mm_getcsr();
   _mm_setcsr(saved & ~any360::xdk::ppc_model::Fpscr::kFlushMask);
   uint32_t bits = std::bit_cast<uint32_t>(FusedNearest(float(x), float(y), float(z)));
@@ -1076,9 +1081,9 @@ template <bool kNegate>
 void ExpectVectorFused(VReg& d, const VReg& a, const VReg& b, const VReg& c) {
   VReg r;
   for (int i = 0; i < 4; ++i) {
-    const uint32_t addend = kNegate ? Negated(Word(c, i)) : Word(c, i);
+    const uint32_t addend = kNegate && !IsNan(Word(c, i)) ? Negated(Word(c, i)) : Word(c, i);
     const uint32_t x = Fused(Word(a, i), Word(b, i), addend);
-    SetWord(r, i, kNegate ? Negated(x) : x);
+    SetWord(r, i, kNegate && !IsNan(x) ? Negated(x) : x);
   }
   d = r;
 }
@@ -1382,8 +1387,8 @@ void ExpectVrsqrtefp128(Ctx& c, const Memory&) {
   EnterVmx(c);
   Elementwise(c.v101, c.v102, ReciprocalRoot);
 }
-// vmaxfp / vminfp as the host's maxps / minps: vA when it compares greater (less), else vB as it is (a NaN in either
-// gives vB); a denormal reads as its signed zero.
+// vmaxfp / vminfp: the first NaN operand quieted, +0 (-0) of two zeros, else the greater (less); a denormal reads as
+// its signed zero.
 uint32_t Flushed(uint32_t x) { return (x & 0x7F800000u) == 0 ? x & 0x80000000u : x; }
 template <bool kMax>
 void ExpectExtreme(VReg& d, const VReg& a, const VReg& b) {
@@ -1391,7 +1396,8 @@ void ExpectExtreme(VReg& d, const VReg& a, const VReg& b) {
   for (int i = 0; i < 4; ++i) {
     const uint32_t x = Flushed(Word(a, i)), y = Flushed(Word(b, i));
     const float fx = std::bit_cast<float>(x), fy = std::bit_cast<float>(y);
-    SetWord(r, i, (kMax ? fx > fy : fx < fy) ? x : y);
+    SetWord(r, i, IsNan(x) ? Quiet(x) : IsNan(y) ? Quiet(y) : fx == 0 && fy == 0 ? (kMax ? x & y : x | y)
+                  : (kMax ? fx > fy : fx < fy) ? x : y);
   }
   d = r;
 }
@@ -1528,19 +1534,18 @@ void ExpectVectorCompare(Ctx& c, VReg& d, const VReg& a, const VReg& b, Relation
 const auto kEqual = [](double x, double y) { return x == y; };
 const auto kGreaterEqual = [](double x, double y) { return x >= y; };
 const auto kGreater = [](double x, double y) { return x > y; };
-// vcmpbfp: bit 31 when a > b, bit 30 when a < -b (a NaN gives 0: the host's compares); the record form's cr6 also
-// takes bit 30 into the sign test.
+// vcmpbfp: bit 31 unless a <= b, bit 30 unless a >= -b (a NaN sets both); the record form's cr6: eq when every element
+// is within its bounds, the other bits 0.
 void ExpectBounds(Ctx& c, VReg& d, const VReg& a, const VReg& b, bool record) {
   VReg r;
   for (int i = 0; i < 4; ++i) {
     const double x = In(Word(a, i)), y = In(Word(b, i));
-    SetWord(r, i, (x > y ? 0x80000000u : 0u) | (x < -y ? 0x40000000u : 0u));
+    SetWord(r, i, (x <= y ? 0u : 0x80000000u) | (x >= -y ? 0u : 0x40000000u));
   }
   d = r;
   if (record) {
-    VReg signs;
-    for (int i = 0; i < 4; ++i) SetWord(signs, i, Word(d, i) | (Word(d, i) << 1));
-    SetCr6(c, signs);
+    c.cr6.lt = c.cr6.gt = c.cr6.so = 0;
+    c.cr6.eq = !(Word(d, 0) | Word(d, 1) | Word(d, 2) | Word(d, 3));
   }
 }
 void ExpectVcmpeqfp(Ctx& c, const Memory&) {
@@ -1859,11 +1864,24 @@ void ExpectVectorRound(Ctx& c, const Memory&) {
   Elementwise(c.v76, c.v77, RoundIntegral<3>);
 }
 // vexptefp: the reference's estimate (ppc_model.h; checked against 2^x by name below); vlogefp: the host's log2f of
-// each element under the flush mode (the ISA's is an estimate within 1/32).
+// each element under the flush mode (the ISA's is an estimate within 1/32); their special values the ISA's.
 void Exponential(VReg& d, const VReg& b) {
-  _mm_store_ps(d.f32, any360::xdk::ppc_model::Vexptefp(_mm_load_ps(b.f32)));
+  VReg r;
+  _mm_store_ps(r.f32, any360::xdk::ppc_model::Vexptefp(_mm_load_ps(b.f32)));
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t x = Word(b, i);
+    if (IsNan(x)) SetWord(r, i, Quiet(x));
+    else if (std::bit_cast<float>(x) >= 128) SetWord(r, i, 0x7F800000u);
+    else if (std::bit_cast<float>(x) <= -127) SetWord(r, i, 0);
+  }
+  d = r;
 }
-uint32_t Logarithm(uint32_t x) { return std::bit_cast<uint32_t>(log2f(std::bit_cast<float>(x))); }
+uint32_t Logarithm(uint32_t x) {
+  if (IsNan(x)) return Quiet(x);
+  if ((x & 0x7F800000u) == 0) return 0xFF800000u;
+  if (x >> 31) return kDefaultNan;
+  return std::bit_cast<uint32_t>(log2f(std::bit_cast<float>(x)));
+}
 void ExpectVectorEstimates(Ctx& c, const Memory&) {
   EnterVmx(c);
   Exponential(c.v1, c.v2);
@@ -1926,21 +1944,20 @@ void ExpectStvehx(Ctx& c, const Memory& m) {
   ExpectStvehxAt(m, r4, c.v10);
 }
 
-// Operand values of the floating-point cases. kSingle and kDouble: frA any edge, frB finite and not zero (no
-// operation makes a new NaN; a NaN operand goes through). kFused: values whose products and sums are exact in a
-// double, so that one rounding and two agree. kCompare: any edge for both.
+// Operand values of the floating-point cases. kSingle and kDouble: frA and frB any edge (kSingle: the values a single
+// holds). kFused: zeros, infinity, a NaN and values whose products and sums are exact in a double. kCompare: any edge
+// for both.
 const double kAnyEdge[] = {0.0, -0.0, 1.5, -2.25, std::numeric_limits<double>::infinity(),
                            -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN(),
                            double(1e-40f), double(3.0e38f), double(1.0f / 3.0f), double(-1e-45f), 1e-300, 1.0 / 3.0,
                            1e308, 4.9e-324};
-const double kFiniteEdge[] = {1.5, -2.25, double(1.0f / 3.0f), double(3.0e38f), double(1e-40f), -1024.5, 1.0 / 3.0, 1e300};
 const double kFusedEdge[] = {0.0, -0.0, 1.5, -2.25, 0.125, 1024.5, -3.0, std::numeric_limits<double>::quiet_NaN(),
                              std::numeric_limits<double>::infinity()};
-constexpr int kSingleEdges = 11, kSingleFinite = 6;
+constexpr int kSingleEdges = 11;
 // kIntegerBits: frA's bits an integer (fcfid). kConvert: values around the conversions' limits and halves, 2^63 left
 // out (a known difference). kRounding: frA's low word a rounding mode (0-3), frB halves and values that round
-// apart under each. kRoot: zeros, infinity, a NaN, denormals and positive values (no operation makes a new
-// NaN). kSelect: frA's signs, zeros and NaN, frC and frB any edge. kNegatedFused: kFused without the NaN.
+// apart under each. kRoot: zeros, infinity, a NaN, denormals, positive and negative values. kSelect: frA's signs,
+// zeros and NaN, frC and frB any edge.
 const uint64_t kIntegerBitsEdge[] = {0, 1, ~0ull, 1ull << 63, ~0ull >> 1, (1ull << 53) + 1, ~(1ull << 53), 0x80000000u,
                                      0x7FFFFFFFu, 0x0123456789ABCDEFull, 0xFFFFFFFF00000001ull};
 const double kConvertEdge[] = {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
@@ -1950,7 +1967,8 @@ const double kConvertEdge[] = {std::numeric_limits<double>::quiet_NaN(), std::nu
                                1e300, -1e300, 4.9e-324, 1e-310, 123456.789};
 const double kRoundingEdge[] = {2.5, -2.5, 1.5, -1.5, 0.5, -0.5, 2.7, -2.7, 3.0, 2147483646.5, -2147483648.5};
 const double kRootEdge[] = {0.0, -0.0, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN(),
-                            4.9e-324, double(1e-40f), 2.0, 0.25, 1e300, double(3.0e38f), 1.0 / 3.0, 1e-300};
+                            4.9e-324, double(1e-40f), 2.0, 0.25, 1e300, double(3.0e38f), 1.0 / 3.0, 1e-300, -1.5,
+                            -std::numeric_limits<double>::infinity()};
 const double kSelectEdge[] = {0.0, -0.0, -1.5, 1.5, std::numeric_limits<double>::quiet_NaN(),
                               -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity(), 4.9e-324,
                               -4.9e-324};
@@ -1960,7 +1978,7 @@ struct Case {
   Translated translated;
   Expected expected;
   enum R4 { kAnyValue, kPointer, kCount } r4;
-  enum Floats { kNoFloats, kSingle, kDouble, kFused, kCompare, kNegatedFused, kIntegerBits, kConvert, kRoot, kSelect,
+  enum Floats { kNoFloats, kSingle, kDouble, kFused, kCompare, kIntegerBits, kConvert, kRoot, kSelect,
                kRounding };
   Floats floats = kNoFloats;
   // The vector floating-point operands: at most one of them holds a NaN in each element (in all their elements when
@@ -1996,9 +2014,8 @@ void OneNanAmong(Ctx& c, const uint8_t (&operands)[4], bool in_all, uint32_t s) 
 void DrawFloats(Ctx& c, Case::Floats floats, uint32_t s) {
   if (floats == Case::kSingle || floats == Case::kDouble) {
     const int edges = floats == Case::kSingle ? kSingleEdges : int(std::size(kAnyEdge));
-    const int finite = floats == Case::kSingle ? kSingleFinite : int(std::size(kFiniteEdge));
     c.f1.f64 = kAnyEdge[s % edges];
-    c.f2.f64 = kFiniteEdge[(s / edges) % finite];
+    c.f2.f64 = kAnyEdge[(s / edges) % edges];
   } else if (floats == Case::kCompare) {
     const int n = int(std::size(kAnyEdge));
     c.f1.f64 = kAnyEdge[s % n];
@@ -2017,19 +2034,11 @@ void DrawFloats(Ctx& c, Case::Floats floats, uint32_t s) {
     c.f1.f64 = kSelectEdge[s % k];
     c.f2.f64 = kAnyEdge[(s / k) % n];
     c.f3.f64 = kAnyEdge[(s / k / n) % n];
-  } else if (floats == Case::kFused || floats == Case::kNegatedFused) {
+  } else if (floats == Case::kFused) {
     const int n = int(std::size(kFusedEdge));
     c.f1.f64 = kFusedEdge[s % n];
     c.f2.f64 = kFusedEdge[(s / n) % n];
     c.f3.f64 = kFusedEdge[(s / (n * n)) % n];
-    if (std::isinf(c.f1.f64) && c.f2.f64 == 0) c.f2.f64 = 1.5;
-    if (std::isinf(c.f2.f64) && c.f1.f64 == 0) c.f1.f64 = -2.25;
-    if (std::isinf(c.f3.f64) && (std::isinf(c.f1.f64) || std::isinf(c.f2.f64))) c.f3.f64 = 0.125;
-    if (floats == Case::kNegatedFused) {
-      for (double* f : {&c.f1.f64, &c.f2.f64, &c.f3.f64}) {
-        if (std::isnan(*f)) *f = 0.5;
-      }
-    }
   }
 }
 
@@ -2052,6 +2061,8 @@ const Case kCases[] = {
     {"conditions", ANY360_CPU_TRANSLATED(&isa::conditions), &ExpectConditions, Case::kAnyValue},
     {"bnelr", ANY360_CPU_TRANSLATED(&isa::bnelr), &ExpectConditionalReturn<Eq, false>, Case::kAnyValue},
     {"bltlr", ANY360_CPU_TRANSLATED(&isa::bltlr), &ExpectConditionalReturn<Lt, true>, Case::kAnyValue},
+    {"bsolr", ANY360_CPU_TRANSLATED(&isa::bsolr), &ExpectConditionalReturn<So, true>, Case::kAnyValue},
+    {"bnslr", ANY360_CPU_TRANSLATED(&isa::bnslr), &ExpectConditionalReturn<So, false>, Case::kAnyValue},
     {"bgelr", ANY360_CPU_TRANSLATED(&isa::bgelr), &ExpectConditionalReturn<Lt, false>, Case::kAnyValue},
     {"bgtlr", ANY360_CPU_TRANSLATED(&isa::bgtlr), &ExpectConditionalReturn<Gt, true>, Case::kAnyValue},
     {"blelr", ANY360_CPU_TRANSLATED(&isa::blelr), &ExpectConditionalReturn<Gt, false>, Case::kAnyValue},
@@ -2083,7 +2094,7 @@ const Case kCases[] = {
     {"fdiv", ANY360_CPU_TRANSLATED(&isa::fdiv), &ExpectArithmetic<'/', false>, Case::kAnyValue, Case::kDouble},
     {"fmadds", ANY360_CPU_TRANSLATED(&isa::fmadds), &ExpectFused<0, true>, Case::kAnyValue, Case::kFused},
     {"fmsubs", ANY360_CPU_TRANSLATED(&isa::fmsubs), &ExpectFused<1, true>, Case::kAnyValue, Case::kFused},
-    {"fnmsubs", ANY360_CPU_TRANSLATED(&isa::fnmsubs), &ExpectFused<2, true>, Case::kAnyValue, Case::kNegatedFused},
+    {"fnmsubs", ANY360_CPU_TRANSLATED(&isa::fnmsubs), &ExpectFused<2, true>, Case::kAnyValue, Case::kFused},
     {"fmadd", ANY360_CPU_TRANSLATED(&isa::fmadd), &ExpectFused<0, false>, Case::kAnyValue, Case::kFused},
     {"fmsub", ANY360_CPU_TRANSLATED(&isa::fmsub), &ExpectFused<1, false>, Case::kAnyValue, Case::kFused},
     {"logical_immediate", ANY360_CPU_TRANSLATED(&isa::logical_immediate), &ExpectLogicalImmediate, Case::kAnyValue},
@@ -2156,9 +2167,9 @@ const Case kCases[] = {
     {"frsqrte", ANY360_CPU_TRANSLATED(&isa::frsqrte), &ExpectFrsqrte, Case::kAnyValue, Case::kRoot},
     {"fsel", ANY360_CPU_TRANSLATED(&isa::fsel), &ExpectFsel, Case::kAnyValue, Case::kSelect},
     {"fnabs", ANY360_CPU_TRANSLATED(&isa::fnabs), &ExpectFnabs, Case::kAnyValue, Case::kDouble},
-    {"fnmadd", ANY360_CPU_TRANSLATED(&isa::fnmadd), &ExpectFused<3, false>, Case::kAnyValue, Case::kNegatedFused},
-    {"fnmadds", ANY360_CPU_TRANSLATED(&isa::fnmadds), &ExpectFused<3, true>, Case::kAnyValue, Case::kNegatedFused},
-    {"fnmsub", ANY360_CPU_TRANSLATED(&isa::fnmsub), &ExpectFused<2, false>, Case::kAnyValue, Case::kNegatedFused},
+    {"fnmadd", ANY360_CPU_TRANSLATED(&isa::fnmadd), &ExpectFused<3, false>, Case::kAnyValue, Case::kFused},
+    {"fnmadds", ANY360_CPU_TRANSLATED(&isa::fnmadds), &ExpectFused<3, true>, Case::kAnyValue, Case::kFused},
+    {"fnmsub", ANY360_CPU_TRANSLATED(&isa::fnmsub), &ExpectFused<2, false>, Case::kAnyValue, Case::kFused},
     {"lvx_stvx", ANY360_CPU_TRANSLATED(&isa::lvx_stvx), &ExpectLvxStvx, Case::kPointer},
     {"lvx128_stvx128", ANY360_CPU_TRANSLATED(&isa::lvx128_stvx128), &ExpectLvx128Stvx128, Case::kPointer},
     {"lvlx_lvrx", ANY360_CPU_TRANSLATED(&isa::lvlx_lvrx), &ExpectLvlxLvrx, Case::kPointer},
@@ -2242,17 +2253,17 @@ void KnownDifferences(const Memory& m) {
   c.f1.f64 = 641.0, c.f2.f64 = std::ldexp(6700417.0, -56), c.f3.f64 = 1.0;
   RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fmadds)(x, m); }, c);
   const uint32_t single = std::bit_cast<uint32_t>(float(c.f4.f64));
-  CHECK(single == 0x3F800000u);
-  std::printf("cpu_isa_tests: fmadds 641 * 6700417 * 2^-56 + 1: %08X (rounded to double, then to single), "
-              "the ISA %08X (rounded once)\n", single, 0x3F800001u);
+  CHECK(single == 0x3F800001u);
+  std::printf("cpu_isa_tests: fmadds 641 * 6700417 * 2^-56 + 1: %08X, rounded once as the console does "
+              "(ReXGlue, rounded to double first: %08X)\n", single, 0x3F800000u);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   volatile double infinity = std::numeric_limits<double>::infinity();
   c.f1.f64 = infinity, c.f2.f64 = -infinity;
   RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fadd)(x, m); }, c);
-  CHECK(Bits(c.f3.f64) == 0xFFF8000000000000ull);
-  std::printf("cpu_isa_tests: fadd inf + -inf: %016llX (the host's default NaN), the ISA %016llX\n",
-              (unsigned long long)Bits(c.f3.f64), 0x7FF8000000000000ull);
+  CHECK(Bits(c.f3.f64) == 0x7FF8000000000000ull);
+  std::printf("cpu_isa_tests: fadd inf + -inf: %016llX, the console's (ReXGlue the host's %016llX)\n",
+              (unsigned long long)Bits(c.f3.f64), 0xFFF8000000000000ull);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   c.r4.u64 = kWindow + 0x800, c.f1.f64 = 1.0 / 3.0;
@@ -2260,7 +2271,7 @@ void KnownDifferences(const Memory& m) {
   const uint32_t stored = Load32(m, kWindow + 0x800 + 40);
   const uint64_t f = Bits(1.0 / 3.0);
   const uint32_t truncated = uint32_t((f >> 32) & 0xC0000000u) | uint32_t((f >> 29) & 0x3FFFFFFFu);
-  CHECK(stored == std::bit_cast<uint32_t>(float(1.0 / 3.0)));
+  CHECK(stored == truncated);
   {
     Ctx n;
     n.fpscr.csr = _mm_getcsr();
@@ -2269,12 +2280,13 @@ void KnownDifferences(const Memory& m) {
     RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fmuls)(x, m); }, n);
     const uint64_t isa_choice = std::bit_cast<uint64_t>(double(std::bit_cast<float>(
         uint32_t(((nan_a >> 32) & 0x80000000u) | 0x7FC00000u | ((nan_a >> 29) & 0x003FFFFFu)))));
-    std::printf("cpu_isa_tests: fmuls of two NaNs, frA %016llX and frB %016llX: %016llX (the host compiler's operand "
-                "order picks it), the ISA %016llX (frA's)\n", (unsigned long long)nan_a, (unsigned long long)nan_b,
+    CHECK(n.f3.u64 == isa_choice);
+    std::printf("cpu_isa_tests: fmuls of two NaNs, frA %016llX and frC %016llX: %016llX, frA's as the console "
+                "(%016llX; ReXGlue the host compiler's operand order)\n", (unsigned long long)nan_a, (unsigned long long)nan_b,
                 (unsigned long long)n.f3.u64, (unsigned long long)isa_choice);
   }
-  std::printf("cpu_isa_tests: stfs of the double 1/3: %08X (rounded to single), the ISA %08X (truncated)\n", stored,
-              truncated);
+  std::printf("cpu_isa_tests: stfs of the double 1/3: %08X, truncated as the console does (ReXGlue, rounded: %08X)\n",
+              stored, std::bit_cast<uint32_t>(float(1.0 / 3.0)));
   c = Ctx{};
   c.msr = 0, c.r4.u64 = 0xFFFFFFFFu;
   ResetHooks(0);
@@ -2297,46 +2309,46 @@ void KnownDifferences(const Memory& m) {
   c = Ctx{};
   c.r6.u64 = 0x80000000u;
   ANY360_CPU_TRANSLATED(&isa::sraw_ca)(c, m);
-  CHECK(c.xer.ca == 0 && c.r5.u64 == ~0ull);
-  std::printf("cpu_isa_tests: sraw of 0x80000000 by 32: CA %d (the amount taken as 31), the ISA 1\n", c.xer.ca);
+  CHECK(c.xer.ca == 1 && c.r5.u64 == ~0ull);
+  std::printf("cpu_isa_tests: sraw of 0x80000000 by 32: CA %d, the console's (ReXGlue 0)\n", c.xer.ca);
   c = Ctx{};
   c.r6.u64 = 1ull << 63;
   ANY360_CPU_TRANSLATED(&isa::srad_ca)(c, m);
-  CHECK(c.xer.ca == 0 && c.r15.u64 == ~0ull);
-  std::printf("cpu_isa_tests: srad of 2^63 by 64: CA %d (the amount taken as 63), the ISA 1\n", c.xer.ca);
+  CHECK(c.xer.ca == 1 && c.r15.u64 == ~0ull);
+  std::printf("cpu_isa_tests: srad of 2^63 by 64: CA %d, the console's (ReXGlue 0)\n", c.xer.ca);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   c.f1.f64 = std::numeric_limits<double>::quiet_NaN(), c.f2.f64 = 1.0, c.f3.f64 = 1.0;
   RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fnmadds)(x, m); }, c);
-  CHECK(Bits(c.f4.f64) == 0xFFF8000000000000ull);
-  std::printf("cpu_isa_tests: fnmadds of a NaN frA 7FF8000000000000: %016llX (negated), the ISA %016llX (the NaN)\n",
-              (unsigned long long)Bits(c.f4.f64), 0x7FF8000000000000ull);
+  CHECK(Bits(c.f4.f64) == 0x7FF8000000000000ull);
+  std::printf("cpu_isa_tests: fnmadds of a NaN frA 7FF8000000000000: %016llX, the NaN as the console (ReXGlue negates "
+              "it: %016llX)\n", (unsigned long long)Bits(c.f4.f64), 0xFFF8000000000000ull);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   volatile double minus_one = -1.0;
   c.f1.f64 = minus_one;
   RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fsqrt)(x, m); }, c);
-  CHECK(Bits(c.f3.f64) == 0xFFF8000000000000ull);
-  std::printf("cpu_isa_tests: fsqrt of -1: %016llX (the host's default NaN), the ISA %016llX\n",
-              (unsigned long long)Bits(c.f3.f64), 0x7FF8000000000000ull);
+  CHECK(Bits(c.f3.f64) == 0x7FF8000000000000ull);
+  std::printf("cpu_isa_tests: fsqrt of -1: %016llX, the console's (ReXGlue the host's %016llX)\n",
+              (unsigned long long)Bits(c.f3.f64), 0xFFF8000000000000ull);
   c = Ctx{};
   c.r4.u64 = kWindow + 0x900, c.r3.u64 = 0x12345678u;
   std::memcpy(&c.reserved.u32, any360::xdk::ppc_model::Raw(m, kWindow + 0x900), 4);
   const uint32_t before = Load32(m, kWindow + 0x900);
   ANY360_CPU_TRANSLATED(&isa::stwcx_alone)(c, m);
   const uint32_t after = Load32(m, kWindow + 0x900);
-  CHECK(c.cr0.eq == 1 && after == 0x12345678u);
+  CHECK(c.cr0.eq == 0 && after == before);
   std::printf("cpu_isa_tests: stwcx. with no lwarx before it, the word %08X equal to the context's reserved value: "
-              "stores (%08X, eq %d), the ISA does not (no reservation, eq 0)\n", before, after, c.cr0.eq);
+              "%08X, eq %d: not stored, as the console (ReXGlue stores)\n", before, after, c.cr0.eq);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   volatile float infinity_single = std::numeric_limits<float>::infinity();
   SetAll(c.v11, std::bit_cast<uint32_t>(float(infinity_single)));
   SetAll(c.v12, std::bit_cast<uint32_t>(float(-infinity_single)));
   RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vaddfp)(x, m); }, c);
-  CHECK(Word(c.v10, 0) == kHostDefaultNan);
-  std::printf("cpu_isa_tests: vaddfp inf + -inf: %08X (the host's default NaN), the ISA %08X\n", Word(c.v10, 0),
-              0x7FC00000u);
+  CHECK(Word(c.v10, 0) == kDefaultNan);
+  std::printf("cpu_isa_tests: vaddfp inf + -inf: %08X, the console's (ReXGlue the host's %08X)\n", Word(c.v10, 0),
+              0xFFC00000u);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr() & ~any360::xdk::ppc_model::Fpscr::kFlushMask;
   volatile uint32_t denormal = 0x00000001u, zero = 0;
@@ -2367,18 +2379,18 @@ void KnownDifferences(const Memory& m) {
   c.fpscr.csr = _mm_getcsr();
   c.f1.u64 = 3;
   RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::mtfsf_field7)(x, m); }, c);
-  CHECK(c.f4.u64 == 0);
-  std::printf("cpu_isa_tests: mtfsf 1 (field 7, RN) of 3 then mffs: RN %llu (FM read from the other end, field 0 "
-              "written), the ISA 3\n", (unsigned long long)c.f4.u64);
+  CHECK(c.f4.u64 == 3);
+  std::printf("cpu_isa_tests: mtfsf 1 (field 7, RN) of 3 then mffs: RN %llu, the console's (ReXGlue reads FM from the "
+              "other end: 0)\n", (unsigned long long)c.f4.u64);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   volatile uint32_t quiet_nan = 0x7FC00001u, one = 0x3F800000u;
   SetAll(c.v12, quiet_nan);
   SetAll(c.v13, one);
   RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vmaxfp)(x, m); }, c);
-  CHECK(Word(c.v11, 0) == 0x3F800000u);
-  std::printf("cpu_isa_tests: vmaxfp of the NaN 7FC00001 and 1.0: %08X (the host's maxps gives vB), the ISA 7FC00001 "
-              "(the NaN)\n", Word(c.v11, 0));
+  CHECK(Word(c.v11, 0) == 0x7FC00001u);
+  std::printf("cpu_isa_tests: vmaxfp of the NaN 7FC00001 and 1.0: %08X, the NaN as the console (ReXGlue vB: "
+              "3F800000)\n", Word(c.v11, 0));
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   volatile uint32_t three = 0x40400000u;
@@ -2406,11 +2418,10 @@ void KnownDifferences(const Memory& m) {
     SetAll(v.v22, three);
     SetAll(v.v23, one);
     RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vcmpbfp)(x, m); }, v);
-    CHECK(Word(v.v18, 0) == 0u);
-    CHECK(v.cr6.lt == 1);
-    std::printf("cpu_isa_tests: vcmpbfp of a NaN against 1.0: %08X (the host's compares are false), the ISA C0000000; "
-                "vcmpbfp. of 3.0 against 1.0 in every element: cr6 lt %d (every element out of bounds), the ISA 0 (lt "
-                "not set by vcmpbfp.)\n", Word(v.v18, 0), v.cr6.lt);
+    CHECK(Word(v.v18, 0) == 0xC0000000u);
+    CHECK(v.cr6.lt == 0);
+    std::printf("cpu_isa_tests: vcmpbfp of a NaN against 1.0: %08X, the console's (ReXGlue 0); vcmpbfp. of 3.0 against "
+                "1.0 in every element: cr6 lt %d, the console's (ReXGlue 1)\n", Word(v.v18, 0), v.cr6.lt);
   }
   std::printf("cpu_isa_tests: vrsqrtefp over 1,048,576 positive normals: relative error at most %.3g (the ISA allows "
               "1/4096), %d estimates above 1 / sqrt(x)\n", worst, above);

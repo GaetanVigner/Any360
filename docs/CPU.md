@@ -66,7 +66,7 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `ori`, `oris`, `xori`, `andi.` (`nop`) | D, opcodes 24-26, 28 | 64-bit; `andi.` sets cr0; `ori 0,0,0` is nothing |
 | `lbz`, `lhz`, `lwz`, `stb`, `sth`, `stw`, `stwu` | D, opcodes 34, 40, 32, 38, 44, 36, 37 | big-endian loads (zero-extended) and stores; `stwu` writes the address back into rA's low word |
 | `ld`, `std` | DS, opcodes 58 / 62 | big-endian 64-bit load / store |
-| `lfs`, `lfd`, `stfs`, `stfd` | D, opcodes 48, 50, 52, 54 | single to double on load, double to single on store (rounded), doubles as their bits |
+| `lfs`, `lfd`, `stfs`, `stfd` | D, opcodes 48, 50, 52, 54 | single to double on load, double to single on store (a value that is not a single is cut, not rounded), doubles as their bits |
 | `lwzx`, `lbzx`, `lhzx`, `stwx`, `stbx`, `sthx`, `lfsx`, `stfsx` | X, opcode 31 | as the D forms, the address rA + rB (rB when rA is 0) |
 | `cmpwi`, `cmplwi`, `cmpdi`, `cmpldi`, `cmpw`, `cmplw`, `cmpd`, `cmpld` | D opcodes 11 / 10, X opcode 31 xo 0 / 32 | the field's lt / gt / eq, so from XER |
 | `rlwinm` (`clrlwi`, `rotlwi` ...), `rlwimi` | M, opcodes 21 / 20 | the low word rotated in a doubled 64-bit value, masked by MASK(mb + 32, me + 32); `rlwimi` keeps rA outside the mask |
@@ -76,7 +76,8 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `extsb`, `extsh`, `extsw`, `cntlzw` | X, opcode 31 | sign extension; the leading zeros of the low word |
 | `slw`, `srw`, `srawi` | X, opcode 31 | the low word shifted, 0 for amounts 32-63; `srawi` sets CA when a negative value loses one bits |
 | record forms (`.`) of the above | Rc = 1 | cr0 from the low word as a signed compare with 0, so from XER |
-| `dcbt`, `dcbf`, `sync`, `lwsync`, `eieio` | X, opcode 31 | nothing (cache hints and barriers of the guest's memory model) |
+| `sync` | X, opcode 31 | a full fence (a `lock or` of nothing on the stack): x86-64 alone lets a later load pass a store |
+| `dcbt`, `dcbf`, `lwsync`, `eieio` | X, opcode 31 | nothing (cache hints; x86-64's order covers both barriers, a compiler barrier is emitted) |
 | `fmr`, `fneg`, `fabs`, `frsp` | X, opcode 63 | the bits, the sign flipped or cleared; rounded to single |
 | `fcmpu` | X, opcode 63 xo 0 | lt / gt / eq, so set when unordered (a NaN) |
 | `fadds`, `fsubs`, `fmuls`, `fdivs`, `fadd`, `fsub`, `fmul`, `fdiv` | A, opcodes 59 / 63 | the double result, rounded to single for the `s` forms |
@@ -212,22 +213,33 @@ Beside the instructions:
 instruction that is not in that list, or when the two versions of a function differ in their steps or their
 flush-mode changes.
 
+### The console's results
+
+The console is the reference, not ReXGlue. Where a document settles a result the translation gives the console's, and
+`layer/cpu/tests/isa_differences.json` says, one instruction at a time, how the three relate: `expected` (the
+translation gives the console's result and ReXGlue another), `differs` (the translation does not give it yet) and
+`unknown` (no document at hand settles it; never counted as a pass). `cpu_instruction_tests` takes a difference from
+ReXGlue as expected only when a reference written apart from both (`float_reference.h`, integers only;
+`vmx_float_reference.h`) gives every bit of the translation's result. The rules are in `any360/xdk/ppc_console.h` and
+`ppc_console_vmx.h`; `any360/xdk/ppc_model.h` keeps ReXGlue's, which the natives' proofs run on. What changed on
+2026-12-30, with the sources in `layer/cpu/tests/isa_differences.json`:
+
+- `fmadds`, `fmsubs`, `fnmadds`, `fnmsubs` round once (641 x 6700417 x 2^-56 + 1: 0x3F800001; ReXGlue 0x3F800000).
+- A NaN an operation makes has sign 0 (0x7FF8000000000000, 0x7FC00000 in the vector unit; ReXGlue the host's, sign 1).
+- Of several NaN operands the first of frA, frB, frC (vA, vB, vC) is kept, made quiet; the negated multiply-adds do not
+  negate it.
+- `stfs` of a value that is not a single cuts it (1/3: 0x3EAAAAAA; ReXGlue rounds, 0x3EAAAAAB).
+- `sraw` / `srad` by the width or more set CA to the sign. `fctid` / `fctidz` of 2^63 give 2^63 - 1.
+- `mtfsf` reads FM from field 0 on.
+- `vmaxfp` / `vminfp` keep a NaN, and give +0 / -0 for two zeros of different signs; `vcmpbfp` sets both bits for a NaN
+  and its record form never sets cr6's lt; `vexptefp` of an infinity and `vlogefp` of a negative denormal give the
+  manual's values.
+
+`tools/ppc_translate.py --rexglue-rules` gives ReXGlue's results: `tools/cpu_e2e.py` compares whole functions with it
+(0 different), and the console's results are checked one instruction at a time. `cpu_isa_tests` prints each by name.
+
 ### Where the translation differs from the ISA
 
-It follows the titles' recompilation, which the tests compare it with; `cpu_isa_tests` checks each of these by name:
-
-- `fmadds`, `fmsubs`, `fnmsubs`: rounded twice (to double by `std::fma`, then to single), where the ISA rounds once.
-  641 x 6700417 x 2^-56 + 1 gives 0x3F800000; the ISA gives 0x3F800001.
-- A NaN made by an operation (inf - inf, 0 x inf ...) is the host's default NaN, 0xFFF8000000000000; the PowerPC's is
-  0x7FF8000000000000.
-- `stfs` of a value that is not a single rounds it; the ISA truncates it (1/3 as a double: 0x3EAAAAAB, the ISA
-  0x3EAAAAAA).
-- Between two NaN operands, the ISA propagates frA's, then frB's, then frC's (vA's, vB's, vC's for the vector unit);
-  both the recompilation and the translation leave the choice to the host compiler's operand order (it may swap the
-  operands of an addition or a product), so the same statements can give another payload in each. `cpu_isa_tests`
-  shows it on `fmuls` with two NaN operands (the host's choice printed, not asserted); the ISA cases draw at most one
-  NaN operand an element; `cpu_e2e_tests` counts a register, vector element or memory word (4 bytes as a single, 8 as a
-  double, at any address) that holds a NaN in both versions with another payload apart ("NaN payloads chosen by the host compiler"), not as a failure.
 - `mtmsrd rS,1` copies the bits 0x8020 of rS into msr (EE and IR), where the ISA copies EE and RI (0x8002); the
   interrupts it enables or disables are the runtime's global lock instead, taken when rS is r13 (the kernel's
   `mtmsrd r13,1` that disables interrupts, r13 holding the processor block's address) and released for any other
@@ -248,20 +260,9 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   the titles' paths; a table without one (10 in each title) ends, as the recompilation's, at its first entry past the
   function's end, so an index the title's own logic keeps in a longer table would trap. An entry on a word 0 /
   0xFFFFFFFF traps too, as the recompilation; the ISA runs that word.
-- `sraw` of 0x80000000 by 32 to 63, `srad` of 2^63 by 64 to 127: CA 0 (the amount taken as 31 / 63, which loses no
-  one bit); the ISA sets CA to the sign, 1.
-- `fnmadd(s)`, `fnmsub(s)` of a NaN operand: the NaN negated (0xFFF8000000000000 from 0x7FF8000000000000); the ISA
-  gives the NaN unchanged.
-- `mffs` keeps only RN (`mtfsf 255` of 0xF9, then `mffs`: 1; the ISA 0xF9), and `mtfsf` with a mask other than 255
-  reads FM from the other end (`mtfsf 1,fB`, field 7 that holds RN, leaves RN as it was; the ISA sets it). The titles
-  only use `mtfsf 255`.
+- `mffs` keeps only RN (`mtfsf 255` of 0xF9, then `mffs`: 1; the ISA 0xF9).
 - `stwcx.` / `stdcx.` store whenever the word holds the value in `ctx.reserved`, reservation or not (no `lwarx` before
   it, or one to another address); the ISA stores only while the reservation holds.
-- A NaN a vector operation makes (inf - inf ...) is the host's default NaN, 0xFFC00000; the PowerPC's is 0x7FC00000.
-- `vmaxfp` / `vminfp`: the host's `maxps` / `minps`, which give vB when either is a NaN (vA a NaN, vB 1.0: 1.0); the
-  ISA gives the NaN.
-- `vcmpbfp` of a NaN: 0 (the host's compares are false); the ISA sets both bound bits, 0xC0000000. `vcmpbfp.` sets
-  cr6's lt when every element is out of bounds; the ISA leaves lt 0.
 - `vrefp`: 1 / x rounded once; the ISA's is an estimate within 1/4096 (`vrsqrtefp` is the hardware's estimate table:
   within 1.96e-4 of 1 / sqrt(x) over a million inputs, above it for most).
 
@@ -275,9 +276,6 @@ result rounded to single, an estimate the ISA allows (the console's own estimate
   would run on into the words after it if the callee returned. In the titles these calls are to functions that do
   not return (exception throws, fatal errors: the next word is another function's start or data), so the paths do
   not meet; but no rule here proves the callee does not return.
-
-Changing these makes the translation differ from what the titles run today: it is a decision for the in-game binding,
-not for the translator alone.
 
 The vector unit's own rules are kept and checked by name too: denormals flushed (non-Java mode: 0x00000001 + 0 gives
 0, entered with the flush mode off), `vmaddfp` rounded once ((1 + 2^-12)^2 - 1: 0x3A000400; rounded twice:
@@ -408,11 +406,9 @@ launch (docs/perf/archive/2026-12-01-cpu-binding-1/, NOTES.md there for what the
 An instruction id turns `native` only when Any360's translation of it runs in a title: the title's functions bound to
 their translations, checked in game (0 different) and measured there. Before that it can be `translated`, a state of its own
 on the progress page (cyan) and in `db/instructions.json`, which does not count as native. `tools/cpu_tested.py` fills
-it, never a hand: a word of a case `cpu_isa_tests` checks has that id, an archived instruction benchmark has its row, and
-`layer/cpu/tests/isa_differences.txt` does not list it (the instructions known to differ from the console, or whose
-console result is unknown: a line leaves that file when the translation gives the console's result and a test shows
-it). On 2026-12-30, of the 400 ids the titles use, 355 are in a case, 25 of those have a benchmark row, and 58 of the 355
-are in the differences: 10 are `translated`. The roadmap marks the others the translator decodes `decoded by the
+it, never a hand: a word of a case `cpu_isa_tests` checks has that id, an archived run of `cpu_instruction_bench` has its row,
+and `layer/cpu/tests/isa_differences.json` lists it neither under `differs` nor under `unknown`. No run of that
+benchmark is archived yet, so by these rules no id has the state (2026-12-30). The roadmap marks the others the translator decodes `decoded by the
 translator`. The binding above is ready for that check; the in-game step is a title's build with `any360_cpu_bind` and
 a list, halved until the frame and the logs match the recompiled run.
 

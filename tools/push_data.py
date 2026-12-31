@@ -34,7 +34,7 @@ GENERATED = ('db/system_calls.json', 'db/instructions.json', 'db/xdk.json', 'db/
              'db/natives.json', 'db/native_versions.json', 'docs/NATIVES.md', 'docs/progress.html', 'docs/progress.json',
              'docs/progress.svg', 'docs/history.json')
 GENERATORS = ('build_db.py', 'native_catalogue.py', 'progress_page.py')
-TESTS = ('test_native_proofs.py', 'test_native_catalogue.py', 'test_library_progress.py')
+TESTS = ('test_native_proofs.py', 'test_native_catalogue.py', 'test_library_progress.py', 'test_coverage_blockers.py')
 # The names choose the functions the benches' reference models are made from: a change to one runs its tests too (some four
 # minutes for d3d_names.json: the layout mapper runs on every title).
 NAME_TESTS = {'d3d_names.json': ('test_d3d_title_rows.py', 'test_d3d_layout_map.py'), 'crt_names.json': ('test_crt_names.py',)}

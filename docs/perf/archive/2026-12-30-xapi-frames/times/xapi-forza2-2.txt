@@ -1,0 +1,20 @@
+xdk_xapi_kernel_bench: forza2, 25 runs
+                                        | title ns native ns      x | call alone  bound x | allocated
+  GetCurrentThreadId           8240C018 |     2.20     3.10   0.71 |       1.56     1.41 | 0 B
+  WaitForSingleObject          8240C028 |    11.56     3.74   3.09 |       1.84     6.29 | 0 B
+  ReleaseSemaphore             8240C0C8 |     7.13     3.76   1.89 |       1.31     5.46 | 0 B
+  CloseHandle                  8240C348 |     7.13     3.59   1.99 |       1.78     4.00 | 0 B
+  SetEvent                     8240C4F8 |     7.19     3.61   1.99 |       1.98     3.63 | 0 B
+  SwitchToThread               8240C618 |     6.93     3.17   2.19 |       1.98     3.50 | 0 B
+  CreateEventA                 8240C650 |     9.19     4.85   1.90 |       1.79     5.13 | 0 B
+  XUserCheckPrivilege          8240C8C8 |     9.42     5.15   1.83 |       1.78     5.28 | 0 B
+  XUserGetXUID                 8240CB80 |     6.93     3.38   2.05 |       1.78     3.89 | 0 B
+  XGetOverlappedExtendedError  8240CC98 |     2.73     3.17   0.86 |       1.44     1.89 | 0 B
+  ResetEvent                   8240D918 |     7.13     3.46   2.06 |       1.20     5.92 | 0 B
+  XPhysicalFree                8240DAA8 |     2.38     2.63   0.90 |       1.98     1.20 | 0 B
+  SetLastNtError               824117E8 |     7.05     3.77   1.87 |       1.98     3.56 | 0 B
+  WaitForSingleObjectEx        824119E0 |    10.85     4.30   2.53 |       1.21     8.95 | 0 B
+  SetLastNtError               82411A48 |     7.07     3.89   1.82 |       1.19     5.92 | 0 B
+  GetCurrentThreadId           824613E0 |     1.72     2.22   0.78 |       1.37     1.25 | 0 B
+  XPhysicalFree                82673C08 |     1.98     2.18   0.91 |       1.78     1.11 | 0 B
+  ReleaseMutex                 82803560 |     7.20     4.00   1.80 |       1.79     4.02 | 0 B

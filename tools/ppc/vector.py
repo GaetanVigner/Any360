@@ -1,10 +1,12 @@
 """VMX and VMX128 instructions."""
 import struct
 
+from ppc import common
 from ppc.common import Unsupported
 
 VECTOR_X = {103: 'lvx', 231: 'stvx', 519: 'lvlx', 551: 'lvrx', 199: 'stvewx', 647: 'stvlx', 6: 'lvsl', 38: 'lvsr',
-            679: 'stvrx', 167: 'stvehx'}
+            679: 'stvrx', 167: 'stvehx', 7: 'lvebx', 39: 'lvehx', 71: 'lvewx', 359: 'lvxl', 775: 'lvlxl', 807: 'lvrxl',
+            135: 'stvebx', 487: 'stvxl', 903: 'stvlxl', 935: 'stvrxl'}
 VMX_VX = {10: 'vaddfp', 74: 'vsubfp', 1156: 'vor', 1220: 'vxor', 1028: 'vand', 1092: 'vandc', 1284: 'vnor',
           140: 'vmrghw', 396: 'vmrglw', 652: 'vspltw', 908: 'vspltisw', 842: 'vcfsx', 780: 'vspltisb', 844: 'vspltish',
           266: 'vrefp', 330: 'vrsqrtefp', 1034: 'vmaxfp', 1098: 'vminfp', 388: 'vslw', 644: 'vsrw', 900: 'vsraw',
@@ -15,7 +17,22 @@ VMX_VX = {10: 'vaddfp', 74: 'vsubfp', 1156: 'vor', 1220: 'vxor', 1028: 'vand', 1
           268: 'vmrglb', 332: 'vmrglh', 524: 'vspltb', 588: 'vsplth', 526: 'vupkhsb', 590: 'vupkhsh', 654: 'vupklsb',
           718: 'vupklsh', 708: 'vsr', 522: 'vrfin', 586: 'vrfiz', 650: 'vrfip', 714: 'vrfim', 394: 'vexptefp',
           458: 'vlogefp', 462: 'vpkswss', 142: 'vpkuhus', 206: 'vpkuwus'}
-VMX_VA = {42: 'vsel', 43: 'vperm', 44: 'vsldoi', 46: 'vmaddfp', 47: 'vnmsubfp'}
+VMX_VX.update({
+    2: 'vmaxub', 4: 'vrlb', 6: 'vcmpequb', 8: 'vmuloub', 14: 'vpkuhum', 66: 'vmaxuh', 68: 'vrlh', 70: 'vcmpequh',
+    72: 'vmulouh', 78: 'vpkuwum', 130: 'vmaxuw', 132: 'vrlw', 258: 'vmaxsb', 264: 'vmulosb', 270: 'vpkshus',
+    322: 'vmaxsh', 324: 'vslh', 328: 'vmulosh', 334: 'vpkswus', 384: 'vaddcuw', 398: 'vpkshss', 452: 'vsl',
+    514: 'vminub', 516: 'vsrb', 518: 'vcmpgtub', 520: 'vmuleub', 576: 'vadduhs', 578: 'vminuh', 580: 'vsrh',
+    584: 'vmuleuh', 642: 'vminuw', 646: 'vcmpgtuw', 768: 'vaddsbs', 770: 'vminsb', 772: 'vsrab', 774: 'vcmpgtsb',
+    776: 'vmulesb', 782: 'vpkpx', 832: 'vaddshs', 834: 'vminsh', 836: 'vsrah', 838: 'vcmpgtsh', 840: 'vmulesh',
+    846: 'vupkhpx', 896: 'vaddsws', 898: 'vminsw', 902: 'vcmpgtsw', 974: 'vupklpx', 1024: 'vsububm', 1026: 'vavgub',
+    1030: 'vcmpequb.', 1036: 'vslo', 1090: 'vavguh', 1094: 'vcmpequh.', 1100: 'vsro', 1152: 'vsubuwm', 1154: 'vavguw',
+    1408: 'vsubcuw', 1410: 'vavgsw', 1536: 'vsububs', 1542: 'vcmpgtub.', 1544: 'vsum4ubs', 1600: 'vsubuhs',
+    1606: 'vcmpgtuh.', 1608: 'vsum4shs', 1664: 'vsubuws', 1670: 'vcmpgtuw.', 1672: 'vsum2sws', 1792: 'vsubsbs',
+    1798: 'vcmpgtsb.', 1800: 'vsum4sbs', 1856: 'vsubshs', 1862: 'vcmpgtsh.', 1920: 'vsubsws', 1926: 'vcmpgtsw.',
+    1928: 'vsumsws',
+})
+VMX_VA = {42: 'vsel', 43: 'vperm', 44: 'vsldoi', 46: 'vmaddfp', 47: 'vnmsubfp',
+          32: 'vmhaddshs', 33: 'vmhraddshs', 34: 'vmladduhm', 36: 'vmsumubm', 37: 'vmsummbm', 38: 'vmsumuhm', 39: 'vmsumuhs', 40: 'vmsumshm', 41: 'vmsumshs'}
 # The VMX128 encodings in the disassembler's order (the first that matches names the word): primary opcode, the bits
 # compared, their value, the mnemonic.
 VMX128_FORMS = (
@@ -48,6 +65,39 @@ VMX128_FORMS = (
     (6, 0x3D0, 0x380, 'vupkhsb128'), (6, 0x3D0, 0x3C0, 'vupklsb128'))
 
 
+# The integer instructions whose statement is one expression of vA, vB and vC (docs/CPU.md, "The vector integer
+# family"): an intrinsic, or a function of any360/xdk/ppc_vector_integer.h (integer::).
+INTEGER = {
+    'vaddsbs': '_mm_adds_epi8({a}, {b})', 'vaddshs': '_mm_adds_epi16({a}, {b})', 'vadduhs': '_mm_adds_epu16({a}, {b})',
+    'vaddsws': 'integer::AddsEpi32({a}, {b})', 'vsubsws': 'integer::SubsEpi32({a}, {b})',
+    'vsubuws': 'integer::SubsEpu32({a}, {b})', 'vaddcuw': 'integer::CarryEpu32({a}, {b})',
+    'vsubcuw': 'integer::NoBorrowEpu32({a}, {b})',
+    'vsububm': '_mm_sub_epi8({a}, {b})', 'vsubuwm': '_mm_sub_epi32({a}, {b})', 'vsubsbs': '_mm_subs_epi8({a}, {b})',
+    'vsubshs': '_mm_subs_epi16({a}, {b})', 'vsububs': '_mm_subs_epu8({a}, {b})', 'vsubuhs': '_mm_subs_epu16({a}, {b})',
+    'vavgub': '_mm_avg_epu8({a}, {b})', 'vavguh': '_mm_avg_epu16({a}, {b})', 'vavguw': 'integer::AvgEpu32({a}, {b})',
+    'vavgsw': 'integer::AvgEpi32({a}, {b})',
+    'vcmpequb': '_mm_cmpeq_epi8({a}, {b})', 'vcmpequh': '_mm_cmpeq_epi16({a}, {b})',
+    'vcmpgtsb': '_mm_cmpgt_epi8({a}, {b})', 'vcmpgtsh': '_mm_cmpgt_epi16({a}, {b})', 'vcmpgtsw': '_mm_cmpgt_epi32({a}, {b})',
+    'vcmpgtub': 'integer::CmpgtEpu8({a}, {b})', 'vcmpgtuh': 'integer::CmpgtEpu16({a}, {b})',
+    'vcmpgtuw': 'integer::CmpgtEpu32({a}, {b})',
+    'vmaxub': '_mm_max_epu8({a}, {b})', 'vmaxuh': '_mm_max_epu16({a}, {b})', 'vmaxuw': '_mm_max_epu32({a}, {b})',
+    'vmaxsb': '_mm_max_epi8({a}, {b})', 'vmaxsh': '_mm_max_epi16({a}, {b})',
+    'vminub': '_mm_min_epu8({a}, {b})', 'vminuh': '_mm_min_epu16({a}, {b})', 'vminuw': '_mm_min_epu32({a}, {b})',
+    'vminsb': '_mm_min_epi8({a}, {b})', 'vminsh': '_mm_min_epi16({a}, {b})', 'vminsw': '_mm_min_epi32({a}, {b})',
+    'vpkshss': '_mm_packs_epi16({b}, {a})', 'vpkshus': '_mm_packus_epi16({b}, {a})', 'vpkswus': '_mm_packus_epi32({b}, {a})',
+    'vslo': 'integer::Vslo({a}, {b})', 'vsro': 'integer::Vsro({a}, {b})', 'vsl': 'integer::Vsl({a}, {b})',
+}
+INTEGER.update({f'v{n}': f'integer::V{n}({{a}}, {{b}})' for n in (
+    'rlb rlh rlw slh srb srh srab srah pkuhum pkuwum pkpx mulesb mulosb muleub muloub mulesh mulosh muleuh mulouh '
+    'sum4ubs sum4sbs sum4shs sum2sws sumsws').split()})
+INTEGER.update({f'v{n}': f'integer::V{n}({{b}})' for n in ('upkhpx', 'upklpx')})
+INTEGER.update({f'v{n}': f'integer::V{n}({{a}}, {{b}}, {{c}})' for n in (
+    'mhaddshs mhraddshs mladduhm msumubm msummbm msumuhm msumuhs msumshm msumshs').split()})
+# Not switched on: other statements for instructions translated below, for the benchmark (tools/instruction_bench.py).
+INTEGER_CANDIDATES = {'vslb': 'integer::Vslb({a}, {b})', 'vsrw': '_mm_srlv_epi32({a}, _mm_and_si128({b}, _mm_set1_epi32(31)))',
+                      'vsraw': '_mm_srav_epi32({a}, _mm_and_si128({b}, _mm_set1_epi32(31)))'}
+
+
 def vector_form(w):
     """A vector word's mnemonic and operand layout (X: lvx and the like, X128: lvx128 and the like, VX, VA: VMX's,
     128: VMX128's split register fields), None when it is none of those named here. On primary opcode 4, VMX's own
@@ -66,6 +116,24 @@ def vector_form(w):
     for form_op, mask, value, name in VMX128_FORMS:
         if form_op == op and w & mask == value:
             return name, 'X128' if op == 4 and mask == 0x7F3 else '128'
+    return None
+
+
+def console(base, vmx128, d, a, b, c):
+    """The value of vD for the instructions whose result on the console (docs/VMX_FLOAT.md) is not the one of
+    ReXGlue's statements (any360/xdk/ppc_console_vmx.h), None for the others. a, b, c, d: the registers' values."""
+    if base in ('vaddfp', 'vsubfp', 'vmulfp', 'vmaxfp', 'vminfp', 'vcmpbfp'):
+        return f'console::V{base[1:]}({a}, {b})'
+    if base in ('vmaddfp', 'vnmsubfp'):
+        return f'console::V{base[1:]}({a}, {b}, {d})' if vmx128 else f'console::V{base[1:]}({a}, {c}, {b})'
+    if base == 'vmaddcfp':
+        return f'console::Vmaddfp({a}, {d}, {b})'
+    if base == 'vrsqrtefp':
+        return f'console::Vrsqrtefp({b})'
+    if base == 'vexptefp':
+        return f'Vexptefp(console::VexptefpOperand({b}))'
+    if base == 'vlogefp':
+        return f'console::Vlogefp(Vlogefp({b}), {b})'
     return None
 
 
@@ -110,7 +178,32 @@ def vector(instr):
     store_si = lambda n, value, field='u8': [f'_mm_store_si128((__m128i*){v(n)}.{field}, {value});']
     store_ps = lambda n, value: [f'_mm_store_ps({v(n)}.f32, {value});']
     operands = (f'v{vd}', f'v{va}', f'v{vb}')
-    if base in ('vaddfp', 'vsubfp', 'vmulfp'):
+    settled = None if common.REFERENCE_RULES else console(base, form == '128', ps(vd), ps(va), ps(vb), ps(vc))
+    if settled is not None:
+        instr.vmx = True
+        if form == 'VA':
+            operands = (f'v{vd}', f'v{va}', f'v{vc}', f'v{vb}')
+        elif base in ('vmaddfp', 'vnmsubfp'):
+            operands = (f'v{vd}', f'v{va}', f'v{vb}', f'v{vd}')
+        elif base == 'vmaddcfp':
+            operands = (f'v{vd}', f'v{va}', f'v{vd}', f'v{vb}')
+        elif base in ('vexptefp', 'vlogefp'):
+            operands = (f'v{vd}', f'v{vb}')
+        code = store_ps(vd, settled)
+        if base == 'vcmpbfp' and record:
+            # cr6: 0b00, every element within its bounds, 0.
+            code.append(f'ctx.cr6.lt = 0; ctx.cr6.gt = 0; ctx.cr6.eq = _mm_testz_si128({si(vd)}, {si(vd)}); ctx.cr6.so = 0;')
+            record = False
+    elif base in INTEGER:
+        if form == 'VA':
+            operands = (f'v{vd}', f'v{va}', f'v{vb}', f'v{vc}')
+        elif base.startswith('vupk'):
+            operands = (f'v{vd}', f'v{vb}')
+        code = store_si(vd, INTEGER[base].format(a=si(va), b=si(vb), c=si(vc)))
+        if record and not base.endswith('w'):
+            code.append(f'ctx.cr6.setFromMask({si(vd)}, 0xFFFF);')
+            record = False
+    elif base in ('vaddfp', 'vsubfp', 'vmulfp'):
         instr.vmx = True
         code = store_ps(vd, f'_mm_{base[1:4]}_ps({ps(va)}, {ps(vb)})')
     elif name in ('vmaddfp', 'vnmsubfp'):
@@ -401,6 +494,10 @@ def vector_memory(mnemonic, vd, ra, rb):
     address, stvewx one word, stvlx the bytes up to the block's end."""
     v = f'ctx.v{vd}'
     name = mnemonic[:-3] if mnemonic.endswith('128') else mnemonic
+    if name in ('lvebx', 'lvehx', 'lvewx'):
+        name = 'lvx'  # the element's block: the manual leaves the other elements undefined
+    elif name.endswith('xl'):
+        name = name[:-1]  # the hint that the block is not used again
     index = f'ctx.r{rb}.u32' if ra == 0 else f'ctx.r{ra}.u32 + ctx.r{rb}.u32'
     if name in ('lvx', 'stvx'):
         block = 'Raw(base, ea)'
@@ -420,13 +517,15 @@ def vector_memory(mnemonic, vd, ra, rb):
                 f'_mm_setzero_si128());']
     if name == 'stvewx':
         return [f'ea = ({index}) & ~0x3;', f'Store32(base, ea, {v}.u32[3 - ((ea & 0xF) >> 2)]);']
+    if name == 'stvebx':
+        return [f'ea = {index};', f'Store8(base, ea, {v}.u8[15 - (ea & 0xF)]);']
     if name == 'stvehx':
         return [f'ea = ({index}) & ~0x1;', f'Store16(base, ea, {v}.u16[7 - ((ea & 0xF) >> 1)]);']
     if name == 'stvlx':
-        return [f'ea = {index};', f'{{ const VReg lanes = {v};',
+        return [f'ea = {index};', f'{{ const auto lanes = {v};',
                 'for (size_t i = 0; i < (16 - (ea & 0xF)); i++) Store8(base, ea + i, lanes.u8[15 - i]); }']
     if name == 'stvrx':
-        return [f'ea = {index};', f'{{ const VReg lanes = {v};',
+        return [f'ea = {index};', f'{{ const auto lanes = {v};',
                 'for (size_t i = 0; i < (ea & 0xF); i++) Store8(base, ea - i - 1, lanes.u8[i]); }']
     if name in ('lvsl', 'lvsr'):
         table = 'VectorShiftTableL' if name == 'lvsl' else 'VectorShiftTableR'

@@ -3,9 +3,15 @@
 (tools/build_db.py). An id is in it when all of these hold:
 
 - a word of a case of layer/cpu/tests/isa_cases.txt that cpu_isa_tests checks is named by that id, as the reference's
-  recompiler names it (tools/ppc_encodings.py);
-- a table of an instruction benchmark archived in docs/perf/archive (cpu_*_bench*.txt) has its row;
-- layer/cpu/tests/isa_differences.txt does not list it.
+  recompiler names it (tools/ppc_encodings.py); or a word of cpu_instruction_tests (tools/instruction_bench.py) that
+  the test compares with a reference written from a manual (vmx_integer_reference.h, the vector loads and stores, and
+  the words ReXGlue has no form of, which the test refuses without a reference);
+- a table of cpu_instruction_bench archived in docs/perf/archive (cpu_instruction_bench*.txt) has its row: the older
+  instruction benchmarks measured statements that gave ReXGlue's results where the console's are others;
+- an id that is another's words under an old or a shorter name (tools/xenon_isa.py, `form`) has what its instruction has,
+  once sampled words of it are ones the translator takes;
+- layer/cpu/tests/isa_differences.json lists it neither under "differs" (the translation does not give the console's
+  result) nor under "unknown" (no document at hand settles the console's result for some operands).
 
   python -I tools/cpu_tested.py --sdk <the reference SDK's sources>   (the counts, and what each used id lacks)
 """
@@ -19,11 +25,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import coverage  # noqa: E402
+import instruction_bench  # noqa: E402
 import ppc_encodings  # noqa: E402
+import xenon_isa  # noqa: E402
+from ppc.common import Unsupported  # noqa: E402
+from ppc.instruction import Instruction, illegal  # noqa: E402
 
 TESTS = ROOT / 'layer' / 'cpu' / 'tests'
 BENCHES = ROOT / 'docs' / 'perf' / 'archive'
-BENCH_ROW = re.compile(r'^ {2}([a-z][a-z0-9_.]*) \([a-z, ]+\) +\| +[\d.]+ \|', re.M)
+BENCH_ROW = re.compile(r'^ {2}([a-z][a-z0-9_.]*) \([a-z, ]+\) +\| +(?:-|[\d.]+(?: \(-?[\d.]+\))?) \|', re.M)
+VECTOR_MEMORY = re.compile(r'(?:lv|stv)(?:e[bhw]x|xl?|[lr]xl?)(?:128)?')
 DIRECTIVES = ('import', 'setjmp', 'longjmp')
 
 
@@ -37,32 +48,55 @@ def case_words(cases, checked):
     return words
 
 
-def differences(text):
-    """{mnemonic: difference} of isa_differences.txt."""
-    out = {}
-    for line in text.splitlines():
-        if line.strip() and not line.startswith('#'):
-            names, _, reason = line.partition(':')
-            out.update((name, reason.strip()) for name in names.split())
-    return out
+def referenced_words(rows, reference):
+    """The words of instruction_bench's rows that cpu_instruction_tests compares with a manual's rule: `reference`,
+    vmx_integer_reference.h's text."""
+    names = set(re.findall(r'^ +\{"(v[a-z0-9]+)"', reference, re.M))
+    return {word for mnemonic, word, _, forms in rows
+            if not forms['rexglue'] or re.sub(r'(128)?\.?$', '', mnemonic) in names or VECTOR_MEMORY.fullmatch(mnemonic)}
+
+
+def differences(text, ids):
+    """({mnemonic}, {mnemonic}) of isa_differences.json's "differs" and "unknown", the record forms with the others."""
+    table = json.loads(text)
+    listed = {row_name for part in ('expected', 'differs', 'unknown') for row in table[part] for row_name in row['ids']}
+    stray = sorted(m for m in listed if m not in ids)
+    if stray:
+        raise SystemExit(f'cpu_tested: isa_differences.json names no instruction: {", ".join(stray)}')
+    return tuple({form for row in table[part] for m in row['ids'] for form in (m, f'{m}.') if form in ids}
+                 for part in ('differs', 'unknown'))
+
+
+def decodes(row):
+    """Whether the translator takes the row's sampled words."""
+    words = xenon_isa.samples(row)
+    try:
+        return bool(words) and all(not illegal(w) and Instruction(0x82000000, w).code for w in words)
+    except Unsupported:
+        return False
 
 
 def lacks(sdk):
-    """{id: what keeps it out of the state}, a tuple of 'test', 'bench' and 'difference'; () for an id in it."""
+    """{id: what keeps it out of the state}, a tuple of 'test', 'bench', 'difference' and 'document'; () for an id in it."""
     ids, _ = coverage.sdk_instructions(sdk)
     rows, processor = ppc_encodings.load(sdk), ppc_encodings.dialect(sdk)
-    named = (ppc_encodings.find(rows, w, processor) for w in case_words(
-        (TESTS / 'isa_cases.txt').read_text(encoding='utf-8'), (TESTS / 'cpu_isa_tests.cpp').read_text(encoding='utf-8')))
+    words = case_words((TESTS / 'isa_cases.txt').read_text(encoding='utf-8'),
+                       (TESTS / 'cpu_isa_tests.cpp').read_text(encoding='utf-8'))
+    words |= referenced_words(instruction_bench.rows(), (TESTS / 'vmx_integer_reference.h').read_text(encoding='utf-8'))
+    named = (ppc_encodings.find(rows, w, processor) for w in words)
     tested = {row.id for row in named if row}
-    benched = {ids[m] for path in BENCHES.glob('*/cpu_*_bench*.txt')
+    benched = {ids[m] for path in BENCHES.glob('*/cpu_instruction_bench*.txt')
                for m in BENCH_ROW.findall(path.read_text(encoding='utf-8', errors='replace')) if m in ids}
-    differ = differences((TESTS / 'isa_differences.txt').read_text(encoding='utf-8'))
-    unknown = sorted(m for m in differ if m not in ids)
-    if unknown:
-        raise SystemExit(f'cpu_tested: isa_differences.txt names no instruction: {", ".join(unknown)}')
-    differ = {ids[m] for m in differ}
-    return {i: tuple(what for what, missing in (('test', i not in tested), ('bench', i not in benched),
-                                                ('difference', i in differ)) if missing)
+    differ, unknown = ({ids[m] for m in names} for names in differences(
+        (TESTS / 'isa_differences.json').read_text(encoding='utf-8'), ids))
+    answers, first = xenon_isa.load(sdk), {}
+    for row in rows:
+        first.setdefault(row.id, row)
+    form = {i: xenon_isa.root(answers, i) for i in set(ids.values())
+            if answers[i]['answer'] == 'form' and i not in tested and decodes(first[i])}
+    return {i: tuple(what for what, missing in (('test', form.get(i, i) not in tested), ('bench', form.get(i, i) not in benched),
+                                                ('difference', form.get(i, i) in differ),
+                                                ('document', form.get(i, i) in unknown)) if missing)
             for i in set(ids.values())}
 
 

@@ -37,6 +37,10 @@ conditions 7F032000 41D80008 38A50001 41990008 38A50002 419A0008 38A50004 419B00
 bnelr 7F032000 4C9A0020 38A00009 4E800020
 # cmpw cr6,r3,r4; bltlr cr6; li r5,9; blr
 bltlr 7F032000 4D980020 38A00009 4E800020
+# cmpw cr6,r3,r4; bsolr cr6; li r5,9; blr
+bsolr 7F032000 4D9B0020 38A00009 4E800020
+# cmpw cr6,r3,r4; bnslr cr6; li r5,9; blr
+bnslr 7F032000 4C9B0020 38A00009 4E800020
 # cmpw cr6,r3,r4; bgelr cr6; li r5,9; blr
 bgelr 7F032000 4C980020 38A00009 4E800020
 # cmpw cr6,r3,r4; bgtlr cr6; li r5,9; blr
@@ -185,6 +189,16 @@ shift_algebraic 3920001F 7C834E30 7E600194 39400020 7CC55630 7E800194 3960003F 7
 sraw_ca 39400020 7CC55630 4E800020
 # li r14,64; srad r15,r6,r14; blr
 srad_ca 39C00040 7CCF7634 4E800020
+# cpu_reservation_tests: lwarx r3,0,r4; blr
+reserve32 7C602028 4E800020
+# ldarx r3,0,r4; blr
+reserve64 7C6020A8 4E800020
+# stwcx. r3,0,r4; blr
+conditional32 7C60212D 4E800020
+# stw r3,0(r4); sync; lwz r5,0(r6); blr
+store_sync_load 90640000 7C0004AC 80A60000 4E800020
+# stdcx. r3,0,r4; blr
+conditional64 7C6021AD 4E800020
 # stwcx. r3,0,r4; blr
 stwcx_alone 7C60212D 4E800020
 # sradi r3,r4,0; addze r8,r0; sradi r5,r4,20; addze r9,r0; sradi r6,r4,63; addze r10,r0; sradi. r7,r4,32; blr

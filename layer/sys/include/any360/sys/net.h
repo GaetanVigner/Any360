@@ -142,6 +142,8 @@ class Network {
   // for a 65th.
   uint32_t XNetRegisterKey(Guest g, uint32_t key_id, uint32_t key);
   uint32_t XNetUnregisterKey(Guest g, uint32_t key_id);
+  // The same for a key id the host holds (8 bytes).
+  uint32_t ForgetKey(const uint8_t* key_id);
   // XNetConnect (`address` the IN_ADDR's value) and XNetGetConnectStatus: idle (0) before a connect, then connected (2)
   // for the console's own address and lost (3) for any other: no other console answers. Off: WSAENETDOWN, lost (3).
   uint32_t XNetConnect(uint32_t address);

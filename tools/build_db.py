@@ -7,7 +7,9 @@ the title, with its state and the known titles that use it. Three tables, writte
                         Any360 state (native in this repository, ported in a title's repository, todo) and the titles
                         importing it
   db/instructions.json  every PowerPC / VMX128 instruction id of the recompiler's table, its family, whether the
-                        reference recompiler handles it and the titles that execute it
+                        reference recompiler handles it, the titles that execute it, and what the id is on the console
+                        (`xenon`, tools/xenon_isa.py): instruction, form (of another id: the same words), other (another
+                        processor's: the Xenon reads the word as another id, or it is illegal) or unknown
   db/xdk.json           the statically linked XDK library functions known by name (D3D, CRT, XAudio...), with the
                         address each title has them at; grows with signature matching
   db/gpu.json           every GPU unit (PM4 opcode, shader opcode, primitive type, format, render feature) with its
@@ -31,6 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import coverage  # noqa: E402  (tools/coverage.py: the SDK readers and the instruction families)
 import cpu_tested  # noqa: E402
+import xenon_isa  # noqa: E402
 import gpu_units  # noqa: E402  (tools/gpu_units.py: the GPU units and their states)
 import inventory  # noqa: E402  (tools/inventory.py: a title's generated folders)
 
@@ -234,11 +237,15 @@ def build_instructions(sdk, known, native):
         for item in k['coverage'].get('instructions', []):
             counts[t][item['id']] += item['count']
     translated, bound = cpu_tested.translated(sdk), native.get('instructions', [])
+    answers = xenon_isa.load(sdk, {ident for c in counts.values() for ident in c})
     rows = []
     for ident, mnemonic in sorted(mnemonics.items()):
         rows.append({'id': ident, 'mnemonic': mnemonic, 'family': coverage.family(mnemonic),
                      'reference': 'handled' if ident in dispatch else 'missing',
-                     'any360': 'native' if ident in bound else 'translated' if ident in translated else 'todo',
+                     'any360': 'native' if ident in bound else 'translated' if ident in translated else
+                               'not_xenon' if answers[ident]['answer'] == 'other' else 'todo',
+                     'xenon': answers[ident]['answer'],
+                     **{k: mnemonics[answers[ident][k]] for k in ('of', 'reads', 'invalid_form_of') if k in answers[ident]},
                      'titles': {t: counts[t][ident] for t in known if counts[t][ident]}})
     return rows
 

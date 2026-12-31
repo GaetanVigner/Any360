@@ -50,7 +50,11 @@ COUNT_BY_ADDRESS = (0, 1, 1324)
 # The handlers whose verify counts by kind only (CountedByAddress, layer/host/rexglue/src/xdk_natives.cpp), and the
 # d3d_draw handlers (ANY360_D3D_BIND), which the verify does not compare.
 NOT_COMPARED = ('XMemCreateDecompressionContext', 'XMemResetDecompressionContext', 'XMemDestroyDecompressionContext',
-                'XapiSwitchToFiber', 'XapiDeleteFiber', 'XapiConvertFiberToThread', 'D3dGpuWaitStep')
+                'XapiSwitchToFiber', 'XapiDeleteFiber', 'XapiConvertFiberToThread', 'D3dGpuWaitStep',
+                'XapiSetEvent', 'XapiResetEvent', 'XapiPulseEvent', 'XapiReleaseSemaphore',
+                'XapiReleaseMutex', 'XapiCloseHandle', 'XapiWaitForSingleObject', 'XapiWaitForSingleObjectEx',
+                'XapiSleep', 'XapiSleepEx', 'XapiSwitchToThread', 'XapiCancelOverlapped',
+                'XapiSetLastNtError', 'XapiCreateEventA', 'XapiUserGetXuid', 'XapiUserCheckPrivilege')
 
 
 def version(text):

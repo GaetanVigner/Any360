@@ -30,6 +30,12 @@ def decode_x(instr):
     if xo == 467 and ((w >> 16) & 31) | (((w >> 11) & 31) << 5) == 1:
         return [f'ctx.xer.{name} = (ctx.r{rd}.u64 & 0x{bit:X}) != 0;'
                 for name, bit in (('so', 0x80000000), ('ov', 0x40000000), ('ca', 0x20000000))]
+    if xo == 339 and ((w >> 16) & 31) | (((w >> 11) & 31) << 5) == 1:
+        return [f'ctx.r{rd}.u64 = (uint64_t(ctx.xer.so) << 31) | (uint64_t(ctx.xer.ov) << 30) | (uint64_t(ctx.xer.ca) << 29);']
+    if xo == 512 and not rc and not w & 0x007FF800:  # mcrxr
+        f = (w >> 23) & 7
+        return [f'ctx.cr{f}.lt = ctx.xer.so;', f'ctx.cr{f}.gt = ctx.xer.ov;', f'ctx.cr{f}.eq = ctx.xer.ca;',
+                f'ctx.cr{f}.so = 0;', 'ctx.xer.so = ctx.xer.ov = ctx.xer.ca = 0;']
     if xo == 83 and not ra and not rb:
         return ['std::atomic_thread_fence(std::memory_order_seq_cst);',
                 f'ctx.r{rd}.u64 = ANY360_CPU_CHECK_GLOBAL_LOCK();']

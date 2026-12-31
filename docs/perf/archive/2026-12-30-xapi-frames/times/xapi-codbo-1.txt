@@ -1,0 +1,21 @@
+xdk_xapi_kernel_bench: codbo, 25 runs
+                                        | title ns native ns      x | call alone  bound x | allocated
+  XPhysicalFree                824CF3E0 |     1.29     2.18   0.59 |       1.78     0.72 | 0 B
+  XUserCheckPrivilege          824CF600 |     9.47     5.17   1.83 |       1.82     5.21 | 0 B
+  XUserGetXUID                 824CF7E8 |     6.93     3.91   1.77 |       1.66     4.17 | 0 B
+  Sleep                        824CF870 |     7.98     4.41   1.81 |       1.52     5.27 | 0 B
+  GetCurrentThreadId           824CFF48 |     1.98     2.77   0.72 |       1.19     1.67 | 0 B
+  SwitchToThread               824CFF58 |     6.99     3.96   1.77 |       1.98     3.53 | 0 B
+  SetEvent                     824D08B8 |     7.13     3.96   1.80 |       1.98     3.60 | 0 B
+  ResetEvent                   824D08F8 |     7.13     3.45   2.07 |       1.79     3.98 | 0 B
+  CreateEventA                 824D0930 |     9.22     5.50   1.68 |       1.99     4.64 | 0 B
+  WaitForSingleObject          824D09D0 |    11.26     4.21   2.68 |       1.98     5.69 | 0 B
+  XGetOverlappedExtendedError  824D4450 |     2.39     3.17   0.76 |       1.21     1.97 | 0 B
+  XCancelOverlapped            824DB6F0 |     6.93     3.76   1.84 |       1.98     3.50 | 0 B
+  ReleaseMutex                 824DB808 |     7.14     3.99   1.79 |       1.19     6.01 | 0 B
+  PulseEvent                   824DB848 |     7.13     3.66   1.95 |       1.77     4.03 | 0 B
+  ReleaseSemaphore             824DB920 |     7.13     3.76   1.89 |       1.98     3.60 | 0 B
+  SetLastNtError               824DD5F0 |     7.05     3.98   1.77 |       1.78     3.96 | 0 B
+  SleepEx                      824DD8A8 |     8.16     4.36   1.87 |       1.32     6.16 | 0 B
+  SetLastNtError               824DDB38 |     7.07     3.96   1.79 |       1.98     3.57 | 0 B
+  WaitForSingleObjectEx        824DE0B8 |    10.79     4.51   2.39 |       1.98     5.45 | 0 B

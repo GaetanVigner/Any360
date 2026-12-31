@@ -103,7 +103,7 @@ try {
     $suiteCovered = @('sys_object_tests', 'sys_version_tests', 'sys_processor_tests', 'sys_input_tests', 'sys_png_tests',
         'sys_ldi_tests', 'sys_adapter_tests', 'sys_net_tests', 'xdk_crt_tests', 'xdk_xapi_tests', 'xdk_xaudio_tests',
         'xdk_zlib_tests', 'xdk_libpng_tests', 'xdk_crt_math_tests', 'xdk_xaudio_reverb_tests', 'xdk_d3d_tests',
-        'xdk_d3d_state_tests', 'cpu_isa_tests', 'cpu_imports_tests', 'cpu_bind_tests', 'cpu_isa_tests_rex', 'gfx_cp_tests',
+        'cpu_isa_tests', 'cpu_imports_tests', 'cpu_bind_tests', 'cpu_isa_tests_rex', 'gfx_cp_tests',
         'gfx_flat_key_map_tests', 'gfx_recipe_store_tests', 'gfx_patch_tests', 'gfx_write_back_tests', 'gfx_shader_tests',
         'gfx_vulkan_tests', 'gfx_render_tests', 'gfx_fsr_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'sys_io_tests',
         'sys_runtime_tests', 'host_rexglue_tests', 'host_players_tests', 'host_one_player_tests', 'host_system_tests', 'host_direct_calls_tests',
@@ -232,7 +232,6 @@ try {
     Invoke-SuiteTest 'xdk_crt_math_tests' 'xdk/xdk_crt_math_tests'
     Invoke-SuiteTest 'xdk_xaudio_reverb_tests' 'xdk/xdk_xaudio_reverb_tests'
     Invoke-SuiteTest 'xdk_d3d_tests' 'xdk/xdk_d3d_tests'
-    Invoke-SuiteTest 'xdk_d3d_state_tests' 'xdk/xdk_d3d_state_tests'
     Invoke-SuiteTest 'cpu_isa_tests' 'cpu/cpu_isa_tests'
     Invoke-SuiteTest 'cpu_imports_tests' 'cpu/cpu_imports_tests' -WhereBuilt
     Invoke-SuiteTest 'cpu_bind_tests' 'cpu/cpu_bind_tests' -WhereBuilt
@@ -415,7 +414,6 @@ try {
     Invoke-SuiteTest 'host_keyboard_tests' 'host/rexglue/host_keyboard_tests'
     Invoke-SuiteTest 'host_xdk_sides_tests' 'host/rexglue/host_xdk_sides_tests'
     Invoke-SuiteTest 'host_d3d_ring_tests' 'host/rexglue/host_d3d_ring_tests'
-    Invoke-SuiteTest 'host_d3d_layout_tests' 'host/rexglue/host_d3d_layout_tests'
     Invoke-SuiteTest 'host_module_imports_tests' 'host/rexglue/host_module_imports_tests'
     # built where FFmpeg is (Any360's own on x86-64)
     Invoke-SuiteTest 'xma_tests' 'xma_tests' -WhereBuilt

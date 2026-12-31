@@ -1,5 +1,5 @@
 {
- "date": "2026-12-30",
+ "date": "2026-12-31",
  "reference": {
   "sdk": "ReXGlue",
   "version": "0.10.0"
@@ -26,37 +26,48 @@
   "total": 1842,
   "used_by_titles": 400,
   "native": 0,
-  "translated": 10,
-  "reference": 487,
+  "translated": 440,
+  "reference": 170,
+  "not_xenon": 761,
   "by_family": {
    "VMX / VMX128": {
-    "reference": 197,
-    "missing": 42
+    "reference": 43,
+    "translated": 184,
+    "missing": 12
    },
    "branch / trap": {
     "reference": 82,
-    "missing": 202
+    "missing": 187,
+    "not_xenon": 15
    },
    "compare / CR": {
-    "missing": 9,
-    "reference": 16
+    "missing": 8,
+    "not_xenon": 1,
+    "translated": 16
    },
    "floating point": {
-    "missing": 51,
-    "translated": 10,
-    "reference": 42
+    "translated": 34,
+    "reference": 26,
+    "missing": 15,
+    "not_xenon": 28
    },
    "integer": {
-    "missing": 551,
-    "reference": 75
+    "missing": 69,
+    "not_xenon": 420,
+    "translated": 130,
+    "reference": 7
    },
    "load / store / cache": {
-    "missing": 105,
-    "reference": 59
+    "missing": 21,
+    "not_xenon": 72,
+    "translated": 66,
+    "reference": 5
    },
    "system": {
-    "reference": 16,
-    "missing": 385
+    "translated": 10,
+    "not_xenon": 225,
+    "missing": 159,
+    "reference": 7
    }
   }
  },

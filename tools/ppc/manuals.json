@@ -1,0 +1,1426 @@
+{
+"altivec": {
+"dss": [
+31,
+822
+],
+"dssall": [
+31,
+822
+],
+"dst": [
+31,
+342
+],
+"dstst": [
+31,
+374
+],
+"dststt": [
+31,
+374
+],
+"dstt": [
+31,
+342
+],
+"lvebx": [
+31,
+7
+],
+"lvehx": [
+31,
+39
+],
+"lvewx": [
+31,
+71
+],
+"lvsl": [
+31,
+6
+],
+"lvsr": [
+31,
+38
+],
+"lvx": [
+31,
+103
+],
+"lvxl": [
+31,
+359
+],
+"mfvscr": [
+4,
+1540
+],
+"mtvscr": [
+4,
+1604
+],
+"stvebx": [
+31,
+135
+],
+"stvehx": [
+31,
+167
+],
+"stvewx": [
+31,
+199
+],
+"stvx": [
+31,
+231
+],
+"stvxl": [
+31,
+487
+],
+"vaddcuw": [
+4,
+384
+],
+"vaddfp": [
+4,
+10
+],
+"vaddsbs": [
+4,
+768
+],
+"vaddshs": [
+4,
+832
+],
+"vaddsws": [
+4,
+896
+],
+"vaddubm": [
+4,
+0
+],
+"vaddubs": [
+4,
+512
+],
+"vadduhm": [
+4,
+64
+],
+"vadduhs": [
+4,
+576
+],
+"vadduwm": [
+4,
+128
+],
+"vadduws": [
+4,
+640
+],
+"vand": [
+4,
+1028
+],
+"vandc": [
+4,
+1092
+],
+"vavgsb": [
+4,
+1282
+],
+"vavgsh": [
+4,
+1346
+],
+"vavgsw": [
+4,
+1410
+],
+"vavgub": [
+4,
+1026
+],
+"vavguh": [
+4,
+1090
+],
+"vavguw": [
+4,
+1154
+],
+"vcfsx": [
+4,
+842
+],
+"vcfux": [
+4,
+778
+],
+"vcmpbfp": [
+4,
+966
+],
+"vcmpbfpx": [
+4,
+966
+],
+"vcmpeqfp": [
+4,
+198
+],
+"vcmpeqfpx": [
+4,
+198
+],
+"vcmpequb": [
+4,
+6
+],
+"vcmpequbx": [
+4,
+6
+],
+"vcmpequh": [
+4,
+70
+],
+"vcmpequhx": [
+4,
+70
+],
+"vcmpequw": [
+4,
+134
+],
+"vcmpequwx": [
+4,
+134
+],
+"vcmpgefp": [
+4,
+454
+],
+"vcmpgefpx": [
+4,
+454
+],
+"vcmpgtfp": [
+4,
+710
+],
+"vcmpgtfpx": [
+4,
+710
+],
+"vcmpgtsb": [
+4,
+774
+],
+"vcmpgtsbx": [
+4,
+774
+],
+"vcmpgtshx": [
+4,
+838
+],
+"vcmpgtsw": [
+4,
+902
+],
+"vcmpgtswx": [
+4,
+902
+],
+"vcmpgtub": [
+4,
+518
+],
+"vcmpgtubx": [
+4,
+518
+],
+"vcmpgtuh": [
+4,
+582
+],
+"vcmpgtuhx": [
+4,
+582
+],
+"vcmpgtuw": [
+4,
+646
+],
+"vcmpgtuwx": [
+4,
+646
+],
+"vctsxs": [
+4,
+970
+],
+"vctuxs": [
+4,
+906
+],
+"vexptefp": [
+4,
+394
+],
+"vlogefp": [
+4,
+458
+],
+"vmaddfp": [
+4,
+46
+],
+"vmaxfp": [
+4,
+1034
+],
+"vmaxsb": [
+4,
+258
+],
+"vmaxsh": [
+4,
+322
+],
+"vmaxsw": [
+4,
+386
+],
+"vmaxub": [
+4,
+2
+],
+"vmaxuh": [
+4,
+66
+],
+"vmaxuw": [
+4,
+130
+],
+"vmhaddshs": [
+4,
+32
+],
+"vmhraddshs": [
+4,
+33
+],
+"vminfp": [
+4,
+1098
+],
+"vminsb": [
+4,
+770
+],
+"vminsh": [
+4,
+834
+],
+"vminsw": [
+4,
+898
+],
+"vminub": [
+4,
+514
+],
+"vminuh": [
+4,
+578
+],
+"vminuw": [
+4,
+642
+],
+"vmladduhm": [
+4,
+34
+],
+"vmrghb": [
+4,
+12
+],
+"vmrghh": [
+4,
+76
+],
+"vmrghw": [
+4,
+140
+],
+"vmrglb": [
+4,
+268
+],
+"vmrglh": [
+4,
+332
+],
+"vmrglw": [
+4,
+396
+],
+"vmsummbm": [
+4,
+37
+],
+"vmsumshm": [
+4,
+40
+],
+"vmsumshs": [
+4,
+41
+],
+"vmsumubm": [
+4,
+36
+],
+"vmsumuhm": [
+4,
+38
+],
+"vmsumuhs": [
+4,
+39
+],
+"vmulesb": [
+4,
+776
+],
+"vmulesh": [
+4,
+840
+],
+"vmuleub": [
+4,
+520
+],
+"vmuleuh": [
+4,
+584
+],
+"vmulosb": [
+4,
+264
+],
+"vmulosh": [
+4,
+328
+],
+"vmuloub": [
+4,
+8
+],
+"vmulouh": [
+4,
+72
+],
+"vnmsubfp": [
+4,
+47
+],
+"vnor": [
+4,
+1284
+],
+"vor": [
+4,
+1156
+],
+"vperm": [
+4,
+43
+],
+"vpkpx": [
+4,
+782
+],
+"vpkshss": [
+4,
+398
+],
+"vpkshus": [
+4,
+270
+],
+"vpkswss": [
+4,
+462
+],
+"vpkswus": [
+4,
+334
+],
+"vpkuhum": [
+4,
+14
+],
+"vpkuhus": [
+4,
+142
+],
+"vpkuwum": [
+4,
+78
+],
+"vpkuwus": [
+4,
+206
+],
+"vrefp": [
+4,
+266
+],
+"vrfim": [
+4,
+714
+],
+"vrfin": [
+4,
+522
+],
+"vrfip": [
+4,
+650
+],
+"vrfiz": [
+4,
+586
+],
+"vrlb": [
+4,
+4
+],
+"vrlh": [
+4,
+68
+],
+"vrlw": [
+4,
+132
+],
+"vrsqrtefp": [
+4,
+330
+],
+"vsel": [
+4,
+42
+],
+"vsl": [
+4,
+452
+],
+"vslb": [
+4,
+260
+],
+"vsldoi": [
+4,
+44
+],
+"vslh": [
+4,
+324
+],
+"vslo": [
+4,
+1036
+],
+"vslw": [
+4,
+388
+],
+"vspltb": [
+4,
+524
+],
+"vsplth": [
+4,
+588
+],
+"vspltisb": [
+4,
+780
+],
+"vspltish": [
+4,
+844
+],
+"vspltisw": [
+4,
+908
+],
+"vspltw": [
+4,
+652
+],
+"vsr": [
+4,
+708
+],
+"vsrab": [
+4,
+772
+],
+"vsrah": [
+4,
+836
+],
+"vsraw": [
+4,
+900
+],
+"vsrb": [
+4,
+516
+],
+"vsrh": [
+4,
+580
+],
+"vsro": [
+4,
+1100
+],
+"vsrw": [
+4,
+644
+],
+"vsubcuw": [
+4,
+1408
+],
+"vsubfp": [
+4,
+74
+],
+"vsubsbs": [
+4,
+1792
+],
+"vsubshs": [
+4,
+1856
+],
+"vsubsws": [
+4,
+1920
+],
+"vsububm": [
+4,
+1024
+],
+"vsububs": [
+4,
+1536
+],
+"vsubuhm": [
+4,
+1088
+],
+"vsubuhs": [
+4,
+1600
+],
+"vsubuwm": [
+4,
+1152
+],
+"vsubuws": [
+4,
+1664
+],
+"vsum2sws": [
+4,
+1672
+],
+"vsum4sbs": [
+4,
+1800
+],
+"vsum4shs": [
+4,
+1608
+],
+"vsum4ubs": [
+4,
+1544
+],
+"vsumsws": [
+4,
+1928
+],
+"vupkhpx": [
+4,
+846
+],
+"vupkhsb": [
+4,
+526
+],
+"vupkhsh": [
+4,
+590
+],
+"vupklpx": [
+4,
+974
+],
+"vupklsb": [
+4,
+654
+],
+"vupklsh": [
+4,
+718
+],
+"vxor": [
+4,
+1220
+]
+},
+"core": {
+"encodings": [
+134217728,
+201326592,
+469762048,
+536870912,
+671088640,
+738197504,
+805306368,
+872415232,
+939524096,
+1006632960,
+1073741824,
+1140850690,
+1207959552,
+1275068416,
+1275068448,
+1275068452,
+1275068482,
+1275068516,
+1275068674,
+1275068716,
+1275068802,
+1275068866,
+1275068930,
+1275068994,
+1275069250,
+1275069314,
+1275069472,
+1342177280,
+1409286144,
+1543503872,
+1610612736,
+1677721600,
+1744830464,
+1811939328,
+1879048192,
+1946157056,
+2013265920,
+2013265924,
+2013265928,
+2013265932,
+2013265936,
+2013265938,
+2080374784,
+2080374792,
+2080374800,
+2080374802,
+2080374804,
+2080374806,
+2080374822,
+2080374824,
+2080374826,
+2080374830,
+2080374832,
+2080374836,
+2080374838,
+2080374840,
+2080374848,
+2080374864,
+2080374890,
+2080374892,
+2080374894,
+2080374900,
+2080374904,
+2080374920,
+2080374930,
+2080374934,
+2080374948,
+2080374950,
+2080374952,
+2080374956,
+2080374958,
+2080374992,
+2080375012,
+2080375022,
+2080375032,
+2080375056,
+2080375060,
+2080375072,
+2080375076,
+2080375082,
+2080375085,
+2080375086,
+2080375140,
+2080375146,
+2080375150,
+2080375184,
+2080375188,
+2080375204,
+2080375213,
+2080375214,
+2080375248,
+2080375250,
+2080375252,
+2080375254,
+2080375268,
+2080375276,
+2080375278,
+2080375316,
+2080375340,
+2080375342,
+2080375352,
+2080375396,
+2080375404,
+2080375406,
+2080375416,
+2080375462,
+2080375466,
+2080375470,
+2080375524,
+2080375526,
+2080375530,
+2080375534,
+2080375598,
+2080375608,
+2080375652,
+2080375660,
+2080375662,
+2080375672,
+2080375698,
+2080375702,
+2080375718,
+2080375724,
+2080375736,
+2080375762,
+2080375766,
+2080375780,
+2080375808,
+2080375850,
+2080375852,
+2080375854,
+2080375856,
+2080375862,
+2080375916,
+2080375918,
+2080375974,
+2080375978,
+2080375980,
+2080375982,
+2080376046,
+2080376102,
+2080376106,
+2080376108,
+2080376110,
+2080376174,
+2080376234,
+2080376238,
+2080376300,
+2080376302,
+2080376364,
+2080376368,
+2080376372,
+2080376432,
+2080376436,
+2080376492,
+2080376620,
+2080376628,
+2080376692,
+2080376748,
+2080376750,
+2080376756,
+2080376812,
+2147483648,
+2214592512,
+2281701376,
+2348810240,
+2415919104,
+2483027968,
+2550136832,
+2617245696,
+2684354560,
+2751463424,
+2818572288,
+2885681152,
+2952790016,
+3019898880,
+3087007744,
+3154116608,
+3221225472,
+3288334336,
+3355443200,
+3422552064,
+3489660928,
+3556769792,
+3623878656,
+3690987520,
+3892314112,
+3892314113,
+3892314114,
+3959423012,
+3959423016,
+3959423018,
+3959423020,
+3959423024,
+3959423026,
+3959423032,
+3959423034,
+3959423036,
+3959423038,
+4160749568,
+4160749569,
+4227858432,
+4227858456,
+4227858460,
+4227858462,
+4227858468,
+4227858472,
+4227858474,
+4227858476,
+4227858478,
+4227858482,
+4227858484,
+4227858488,
+4227858490,
+4227858492,
+4227858494,
+4227858496,
+4227858508,
+4227858512,
+4227858560,
+4227858572,
+4227858576,
+4227858700,
+4227858704,
+4227858960,
+4227859598,
+4227859854,
+4227860060,
+4227860062,
+4227860124
+],
+"names": [
+"a",
+"add",
+"add.",
+"addc",
+"addc.",
+"addco",
+"addco.",
+"adde",
+"adde.",
+"addeo",
+"addeo.",
+"addi",
+"addic",
+"addic.",
+"addis",
+"addme",
+"addme.",
+"addmeo",
+"addmeo.",
+"addo",
+"addo.",
+"addze",
+"addze.",
+"addzeo",
+"addzeo.",
+"and",
+"and.",
+"andc",
+"andc.",
+"andi.",
+"andis.",
+"b",
+"ba",
+"bc",
+"bca",
+"bcctr",
+"bcctrl",
+"bcl",
+"bcla",
+"bclr",
+"bclrl",
+"bdnz",
+"bdnzlr",
+"be",
+"bl",
+"bla",
+"blt",
+"bltctr",
+"bltlr",
+"bne",
+"bnectr",
+"bnelr",
+"clrldi",
+"clrlwi",
+"cmp",
+"cmpd",
+"cmpdi",
+"cmpi",
+"cmpl",
+"cmpld",
+"cmpldi",
+"cmpli",
+"cmplw",
+"cmplwi",
+"cmpw",
+"cmpwi",
+"cntlzd",
+"cntlzd.",
+"cntlzw",
+"cntlzw.",
+"crand",
+"crandc",
+"crclr",
+"creqv",
+"crmove",
+"crnand",
+"crnor",
+"crnot",
+"cror",
+"crorc",
+"crset",
+"crxor",
+"dcba",
+"dcbf",
+"dcbi",
+"dcbst",
+"dcbt",
+"dcbtst",
+"dcbz",
+"divd",
+"divd.",
+"divdo",
+"divdo.",
+"divdu",
+"divdu.",
+"divduo",
+"divduo.",
+"divw",
+"divw.",
+"divwo",
+"divwo.",
+"divwu",
+"divwu.",
+"divwuo",
+"divwuo.",
+"eciwx",
+"ecowx",
+"eieio",
+"eqv",
+"eqv.",
+"extsb",
+"extsb.",
+"extsh",
+"extsh.",
+"extsw",
+"extsw.",
+"fabs",
+"fabs.",
+"fadd",
+"fadd.",
+"fadds",
+"fadds.",
+"fcfid",
+"fcfid.",
+"fcmpo",
+"fcmpu",
+"fctid",
+"fctid.",
+"fctidz",
+"fctidz.",
+"fctiw",
+"fctiw.",
+"fctiwz",
+"fctiwz.",
+"fdiv",
+"fdiv.",
+"fdivs",
+"fdivs.",
+"fmadd",
+"fmadd.",
+"fmadds",
+"fmadds.",
+"fmr",
+"fmr.",
+"fmsub",
+"fmsub.",
+"fmsubs",
+"fmsubs.",
+"fmul",
+"fmul.",
+"fmuls",
+"fmuls.",
+"fnabs",
+"fnabs.",
+"fneg",
+"fneg.",
+"fnmadd",
+"fnmadd.",
+"fnmadds",
+"fnmadds.",
+"fnmsub",
+"fnmsub.",
+"fnmsubs",
+"fnmsubs.",
+"fres",
+"fres.",
+"frsp",
+"frsp.",
+"frsqrte",
+"frsqrte.",
+"fsel",
+"fsel.",
+"fsqrt",
+"fsqrt.",
+"fsqrts",
+"fsqrts.",
+"fsub",
+"fsub.",
+"fsubs",
+"fsubs.",
+"icbi",
+"isync",
+"la",
+"lbz",
+"lbzu",
+"lbzux",
+"lbzx",
+"ld",
+"ldarx",
+"ldu",
+"ldux",
+"ldx",
+"lfd",
+"lfdu",
+"lfdux",
+"lfdx",
+"lfs",
+"lfsu",
+"lfsux",
+"lfsx",
+"lha",
+"lhau",
+"lhaux",
+"lhax",
+"lhbrx",
+"lhz",
+"lhzu",
+"lhzux",
+"lhzx",
+"li",
+"lmw",
+"lswi",
+"lswx",
+"lwa",
+"lwarx",
+"lwaux",
+"lwax",
+"lwbrx",
+"lwz",
+"lwzu",
+"lwzux",
+"lwzx",
+"mcrf",
+"mcrfs",
+"mcrxr",
+"mfcr",
+"mfctr",
+"mffs",
+"mffs.",
+"mflr",
+"mfmsr",
+"mfspr",
+"mfsr",
+"mfsrin",
+"mftb",
+"mftbu",
+"mfxer",
+"mr",
+"mtcr",
+"mtcrf",
+"mtctr",
+"mtfsb0",
+"mtfsb0.",
+"mtfsb1",
+"mtfsb1.",
+"mtfsf",
+"mtfsf.",
+"mtfsfi",
+"mtfsfi.",
+"mtlr",
+"mtmsr",
+"mtmsrd",
+"mtspr",
+"mtsr",
+"mtsrd",
+"mtsrdin",
+"mtsrin",
+"mtxer",
+"mulhd",
+"mulhd.",
+"mulhdu",
+"mulhdu.",
+"mulhw",
+"mulhw.",
+"mulhwu",
+"mulhwu.",
+"mulld",
+"mulld.",
+"mulldo",
+"mulldo.",
+"mulli",
+"mullw",
+"mullw.",
+"mullwo",
+"mullwo.",
+"nand",
+"nand.",
+"neg",
+"neg.",
+"nego",
+"nego.",
+"nop",
+"nor",
+"nor.",
+"not",
+"or",
+"or.",
+"orc",
+"orc.",
+"ori",
+"oris",
+"rfi",
+"rfid",
+"rldcl",
+"rldcl.",
+"rldcr",
+"rldcr.",
+"rldic",
+"rldic.",
+"rldicl",
+"rldicl.",
+"rldicr",
+"rldicr.",
+"rldimi",
+"rldimi.",
+"rlwimi",
+"rlwimi.",
+"rlwinm",
+"rlwinm.",
+"rlwnm",
+"rlwnm.",
+"rotld",
+"rotldi",
+"rotlw",
+"rotlwi",
+"sc",
+"slbia",
+"slbie",
+"sld",
+"sld.",
+"slw",
+"slw.",
+"srad",
+"srad.",
+"sradi",
+"sradi.",
+"sraw",
+"sraw.",
+"srawi",
+"srawi.",
+"srd",
+"srd.",
+"srw",
+"srw.",
+"stb",
+"stbu",
+"stbux",
+"stbx",
+"std",
+"stdcx.",
+"stdu",
+"stdux",
+"stdx",
+"stfd",
+"stfdu",
+"stfdux",
+"stfdx",
+"stfiwx",
+"stfs",
+"stfsu",
+"stfsux",
+"stfsx",
+"sth",
+"sthbrx",
+"sthu",
+"sthux",
+"sthx",
+"stmw",
+"stswi",
+"stswx",
+"stw",
+"stwbrx",
+"stwcx.",
+"stwu",
+"stwux",
+"stwx",
+"sub",
+"subc",
+"subf",
+"subf.",
+"subfc",
+"subfc.",
+"subfco",
+"subfco.",
+"subfe",
+"subfe.",
+"subfeo",
+"subfeo.",
+"subfic",
+"subfme",
+"subfme.",
+"subfmeo",
+"subfmeo.",
+"subfo",
+"subfo.",
+"subfze",
+"subfze.",
+"subfzeo",
+"subfzeo.",
+"subi",
+"subic",
+"sync",
+"td",
+"tdge",
+"tdi",
+"tdlnl",
+"tdlti",
+"tdnei",
+"tlbia",
+"tlbie",
+"tlbsync",
+"trap",
+"tw",
+"tweq",
+"twgti",
+"twi",
+"twlge",
+"twllei",
+"xor",
+"xor.",
+"xori",
+"xoris"
+]
+},
+"vmx128": [
+"lvewx128",
+"lvlx128",
+"lvlxl128",
+"lvrx128",
+"lvrxl128",
+"lvsl128",
+"lvsr128",
+"lvx128",
+"lvxl128",
+"stvewx128",
+"stvlx128",
+"stvlxl128",
+"stvrx128",
+"stvrxl128",
+"stvx128",
+"stvxl128",
+"vaddfp128",
+"vand128",
+"vandc128",
+"vcfpsxws128",
+"vcfpuxws128",
+"vcmpbfp128",
+"vcmpeqfp128",
+"vcmpequw128",
+"vcmpgefp128",
+"vcmpgtfp128",
+"vcsxwfp128",
+"vcuxwfp128",
+"vexptefp128",
+"vlogefp128",
+"vmaddcfp128",
+"vmaddfp128",
+"vmaxfp128",
+"vminfp128",
+"vmrghw128",
+"vmrglw128",
+"vmsub3fp128",
+"vmsub4fp128",
+"vmsum3fp128",
+"vmsum4fp128",
+"vmulfp128",
+"vnmsubfp128",
+"vnor128",
+"vor128",
+"vperm128",
+"vpermwi128",
+"vpkd3d128",
+"vpkshss128",
+"vpkshus128",
+"vpkswss128",
+"vpkswus128",
+"vpkuhum128",
+"vpkuhus128",
+"vpkuwum128",
+"vpkuwus128",
+"vrefp128",
+"vrfim128",
+"vrfin128",
+"vrfip128",
+"vrfiz128",
+"vrlimi128",
+"vrlw128",
+"vrsqrtefp128",
+"vsel128",
+"vsldoi128",
+"vslo128",
+"vslw128",
+"vspltisw128",
+"vspltw128",
+"vsraw128",
+"vsro128",
+"vsrw128",
+"vsubfp128",
+"vupkd3d128",
+"vupkhsb128",
+"vupklsb128",
+"vxor128"
+]
+}
