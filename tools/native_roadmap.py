@@ -37,6 +37,7 @@ TITLES = ROOT / 'titles'
 
 NOT_NATIVE_INSTRUCTION = {'handled': 'reference', 'missing': 'missing'}
 TRANSLATED = 'translated, tested and benched (not run in a title)'
+UNKNOWN_CASE = 'translated, tested and benched; an undefined case unknown'
 DECODED = ', decoded by the translator'
 CALL = re.compile(r'\bsub_([0-9A-F]{8})\(')
 TEXTURE = re.compile(r'^feature: (?:ps|vs) texture format (\d+) .* x(\d+)$')
@@ -148,6 +149,8 @@ def areas():
         state = NOT_NATIVE_INSTRUCTION[i['reference']]
         if i['any360'] == 'translated':
             state = TRANSLATED
+        elif i['any360'] == 'translated_unknown':
+            state = UNKNOWN_CASE
         elif ppc_translate.COVERED.fullmatch(i['mnemonic']):
             state += DECODED
         units.append({'id': i['mnemonic'], 'family': i['family'], 'state': state,
@@ -450,12 +453,14 @@ def write(result, tracked=None):
         unused = [u for u in units if not u['uses']]
         md += ['', f'## {name}', '', f'{len(units)} not native, {len(used)} used by a known title. Owner: {OWNERS[name]}.',
                '']
-        translated = [u for u in used if u['state'] == TRANSLATED or u['state'].endswith(DECODED)]
+        translated = [u for u in used if u['state'] in (TRANSLATED, UNKNOWN_CASE) or u['state'].endswith(DECODED)]
         if translated:
             share = sum(u['uses'] for u in translated) / sum(u['uses'] for u in used)
             md += [f'Any360\'s translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes {len(translated)} of them '
                    f'({100 * share:.1f}% of the occurrences); {sum(1 for u in translated if u["state"] == TRANSLATED)} are in the state '
-                   '`translated`: unit-tested, benched, no known difference from the console (`tools/cpu_tested.py`). A function is translated only when '
+                   '`translated`: unit-tested, benched, no known difference from the console (`tools/cpu_tested.py`); '
+                   f'{sum(1 for u in translated if u["state"] == UNKNOWN_CASE)} more have only a result the manuals leave '
+                   'undefined: nothing to code, and not counted. A function is translated only when '
                    'all its instructions and callees are, a smaller share of the titles\' code (CPU.md gives it by '
                    'title). No title runs translated code yet, so none is native.', '']
         if used:

@@ -21,6 +21,7 @@
 
 #include "any360/sys/alloc_meter.h"
 #include "any360/xdk/ppc_model.h"
+#include "any360/xdk/ppc_status.h"
 #include "cpu_instruction_tables.h"
 
 namespace {
@@ -32,6 +33,8 @@ alignas(64) PPCContext g_ctx;
 alignas(64) uint8_t g_memory[0x20000];
 
 void Prepare(const Row& row) {
+  static const unsigned csr = _mm_getcsr();  // a row of the FPSCR forms leaves another rounding mode
+  _mm_setcsr(csr);
   std::memset(static_cast<void*>(&g_ctx), 0, sizeof g_ctx);
   for (int r = 0; r < 32; ++r) model::GprOf(g_ctx, r).u64 = 0x1000u + uint32_t(r) * 0x11111;
   for (int r = 0; r < 32; ++r) model::FprOf(g_ctx, r).f64 = 1.0 + r / 16.0;
@@ -40,6 +43,7 @@ void Prepare(const Row& row) {
   if ((row.word >> 26) == 31) model::GprOf(g_ctx, (row.word >> 11) & 31).u64 = 5;
   for (const auto& base : row.bases)
     if (base.value) model::GprOf(g_ctx, base.number).u64 = base.value;
+  any360::xdk::ppc_status::t_xer_byte_count = 12;
   g_ctx.fpscr.csr = _mm_getcsr();
 }
 

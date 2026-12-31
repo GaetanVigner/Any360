@@ -27,6 +27,7 @@
 
 #include "any360/xdk/ppc_model.h"
 #include "any360/xdk/ppc_reservation.h"
+#include "any360/xdk/ppc_status.h"
 #include "cpu_instruction_tables.h"
 #include "cpu_scalar_corpus.h"
 #include "vmx_float_reference.h"
@@ -387,6 +388,10 @@ int main(int argc, char** argv) {
   for (int i = 0; i < kRows; ++i) {
     const Row& row = kTable[i];
     const std::string name = row.name;
+    // Rows of the table for the bench only: cpu_isa_tests has their results (isa_cases.txt).
+    if (std::string_view(" lmw stmw lswi stswi lswx stswx mtfsb0 mtfsb1 mtfsfi mcrfs mfvscr mtvscr ")
+            .find(" " + name + " ") != std::string_view::npos)
+      continue;
     const Fields f(row.word);
     const bool vector = f.op == 4 || f.op == 5 || f.op == 6;
     const bool floats = f.op == 59 || f.op == 63;
@@ -452,6 +457,7 @@ int main(int argc, char** argv) {
           std::memcpy(static_cast<void*>(&o.ctx), &input, sizeof input);
           if (row.memory) std::memcpy(o.memory.get() + start, window.data(), kWindow);
           any360::xdk::ppc_reservation::t_reserved = 0;
+          any360::xdk::ppc_status::t_xer_byte_count = 0;
           _mm_setcsr(csr);
           fn(o.ctx, o.memory.get());
           _mm_setcsr(saved);

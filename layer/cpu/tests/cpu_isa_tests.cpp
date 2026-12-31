@@ -14,6 +14,9 @@
 #include <string>
 #include <utility>
 
+#include <thread>
+
+#include "any360/xdk/ppc_msr.h"
 #include "cpu_hooks.h"
 #ifdef ANY360_CPU_TEST_REX
 #include "cpu_bridge.h"
@@ -432,15 +435,38 @@ void WriteCaseData(const Memory& m) {
 }
 
 void SetMsr(Ctx& c, uint64_t source) { c.msr = (uint32_t(source) & 0x8020u) | (c.msr & ~0x8020u); }
+// mfmsr reads the thread's own EE, without the global lock; mtmsrd r13,1 clears it whatever r13 holds.
+uint64_t ReadMsr(const Ctx& c) { return c.msr & 0x8000u; }
+void Disable(Ctx& c) { SetMsr(c, c.r13.u64 & ~uint64_t(0x8000)); }
 void ExpectMsr(Ctx& c, const Memory&) {
-  c.r3.u64 = CheckGlobalLock();
-  SetMsr(c, c.r13.u64);
+  c.r3.u64 = ReadMsr(c);
+  Disable(c);
   EnterGlobalLock();
-  c.r5.u64 = CheckGlobalLock();
+  c.r5.u64 = ReadMsr(c);
   SetMsr(c, c.r3.u64);
   LeaveGlobalLock();
-  c.r6.u64 = CheckGlobalLock();
+  c.r6.u64 = ReadMsr(c);
 }
+void ExpectMsrNested(Ctx& c, const Memory&) {
+  c.r3.u64 = ReadMsr(c);
+  Disable(c);
+  EnterGlobalLock();
+  c.r5.u64 = ReadMsr(c);
+  Disable(c);
+  EnterGlobalLock();
+  c.r6.u64 = ReadMsr(c);
+  SetMsr(c, c.r5.u64);
+  LeaveGlobalLock();
+  c.r7.u64 = ReadMsr(c);
+  SetMsr(c, c.r3.u64);
+  LeaveGlobalLock();
+  c.r8.u64 = ReadMsr(c);
+}
+void ExpectMsrDisable(Ctx& c, const Memory&) {
+  Disable(c);
+  EnterGlobalLock();
+}
+void ExpectMsrRead(Ctx& c, const Memory&) { c.r3.u64 = ReadMsr(c); }
 void ExpectMtmsrdMask(Ctx& c, const Memory&) {
   SetMsr(c, c.r4.u64);
   LeaveGlobalLock();
@@ -562,10 +588,10 @@ void ExpectReservation(Ctx& c, const Memory& m) {
   c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = 1, c.cr0.so = c.xer.so;
 }
 // A section of mfmsr / mtmsrd r13,1 ... mtmsrd rX,1 that holds only a reservation pair, register arithmetic, compares
-// and branches runs without the global lock: mfmsr reads the lock's state, the mtmsrd keep their msr update.
+// and branches runs without the global lock: the mtmsrd keep their msr update.
 void ExpectLockFreeAdd(Ctx& c, const Memory& m) {
-  c.r9.u64 = GlobalLockState();
-  SetMsr(c, c.r13.u64);
+  c.r9.u64 = ReadMsr(c);
+  Disable(c);
   const uint32_t ea = uint32_t(c.r4.u64);
   c.r10.u64 = Load32(m, ea);
   c.reserved.u32 = std::byteswap(uint32_t(c.r10.u64));
@@ -575,8 +601,8 @@ void ExpectLockFreeAdd(Ctx& c, const Memory& m) {
   SetMsr(c, c.r9.u64);
 }
 void ExpectLockFreeCas(Ctx& c, const Memory& m) {
-  c.r8.u64 = GlobalLockState();
-  SetMsr(c, c.r13.u64);
+  c.r8.u64 = ReadMsr(c);
+  Disable(c);
   const uint32_t ea = uint32_t(c.r4.u64);
   c.r9.u64 = Load64(m, ea);
   c.reserved.u64 = std::byteswap(c.r9.u64);
@@ -591,8 +617,8 @@ void ExpectLockFreeCasHit(Ctx& c, const Memory& m) {
   ExpectLockFreeCas(c, m);
 }
 void ExpectLockedStore(Ctx& c, const Memory& m) {
-  c.r9.u64 = CheckGlobalLock();
-  SetMsr(c, c.r13.u64);
+  c.r9.u64 = ReadMsr(c);
+  Disable(c);
   EnterGlobalLock();
   const uint32_t ea = uint32_t(c.r4.u64);
   c.r10.u64 = Load32(m, ea);
@@ -621,8 +647,8 @@ void ExpectSetJmpLongJmp(Ctx& c, const Memory&) {
 void ExpectSharedFailure(Ctx& c, const Memory& m) {
   const uint32_t ea = uint32_t(c.r4.u64);
   for (const uint64_t* compared : {&c.r5.u64, &c.r6.u64}) {
-    c.r9.u64 = GlobalLockState();
-    SetMsr(c, c.r13.u64);
+    c.r9.u64 = ReadMsr(c);
+    Disable(c);
     c.r10.u64 = Load32(m, ea);
     c.reserved.u32 = std::byteswap(uint32_t(c.r10.u64));
     Compare(c.cr6, int32_t(c.r10.u32), int32_t(uint32_t(*compared)), c.xer.so);
@@ -646,8 +672,8 @@ void ExpectEnteredSection(Ctx& c, const Memory& m) {
   const uint32_t ea = uint32_t(c.r4.u64);
   const bool reserved = !c.cr6.eq;
   if (reserved) {
-    c.r9.u64 = CheckGlobalLock();
-    SetMsr(c, c.r13.u64);
+    c.r9.u64 = ReadMsr(c);
+    Disable(c);
     EnterGlobalLock();
     c.r10.u64 = Load32(m, ea);
     c.reserved.u32 = std::byteswap(uint32_t(c.r10.u64));
@@ -1427,6 +1453,25 @@ void ExpectShift(VReg& d, const VReg& a, const VReg& b) {
   }
   d = r;
 }
+void ExpectHalfShift(Ctx& c, const Memory&) {
+  for (int i = 0; i < 4; ++i) {
+    uint32_t left = 0, right = 0, arithmetic = 0, rotate = 0;
+    for (unsigned offset : {0u, 16u}) {
+      const uint32_t a = (Word(c.v4, i) >> offset) & 65535;
+      const unsigned n = (Word(c.v5, i) >> offset) & 15;
+      const uint32_t x = (a << n) & 65535, y = a >> n;
+      const uint32_t z = uint16_t(int16_t(x) >> n);
+      left |= x << offset;
+      right |= y << offset;
+      arithmetic |= z << offset;
+      rotate |= ((uint32_t(y << (z & 15)) | (y >> (16 - (z & 15)))) & 65535) << offset;
+    }
+    SetWord(c.v3, i, left);
+    SetWord(c.v4, i, right);
+    SetWord(c.v5, i, arithmetic);
+    SetWord(c.v6, i, rotate);
+  }
+}
 void ExpectVectorShifts(Ctx& c, const Memory&) {
   ExpectShift<0>(c.v17, c.v18, c.v19);
   ExpectShift<1>(c.v20, c.v21, c.v22);
@@ -2042,6 +2087,75 @@ void DrawFloats(Ctx& c, Case::Floats floats, uint32_t s) {
   }
 }
 
+// lmw / stmw: registers first..31, a word each.
+void ExpectLmw(Ctx& c, const Memory& m) {
+  const uint32_t ea = uint32_t(c.r4.u64 + 1);
+  for (int r = 25; r < 32; ++r) c.Gpr(r).u64 = Load32(m, ea + 4 * (r - 25));
+}
+void ExpectStmw(Ctx& c, const Memory& m) {
+  const uint32_t ea = uint32_t(c.r4.u64 - 3);
+  for (int r = 25; r < 32; ++r) Store32(m, ea + 4 * (r - 25), c.Gpr(r).u32);
+}
+// The string forms byte by byte: from the left of the low word, r31 wrapping to r0, a loaded register cleared first.
+void LoadString(Ctx& c, const Memory& m, int first, uint32_t ea, uint32_t count) {
+  for (uint32_t i = 0; i < count; ++i) {
+    auto& r = c.Gpr(int((first + i / 4) % 32));
+    if (i % 4 == 0) r.u64 = 0;
+    r.u64 |= uint64_t(Load8(m, ea + i)) << (24 - 8 * (i % 4));
+  }
+}
+void StoreString(Ctx& c, const Memory& m, int first, uint32_t ea, uint32_t count) {
+  for (uint32_t i = 0; i < count; ++i)
+    Store8(m, ea + i, uint8_t(c.Gpr(int((first + i / 4) % 32)).u32 >> (24 - 8 * (i % 4))));
+}
+void ExpectLswi(Ctx& c, const Memory& m) {
+  LoadString(c, m, 30, c.r4.u32, 11);
+  LoadString(c, m, 10, c.r4.u32, 32);
+  LoadString(c, m, 20, c.r4.u32, 1);
+}
+void ExpectStswi(Ctx& c, const Memory& m) {
+  StoreString(c, m, 30, c.r4.u32, 11);
+  c.r9.u64 = c.r4.u64 + 65;
+  StoreString(c, m, 10, c.r9.u32, 32);
+  c.r9.u64 = c.r4.u64 + 129;
+  StoreString(c, m, 20, c.r9.u32, 2);
+}
+// li rN,value; mtxer rN: SO, OV, CA from the word's top bits.
+void ExpectCount(Ctx& c, int64_t value) {
+  c.r5.s64 = value;
+  c.xer.so = (c.r5.u32 >> 31) & 1, c.xer.ov = (c.r5.u32 >> 30) & 1, c.xer.ca = (c.r5.u32 >> 29) & 1;
+}
+void ExpectLswx(Ctx& c, const Memory& m) {
+  c.r6.u64 = 3;
+  ExpectCount(c, 0);
+  ExpectCount(c, -121);  // 0xFFFFFF87: 7 bytes, SO, OV and CA set
+  c.r8.u64 = 0xE0000007u;
+  LoadString(c, m, 31, c.r4.u32 + 3, 7);
+  ExpectCount(c, 100);
+  LoadString(c, m, 7, c.r4.u32 + 3, 100);
+}
+void ExpectStswx(Ctx& c, const Memory& m) {
+  c.r6.u64 = 3;
+  ExpectCount(c, 0);
+  ExpectCount(c, 7);
+  StoreString(c, m, 31, c.r4.u32 + 3, 7);
+  ExpectCount(c, 127);
+  c.r6.u64 = 41;
+  StoreString(c, m, 7, c.r4.u32 + 41, 127);
+}
+// Only RN is kept: every other FPSCR bit reads 0.
+void ExpectFpscrBits(Ctx& c, const Memory&) {
+  c.f1.u64 = 2, c.f2.u64 = 3, c.f3.u64 = 1, c.f4.u64 = 1;
+  c.cr1.lt = 0, c.cr1.gt = 0, c.cr1.eq = 0, c.cr1.so = 1;
+  c.cr2.lt = 0, c.cr2.gt = 0, c.cr2.eq = 0, c.cr2.so = 0;
+  c.cr3.lt = 0, c.cr3.gt = 0, c.cr3.eq = 1, c.cr3.so = 0;
+  c.fpscr.storeFromGuest(1);
+}
+// VSCR reads as NJ set, SAT clear, in the low word; mtvscr changes nothing.
+void ExpectVscr(Ctx& c, const Memory&) {
+  for (auto* v : {&c.v3, &c.v5}) v->u64[0] = 0x10000, v->u64[1] = 0;
+}
+
 const Case kCases[] = {
     {"addi_li", ANY360_CPU_TRANSLATED(&isa::addi_li), &ExpectAddiLi, Case::kAnyValue},
     {"addis_lis", ANY360_CPU_TRANSLATED(&isa::addis_lis), &ExpectAddisLis, Case::kAnyValue},
@@ -2109,6 +2223,9 @@ const Case kCases[] = {
     {"bctrl", ANY360_CPU_TRANSLATED(&isa::bctrl), &ExpectBctrl, Case::kAnyValue},
     {"msr", ANY360_CPU_TRANSLATED(&isa::msr), &ExpectMsr, Case::kAnyValue},
     {"mtmsrd_mask", ANY360_CPU_TRANSLATED(&isa::mtmsrd_mask), &ExpectMtmsrdMask, Case::kAnyValue},
+    {"msr_nested", ANY360_CPU_TRANSLATED(&isa::msr_nested), &ExpectMsrNested, Case::kAnyValue},
+    {"msr_disable", ANY360_CPU_TRANSLATED(&isa::msr_disable), &ExpectMsrDisable, Case::kAnyValue},
+    {"msr_read", ANY360_CPU_TRANSLATED(&isa::msr_read), &ExpectMsrRead, Case::kAnyValue},
     {"timebase", ANY360_CPU_TRANSLATED(&isa::timebase), &ExpectTimebase, Case::kAnyValue},
     {"trap_immediate", ANY360_CPU_TRANSLATED(&isa::trap_immediate), &ExpectTrapImmediate, Case::kAnyValue},
     {"trap_other", ANY360_CPU_TRANSLATED(&isa::trap_other), &ExpectTrapOther, Case::kAnyValue},
@@ -2203,6 +2320,7 @@ const Case kCases[] = {
     {"vminfp", ANY360_CPU_TRANSLATED(&isa::vminfp), &ExpectVminfp, Case::kAnyValue},
     {"vmaxfp128", ANY360_CPU_TRANSLATED(&isa::vmaxfp128), &ExpectVmaxfp128, Case::kAnyValue},
     {"vminfp128", ANY360_CPU_TRANSLATED(&isa::vminfp128), &ExpectVminfp128, Case::kAnyValue},
+    {"half_shift", ANY360_CPU_TRANSLATED(&isa::half_shift), &ExpectHalfShift, Case::kAnyValue},
     {"vector_shifts", ANY360_CPU_TRANSLATED(&isa::vector_shifts), &ExpectVectorShifts, Case::kAnyValue},
     {"vcfux", ANY360_CPU_TRANSLATED(&isa::vcfux), &ExpectVcfux, Case::kAnyValue},
     {"vcuxwfp128", ANY360_CPU_TRANSLATED(&isa::vcuxwfp128), &ExpectVcuxwfp128, Case::kAnyValue},
@@ -2241,6 +2359,14 @@ const Case kCases[] = {
     {"vector_pack_unsigned", ANY360_CPU_TRANSLATED(&isa::vector_pack_unsigned), &ExpectVectorPackUnsigned,
      Case::kAnyValue},
     {"stvehx", ANY360_CPU_TRANSLATED(&isa::stvehx), &ExpectStvehx, Case::kPointer},
+    {"lmw", ANY360_CPU_TRANSLATED(&isa::lmw), &ExpectLmw, Case::kPointer},
+    {"stmw", ANY360_CPU_TRANSLATED(&isa::stmw), &ExpectStmw, Case::kPointer},
+    {"lswi", ANY360_CPU_TRANSLATED(&isa::lswi), &ExpectLswi, Case::kPointer},
+    {"stswi", ANY360_CPU_TRANSLATED(&isa::stswi), &ExpectStswi, Case::kPointer},
+    {"lswx", ANY360_CPU_TRANSLATED(&isa::lswx), &ExpectLswx, Case::kPointer},
+    {"stswx", ANY360_CPU_TRANSLATED(&isa::stswx), &ExpectStswx, Case::kPointer},
+    {"fpscr_bits", ANY360_CPU_TRANSLATED(&isa::fpscr_bits), &ExpectFpscrBits, Case::kAnyValue},
+    {"vscr", ANY360_CPU_TRANSLATED(&isa::vscr), &ExpectVscr, Case::kAnyValue},
 };
 
 uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }
@@ -2296,6 +2422,40 @@ void KnownDifferences(const Memory& m) {
   std::printf("cpu_isa_tests: mtmsrd r4,1 of 0xFFFFFFFF: msr %X (EE and IR) and the global lock released (any register "
               "but r13), the ISA %X (EE and RI), the lock's state not an MSR bit\n",
               c.msr, 0x8002u);
+  {
+    // A section held by one thread does not show in another's msr, and nesting restores what each level read.
+    Ctx holder{}, other{};
+    holder.msr = other.msr = 0x200A000, holder.r13.u64 = 0x8000;
+    ResetHooks(0);
+    ANY360_CPU_TRANSLATED(&isa::msr_disable)(holder, m);
+    std::thread([&] { ANY360_CPU_TRANSLATED(&isa::msr_read)(other, m); }).join();
+    CHECK(g_lock_depth == 1 && g_hook_counts.lock_checks == 0);
+    CHECK((holder.msr & 0x8000u) == 0 && other.r3.u64 == 0x8000u);
+    Ctx nested{};
+    nested.msr = 0x200A000, nested.r13.u64 = 0x8000;
+    ResetHooks(0);
+    ANY360_CPU_TRANSLATED(&isa::msr_nested)(nested, m);
+    CHECK(nested.r3.u64 == 0x8000u && nested.r5.u64 == 0 && nested.r6.u64 == 0);
+    CHECK(nested.r7.u64 == 0 && nested.r8.u64 == 0x8000u && nested.msr == 0x200A000u && g_lock_depth == 0);
+  }
+  {
+    // An interrupt callback, as the host enters one: mfmsr reads EE clear, and the thread's msr comes back, also when
+    // the call fails.
+    Ctx callback{};
+    callback.msr = 0x200A000, callback.r3.u64 = 1;
+    ResetHooks(0);
+    {
+      const any360::xdk::InterruptsOff off(callback.msr);
+      ANY360_CPU_TRANSLATED(&isa::msr_read)(callback, m);
+    }
+    CHECK(callback.r3.u64 == 0 && callback.msr == 0x200A000u);
+    try {
+      const any360::xdk::InterruptsOff off(callback.msr);
+      throw 1;
+    } catch (int) {
+    }
+    CHECK(callback.msr == 0x200A000u);
+  }
   const std::pair<const char*, Translated> wide_converts[] = {{"fctidz", ANY360_CPU_TRANSLATED(&isa::fctidz)}, {"fctid", ANY360_CPU_TRANSLATED(&isa::fctid)}};
   for (const auto& [name, convert] : wide_converts) {
     c = Ctx{};

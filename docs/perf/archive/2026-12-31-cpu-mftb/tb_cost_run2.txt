@@ -1,0 +1,9 @@
+empty                          0.293 ns (lowest of 15)
+rdtsc                          7.189 ns (lowest of 15)
+rdtscp                        14.180 ns (lowest of 15)
+lfence; rdtsc                 12.714 ns (lowest of 15)
+clock, host's (QPC)           17.036 ns (lowest of 15)
+clock, counter, rdtscp        15.292 ns (lowest of 15)
+clock, counter, rdtsc          7.162 ns (lowest of 15)
+TimeBase()                    17.908 ns (lowest of 15)
+counter used: 1

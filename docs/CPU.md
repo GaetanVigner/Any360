@@ -103,8 +103,8 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `fcfid`, `fctiw`, `fctiwz`, `fctid`, `fctidz` | X, opcode 63 | the conversions; a NaN gives the most negative integer (as a 32-bit value zero-extended for the word ones), values over the largest integer it (over or equal for the word ones) |
 | `fsqrt`, `fsqrts`, `fres`, `frsqrte`, `fsel`, `fnabs`, `fnmadd`, `fnmadds`, `fnmsub` | A / X, opcodes 59 / 63 | `std::sqrt`; the reciprocal and reciprocal square root exact and rounded to single; frA >= 0 ? frC : frB; the sign set; `-std::fma` |
 | `bctrl` | XL, opcode 19 xo 528 | lr set, then `ANY360_CPU_CALL_INDIRECT(ctx, base, ctr)`: the title's function table in a title, a recorded handler in the tests |
-| `mfmsr` | X, opcode 31 xo 83 | a full fence, then rD = `ANY360_CPU_CHECK_GLOBAL_LOCK()` (0x8000 when the runtime's global lock is free, else 0) |
-| `mtmsrd rS,1` | X, opcode 31 xo 178, L = 1 | a full fence, msr's bits 0x8020 from rS, then `ANY360_CPU_ENTER_GLOBAL_LOCK()` when rS is r13, else `ANY360_CPU_LEAVE_GLOBAL_LOCK()` |
+| `mfmsr` | X, opcode 31 xo 83 | a full fence, then rD = the msr's EE (0x8000), the thread's own; no lock |
+| `mtmsrd rS,1` | X, opcode 31 xo 178, L = 1 | a full fence, msr's bits 0x8020 from rS, then `ANY360_CPU_ENTER_GLOBAL_LOCK()` when rS is r13, else `ANY360_CPU_LEAVE_GLOBAL_LOCK()`; from r13 EE is cleared whatever r13 holds |
 | `mftb`, `mftbu` | XFX, opcode 31 xo 371, TBR 268 / 269 | rD = `ANY360_CPU_QUERY_TIMEBASE()` (the guest's 50 MHz time base), its high word for `mftbu` |
 | `tw`, `twi`, `td`, `tdi` (`twllei`, `twlgei`, `tdllei`, `tdlgei` ...) | X opcode 31 xo 4 / 68, D opcodes 3 / 2 | `ANY360_CPU_TRAP(ctx, base, 0)` when one of the TO field's conditions holds (signed <, >, ==, unsigned <, >; the low words for `tw` / `twi`), nothing for TO 0, always for TO 31; `twi 31,r0,imm` passes imm as the trap's type |
 | `bctr` through a jump table | XL, opcode 19 xo 528 | `switch` on the table's index register, a `goto` to each entry's label, `__builtin_trap()` outside the table (see below) |
@@ -134,6 +134,10 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `vctuxs`, `vcfpuxws128` | VX opcode 4; VX128_3 opcode 6 | singles times 2^UIMM to unsigned words, truncated and saturated (NaN and negatives 0) |
 | `vpkd3d128` | VX128_4 opcode 6 | vB packed into a D3D vertex format, into element 3 - shift of vD: 0 D3DCOLOR, 1 / 4 two / four shorts (3.0 + x, the exact difference saturated to +-32767), 2 2:10:10:10, 3 / 5 two / four GPU halves (truncated, saturated); format 6 is left out |
 | `vupkd3d128` | VX128_3 opcode 6 | the D3D vertex formats 0 (D3DCOLOR), 1 (two shorts), 2 (2:10:10:10), 3 (two halves), 5 (four halves) into x, y, z, w; formats 4 and 6 are left out |
+| `lmw`, `stmw` | D, opcodes 46 / 47 | rD / rS to r31, a word each, loads zero-extended; rA in the range loaded is not translated; an address not a multiple of 4 is accessed and logged once (console behaviour unknown) |
+| `lswi`, `stswi`, `lswx`, `stswx` | X, opcode 31 xo 597 / 725 / 533 / 661 | bytes from the left of each low word, r31 wrapping to r0, a partial last register zero-filled; NB 0 is 32; the X forms take the count `mtxer` kept (`t_xer_byte_count`, which `mfxer` returns; `--whole-title` with every other code module in `--module` drops `mtxer`'s store when no executable section has `lswx`, `stswx` or `mfxer`; a bind takes both from `code_modules` in the title's `pipeline.json`, and only a list marked complete, with every image there, drops it); `lswx` of 0 bytes keeps rD and logs once |
+| `mtfsb0`, `mtfsb1`, `mtfsfi`, `mcrfs` | X, opcode 63 xo 70 / 38 / 134 / 64 | the rounding mode only, as `mffs`: a write of another bit or field is nothing, `mcrfs` reads it as 0; the record forms are not translated |
+| `mfvscr`, `mtvscr` | VX opcode 4, 1540 / 1604 | `mfvscr` gives 0x00010000 (NJ set, SAT clear) in the low word; `mtvscr` changes nothing and logs once when it clears NJ |
 
 Beside the instructions:
 
@@ -243,12 +247,17 @@ ReXGlue as expected only when a reference written apart from both (`float_refere
 - `mtmsrd rS,1` copies the bits 0x8020 of rS into msr (EE and IR), where the ISA copies EE and RI (0x8002); the
   interrupts it enables or disables are the runtime's global lock instead, taken when rS is r13 (the kernel's
   `mtmsrd r13,1` that disables interrupts, r13 holding the processor block's address) and released for any other
-  register (the `mtmsrd rX,1` that puts back what `mfmsr rX` read); `mfmsr` reads the lock, not msr.
+  register (the `mtmsrd rX,1` that puts back what `mfmsr rX` read). `mfmsr` reads the thread's own EE: a section
+  another thread holds does not show, and the host clears EE while it runs an interrupt callback (`any360/xdk/ppc_msr.h`); recompiled code reads the lock's
+  count, which reads enabled there. A section
+  ReXGlue's code opened does not clear r13's EE, so a translated `mfmsr` inside it reads enabled: the value read
+  changes, the exclusion does not.
+  `--rexglue-rules` keeps ReXGlue's forms (`mfmsr` reads the lock).
 - A section `mfmsr rX; mtmsrd r13,1` ... `mtmsrd rX,1` that holds only a reservation pair (`lwarx` / `ldarx` ...
   `stwcx.` / `stdcx.`), register arithmetic, compares and branches to its own instructions, and that nothing outside
   enters, runs without the global lock (sections that share code, such as a failure path two of them branch to, go
-  together, when they save into the same register and nothing else enters them): `mfmsr rX` reads `ANY360_CPU_GLOBAL_LOCK_STATE()` (the same value, without
-  waiting for the lock), the two `mtmsrd` keep their msr update; none of the three keeps its fence (`mfmsr` /
+  together, when they save into the same register and nothing else enters them): `mfmsr rX` waits for no lock (the thread's own EE; under `--rexglue-rules`
+  `ANY360_CPU_GLOBAL_LOCK_STATE()`, the lock's value without waiting for it), the two `mtmsrd` keep their msr update; none of the three keeps its fence (`mfmsr` /
   `mtmsrd` order no storage access on the console, the guest's `sync` / `lwsync` / `eieio` do, and the store
   conditional is a locked compare and swap, a full fence on x86-64). On the console turning interrupts off
   excludes no other core: the reservation alone makes the update atomic. Every other section keeps the lock, as the

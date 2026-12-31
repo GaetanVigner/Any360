@@ -2,10 +2,10 @@
 import json
 from pathlib import Path
 
-from ppc import branch, compare, floating, integer, memory, system, vector
+from ppc import branch, compare, floating, integer, memory, status_string, system, vector
 from ppc.common import Unsupported
 
-FAMILIES = (vector, memory, integer, compare, branch, system, floating)
+FAMILIES = (status_string, vector, memory, integer, compare, branch, system, floating)
 
 # The opcodes of the Xenon's instructions and of the words no document at hand settles (tools/xenon_isa.py --words).
 OPCODES = {}  # {primary opcode: {mask: {opcode}}}

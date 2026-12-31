@@ -1,0 +1,16 @@
+cpu_instruction_bench: ns an instruction, registers in the context, x86-64-v3, 101 interleaved runs; median (lowest); speed = ReXGlue / Any360, medians
+  instruction            |          ReXGlue |           Any360 |             hand |   speed | Any360 bytes / allocations a 128 000
+  mtxer (one)            |    0.753 (0.375) |    0.959 (0.306) |                - |   0.79x | 0 / 0
+  mfxer (one)            |                - |    0.825 (0.641) |                - |   0.00x | 0 / 0
+  lmw (one)              |                - |    2.069 (2.050) |                - |   0.00x | 0 / 0
+  stmw (one)             |                - |    0.431 (0.419) |                - |   0.00x | 0 / 0
+  lswi (one)             |                - |    2.056 (1.981) |                - |   0.00x | 0 / 0
+  stswi (one)            |                - |    0.472 (0.466) |                - |   0.00x | 0 / 0
+  lswx (one)             |                - |    9.334 (8.059) |                - |   0.00x | 0 / 0
+  stswx (one)            |                - |  13.456 (13.309) |                - |   0.00x | 0 / 0
+  mtfsb0 (one)           |                - |    9.516 (9.400) |                - |   0.00x | 0 / 0
+  mtfsb1 (one)           |                - |    9.506 (9.371) |                - |   0.00x | 0 / 0
+  mtfsfi (one)           |                - |    1.775 (1.750) |                - |   0.00x | 0 / 0
+  mcrfs (one)            |                - |    5.600 (5.553) |                - |   0.00x | 0 / 0
+  mfvscr (one)           |                - |    0.294 (0.291) |                - |   0.00x | 0 / 0
+  mtvscr (one)           |                - |    0.391 (0.387) |                - |   0.00x | 0 / 0

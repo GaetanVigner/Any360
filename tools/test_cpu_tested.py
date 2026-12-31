@@ -93,6 +93,56 @@ class Rule(unittest.TestCase):
         self.assertEqual(cpu_tested.BENCH_ROW.findall(text), ['fadd', 'vslb'])
 
 
+def flow_line(name, condition='-', any360='0.100 (-0.100)'):
+    return f'  {name:<20} {condition:<12} |    2.274 |   0.095 (-0.069) | {any360:>16} |                - | 0 / 0, -, -\n'
+
+
+class FlowRows(unittest.TestCase):
+    def test_rows(self):
+        text = ('  instruction          branch       |    empty |          ReXGlue |           Any360 |             hand | x\n'
+                + flow_line('b') + flow_line('bl (and the return)') + flow_line('beq-', 'never taken')
+                + flow_line('bne+', 'random', '-0.020 (-0.137)') + flow_line('bctr (table of 8)', 'case 0')
+                + flow_line('twllei', 'not taken') + flow_line('mftb (processor)') + flow_line('mfmsr (reservation)')
+                + flow_line('blrl', any360='-') + '  bctrl                -            | not measured: time cap\n'
+                + 'FAILED beq, random, form 0: x\n')
+        self.assertEqual(cpu_tested.FLOW_ROW.findall(text),
+                         ['b', 'bl', 'beq-', 'bne+', 'bctr', 'twllei', 'mftb', 'mfmsr'])
+
+    def test_a_flow_row_counts_for_its_own_name_only(self):
+        form = {'bne': 'bc', 'bnectr': 'bcctr', 'twllei': 'twi', 'li': 'addi'}
+        for flow, has, lacks in (({'twi'}, ['twi'], ['twllei']),
+                                 ({'bc', 'bcctr'}, ['bc', 'bcctr'], ['bne', 'bnectr']),
+                                 ({'bne'}, ['bne'], ['bc', 'bnectr'])):
+            self.assertEqual([cpu_tested.has_bench(i, form, set(), flow) for i in has + lacks],
+                             [True] * len(has) + [False] * len(lacks), flow)
+        self.assertTrue(cpu_tested.has_bench('li', form, {'addi'}, set()))
+
+    def test_flow_rows_of_the_reference_table(self):
+        sdk = reference_sdk()
+        if not sdk:
+            self.skipTest('no reference SDK sources')
+        folder = ROOT / 'out' / 'test_cpu_tested' / 'flow'
+        (folder / 'step').mkdir(parents=True, exist_ok=True)
+        names = ('bc', 'bclr', 'bcctr', 'bcctrl', 'bclrl', 'tdi', 'twi', 'beq', 'bne')
+        (folder / 'step' / 'cpu_flow_bench_run1.txt').write_text(''.join(map(flow_line, names)), encoding='utf-8')
+        saved, cpu_tested.BENCHES = cpu_tested.BENCHES, folder
+        try:
+            missing = cpu_tested.lacks(sdk)
+        finally:
+            cpu_tested.BENCHES = saved
+        ids, _ = cpu_tested.coverage.sdk_instructions(sdk)
+        for name in ('twi', 'beq-', 'bne-'):
+            self.assertNotIn('bench', missing[ids[name]], name)
+        for name in ('bnectr', 'bctr', 'bctrl', 'blr', 'blrl', 'blt-', 'beqlr', 'bnelr', 'tdllei', 'tdlgei', 'twllei', 'twlgei'):
+            self.assertIn('bench', missing[ids[name]], name)
+
+
+def reference_sdk():
+    config = json.loads((ROOT / 'titles' / 'mirrorsedge' / 'pipeline.json').read_text(encoding='utf-8'))
+    sdk = Path(config['sdk'])
+    return sdk if sdk.exists() else None
+
+
 class Database(unittest.TestCase):
     def test_state_is_the_rules(self):
         config = json.loads((ROOT / 'titles' / 'mirrorsedge' / 'pipeline.json').read_text(encoding='utf-8'))
@@ -103,6 +153,16 @@ class Database(unittest.TestCase):
         state = {r['id'] for r in rows if r['any360'] == 'translated'}
         native = {r['id'] for r in rows if r['any360'] == 'native'}
         self.assertEqual(state, cpu_tested.translated(sdk) - native)
+        unknown = {r['id'] for r in rows if r['any360'] == 'translated_unknown'}
+        self.assertEqual(unknown, {i for i, s in cpu_tested.states(sdk).items() if s == 'translated_unknown'} - native)
+
+
+class State(unittest.TestCase):
+    def test_only_an_undocumented_case_is_apart(self):
+        self.assertEqual(cpu_tested.state_of(()), 'translated')
+        self.assertEqual(cpu_tested.state_of(('document',)), 'translated_unknown')
+        for missing in (('bench',), ('test',), ('difference',), ('difference', 'document'), ('bench', 'document')):
+            self.assertIsNone(cpu_tested.state_of(missing))
 
 
 if __name__ == '__main__':

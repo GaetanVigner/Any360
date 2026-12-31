@@ -1,0 +1,7 @@
+counter used: 1 1
+clock, QPC       back 0 of 200000000, worst 0
+clock, rdtscp    back 0 of 200000000, worst 0
+clock, rdtsc     back 299862 of 200000000, worst 17
+rdtsc            back 318099 of 200000000, worst 1556
+rdtscp           back 0 of 200000000, worst 0
+lfence; rdtsc    back 0 of 200000000, worst 0

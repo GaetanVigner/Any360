@@ -254,9 +254,10 @@
   "total": 1842,
   "used": 400,
   "any360": {
-   "todo": 641,
+   "todo": 524,
    "not_xenon": 761,
-   "translated": 440
+   "translated": 482,
+   "translated_unknown": 75
   },
   "reference": {
    "missing": 1345,

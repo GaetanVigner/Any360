@@ -57,6 +57,15 @@ def bind(image, sizes, libraries, listed):
         bound -= set(failed)
 
 
+def choose_byte_count(pipeline, image):
+    """XER's byte count is dropped only for a title whose pipeline.json says its module list is complete, with every
+    listed image there to be read."""
+    listed = pipeline.get('code_modules', {})
+    images = [Path(m['image']) if m.get('image') else None for m in listed.get('modules', [])]
+    complete = listed.get('complete') is True and bool(images) and all(i and i.is_file() for i in images)
+    ppc_translate.choose_byte_count(argparse.Namespace(whole_title=complete, module=images if complete else []), image)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--title', required=True)
@@ -74,6 +83,7 @@ def main():
                  '(docs/data is not kept in the repository)')
     table = json.loads(functions.read_text(encoding='utf-8'))
     sizes = {int(r[0], 16): int(r[1]) for r in table['rows']}
+    choose_byte_count(pipeline, image)
     listed = [a for a in read_list(args.list)]
     unknown = [a for a in listed if a not in sizes]
     order, left_out = bind(image, sizes, libraries, [a for a in listed if a in sizes])

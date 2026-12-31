@@ -493,7 +493,7 @@
 "mnemonic":"b",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":81347,
@@ -848,7 +848,7 @@
 "mnemonic":"bctr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{
@@ -873,7 +873,7 @@
 "mnemonic":"bctrl",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{
@@ -938,7 +938,7 @@
 "mnemonic":"bdnz-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -973,7 +973,7 @@
 "mnemonic":"bdnzf-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -1088,7 +1088,7 @@
 "mnemonic":"bdnzt-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -1157,7 +1157,7 @@
 "mnemonic":"bdz-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -1192,7 +1192,7 @@
 "mnemonic":"bdzf-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -1276,7 +1276,7 @@
 "mnemonic":"bdzlr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -1407,7 +1407,7 @@
 "mnemonic":"beq-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -1482,7 +1482,7 @@
 "mnemonic":"beqlr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -1617,7 +1617,7 @@
 "mnemonic":"bge-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -1692,7 +1692,7 @@
 "mnemonic":"bgelr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -1747,7 +1747,7 @@
 "mnemonic":"bgt-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -1822,7 +1822,7 @@
 "mnemonic":"bgtlr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -1877,7 +1877,7 @@
 "mnemonic":"bl",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":145740,
@@ -1910,7 +1910,7 @@
 "mnemonic":"ble-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -1985,7 +1985,7 @@
 "mnemonic":"blelr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -2040,7 +2040,7 @@
 "mnemonic":"blr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -2065,7 +2065,7 @@
 "mnemonic":"blrl",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{
@@ -2088,7 +2088,7 @@
 "mnemonic":"blt-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -2163,7 +2163,7 @@
 "mnemonic":"bltlr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -2218,7 +2218,7 @@
 "mnemonic":"bne-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -2253,7 +2253,7 @@
 "mnemonic":"bnectr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{
@@ -2306,7 +2306,7 @@
 "mnemonic":"bnelr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -2561,7 +2561,7 @@
 "mnemonic":"bns-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -2625,7 +2625,7 @@
 "mnemonic":"bnslr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -2777,7 +2777,7 @@
 "mnemonic":"bso-",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{
@@ -2842,7 +2842,7 @@
 "mnemonic":"bsolr",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{
@@ -4144,7 +4144,7 @@
 "mnemonic":"divd",
 "family":"integer",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":85,
@@ -4177,7 +4177,7 @@
 "mnemonic":"divdu",
 "family":"integer",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":50,
@@ -4237,7 +4237,7 @@
 "mnemonic":"divw",
 "family":"integer",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":1478,
@@ -4270,7 +4270,7 @@
 "mnemonic":"divwu",
 "family":"integer",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":1502,
@@ -7313,7 +7313,7 @@
 "mnemonic":"fadds",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":6867,
@@ -7361,7 +7361,7 @@
 "mnemonic":"fcir",
 "family":"floating point",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"fctiw",
 "titles":{}
@@ -7371,7 +7371,7 @@
 "mnemonic":"fcirz",
 "family":"floating point",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"fctiwz",
 "titles":{}
@@ -7471,7 +7471,7 @@
 "mnemonic":"fctiw",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "farcry3":4
@@ -7482,7 +7482,7 @@
 "mnemonic":"fctiwz",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":2424,
@@ -7540,7 +7540,7 @@
 "mnemonic":"fdivs",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":2330,
@@ -7608,7 +7608,7 @@
 "mnemonic":"fmadds",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":3803,
@@ -7690,7 +7690,7 @@
 "mnemonic":"fmsubs",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":515,
@@ -7738,7 +7738,7 @@
 "mnemonic":"fmuls",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":11083,
@@ -7827,7 +7827,7 @@
 "mnemonic":"fnmadds",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "codbo":47,
@@ -7884,7 +7884,7 @@
 "mnemonic":"fnmsubs",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":770,
@@ -7917,7 +7917,7 @@
 "mnemonic":"fres",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "codbo":15,
@@ -7989,7 +7989,7 @@
 "mnemonic":"frsqrte",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "codbo":23,
@@ -8076,7 +8076,7 @@
 "mnemonic":"fsqrts",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":224,
@@ -8124,7 +8124,7 @@
 "mnemonic":"fsubs",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":8884,
@@ -8699,7 +8699,7 @@
 "mnemonic":"lfdux",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{
 "splitsecond":1
@@ -8797,7 +8797,7 @@
 "mnemonic":"lfs",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":70243,
@@ -8831,7 +8831,7 @@
 "mnemonic":"lfsu",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "codbo":246,
@@ -8854,7 +8854,7 @@
 "mnemonic":"lfsux",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "codbo":15,
@@ -8876,7 +8876,7 @@
 "mnemonic":"lfsx",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":3046,
@@ -9235,7 +9235,7 @@
 "mnemonic":"lmw",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{}
 },
@@ -9272,7 +9272,7 @@
 "mnemonic":"lswi",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -9281,7 +9281,7 @@
 "mnemonic":"lswx",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{}
 },
@@ -9290,7 +9290,7 @@
 "mnemonic":"lsx",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"lswx",
 "titles":{}
@@ -9329,7 +9329,7 @@
 "mnemonic":"lvehx",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "codbo":4,
@@ -9342,7 +9342,7 @@
 "mnemonic":"lvewx",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "fable2":88,
@@ -9357,7 +9357,7 @@
 "mnemonic":"lvewx128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "farcry3":19,
@@ -11746,7 +11746,7 @@
 "mnemonic":"mfocrf",
 "family":"system",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":2981,
@@ -12154,7 +12154,7 @@
 "mnemonic":"mftb",
 "family":"system",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":28,
@@ -12208,7 +12208,7 @@
 "mnemonic":"mftbu",
 "family":"system",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"mftb",
 "titles":{}
@@ -14432,7 +14432,7 @@
 "mnemonic":"mulhw",
 "family":"integer",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":203,
@@ -14456,7 +14456,7 @@
 "mnemonic":"mulhwu",
 "family":"integer",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":262,
@@ -16417,7 +16417,7 @@
 "mnemonic":"stfs",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":67820,
@@ -16451,7 +16451,7 @@
 "mnemonic":"stfsu",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "codbo":424,
@@ -16477,7 +16477,7 @@
 "mnemonic":"stfsux",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "codbo":1,
@@ -16499,7 +16499,7 @@
 "mnemonic":"stfsx",
 "family":"floating point",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":1843,
@@ -16681,7 +16681,7 @@
 "mnemonic":"stm",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"stmw",
 "titles":{}
@@ -16691,7 +16691,7 @@
 "mnemonic":"stmw",
 "family":"load / store / cache",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{}
 },
@@ -16709,7 +16709,7 @@
 "mnemonic":"stsi",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"stswi",
 "titles":{}
@@ -16719,7 +16719,7 @@
 "mnemonic":"stswi",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -16728,7 +16728,7 @@
 "mnemonic":"stswx",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -16737,7 +16737,7 @@
 "mnemonic":"stsx",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"stswx",
 "titles":{}
@@ -17709,7 +17709,7 @@
 "mnemonic":"tdlgei",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"tdi",
 "titles":{
@@ -17764,7 +17764,7 @@
 "mnemonic":"tdllei",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"tdi",
 "titles":{
@@ -18452,7 +18452,7 @@
 "mnemonic":"twi",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":10,
@@ -18506,7 +18506,7 @@
 "mnemonic":"twlgei",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"twi",
 "titles":{
@@ -18561,7 +18561,7 @@
 "mnemonic":"twllei",
 "family":"branch / trap",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"twi",
 "titles":{
@@ -18735,7 +18735,7 @@
 "mnemonic":"vaddfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":3306,
@@ -18759,7 +18759,7 @@
 "mnemonic":"vaddfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":392,
@@ -19193,7 +19193,7 @@
 "mnemonic":"vcmpbfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":2,
@@ -19208,7 +19208,7 @@
 "mnemonic":"vcmpbfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "crackdown":1,
@@ -19223,7 +19223,7 @@
 "mnemonic":"vcmpeqfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":1277,
@@ -19247,7 +19247,7 @@
 "mnemonic":"vcmpeqfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":422,
@@ -19341,7 +19341,7 @@
 "mnemonic":"vcmpgefp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":896,
@@ -19363,7 +19363,7 @@
 "mnemonic":"vcmpgefp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":220,
@@ -19381,7 +19381,7 @@
 "mnemonic":"vcmpgtfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":2693,
@@ -19403,7 +19403,7 @@
 "mnemonic":"vcmpgtfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":324,
@@ -19590,7 +19590,7 @@
 "mnemonic":"vexptefp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":84,
@@ -19610,7 +19610,7 @@
 "mnemonic":"vexptefp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":10,
@@ -19627,7 +19627,7 @@
 "mnemonic":"vlogefp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":79,
@@ -19647,7 +19647,7 @@
 "mnemonic":"vlogefp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":5,
@@ -19664,7 +19664,7 @@
 "mnemonic":"vmaddcfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":293,
@@ -19687,7 +19687,7 @@
 "mnemonic":"vmaddfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":17804,
@@ -19711,7 +19711,7 @@
 "mnemonic":"vmaddfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":1626,
@@ -19734,7 +19734,7 @@
 "mnemonic":"vmaxfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":700,
@@ -19756,7 +19756,7 @@
 "mnemonic":"vmaxfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":147,
@@ -19867,7 +19867,7 @@
 "mnemonic":"vminfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":695,
@@ -19889,7 +19889,7 @@
 "mnemonic":"vminfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":168,
@@ -20162,7 +20162,7 @@
 "mnemonic":"vmsum3fp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":3904,
@@ -20186,7 +20186,7 @@
 "mnemonic":"vmsum4fp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":288,
@@ -20300,7 +20300,7 @@
 "mnemonic":"vmulfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":23571,
@@ -20360,7 +20360,7 @@
 "mnemonic":"vnmsubfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":5412,
@@ -20384,7 +20384,7 @@
 "mnemonic":"vnmsubfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":1277,
@@ -20775,7 +20775,7 @@
 "mnemonic":"vrefp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":932,
@@ -20799,7 +20799,7 @@
 "mnemonic":"vrefp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":124,
@@ -20822,7 +20822,7 @@
 "mnemonic":"vrfim",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":169,
@@ -20841,7 +20841,7 @@
 "mnemonic":"vrfim128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":7,
@@ -20902,7 +20902,7 @@
 "mnemonic":"vrfip128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "farcry3":9
@@ -21014,7 +21014,7 @@
 "mnemonic":"vrsqrtefp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":1829,
@@ -21037,7 +21037,7 @@
 "mnemonic":"vrsqrtefp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":18,
@@ -21109,7 +21109,7 @@
 "mnemonic":"vsl",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "forza2":24
@@ -21453,7 +21453,7 @@
 "mnemonic":"vsr",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":80,
@@ -21628,7 +21628,7 @@
 "mnemonic":"vsubfp",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":6186,
@@ -21652,7 +21652,7 @@
 "mnemonic":"vsubfp128",
 "family":"VMX / VMX128",
 "reference":"handled",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{
 "burnoutparadise":1055,

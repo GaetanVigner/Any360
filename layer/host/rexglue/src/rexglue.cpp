@@ -18,6 +18,7 @@
 #include "any360/host/players.h"
 #include "any360/host/settings.h"
 #include "any360/host/title_window.h"
+#include "any360/xdk/ppc_msr.h"
 
 #include "any360/gfx/png.h"
 #include "any360/gfx/glyph_pages.h"
@@ -1327,7 +1328,10 @@ class InterruptThread {
       lock.unlock();
       if (thread->active_cpu() != r.cpu) thread->SetActiveCpu(r.cpu);
       uint64_t args[] = {r.source, r.user_data};
-      kernel_->function_dispatcher()->ExecuteInterrupt(thread->thread_state(), r.callback, args, 2);
+      {
+        const ::any360::xdk::InterruptsOff off(thread->thread_state()->context()->msr);
+        kernel_->function_dispatcher()->ExecuteInterrupt(thread->thread_state(), r.callback, args, 2);
+      }
       lock.lock();
       ++served_;
       done_.notify_all();

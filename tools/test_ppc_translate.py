@@ -7,11 +7,16 @@ Exits 1 on a failure.
 
   python -I tools/test_ppc_translate.py
 """
+import contextlib
+import io
+import json
 import struct
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ppc_bind  # noqa: E402
 import ppc_translate as t  # noqa: E402
 
 BLR = 0x4E800020
@@ -41,7 +46,107 @@ def image_of(functions):
     return struct.pack(f'>{len(words)}I', *words), sizes
 
 
+def with_sections(code, data):
+    """A PE image of two sections, one executable, as the loader lays it out."""
+    out = bytearray(0x3000)
+    out[:2] = b'MZ'
+    struct.pack_into('<I', out, 0x3C, 0x80)
+    out[0x80:0x84] = b'PE\0\0'
+    struct.pack_into('<H', out, 0x86, 2)
+    for k, (at, words, flags) in enumerate(((0x1000, code, 0x60000020), (0x2000, data, 0x40000040))):
+        struct.pack_into('<8x2I20xI', out, 0x98 + 40 * k, 4 * len(words), at, flags)
+        struct.pack_into(f'>{len(words)}I', out, at, *words)
+    return bytes(out)
+
+
+def byte_count():
+    """mtxer keeps XER's byte count unless the whole title was given and none of its code reads it."""
+    from ppc.instruction import Instruction
+
+    mtxer, mfxer, lswx, stswx = 0x7C6103A6, 0x7C6102A6, 0x7C84342A, 0x7C84352A
+    a, reads, keeps = t.IMAGE_BASE, t.status_string.title_reads_byte_count, t.common
+
+    def statements(word):
+        return chr(10).join(Instruction(a, word).code)
+
+    for name, word in (('lswx', lswx), ('stswx', stswx), ('mfxer', mfxer), ('mfxer with bit 31', mfxer | 1)):
+        check(reads([with_sections([mtxer, word], [])]), f'{name} in an executable section is a reader')
+    check(not reads([with_sections([mtxer, BLR], [lswx, mfxer])]), 'words of a data section are not')
+    check(reads([with_sections([mtxer], []), with_sections([lswx], [])]), 'a reader in another module counts')
+    check(reads([image_of({a: [mtxer], a + 0x100: [lswx]})[0]]), 'with no header the whole image is looked at')
+
+    kept = [statements(mtxer), statements(mfxer)]
+    keeps.REFERENCE_RULES = True
+    reference = [statements(mtxer), statements(mfxer)]
+    check('t_xer_byte_count' not in ''.join(reference), "never under ReXGlue's rules")
+    keeps.REFERENCE_RULES, keeps.KEEP_BYTE_COUNT = False, False
+    check(statements(mtxer) == reference[0], "not kept: mtxer is ReXGlue's rules' statements")
+    for name, word in (('lswx', lswx), ('stswx', stswx), ('mfxer', mfxer)):
+        try:
+            statements(word)
+            check(False, f'{name} translates although the count was found unread')
+        except SystemExit:
+            pass
+    keeps.KEEP_BYTE_COUNT = True
+    check('t_xer_byte_count = ' in kept[0] and kept[0].startswith(reference[0]), 'kept: the same statements and the store')
+
+    with tempfile.TemporaryDirectory() as folder:
+        at = Path(folder)
+        image, sizes = image_of({a: [mtxer, BLR]})
+        (at / 'image.bin').write_bytes(image)
+        (at / 'other.bin').write_bytes(with_sections([lswx], []))
+        (at / 'functions.json').write_text(json.dumps({'rows': [[f'{a:08X}', sizes[a]]]}))
+        common_args = ['--image', str(at / 'image.bin'), '--functions', str(at / 'functions.json'), '--root', f'{a:08X}']
+        for name, extra, stored in (('not seen whole', [], True), ('seen whole', ['--whole-title'], False),
+                                    ('seen whole with a module that reads it',
+                                     ['--whole-title', '--module', str(at / 'other.bin')], True)):
+            saved = sys.argv
+            sys.argv = ['ppc_translate', *common_args, '--namespace', 'n', '--out', str(at / 'out.h'), *extra]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    t.main()
+            finally:
+                sys.argv = saved
+            out = (at / 'out.h').read_text(encoding='utf-8')
+            check(('t_xer_byte_count = ' in out) == stored, f'a title {name}: the count stored is {stored}')
+
+        (at / 'titles' / 'x').mkdir(parents=True)
+        (at / 'docs' / 'data').mkdir(parents=True)
+        (at / 'docs' / 'data' / 'functions-x.json').write_text((at / 'functions.json').read_text())
+        (at / 'list.txt').write_text(f'{a:08X}\n')
+        main_module = {'file': 'default.xex', 'image': str(at / 'image.bin')}
+        reader = {'file': 'other.dll', 'image': str(at / 'other.bin')}
+        for name, listed, stored in (
+                ('with no module list', None, True),
+                ('whose list is complete', {'complete': True, 'modules': [main_module]}, False),
+                ('whose list is complete and has a reader', {'complete': True, 'modules': [main_module, reader]}, True),
+                ('whose list is not complete', {'complete': False, 'modules': [main_module]}, True),
+                ('with a module without an image',
+                 {'complete': True, 'modules': [main_module, {'file': 'mp.xex', 'image': None}]}, True),
+                ('with a listed image that is absent',
+                 {'complete': True, 'modules': [main_module, {'file': 'gone.dll', 'image': str(at / 'gone.bin')}]}, True),
+                ('with an empty list', {'complete': True, 'modules': []}, True)):
+            pipeline = {'image': str(at / 'image.bin'), 'xex': 'none'}
+            if listed is not None:
+                pipeline['code_modules'] = listed
+            (at / 'titles' / 'x' / 'pipeline.json').write_text(json.dumps(pipeline))
+            saved = sys.argv, ppc_bind.ROOT, t.import_libraries
+            ppc_bind.ROOT, t.import_libraries = at, lambda xex: ()
+            sys.argv = ['ppc_bind', '--title', 'x', '--list', str(at / 'list.txt'), '--pch', 'p.h', '--out',
+                        str(at / 'bind')]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    ppc_bind.main()
+            finally:
+                sys.argv, ppc_bind.ROOT, t.import_libraries = saved
+            bound = ''.join(f.read_text(encoding='utf-8') for f in (at / 'bind').iterdir() if f.is_file())
+            check('ctx.xer' in bound and ('t_xer_byte_count = ' in bound) == stored,
+                  f'ppc_bind on a title {name}: the count stored is {stored}')
+    keeps.KEEP_BYTE_COUNT = True
+
+
 def main():
+    byte_count()
     a, b, c, missing = t.IMAGE_BASE, t.IMAGE_BASE + 0x100, t.IMAGE_BASE + 0x200, t.IMAGE_BASE + 0x300
     # A calls C (a leaf), then B, then an address no function starts at; B calls A.
     image, sizes = image_of({a: [('bl', c), ('bl', b), ('bl', missing), BLR], b: [('bl', a), BLR], c: [BLR]})
@@ -93,7 +198,7 @@ def main():
             check(fence in body and 'ANY360_CPU_ENTER_GLOBAL_LOCK()' in body and 'ANY360_CPU_LEAVE_GLOBAL_LOCK()' in body,
                   'a section with the lock kept: its lock calls and fences')
         else:
-            check('ANY360_CPU_GLOBAL_LOCK_STATE()' in body and fence not in body and 'GLOBAL_LOCK()' not in body,
+            check('ctx.msr & 0x8000' in body and fence not in body and 'GLOBAL_LOCK()' not in body,
                   'a reservation section: no lock, no fence')
             check(body.count('ctx.msr =') == 2, 'a reservation section: both mtmsrd still update the msr')
     t.flow.KEEP_GLOBAL_LOCK = False

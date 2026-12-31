@@ -411,3 +411,7 @@ GPU functions, their cost per frame, owners and 100x targets: [gpu-functions.md]
 - [2026-12-30-gta4-0.1.1533](archive/2026-12-30-gta4-0.1.1533/): GTA IV on 0.1.1533: the cache partition is kept at the second start, its archives are still copied again (FileBasicInformation is accepted and not applied); docks verify of 702 million calls, 0 different
 - [2026-12-30-cpu-console-results](archive/2026-12-30-cpu-console-results/): each translated instruction gives the console's result where a document settles it, timed one at a time against ReXGlue's statement: 514 rows, 190 at their limit, 324 open, 0 bytes; the floating-point NaN rules, `stfs`, `srad` and `lwarx` cost time, the gain on loads is the bench's, not a title's (LIMITS.md, NOTES.md)
 - [2026-12-31-cpu-flow-bench](archive/2026-12-31-cpu-flow-bench/): translated branches, traps, mfmsr and mftb (`cpu_flow_bench`, two runs)
+- [2026-12-31-cpu-missing-forms](archive/2026-12-31-cpu-missing-forms/): lmw, stmw, the string forms, the FPSCR bit forms, mfvscr and mtvscr translated; their first times (two runs)
+- [2026-12-31-cpu-mfmsr](archive/2026-12-31-cpu-mfmsr/): translated `mfmsr` without the global lock (two `cpu_flow_bench` runs)
+- [2026-12-31-cpu-bench-lines](archive/2026-12-31-cpu-bench-lines/): rows for the instructions titles use that had no time of their own: hinted and indirect branches, `twi`, `lfdux` (two runs; NOTES.md)
+- [2026-12-31-cpu-mftb](archive/2026-12-31-cpu-mftb/): mftb: the ordered counter read is the cost; `rdtsc` goes back across threads; no code change.

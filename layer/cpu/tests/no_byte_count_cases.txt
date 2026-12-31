@@ -1,0 +1,4 @@
+# Translated with --whole-title: none of these words reads XER's byte count, so mtxer does not keep it.
+@20000 00000000
+# mtxer r3; blr
+mtxer_no_count 7C6103A6 4E800020

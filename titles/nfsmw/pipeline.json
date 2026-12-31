@@ -10,5 +10,11 @@
  "project_dir": "F:/NFSMW/re/ghidra-project",
  "decomp_dir": "F:/NFSMW/re/decomp",
  "ghidra": "C:/Tools/ghidra_12.1.4_PUBLIC",
- "language": "PowerPC:BE:64:A2ALT-32addr"
+ "language": "PowerPC:BE:64:A2ALT-32addr",
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "default.xex", "image": "F:/NFSMW/NFSMostWantedRewrite/out/image/default_image.bin"}
+    ]
+  }
 }

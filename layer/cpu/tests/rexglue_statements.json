@@ -106,6 +106,7 @@
  "ldx": {"word": "7C6B502A", "operands": "r3,r11,r10", "statements": ["ctx.r3.u64 = REX_LOAD_U64(ctx.r11.u32 + ctx.r10.u32);"]},
  "lfd": {"word": "CBABDE88", "operands": "f29,-8568(r11)", "statements": ["ctx.f29.u64 = REX_LOAD_U64(ctx.r11.u32 + -8568);"]},
  "lfdu": {"word": "CC0A0008", "operands": "f0,8(r10)", "statements": ["ea = 8 + ctx.r10.u32;", "ctx.f0.u64 = REX_LOAD_U64(ea);", "ctx.r10.u32 = ea;"]},
+ "lfdux": {"word": "7DAA44EE", "operands": "f13,r10,r8", "statements": ["ea = ctx.r10.u32 + ctx.r8.u32;", "ctx.f13.u64 = REX_LOAD_U64(ea);", "ctx.r10.u32 = ea;"]},
  "lfdx": {"word": "7FDBFCAE", "operands": "f30,r27,r31", "statements": ["ctx.f30.u64 = REX_LOAD_U64(ctx.r27.u32 + ctx.r31.u32);"]},
  "lfs": {"word": "C01E00A4", "operands": "f0,164(r30)", "statements": ["temp.u32 = REX_LOAD_U32(ctx.r30.u32 + 164);", "ctx.f0.f64 = double(temp.f32);"]},
  "lfsu": {"word": "C40B0010", "operands": "f0,16(r11)", "statements": ["ea = 16 + ctx.r11.u32;", "temp.u32 = REX_LOAD_U32(ea);", "ctx.f0.f64 = double(temp.f32);", "ctx.r11.u32 = ea;"]},

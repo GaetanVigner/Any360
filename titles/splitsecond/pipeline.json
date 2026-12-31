@@ -10,5 +10,13 @@
  "port_src": "F:/Split-Second/SplitSecondRewrite/src",
  "sdk": "F:/Split-Second/rexglue-sdk-src",
  "bind_macro": "ANY360_XDK_BIND",
- "image_base": "0x88000000"
+ "image_base": "0x88000000",
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "DEFAULT.XEX", "image": "F:/Split-Second/SplitSecondRewrite/out/image/default_image.bin"},
+      {"file": "SKIPPER.DLL", "image": "F:/Split-Second/SplitSecondRewrite/out/image/skipper_image.bin"},
+      {"file": "SPLITSECOND1.DLL", "image": "F:/Split-Second/SplitSecondRewrite/out/image/splitsecond1_image.bin"}
+    ]
+  }
 }

@@ -11,5 +11,11 @@
  "language": "PowerPC:BE:64:A2ALT-32addr",
  "project_dir": "F:/The simpsons/re/ghidra-project",
  "project_name": "simpsons",
- "decomp_dir": "F:/The simpsons/recomp-refresh/simpsons/src/decomp"
+ "decomp_dir": "F:/The simpsons/recomp-refresh/simpsons/src/decomp",
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "default.xex", "image": "F:/The simpsons/re/default_image.bin"}
+    ]
+  }
 }

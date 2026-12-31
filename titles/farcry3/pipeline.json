@@ -12,5 +12,12 @@
  "project_dir": "F:/FarCry3/re/ghidra-project",
  "project_name": "farcry3-seeded",
  "decomp_dir": "F:/FarCry3/FarCry3Rewrite/decomp",
- "max_cpu": 4
+ "max_cpu": 4,
+ "code_modules": {
+    "complete": false,
+    "modules": [
+      {"file": "default.xex", "image": "F:/FarCry3/FarCry3Rewrite/out/image/default_image.bin"},
+      {"file": "UplayBrowser.xex", "image": null}
+    ]
+  }
 }

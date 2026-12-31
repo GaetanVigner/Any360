@@ -12855,6 +12855,19 @@
 "limit":"open"
 },
 {
+"function":"lfdux (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":1.606,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"reference recompilation",
+"versus_ns":1.581,
+"speed":0.9844333748443337,
+"archive":"2026-12-31-cpu-bench-lines",
+"first":"2026-12-31-cpu-bench-lines",
+"limit":"open (slower than the reference recompilation)"
+},
+{
 "function":"lfdx (translated instruction)",
 "measure":"ns an instruction, registers in the context",
 "ns":0.366,
@@ -13393,6 +13406,19 @@
 "limit":"open"
 },
 {
+"function":"lmw (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":2.069,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
 "function":"LockCpu (direct, not bound)",
 "measure":"D3D native against the title",
 "ns":420.0,
@@ -13482,6 +13508,32 @@
 "speed":1.7,
 "archive":"2026-11-21-sys-step12-resolve",
 "first":"2026-11-18-sys-step12-fixed-costs",
+"limit":""
+},
+{
+"function":"lswi (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":2.056,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
+"function":"lswx (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":9.306,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
 "limit":""
 },
 {
@@ -13983,6 +14035,19 @@
 "ceiling":null,
 "of_bound":94.92753623188406,
 "limit":"limit, no reference"
+},
+{
+"function":"mcrfs (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":5.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
 },
 {
 "function":"mcrxr (translated instruction)",
@@ -15821,15 +15886,28 @@
 "limit":"open"
 },
 {
-"function":"mfxer (translated instruction)",
+"function":"mfvscr (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":0.309,
+"ns":0.294,
 "bytes":0.0,
 "allocs":0.0,
 "versus":null,
 "versus_ns":null,
 "speed":null,
-"archive":"2026-12-30-cpu-console-results",
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
+"function":"mfxer (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":0.825,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
 "first":"2026-12-30-cpu-console-results",
 "bound_ns":0.131,
 "bound_measured_ns":0.309,
@@ -15837,7 +15915,7 @@
 "differs":"",
 "bound_archive":"2026-12-30-cpu-console-results",
 "ceiling":null,
-"of_bound":42.394822006472495,
+"of_bound":15.87878787878788,
 "limit":"open"
 },
 {
@@ -16001,6 +16079,45 @@
 "limit":"limit < 100x"
 },
 {
+"function":"mtfsb0 (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":9.516,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
+"function":"mtfsb1 (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":9.503,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
+"function":"mtfsfi (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":1.775,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
 "function":"mtlr (translated instruction)",
 "measure":"ns an instruction, registers in the context",
 "ns":0.138,
@@ -16021,24 +16138,37 @@
 "limit":"limit < 100x"
 },
 {
-"function":"mtxer (translated instruction)",
+"function":"mtvscr (translated instruction)",
 "measure":"ns an instruction, registers in the context",
 "ns":0.391,
 "bytes":0.0,
 "allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
+"function":"mtxer (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":0.484,
+"bytes":0.0,
+"allocs":0.0,
 "versus":"reference recompilation",
-"versus_ns":0.391,
-"speed":1.0,
-"archive":"2026-12-30-cpu-console-results",
+"versus_ns":0.381,
+"speed":0.7871900826446281,
+"archive":"2026-12-31-cpu-missing-forms",
 "first":"2026-12-30-cpu-console-results",
 "bound_ns":0.131,
 "bound_measured_ns":0.391,
 "bound_basis":"open: own code has 11 instructions, not shown to be the least; bound: 1 context load, 1 store: 0.67 cycle",
 "differs":"",
 "bound_archive":"2026-12-30-cpu-console-results",
-"ceiling":2.984732824427481,
-"of_bound":33.50383631713555,
-"limit":"open"
+"ceiling":2.9083969465648853,
+"of_bound":27.066115702479344,
+"limit":"open (slower than the reference recompilation)"
 },
 {
 "function":"mulhd (translated instruction)",
@@ -21219,6 +21349,19 @@
 "limit":"open (slower than the reference recompilation)"
 },
 {
+"function":"stmw (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":0.431,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
 "function":"strchr (cold, found at the first byte)",
 "measure":"1 bytes, against the recompiled code",
 "ns":5.97,
@@ -24531,6 +24674,32 @@
 "ceiling":40.50819672131148,
 "of_bound":4.162401910610713,
 "limit":"open"
+},
+{
+"function":"stswi (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":0.469,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
+"function":"stswx (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":13.434,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-cpu-missing-forms",
+"first":"2026-12-31-cpu-missing-forms",
+"limit":""
 },
 {
 "function":"stvehx (translated instruction)",

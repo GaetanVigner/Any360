@@ -11,5 +11,11 @@
  "language": "PowerPC:BE:64:A2ALT-32addr",
  "project_dir": "F:/TDU/re/ghidra-project",
  "decomp_dir": "F:/TDU/re/decomp",
- "max_cpu": 4
+ "max_cpu": 4,
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "default.xex", "image": "F:/TDU/re/default_image.bin"}
+    ]
+  }
 }

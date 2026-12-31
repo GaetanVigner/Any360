@@ -236,13 +236,13 @@ def build_instructions(sdk, known, native):
     for t, k in known.items():
         for item in k['coverage'].get('instructions', []):
             counts[t][item['id']] += item['count']
-    translated, bound = cpu_tested.translated(sdk), native.get('instructions', [])
+    states, bound = cpu_tested.states(sdk), native.get('instructions', [])
     answers = xenon_isa.load(sdk, {ident for c in counts.values() for ident in c})
     rows = []
     for ident, mnemonic in sorted(mnemonics.items()):
         rows.append({'id': ident, 'mnemonic': mnemonic, 'family': coverage.family(mnemonic),
                      'reference': 'handled' if ident in dispatch else 'missing',
-                     'any360': 'native' if ident in bound else 'translated' if ident in translated else
+                     'any360': 'native' if ident in bound else states[ident] if ident in states else
                                'not_xenon' if answers[ident]['answer'] == 'other' else 'todo',
                      'xenon': answers[ident]['answer'],
                      **{k: mnemonics[answers[ident][k]] for k in ('of', 'reads', 'invalid_form_of') if k in answers[ident]},

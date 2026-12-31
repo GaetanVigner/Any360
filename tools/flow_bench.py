@@ -68,6 +68,8 @@ def conditional(name, bit, sense, ctr=None, to_return=False):
         bo = 12 if sense else 4
     else:
         bo = (8 if sense else 0) | (2 if ctr == 'z' else 0)
+    if name.endswith('-'):  # the hint "unlikely": BO's at = 10
+        bo |= 2 if ctr is None else 8
     word = (bclr if to_return else bc)(bo, bi)
 
     parts = []
@@ -127,6 +129,8 @@ def rows():
     senses = (('beq', 'eq', True), ('bne', 'eq', False), ('blt', 'lt', True), ('bge', 'lt', False), ('bgt', 'gt', True),
               ('ble', 'gt', False), ('bso', 'so', True), ('bns', 'so', False))
     out += [conditional(name, bit, sense) for name, bit, sense in senses]
+    out += [conditional(name + '-', bit, sense) for name, bit, sense in senses]
+    out += [conditional('bdnz-', None, True, 'nz'), conditional('bdz-', None, True, 'z')]
     out += [conditional('bdnz', None, True, 'nz'), conditional('bdz', None, True, 'z'),
             conditional('bdnzf', 'eq', False, 'nz'), conditional('bdnzt', 'eq', True, 'nz'),
             conditional('bdzf', 'eq', False, 'z')]
@@ -140,9 +144,17 @@ def rows():
                    {'call': ['ANY360_CPU_CALL_INDIRECT(ctx, base, ctx.ctr.u32);']},
                    [f'ctx.cr{CR}.eq = uint8_t(bit ^ 1u);'], 'conditional', 'bit'))
     out.append(jump_table())
+    # The indirect branches through the same stand-in: the dispatch itself is not in them.
+    out.append(row('bctr (tail call)', BCTR, ['REX_CALL_INDIRECT_FUNC(ctx.ctr.u32);', 'return;'], expect='none'))
+    link = f'ctx.lr = 0x{ADDRESS + 4:X};'
+    out.append(row('bctrl', BCTR | 1, [link, 'REX_CALL_INDIRECT_FUNC(ctx.ctr.u32);']))
+    out.append(row('blrl', 0x4E800021, ['{ auto old_lr = ctx.lr;', link, 'REX_CALL_INDIRECT_FUNC(uint32_t(old_lr)); }']))
 
     out += [trap('twllei', 0x0CDD0000, 29, 32, 0), trap('twlgei', 0x0CABFFFF, 11, 32, -1),
             trap('tdllei', 0x08CA0000, 10, 64, 0), trap('tdlgei', 0x08ABFFFF, 11, 64, -1)]
+
+    # twi 31, r0, imm: it always traps.
+    out.append(row('twi', 0x0FE00016, ['ppc_trap(ctx, base, 22);']))
 
     fence = 'std::atomic_thread_fence(std::memory_order_seq_cst);'
     mfmsr, msr_word = [fence, 'ctx.r9.u64 = REX_CHECK_GLOBAL_LOCK();'], 0x7D2000A6

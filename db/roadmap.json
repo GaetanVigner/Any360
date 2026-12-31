@@ -77,7 +77,7 @@
 {
 "id":"bl",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":2631588,
 "source":"static occurrences",
 "titles":{
@@ -169,7 +169,7 @@
 {
 "id":"beq-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":1390175,
 "source":"static occurrences",
 "titles":{
@@ -215,7 +215,7 @@
 {
 "id":"b",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":1006877,
 "source":"static occurrences",
 "titles":{
@@ -238,7 +238,7 @@
 {
 "id":"lfs",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":928329,
 "source":"static occurrences",
 "titles":{
@@ -261,7 +261,7 @@
 {
 "id":"bne-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":869079,
 "source":"static occurrences",
 "titles":{
@@ -307,7 +307,7 @@
 {
 "id":"stfs",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":698339,
 "source":"static occurrences",
 "titles":{
@@ -376,7 +376,7 @@
 {
 "id":"blr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":554908,
 "source":"static occurrences",
 "titles":{
@@ -629,7 +629,7 @@
 {
 "id":"bctrl",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":302825,
 "source":"static occurrences",
 "titles":{
@@ -652,7 +652,7 @@
 {
 "id":"blt-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":286913,
 "source":"static occurrences",
 "titles":{
@@ -721,7 +721,7 @@
 {
 "id":"fmuls",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":241033,
 "source":"static occurrences",
 "titles":{
@@ -767,7 +767,7 @@
 {
 "id":"ble-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":200624,
 "source":"static occurrences",
 "titles":{
@@ -836,7 +836,7 @@
 {
 "id":"bge-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":177303,
 "source":"static occurrences",
 "titles":{
@@ -974,7 +974,7 @@
 {
 "id":"fsubs",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":123506,
 "source":"static occurrences",
 "titles":{
@@ -997,7 +997,7 @@
 {
 "id":"bgt-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":112915,
 "source":"static occurrences",
 "titles":{
@@ -1043,7 +1043,7 @@
 {
 "id":"fadds",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":100853,
 "source":"static occurrences",
 "titles":{
@@ -1066,7 +1066,7 @@
 {
 "id":"fmadds",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":100463,
 "source":"static occurrences",
 "titles":{
@@ -1158,7 +1158,7 @@
 {
 "id":"vmulfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":78404,
 "source":"static occurrences",
 "titles":{
@@ -1457,7 +1457,7 @@
 {
 "id":"vmaddfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":50683,
 "source":"static occurrences",
 "titles":{
@@ -1572,7 +1572,7 @@
 {
 "id":"bdnz-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":35487,
 "source":"static occurrences",
 "titles":{
@@ -1733,7 +1733,7 @@
 {
 "id":"fdivs",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":31800,
 "source":"static occurrences",
 "titles":{
@@ -1848,7 +1848,7 @@
 {
 "id":"lfsx",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":27717,
 "source":"static occurrences",
 "titles":{
@@ -1894,7 +1894,7 @@
 {
 "id":"twi",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":27042,
 "source":"static occurrences",
 "titles":{
@@ -1917,7 +1917,7 @@
 {
 "id":"vsubfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":26641,
 "source":"static occurrences",
 "titles":{
@@ -1940,7 +1940,7 @@
 {
 "id":"vmsum3fp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":26158,
 "source":"static occurrences",
 "titles":{
@@ -1963,7 +1963,7 @@
 {
 "id":"beqlr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":25877,
 "source":"static occurrences",
 "titles":{
@@ -2078,7 +2078,7 @@
 {
 "id":"bctr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":21250,
 "source":"static occurrences",
 "titles":{
@@ -2101,7 +2101,7 @@
 {
 "id":"fctiwz",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":20882,
 "source":"static occurrences",
 "titles":{
@@ -2124,7 +2124,7 @@
 {
 "id":"divw",
 "family":"integer",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":20451,
 "source":"static occurrences",
 "titles":{
@@ -2239,7 +2239,7 @@
 {
 "id":"vmsum4fp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":18758,
 "source":"static occurrences",
 "titles":{
@@ -2330,7 +2330,7 @@
 {
 "id":"fmsubs",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":16157,
 "source":"static occurrences",
 "titles":{
@@ -2376,7 +2376,7 @@
 {
 "id":"stfsx",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":15338,
 "source":"static occurrences",
 "titles":{
@@ -2444,7 +2444,7 @@
 {
 "id":"vaddfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":14970,
 "source":"static occurrences",
 "titles":{
@@ -2490,7 +2490,7 @@
 {
 "id":"fnmsubs",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":14231,
 "source":"static occurrences",
 "titles":{
@@ -2513,7 +2513,7 @@
 {
 "id":"vnmsubfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":13750,
 "source":"static occurrences",
 "titles":{
@@ -2651,7 +2651,7 @@
 {
 "id":"fsqrts",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":11731,
 "source":"static occurrences",
 "titles":{
@@ -2742,7 +2742,7 @@
 {
 "id":"divwu",
 "family":"integer",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":10698,
 "source":"static occurrences",
 "titles":{
@@ -2765,7 +2765,7 @@
 {
 "id":"twllei",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":10659,
 "source":"static occurrences",
 "titles":{
@@ -2880,7 +2880,7 @@
 {
 "id":"bnelr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":10327,
 "source":"static occurrences",
 "titles":{
@@ -3043,7 +3043,7 @@
 {
 "id":"vsubfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":7457,
 "source":"static occurrences",
 "titles":{
@@ -3352,7 +3352,7 @@
 {
 "id":"mftb",
 "family":"system",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":4981,
 "source":"static occurrences",
 "titles":{
@@ -3375,7 +3375,7 @@
 {
 "id":"vrsqrtefp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":4956,
 "source":"static occurrences",
 "titles":{
@@ -3397,7 +3397,7 @@
 {
 "id":"vcmpeqfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":4879,
 "source":"static occurrences",
 "titles":{
@@ -3466,7 +3466,7 @@
 {
 "id":"mfocrf",
 "family":"system",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":4450,
 "source":"static occurrences",
 "titles":{
@@ -3488,7 +3488,7 @@
 {
 "id":"vcmpgtfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":4311,
 "source":"static occurrences",
 "titles":{
@@ -3509,7 +3509,7 @@
 {
 "id":"mulhw",
 "family":"integer",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":4268,
 "source":"static occurrences",
 "titles":{
@@ -3553,7 +3553,7 @@
 {
 "id":"vaddfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":4154,
 "source":"static occurrences",
 "titles":{
@@ -3640,7 +3640,7 @@
 {
 "id":"twlgei",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":3900,
 "source":"static occurrences",
 "titles":{
@@ -3707,7 +3707,7 @@
 {
 "id":"blelr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":3701,
 "source":"static occurrences",
 "titles":{
@@ -3749,7 +3749,7 @@
 {
 "id":"vmaddfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":3652,
 "source":"static occurrences",
 "titles":{
@@ -4047,7 +4047,7 @@
 {
 "id":"bdzf-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":2962,
 "source":"static occurrences",
 "titles":{
@@ -4121,7 +4121,7 @@
 {
 "id":"bgelr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":2593,
 "source":"static occurrences",
 "titles":{
@@ -4144,7 +4144,7 @@
 {
 "id":"stfsu",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":2492,
 "source":"static occurrences",
 "titles":{
@@ -4205,7 +4205,7 @@
 {
 "id":"vrefp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":2296,
 "source":"static occurrences",
 "titles":{
@@ -4328,7 +4328,7 @@
 {
 "id":"vcmpeqfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":2068,
 "source":"static occurrences",
 "titles":{
@@ -4441,7 +4441,7 @@
 {
 "id":"vminfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":1881,
 "source":"static occurrences",
 "titles":{
@@ -4462,7 +4462,7 @@
 {
 "id":"bltlr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":1878,
 "source":"static occurrences",
 "titles":{
@@ -4503,7 +4503,7 @@
 {
 "id":"mulhwu",
 "family":"integer",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":1832,
 "source":"static occurrences",
 "titles":{
@@ -4526,7 +4526,7 @@
 {
 "id":"vmaxfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":1830,
 "source":"static occurrences",
 "titles":{
@@ -4560,7 +4560,7 @@
 {
 "id":"vnmsubfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":1779,
 "source":"static occurrences",
 "titles":{
@@ -4626,7 +4626,7 @@
 {
 "id":"vcmpgefp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":1652,
 "source":"static occurrences",
 "titles":{
@@ -4647,7 +4647,7 @@
 {
 "id":"bdz-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":1630,
 "source":"static occurrences",
 "titles":{
@@ -4693,7 +4693,7 @@
 {
 "id":"lfsu",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":1589,
 "source":"static occurrences",
 "titles":{
@@ -4725,7 +4725,7 @@
 {
 "id":"vmaddcfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":1551,
 "source":"static occurrences",
 "titles":{
@@ -4770,7 +4770,7 @@
 {
 "id":"bgtlr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":1486,
 "source":"static occurrences",
 "titles":{
@@ -4833,7 +4833,7 @@
 {
 "id":"bso-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":1418,
 "source":"static occurrences",
 "titles":{
@@ -4904,7 +4904,7 @@
 {
 "id":"vsr",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":1297,
 "source":"static occurrences",
 "titles":{
@@ -5080,7 +5080,7 @@
 {
 "id":"vrsqrtefp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":987,
 "source":"static occurrences",
 "titles":{
@@ -5259,7 +5259,7 @@
 {
 "id":"vcmpgtfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":818,
 "source":"static occurrences",
 "titles":{
@@ -5361,7 +5361,7 @@
 {
 "id":"divdu",
 "family":"integer",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":751,
 "source":"static occurrences",
 "titles":{
@@ -5494,7 +5494,7 @@
 {
 "id":"lvewx",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":616,
 "source":"static occurrences",
 "titles":{
@@ -5531,7 +5531,7 @@
 {
 "id":"tdllei",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":578,
 "source":"static occurrences",
 "titles":{
@@ -5554,7 +5554,7 @@
 {
 "id":"vmaxfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":572,
 "source":"static occurrences",
 "titles":{
@@ -5641,7 +5641,7 @@
 {
 "id":"divd",
 "family":"integer",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":527,
 "source":"static occurrences",
 "titles":{
@@ -5685,7 +5685,7 @@
 {
 "id":"vminfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":515,
 "source":"static occurrences",
 "titles":{
@@ -5752,7 +5752,7 @@
 {
 "id":"fnmadds",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":477,
 "source":"static occurrences",
 "titles":{
@@ -5867,7 +5867,7 @@
 {
 "id":"vcmpgefp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":429,
 "source":"static occurrences",
 "titles":{
@@ -6013,7 +6013,7 @@
 {
 "id":"vrefp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":321,
 "source":"static occurrences",
 "titles":{
@@ -6047,7 +6047,7 @@
 {
 "id":"lfsux",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":280,
 "source":"static occurrences",
 "titles":{
@@ -6141,7 +6141,7 @@
 {
 "id":"vlogefp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":256,
 "source":"static occurrences",
 "titles":{
@@ -6208,7 +6208,7 @@
 {
 "id":"vrfim",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":206,
 "source":"static occurrences",
 "titles":{
@@ -6246,7 +6246,7 @@
 {
 "id":"frsqrte",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":203,
 "source":"static occurrences",
 "titles":{
@@ -6369,7 +6369,7 @@
 {
 "id":"vexptefp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":183,
 "source":"static occurrences",
 "titles":{
@@ -6435,7 +6435,7 @@
 {
 "id":"stfsux",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":167,
 "source":"static occurrences",
 "titles":{
@@ -6447,7 +6447,7 @@
 {
 "id":"tdlgei",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":158,
 "source":"static occurrences",
 "titles":{
@@ -6470,7 +6470,7 @@
 {
 "id":"bns-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":145,
 "source":"static occurrences",
 "titles":{
@@ -6618,7 +6618,7 @@
 {
 "id":"bdnzf-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":100,
 "source":"static occurrences",
 "titles":{
@@ -6908,7 +6908,7 @@
 {
 "id":"vexptefp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":53,
 "source":"static occurrences",
 "titles":{
@@ -7009,7 +7009,7 @@
 {
 "id":"vrfim128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":43,
 "source":"static occurrences",
 "titles":{
@@ -7036,7 +7036,7 @@
 {
 "id":"vcmpbfp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":41,
 "source":"static occurrences",
 "titles":{
@@ -7050,7 +7050,7 @@
 {
 "id":"bnslr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":39,
 "source":"static occurrences",
 "titles":{
@@ -7140,7 +7140,7 @@
 {
 "id":"bdzlr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":34,
 "source":"static occurrences",
 "titles":{
@@ -7255,7 +7255,7 @@
 {
 "id":"vcmpbfp",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":30,
 "source":"static occurrences",
 "titles":{
@@ -7361,7 +7361,7 @@
 {
 "id":"lvewx128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":24,
 "source":"static occurrences",
 "titles":{
@@ -7398,7 +7398,7 @@
 {
 "id":"vsl",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":24,
 "source":"static occurrences",
 "titles":{
@@ -7441,7 +7441,7 @@
 {
 "id":"bdnzt-",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":20,
 "source":"static occurrences",
 "titles":{
@@ -7479,7 +7479,7 @@
 {
 "id":"bsolr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":19,
 "source":"static occurrences",
 "titles":{
@@ -7490,7 +7490,7 @@
 {
 "id":"fres",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":18,
 "source":"static occurrences",
 "titles":{
@@ -7517,7 +7517,7 @@
 {
 "id":"lvehx",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":16,
 "source":"static occurrences",
 "titles":{
@@ -7529,7 +7529,7 @@
 {
 "id":"vlogefp128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":16,
 "source":"static occurrences",
 "titles":{
@@ -7585,7 +7585,7 @@
 {
 "id":"bnectr",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":14,
 "source":"static occurrences",
 "titles":{
@@ -7606,7 +7606,7 @@
 {
 "id":"blrl",
 "family":"branch / trap",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":13,
 "source":"static occurrences",
 "titles":{
@@ -7689,7 +7689,7 @@
 {
 "id":"vrfip128",
 "family":"VMX / VMX128",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":9,
 "source":"static occurrences",
 "titles":{
@@ -7759,7 +7759,7 @@
 {
 "id":"fctiw",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":4,
 "source":"static occurrences",
 "titles":{
@@ -7811,7 +7811,7 @@
 {
 "id":"lfdux",
 "family":"floating point",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":1,
 "source":"static occurrences",
 "titles":{
@@ -9763,7 +9763,7 @@
 {
 "id":"fcir",
 "family":"floating point",
-"state":"missing",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -9771,7 +9771,7 @@
 {
 "id":"fcirz",
 "family":"floating point",
-"state":"missing",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -10003,7 +10003,7 @@
 {
 "id":"lmw",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -10027,7 +10027,7 @@
 {
 "id":"lswi",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched (not run in a title)",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -10035,7 +10035,7 @@
 {
 "id":"lswx",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -10043,7 +10043,7 @@
 {
 "id":"lsx",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -10147,7 +10147,7 @@
 {
 "id":"mcrfs",
 "family":"floating point",
-"state":"missing",
+"state":"missing, decoded by the translator",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -10811,7 +10811,7 @@
 {
 "id":"mftbu",
 "family":"system",
-"state":"reference, decoded by the translator",
+"state":"translated, tested and benched (not run in a title)",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -10915,7 +10915,7 @@
 {
 "id":"mfvscr",
 "family":"VMX / VMX128",
-"state":"missing",
+"state":"missing, decoded by the translator",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11091,7 +11091,7 @@
 {
 "id":"mtfsb0",
 "family":"floating point",
-"state":"missing",
+"state":"missing, decoded by the translator",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11099,7 +11099,7 @@
 {
 "id":"mtfsb1",
 "family":"floating point",
-"state":"missing",
+"state":"missing, decoded by the translator",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11107,7 +11107,7 @@
 {
 "id":"mtfsfi",
 "family":"floating point",
-"state":"missing",
+"state":"missing, decoded by the translator",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11507,7 +11507,7 @@
 {
 "id":"mtvscr",
 "family":"VMX / VMX128",
-"state":"missing",
+"state":"missing, decoded by the translator",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11883,7 +11883,7 @@
 {
 "id":"stm",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11891,7 +11891,7 @@
 {
 "id":"stmw",
 "family":"load / store / cache",
-"state":"reference",
+"state":"translated, tested and benched; an undefined case unknown",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11907,7 +11907,7 @@
 {
 "id":"stsi",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched (not run in a title)",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11915,7 +11915,7 @@
 {
 "id":"stswi",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched (not run in a title)",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11923,7 +11923,7 @@
 {
 "id":"stswx",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched (not run in a title)",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -11931,7 +11931,7 @@
 {
 "id":"stsx",
 "family":"load / store / cache",
-"state":"missing",
+"state":"translated, tested and benched (not run in a title)",
 "uses":0,
 "source":"unused",
 "titles":{}

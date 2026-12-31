@@ -12,5 +12,11 @@
  "project_dir": "F:/Fable2/re/ghidra-project",
  "project_name": "fable2-seeded",
  "decomp_dir": "F:/Fable2/Fable2Rewrite/decomp",
- "max_cpu": 4
+ "max_cpu": 4,
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "default.xex", "image": "F:/Fable2/Fable2Rewrite/out/image/default_image.bin"}
+    ]
+  }
 }

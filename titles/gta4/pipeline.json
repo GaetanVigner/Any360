@@ -11,5 +11,11 @@
  "language": "PowerPC:BE:64:A2ALT-32addr",
  "project_dir": "F:/GTA4/re/ghidra-project",
  "decomp_dir": "F:/GTA4/re/decomp",
- "max_cpu": 4
+ "max_cpu": 4,
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "default.xex", "image": "F:/GTA4/GTA4Rewrite/out/image/default_image.bin"}
+    ]
+  }
 }

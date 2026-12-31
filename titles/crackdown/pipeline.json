@@ -14,5 +14,11 @@
  "project_name": "crackdown-seeded",
  "decomp_dir": "F:/Crackdown/crackdown-xbox360-recompiled/decomp",
  "verify_command": "powershell -File F:/Crackdown/crackdown-xbox360-recompiled/tools/test.ps1 -Filter guest_d3d_leaf_tests",
- "reference_sdk": "F:/Crackdown/crackdown-xbox360-recompiled/tools/rexglue/win-amd64"
+ "reference_sdk": "F:/Crackdown/crackdown-xbox360-recompiled/tools/rexglue/win-amd64",
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "Default.xex", "image": "F:/Crackdown/re/image.bin"}
+    ]
+  }
 }

@@ -11,12 +11,13 @@
 //   QueryGuestTickCount (one more call and a test of the check flag) is not linked. "mftb (processor)" reads a
 //   TimeBaseClock on the processor's counter. Hand: rdtsc times a fixed fraction, without the clock's segments, so a
 //   floor only.
-// - mfmsr: both take the runtime's global lock (rex::thread::global_critical_region, real) and read a lock count
-//   declared here as the title's generated header declares it. "mfmsr (reservation)": Any360 reads the count without
-//   the lock. Hand: a locked no-op and the count, which does not wait for a holder, so a floor only. Timed with no other
-//   thread. The value the console gives in MSR's other bits: unknown.
-// - traps: ppc_trap is a stand-in that counts; only the path where the trap is not taken is timed.
-// - bnectr: the indirect call is a stand-in (cpu_dispatch_bench times the dispatch itself).
+// - mfmsr: ReXGlue takes the runtime's global lock (rex::thread::global_critical_region, real) and read a lock count
+//   declared here as the title's generated header declares it. Any360 reads the context's msr, no lock; its
+//   "mfmsr (reservation)" row is without the fence. Hand: a locked no-op and the count, which does not wait for a
+//   holder, so a floor only. Timed with no other thread. The value the console gives in MSR's other bits: unknown.
+// - traps: ppc_trap is a stand-in that counts a conditional trap taken; of the conditional traps only the path where
+//   the trap is not taken is timed. "twi" (31, r0, imm) always traps: its time is the call into the stand-in.
+// - bctr, bctrl, blrl, bnectr: the indirect call is a stand-in (cpu_dispatch_bench times the dispatch itself).
 // - jumps to a label and returns ("b", "blr") compile to the host's own control flow.
 //
 //   cpu_flow_bench [runs] [processor mask] [row name ...]
@@ -57,7 +58,10 @@ inline std::atomic<int32_t>& ppc_global_lock_count_() {
   return count;
 }
 
-[[gnu::noinline, gnu::cold]] void TrapTaken(uint16_t) { ++g_trap_hits; }
+[[gnu::noinline, gnu::cold]] void TrapTaken(uint16_t type) {
+  __asm__ volatile("");
+  if (type == 0) ++g_trap_hits;  // a conditional trap; a type is twi 31's service code
+}
 inline void ppc_trap(PPCContext&, uint8_t*, uint16_t type) { TrapTaken(type); }
 
 [[gnu::noinline]] void IndirectTarget(PPCContext&, uint8_t*, uint32_t) { __asm__ volatile(""); }

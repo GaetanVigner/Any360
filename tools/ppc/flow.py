@@ -536,8 +536,8 @@ def reservation_sections(instructions):
 
 
 def free_reservation_sections(instructions):
-    """Takes the global lock out of reservation_sections(): `mfmsr` reads the lock's state without waiting
-    (ANY360_CPU_GLOBAL_LOCK_STATE()), the opening and closing `mtmsrd` keep their msr update. Their fences go too:
+    """Takes the global lock out of reservation_sections(): under --rexglue-rules `mfmsr` reads the lock's state without
+    waiting (ANY360_CPU_GLOBAL_LOCK_STATE(); elsewhere it already reads the thread's own EE), the opening and closing `mtmsrd` keep their msr update. Their fences go too:
     `mfmsr` / `mtmsrd` order no storage access on the console (only `sync` / `lwsync` / `eieio` do, and the guest keeps
     those), and the section's `stwcx.` / `stdcx.` is a locked compare and swap, a full fence on x86-64."""
     fence = 'std::atomic_thread_fence(std::memory_order_seq_cst);'

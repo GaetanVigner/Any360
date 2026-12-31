@@ -1,4 +1,5 @@
 """Moves to and from the special registers, the machine state, the time base and the condition register."""
+from ppc import common
 from ppc.common import CR_BITS, Unsupported
 
 
@@ -37,11 +38,13 @@ def decode_x(instr):
         return [f'ctx.cr{f}.lt = ctx.xer.so;', f'ctx.cr{f}.gt = ctx.xer.ov;', f'ctx.cr{f}.eq = ctx.xer.ca;',
                 f'ctx.cr{f}.so = 0;', 'ctx.xer.so = ctx.xer.ov = ctx.xer.ca = 0;']
     if xo == 83 and not ra and not rb:
-        return ['std::atomic_thread_fence(std::memory_order_seq_cst);',
-                f'ctx.r{rd}.u64 = ANY360_CPU_CHECK_GLOBAL_LOCK();']
+        read = 'ANY360_CPU_CHECK_GLOBAL_LOCK()' if common.REFERENCE_RULES else 'ctx.msr & 0x8000'
+        return ['std::atomic_thread_fence(std::memory_order_seq_cst);', f'ctx.r{rd}.u64 = {read};']
     if xo == 178 and ra == 1 and not rb:
+        # r13 holds the PCR's address, whose bit 0x8000 is clear on the console and may be set here.
+        bits = 0x8020 if rd != 13 or common.REFERENCE_RULES else 0x20
         return ['std::atomic_thread_fence(std::memory_order_seq_cst);',
-                f'ctx.msr = (ctx.r{rd}.u32 & 0x8020) | (ctx.msr & ~0x8020);',
+                f'ctx.msr = (ctx.r{rd}.u32 & 0x{bits:X}) | (ctx.msr & ~0x8020);',
                 'ANY360_CPU_ENTER_GLOBAL_LOCK();' if rd == 13 else 'ANY360_CPU_LEAVE_GLOBAL_LOCK();']
     if xo == 371:
         tbr = ra | (rb << 5)

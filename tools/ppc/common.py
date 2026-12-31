@@ -8,6 +8,8 @@ CR_BITS = ('lt', 'gt', 'eq', 'so')
 # two differ, for the comparisons of whole functions with the titles' recompiled code (tools/cpu_e2e.py): what they
 # prove is everything but those results, which cpu_isa_tests proves one instruction at a time.
 REFERENCE_RULES = False
+# Whether mtxer keeps XER's byte count for lswx, stswx and mfxer (--whole-title turns it off for a title with none).
+KEEP_BYTE_COUNT = True
 
 
 class Unsupported(Exception):

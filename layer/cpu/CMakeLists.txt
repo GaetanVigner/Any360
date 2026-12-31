@@ -18,6 +18,30 @@ add_custom_command(
 
 set(CPU_TEST_OPTIONS -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-parameter)
 
+# The halfword shifts in ppc_half_shift.h's form and in ppc_vector_integer.h's: each against one model, and against
+# each other.
+add_executable(cpu_half_shift_tests tests/cpu_half_shift_tests.cpp)
+add_executable(cpu_half_shift_vector_tests tests/cpu_half_shift_tests.cpp)
+target_compile_definitions(cpu_half_shift_vector_tests PRIVATE ANY360_TEST_PPC_VECTOR_AVX2)
+add_executable(cpu_half_shift_compare_tests tests/cpu_half_shift_compare_tests.cpp)
+foreach(test cpu_half_shift_tests cpu_half_shift_vector_tests cpu_half_shift_compare_tests)
+  target_link_libraries(${test} PRIVATE any360_xdk)
+  target_compile_options(${test} PRIVATE ${CPU_TEST_OPTIONS})
+  add_test(NAME ${test} COMMAND ${test})
+endforeach()
+
+add_custom_command(
+  OUTPUT ${CPU_GENERATED}/cpu_no_byte_count_cases.h
+  COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/ppc_translate.py --cases ${CMAKE_CURRENT_SOURCE_DIR}/tests/no_byte_count_cases.txt
+          --bench-cases --whole-title --namespace any360::cpu::translated::no_byte_count --out ${CPU_GENERATED}/cpu_no_byte_count_cases.h
+  DEPENDS ${ANY360_CPU_TRANSLATOR} ${CMAKE_CURRENT_SOURCE_DIR}/tests/no_byte_count_cases.txt
+  VERBATIM)
+add_executable(cpu_no_byte_count_tests tests/cpu_no_byte_count_tests.cpp ${CPU_GENERATED}/cpu_no_byte_count_cases.h)
+target_include_directories(cpu_no_byte_count_tests PRIVATE ${CPU_GENERATED} tests)
+target_link_libraries(cpu_no_byte_count_tests PRIVATE any360_xdk)
+target_compile_options(cpu_no_byte_count_tests PRIVATE ${CPU_TEST_OPTIONS})
+add_test(NAME cpu_no_byte_count_tests COMMAND cpu_no_byte_count_tests)
+
 add_executable(cpu_isa_tests tests/cpu_isa_tests.cpp ${CPU_GENERATED}/cpu_isa_cases.h)
 target_include_directories(cpu_isa_tests PRIVATE ${CPU_GENERATED} tests)
 target_link_libraries(cpu_isa_tests PRIVATE any360_xdk)
@@ -183,6 +207,7 @@ function(any360_cpu_bind target)
     COMMAND ${ANY360_CPU_PYTHON} -I ${ANY360_CPU_TOOLS}/ppc_bind.py --title ${BIND_TITLE} --list ${BIND_LIST}
             --pch ${BIND_PCH} --out ${dir}
     DEPENDS ${BIND_LIST} ${ANY360_CPU_TOOLS}/ppc_bind.py ${ANY360_CPU_TRANSLATOR}
+            ${ANY360_ROOT}/titles/${BIND_TITLE}/pipeline.json
     VERBATIM)
   target_sources(${target} PRIVATE ${dir}/any360_cpu_bind.cpp)
   target_include_directories(${target} PRIVATE ${dir})

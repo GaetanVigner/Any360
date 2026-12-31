@@ -12,5 +12,11 @@
  "project_dir": "F:/Sonic/re/ghidra-project",
  "project_name": "sonic06-seeded",
  "decomp_dir": "F:/Sonic/SonicTheHedgehogRewrite/decomp",
- "max_cpu": 4
+ "max_cpu": 4,
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "default.xex", "image": "F:/Sonic/SonicTheHedgehogRewrite/out/image/default_image.bin"}
+    ]
+  }
 }

@@ -12,5 +12,11 @@
  "project_dir": "F:/Forza2/re/ghidra-project",
  "project_name": "forza2-seeded",
  "decomp_dir": "F:/Forza2/Forza2Rewrite/decomp",
- "max_cpu": 4
+ "max_cpu": 4,
+ "code_modules": {
+    "complete": true,
+    "modules": [
+      {"file": "default.xex", "image": "F:/Forza2/Forza2Rewrite/out/image/default_image.bin"}
+    ]
+  }
 }
