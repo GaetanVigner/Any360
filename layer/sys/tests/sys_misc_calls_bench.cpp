@@ -33,6 +33,8 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(MultiByteToWideChar) X(WideCharToMultiByte) X(wsprintfA) X(wsprintfW) X(IsBadReadPtr) X(IsBadWritePtr)     \
   X(LocalAlloc) X(LocalFree) X(FileTimeToLocalFileTime) X(GetLocalTime) X(_scprintf) X(_scwprintf)             \
   X(_vscprintf) X(RtlUniform) X(KeInitializeMutant) X(KeReleaseMutant) X(KeCancelTimer)                        \
+  X(XAudioGetDuckerAttackTime) X(XAudioGetDuckerHoldTime) X(XAudioGetDuckerLevel)                              \
+  X(XAudioGetDuckerReleaseTime) X(XAudioGetDuckerThreshold)                                                     \
   X(KeStallExecutionProcessor) X(NtQueryTimer) X(NtQueryIoCompletion)
 #define REFERENCE(name) extern "C" void __imp__##name(PPCContext& ctx, uint8_t* base);
 BENCH_CALLS(REFERENCE)
@@ -211,6 +213,11 @@ int main(int argc, char** argv) {
       {CALL(_scwprintf), {kFmtW, kWide, 12345}, 100000},
       {CALL(_vscprintf), {kFmtA, kList}, 100000},
       {CALL(RtlUniform), {kOut}, 100000},
+      {CALL(XAudioGetDuckerAttackTime), {}, 100000},
+      {CALL(XAudioGetDuckerHoldTime), {}, 100000},
+      {CALL(XAudioGetDuckerLevel), {}, 100000},
+      {CALL(XAudioGetDuckerReleaseTime), {}, 100000},
+      {CALL(XAudioGetDuckerThreshold), {}, 100000},
       {CALL(KeInitializeMutant), {kMutantAt, 0}, 100000},
       {CALL(KeReleaseMutant), {kMutantAt, 1, 0, 0}, 100000,
        [] { guest.Store32(kMutantAt + 4, 0), guest.Store32(kMutantAt + kMutantOwner, kBenchThread); }},

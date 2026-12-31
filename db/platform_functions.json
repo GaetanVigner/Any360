@@ -43,7 +43,7 @@
       "repo": "5d8ce33 2026-12-25 (fork/main)",
       "middleware": {"Lua": 600, "Havok": 2699, "Bink": 127, "other middleware": 2141},
       "waiting_for_check": {"D3D runtime": 1, "CRT": 1},
-      "ready_left_out": {"no_address": 28, "not_recorded": 2}
+      "ready_left_out": {"no_address": 36, "not_recorded": 4}
     },
     "simpsons": {
       "estimated": false,
@@ -87,6 +87,8 @@
         {"name": "D3D_SurfaceViewport", "address": "0x8243D198", "proven": false},
         {"name": "XAudio I3DL2 process", "address": "0x82C51D90", "proven": false},
         {"name": "XAudio XMA submit", "address": "0x82C4B4C8", "proven": false},
+        {"name": "XAudio fill 128", "address": "0x82C6E8D8", "proven": false},
+        {"name": "XAudio fill 16384", "address": "0x82C6E808", "proven": false},
         {"name": "ceil", "address": "0x82A3FE50", "proven": false}
       ],
       "note": "Sorted 2026-11-30: none covered (no D3D parent is bound in this title yet), none pacing. The XAudio fills, png_read_filter_row and inflate_fast were not called on the route (title screen into the first level): bound once a run calls them. Bound behind simpsons_ready_natives (off by default) until the in-game check, 2026-12-02: _add_exp, _isnan, _sptype, mbtowc, wcscpy, wcslen, wcsncpy, SetPixelShader, SetVertexShader and the dirty words, on the title's D3D layout (titles/simpsons/d3d_layout.json). Left out: tolower and toupper (outside the library ranges of modules.json), DrawVertices, DrawIndexedVertices, BeginVertices, DrawVerticesUP, Clear, BeginTiling, EndTiling and LoadShaderLiterals (they need the runtime wiring Crackdown gives d3d_draw), SetTexture, Resolve, SetPredication and InternalClearDraw (not matched by instructions: titles/simpsons/d3d_names.json).",
@@ -100,7 +102,7 @@
       "repo": "6dca86d5 2026-12-30 (fork/main)",
       "middleware": {"Lua": 883, "Havok": 6789},
       "waiting_for_check": {"D3DX / XGraphics": 2, "CRT": 10, "audio (XAudio, XMA)": 5},
-      "ready_left_out": {"no_address": 63, "not_recorded": 7},
+      "ready_left_out": {"no_address": 71, "not_recorded": 7},
       "optional_build": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)",
       "unproven": [
         {"address": "0x82441470", "name": "", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed"},
@@ -173,12 +175,12 @@
         {"name": "GetLastError", "why": "1.0x driving; docs/NATIVE_FUNCTIONS.md, 2026-11-27"},
         {"name": "SetLastError", "why": "0.98x driving; docs/NATIVE_FUNCTIONS.md, 2026-11-27"}
       ],
-      "proofs": {"D3D runtime": {"100x": 1, "limit": 29, "open": 36, "unmeasured": 3}, "CRT": {"limit": 10, "open": 14, "unmeasured": 1}, "XAPI": {"limit": 1, "open": 4}, "audio (XAudio, XMA)": {"open": 10, "unmeasured": 2}},
+      "proofs": {"D3D runtime": {"100x": 1, "limit": 29, "open": 36, "unmeasured": 3}, "CRT": {"limit": 10, "open": 14, "unmeasured": 1}, "XAPI": {"limit": 1, "open": 4}, "audio (XAudio, XMA)": {"open": 12}},
       "counted": "2026-12-30",
       "repo": "33dd89b 2026-12-26 (origin/master)",
       "middleware": {"Havok": 8156, "Bink": 205},
       "waiting_for_check": {},
-      "ready_left_out": {"no_address": 97, "not_recorded": 3}
+      "ready_left_out": {"no_address": 103, "not_recorded": 5}
     },
     "codbo": {
       "estimated": false,
@@ -216,7 +218,7 @@
       "repo": "e743e24 2026-12-26 (origin/main)",
       "middleware": {"Bink": 130},
       "waiting_for_check": {"D3D runtime": 1, "CRT": 1},
-      "ready_left_out": {"no_address": 164, "not_recorded": 2}
+      "ready_left_out": {"no_address": 174, "not_recorded": 2}
     },
     "mirrorsedge": {
       "estimated": false,
@@ -265,7 +267,7 @@
       "repo": "b919322 2026-12-26 (origin/main)",
       "middleware": {"Bink": 107, "PhysX": 4831},
       "waiting_for_check": {"CRT": 2},
-      "ready_left_out": {"no_address": 147, "not_recorded": 4}
+      "ready_left_out": {"no_address": 157, "not_recorded": 4}
     },
     "splitsecond": {
       "estimated": false,
@@ -302,7 +304,7 @@
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x8888A498", "proven": false}
       ],
       "waiting_for_check": {"CRT": 1},
-      "ready_left_out": {"no_address": 186}
+      "ready_left_out": {"no_address": 196}
     },
     "svr2009": {
       "estimated": false,
@@ -326,12 +328,13 @@
         {"name": "D3DDevice_SetPredication", "address": "0x8225E518", "proven": true},
         {"name": "D3D_BlockUntilIdle", "address": "0x82256BE0", "proven": false},
         {"name": "D3D_RingMakeSpace", "address": "0x82256938", "proven": false},
+        {"name": "GetProcessHeap", "address": "0x82251D30", "proven": false},
         {"name": "XAudio I3DL2 process", "address": "0x8275F548", "proven": false},
         {"name": "XAudio XMA submit", "address": "0x8275A458", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x8246EE60", "proven": false}
       ],
       "waiting_for_check": {"CRT": 1},
-      "ready_left_out": {"no_address": 151, "not_recorded": 4}
+      "ready_left_out": {"no_address": 160, "not_recorded": 4}
     },
     "burnoutparadise": {
       "estimated": false,
@@ -384,7 +387,7 @@
         {"name": "strstr", "address": "0x8278EC08", "proven": true},
         {"name": "toupper", "address": "0x82790458", "proven": true}
       ],
-      "ready_left_out": {"no_address": 162}
+      "ready_left_out": {"no_address": 172}
     },
     "fable2": {
       "estimated": false,
@@ -409,7 +412,7 @@
         {"name": "D3DVertexBuffer_Unlock", "address": "0x82B98750", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x82B59D28", "proven": false}
       ],
-      "ready_left_out": {"no_address": 172, "not_recorded": 30, "slower": 2}
+      "ready_left_out": {"no_address": 182, "not_recorded": 30, "slower": 2}
     },
     "farcry3": {
       "estimated": false,
@@ -494,6 +497,7 @@
         {"name": "D3D_SetHiZControlByte1", "address": "0x83660640", "proven": true},
         {"name": "D3D_TextureDimensions", "address": "0x83655630", "proven": true},
         {"name": "GetLastError", "address": "0x82346D00", "proven": true},
+        {"name": "GetProcessHeap", "address": "0x82346BE0", "proven": false},
         {"name": "SetLastError", "address": "0x82346CB0", "proven": true},
         {"name": "XMemCpy", "address": "0x8362ACA0", "proven": true},
         {"name": "XMemSet", "address": "0x8362B990", "proven": true},
@@ -520,7 +524,7 @@
         {"name": "wcsstr", "address": "0x83611AF8", "proven": true},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x8368ABE8", "proven": false}
       ],
-      "ready_left_out": {"no_address": 130}
+      "ready_left_out": {"no_address": 139}
     },
     "forza2": {
       "estimated": false,
@@ -577,6 +581,7 @@
         {"name": "D3D_SwapPacket", "address": "0x8236C688", "proven": false},
         {"name": "D3D_TileOps", "address": "0x823818D8", "proven": false},
         {"name": "D3D_WindowScissorPackets", "address": "0x8236E780", "proven": true},
+        {"name": "GetProcessHeap", "address": "0x824117B8", "proven": false},
         {"name": "XAudio I3DL2 process", "address": "0x823F1588", "proven": false},
         {"name": "XAudio XMA submit", "address": "0x823E9AC8", "proven": false},
         {"name": "_add_exp", "address": "0x8241CFF8", "proven": true},
@@ -585,7 +590,7 @@
         {"name": "wcscpy", "address": "0x82416D10", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x82802458", "proven": false}
       ],
-      "ready_left_out": {"no_address": 37, "not_recorded": 2}
+      "ready_left_out": {"no_address": 41, "not_recorded": 7}
     },
     "gta4": {
       "estimated": false,
@@ -633,7 +638,7 @@
         {"name": "strchr", "address": "0x8298FEB0", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x828087F0", "proven": false}
       ],
-      "ready_left_out": {"no_address": 154}
+      "ready_left_out": {"no_address": 162, "not_recorded": 2}
     },
     "nfsmw": {
       "estimated": false,
@@ -646,7 +651,7 @@
         "audio (XAudio, XMA)": [1131, 7],
         "Xbox Live and voice (XOnline, XHV)": [887, 0]
       },
-      "proofs": {"D3D runtime": {"100x": 1, "open": 2, "unmeasured": 1}, "D3DX / XGraphics": {"unmeasured": 1}, "CRT": {"limit": 10, "open": 15, "unmeasured": 20}, "XAPI": {"limit": 1, "open": 3}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 2}},
+      "proofs": {"D3D runtime": {"100x": 1, "open": 2, "unmeasured": 1}, "D3DX / XGraphics": {"unmeasured": 1}, "CRT": {"limit": 10, "open": 15, "unmeasured": 20}, "XAPI": {"limit": 1, "open": 3}, "audio (XAudio, XMA)": {"open": 7}},
       "counted": "2026-12-30",
       "repo": "e98d689 2026-12-25 (origin/main)",
       "note": "Library ranges from titles/nfsmw/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default.",
@@ -665,7 +670,7 @@
         {"name": "mbtowc", "address": "0x826D3540", "proven": false},
         {"name": "wcscpy", "address": "0x82850568", "proven": false}
       ],
-      "ready_left_out": {"no_address": 195, "slower": 1}
+      "ready_left_out": {"no_address": 201, "not_recorded": 2, "slower": 1}
     },
     "sonic06": {
       "estimated": false,
@@ -720,7 +725,7 @@
         {"name": "wcscpy", "address": "0x826E44D0", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x826DD850", "proven": false}
       ],
-      "ready_left_out": {"no_address": 149, "not_recorded": 3}
+      "ready_left_out": {"no_address": 157, "not_recorded": 5}
     }
   }
 }

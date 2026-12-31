@@ -235,8 +235,8 @@
   "used": 508,
   "any360": {
    "native": 945,
-   "stub": 48,
-   "todo": 1954
+   "stub": 53,
+   "todo": 1949
   },
   "reference": {
    "implemented": 517,
@@ -265,10 +265,10 @@
   }
  },
  "xdk": {
-  "total": 391,
+  "total": 393,
   "any360": {
-   "native": 253,
-   "todo": 88,
+   "native": 263,
+   "todo": 80,
    "title_code": 50
   },
   "unnamed_by_title": {

@@ -3126,7 +3126,7 @@ void XamMessageTests() {
       {0xFC, 0x58009, kFailed, 4},
       {0xFC, 0x5800C, kFailed, 1},
       {0xFC, 0x5800D, kFailed, 1},
-      {0xFC, 0x5800E, kFailed, 13},
+      {0xFC, 0x5800E, kAccepted, 13},
       {0xFC, 0x58014, kFailed, 2},
       {0xFC, 0x58015, kFailed, 2},
       {0xFC, 0x58016, kFailed, 2},
@@ -3185,21 +3185,50 @@ void XamMessageTests() {
       if (i) CHECK(rows[i - 1].id < rows[i].id);
     }
   }
-  CHECK(!xmsg::KnownApp(0xF4) && !xmsg::Find(0xF4, 0x50001F) && !xmsg::Find(0xFC, 0x5800E));
+  CHECK(!xmsg::KnownApp(0xF4) && !xmsg::Find(0xF4, 0x50001F) && !xmsg::Find(0xFC, 0x5800F));
   // A null buffer: nothing written, the same answer.
   CHECK(XamState().MsgInProcessCall(g, 0xFC, 0x58006, 0, 0) == 0 && XamState().MsgInProcessCall(g, 0xFC, 0x58004, 0, 0) == 0);
+  // XUserMuteListQuery: FALSE at the address given; a length in its place is left alone.
+  const uint32_t muted = kHeap + 0x100;  // above the first 64 KB, where no address is
+  g.Store32(muted, 0xEEEEEEEE);
+  CHECK(XamState().MsgInProcessCall(g, 0xFC, 0x5800E, buf, muted) == 0 && !g.Load32(muted));
+  pattern();
+  CHECK(XamState().MsgStartIORequest(g, 0xFC, 0x5800E, 0, buf, 16, 0) == 0 && untouched(0));
+  // XSessionArbitrationRegister: no registrant.
+  const uint32_t results = out + 0x100, specs = out + 0x400;
+  std::memset(g.host(results), 0xEE, 64);
+  g.Store32(buf + 24, results);
+  CHECK(XamState().MsgInProcessCall(g, 0xFB, 0xB001A, buf, 32) == 0 && !g.Load32(results) && !g.Load32(results + 4) &&
+        g.Load32(results + 8) == 0xEEEEEEEE);
+  // XUserReadStats: a view for each spec, with no rows.
+  std::memset(g.host(results), 0xEE, 64);
+  g.Store32(specs, 0x11), g.Store32(specs + 136, 0x22);
+  g.Store32(buf + 12, 2), g.Store32(buf + 16, specs), g.Store32(buf + 20, 40), g.Store32(buf + 24, results);
+  CHECK(XamState().MsgInProcessCall(g, 0xFB, 0xB0021, buf, 28) == 0);
+  CHECK(g.Load32(results) == 2 && g.Load32(results + 4) == results + 8);
+  CHECK(g.Load32(results + 8) == 0x11 && g.Load32(results + 24) == 0x22);
+  for (uint32_t at : {12u, 16u, 20u, 28u, 32u, 36u}) CHECK(!g.Load32(results + at));
+  CHECK(g.Load32(results + 40) == 0xEEEEEEEE);
+  // Results too small for the views: no view. Too small for that: nothing written.
+  std::memset(g.host(results), 0xEE, 64);
+  g.Store32(buf + 20, 39);
+  CHECK(XamState().MsgInProcessCall(g, 0xFB, 0xB0021, buf, 28) == 0 && !g.Load32(results) && !g.Load32(results + 4) &&
+        g.Load32(results + 8) == 0xEEEEEEEE);
+  std::memset(g.host(results), 0xEE, 64);
+  g.Store32(buf + 20, 7);
+  CHECK(XamState().MsgInProcessCall(g, 0xFB, 0xB0021, buf, 28) == 0 && g.Load32(results) == 0xEEEEEEEE);
   // One log line an unknown app and id, whatever the call and however often.
   lines.clear();
   xmsg::SetLog([&](const std::string& line) { lines.push_back(line); });
   for (int i = 0; i < 3; ++i) {
-    XamState().MsgInProcessCall(g, 0xFC, 0x5800E, buf, 0);
-    XamState().MsgStartIORequest(g, 0xFC, 0x5800E, 0, buf, 0);
+    XamState().MsgInProcessCall(g, 0xFC, 0x5800F, buf, 0);
+    XamState().MsgStartIORequest(g, 0xFC, 0x5800F, 0, buf, 0);
     XamState().MsgInProcessCall(g, 0xF4, 0x50001F, buf, 0);
   }
   XamState().MsgInProcessCall(g, 0xFC, 0x58009, buf, 0);
-  XamState().MsgInProcessCall(g, 0xFB, 0x5800E, buf, 0);
+  XamState().MsgInProcessCall(g, 0xFB, 0x5800F, buf, 0);
   CHECK(lines.size() == 4);
-  CHECK(lines.size() == 4 && lines[0] == "xam: message 0x0005800E to app 0xFC: not known, E_FAIL as the reference" &&
+  CHECK(lines.size() == 4 && lines[0] == "xam: message 0x0005800F to app 0xFC: not known, E_FAIL as the reference" &&
         lines[1] == "xam: message 0x0050001F to app 0xF4: no such app, E_NOTFOUND as the reference");
   XamState().MsgInProcessCall(g, 0xFC, 0x58006, buf, 0);  // a known id logs nothing
   CHECK(lines.size() == 4);

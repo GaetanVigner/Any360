@@ -47,7 +47,7 @@ ENGINES_H = HOST / 'engine_natives.h'
 STATE_H = ROOT / 'layer' / 'xdk' / 'include' / 'any360' / 'xdk' / 'd3d_state.h'
 
 FAMILIES = [('D3D', ('D3D',)), ('C runtime', ('CRT',)), ('XAPI and fibers', ('XAPI',)), ('XAudio', ('XAudio',)),
-            ('Engines', ('Lionhead',)), ('Third-party libraries', ('Havok', 'libpng', 'zlib'))]
+            ('Engines', ('Lionhead',)), ('Third-party libraries', ('Havok', 'Lua', 'libpng', 'zlib'))]
 STATES = ('proven', 'to_review', 'proven_before_change', 'to_prove', 'title_code')
 SHOWN = {'proven': 'proven', 'to_review': 'proven, to review', 'proven_before_change': 'proven before its last change',
          'to_prove': 'to prove', 'title_code': "title's code kept"}
@@ -108,7 +108,7 @@ def members(text, enum):
 
 def code_kinds():
     """Everything a port can bind, as the headers have it: {'macros': {name: its number of arguments}, 'handlers': the
-    handlers of xdk_natives.h and guest_fibers.h, 'state': the D3dState kinds, 'draw': d3d_draw.h's, 'engine': the
+    handlers of xdk_natives.h, xapi_natives.h, lua_natives.h and guest_fibers.h, 'state': the D3dState kinds, 'draw': d3d_draw.h's, 'engine': the
     engines' bind macros}, and the handler each XAudio macro names."""
     natives, draw = NATIVES_H.read_text(encoding='utf-8'), DRAW_H.read_text(encoding='utf-8')
     xapi, lua = XAPI_H.read_text(encoding='utf-8'), LUA_H.read_text(encoding='utf-8')
@@ -120,7 +120,7 @@ def code_kinds():
             h = re.search(r'rexglue::xdk::((?:XAudio|Zlib|Lua)\w+)\(', m.group(3))
             if h:
                 named[m.group(1)] = h.group(1)
-    handlers = {h for text in (natives, lua, FIBERS_H.read_text(encoding='utf-8')) for h in HANDLER.findall(text)
+    handlers = {h for text in (natives, xapi, lua, FIBERS_H.read_text(encoding='utf-8')) for h in HANDLER.findall(text)
                 if not h.startswith('Run') and not h.endswith('With')}
     kinds = state_kinds(natives)
     kinds |= {f'Field<{k}>' for k in re.findall(r'^inline constexpr D3dField (k\w+) =', state, re.M)}

@@ -54,7 +54,10 @@ NOT_COMPARED = ('XMemCreateDecompressionContext', 'XMemResetDecompressionContext
                 'XapiSetEvent', 'XapiResetEvent', 'XapiPulseEvent', 'XapiReleaseSemaphore',
                 'XapiReleaseMutex', 'XapiCloseHandle', 'XapiWaitForSingleObject', 'XapiWaitForSingleObjectEx',
                 'XapiSleep', 'XapiSleepEx', 'XapiSwitchToThread', 'XapiCancelOverlapped',
-                'XapiSetLastNtError', 'XapiCreateEventA', 'XapiUserGetXuid', 'XapiUserCheckPrivilege')
+                'XapiSetLastNtError', 'XapiCreateEventA', 'XapiUserGetXuid', 'XapiUserCheckPrivilege',
+                'CrtVectorConstructorIterator', 'CrtVectorDestructorIterator', 'XapiGetProcessHeap',
+                'LuaIndex2Adr', 'LuaHGetStr', 'LuaTGetTm',
+                'LuaBarrierF', 'LuaLinkUpvalue')
 
 
 def version(text):

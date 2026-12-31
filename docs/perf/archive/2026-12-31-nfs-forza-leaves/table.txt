@@ -1,0 +1,16 @@
+ok     828612E8 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     828613B8 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+constructor: 4920 calls, 0 different; control 40 different
+destructor: 4920 calls, 0 different; control 40 different
+xdk_crt_vector_iterator_tests: 612 checks, 0 failing
+128 floats: 200 calls, 0 different; control 200 different
+16384 floats: 40 calls, 0 different; control 40 different
+xdk_xaudio_fill_counts_tests: 484 checks, 0 failing
+xdk_xapi_heap_tests: 4003 checks, 0 failing
+index2adr: 18789 calls, 0 different; control 690 of 1866 different
+luaH_getstr: 20000 calls, 0 different; control 1173 of 2000 different
+luaT_gettm: 20000 calls, 0 different; control 1039 of 2000 different
+luaC_barrierf: 20000 calls, 0 different; control 1977 of 2000 different
+luaC_linkupval: 20000 calls, 0 different; control 2000 of 2000 different
+xdk_lua_leaf_tests: 108675 checks, 0 failing
+host_xdk_leaf_tests: 15 checks, 0 failing

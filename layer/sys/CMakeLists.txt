@@ -263,6 +263,7 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_ppc_model_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_model_index.py)
   # The perf index's limit labels: stub originals, slower rows, stated differences, the limit factor (tools/perf_index.py).
   add_test(NAME tools_perf_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_perf_index.py)
+  add_test(NAME tools_engines_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_engines.py)
   # The D3D layout mapper on each title: a fresh run keeps every committed field and value (tools/d3d_layout_map.py).
   add_test(NAME tools_d3d_layout_map_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_layout_map.py)
   # The functions blocking a port: the list's format, marking done with a version, the reports (tools/coverage.py).

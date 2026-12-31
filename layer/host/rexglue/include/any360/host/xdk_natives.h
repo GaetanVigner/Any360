@@ -45,6 +45,7 @@
 
 #include "any360/xdk/crt.h"
 #include "any360/xdk/crt_sort.h"
+#include "any360/xdk/crt_vector_iterator.h"
 #include "any360/xdk/crt_math.h"
 #include "any360/xdk/d3d.h"
 #include "any360/xdk/d3d_buffer.h"

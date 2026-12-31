@@ -187,6 +187,65 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2 svr
     any360_parallel_tests(xdk_xaudio_mix_original_tests)
   endif()
 endforeach()
+# Small functions compared with a title's own code, modelled by tools/ppc_model.py.
+function(any360_xdk_leaf_test name title namespace header)
+  cmake_parse_arguments(_leaf "" "" "OPTIONS;ADDRESSES" ${ARGN})
+  set(_json "")
+  foreach(_config pipeline.json progress.json)
+    set(_path ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/${title}/${_config})
+    if(_json STREQUAL "" AND EXISTS ${_path})
+      file(READ ${_path} _json)
+    endif()
+  endforeach()
+  if(NOT Python3_Interpreter_FOUND OR _json STREQUAL "")
+    return()
+  endif()
+  string(JSON _generated ERROR_VARIABLE _none GET "${_json}" generated)
+  if(_none OR NOT EXISTS ${_generated})
+    return()
+  endif()
+  file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/${name}_models)
+  add_custom_command(OUTPUT ${_out}/${header}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_out}
+    COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_leaf_OPTIONS}
+            ${_generated} ${namespace} ${_out}/${header} ${_leaf_ADDRESSES}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_sources}
+    VERBATIM)
+  add_executable(${name} tests/${name}.cpp ${_out}/${header})
+  target_include_directories(${name} PRIVATE ${_out})
+  target_link_libraries(${name} PRIVATE any360_xdk)
+  target_compile_options(${name} PRIVATE -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
+  add_test(NAME ${name} COMMAND ${name})
+  any360_parallel_tests(${name})
+endfunction()
+any360_xdk_leaf_test(xdk_crt_vector_iterator_tests nfsmw nfsmw_vector_iterator xdk_vector_iterator_models.h
+                     ADDRESSES 820E62E8 820EA730)
+any360_xdk_leaf_test(xdk_xaudio_fill_counts_tests nfsmw nfsmw_xaudio_fill xdk_xaudio_fill_counts_models.h
+                     ADDRESSES 828613B8 828612E8)
+any360_xdk_leaf_test(xdk_xapi_heap_tests forza2 forza2_heap xdk_xapi_heap_models.h ADDRESSES 824117B8)
+any360_xdk_leaf_test(xdk_lua_leaf_tests forza2 forza2_lua_leaf xdk_lua_leaf_models.h
+                     OPTIONS --external 824B9F00 ADDRESSES 824B6518 824BEAE0 824BC6B8 824BB2C8 824BB348)
+# Not a test: prints timings (xdk_leaf_bench [repeats]).
+if(TARGET xdk_lua_leaf_tests AND TARGET xdk_crt_vector_iterator_tests AND TARGET xdk_xapi_heap_tests
+   AND TARGET xdk_xaudio_fill_counts_tests)
+  add_executable(xdk_leaf_bench tests/xdk_leaf_bench.cpp)
+  foreach(_part lua_leaf:lua_leaf crt_vector_iterator:vector_iterator xapi_heap:xapi_heap
+                xaudio_fill_counts:xaudio_fill_counts)
+    string(REPLACE ":" ";" _part ${_part})
+    list(GET _part 0 _test)
+    list(GET _part 1 _header)
+    set(_models ${CMAKE_CURRENT_BINARY_DIR}/xdk_${_test}_tests_models)
+    target_sources(xdk_leaf_bench PRIVATE ${_models}/xdk_${_header}_models.h)
+    target_include_directories(xdk_leaf_bench PRIVATE ${_models})
+    add_dependencies(xdk_leaf_bench xdk_${_test}_tests)
+  endforeach()
+  target_link_libraries(xdk_leaf_bench PRIVATE any360_xdk any360_sys)
+  target_compile_options(xdk_leaf_bench PRIVATE -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
+endif()
+
 # A native against the function of every title that has it (xdk_<name>_tests <title>): the functions are found by their
 # instructions and modelled by tools/xdk_title_models.py into the build folder, for the titles whose generated code is on
 # this machine; a title without skips. Further arguments: `bench` for xdk_<name>_bench, which times the title's code

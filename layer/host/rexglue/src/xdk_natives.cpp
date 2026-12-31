@@ -731,7 +731,10 @@ bool CountedByAddress(const std::string& handler) {
       "XapiSetEvent", "XapiResetEvent", "XapiPulseEvent", "XapiReleaseSemaphore",
       "XapiReleaseMutex", "XapiCloseHandle", "XapiWaitForSingleObject", "XapiWaitForSingleObjectEx",
       "XapiSleep", "XapiSleepEx", "XapiSwitchToThread", "XapiCancelOverlapped",
-      "XapiSetLastNtError", "XapiCreateEventA", "XapiUserGetXuid", "XapiUserCheckPrivilege"};
+      "XapiSetLastNtError", "XapiCreateEventA", "XapiUserGetXuid", "XapiUserCheckPrivilege",
+      "CrtVectorConstructorIterator", "CrtVectorDestructorIterator", "XapiGetProcessHeap",
+      "LuaIndex2Adr", "LuaHGetStr", "LuaTGetTm",
+      "LuaBarrierF", "LuaLinkUpvalue"};
   return std::find(std::begin(kByKindOnly), std::end(kByKindOnly), handler) == std::end(kByKindOnly);
 }
 std::atomic<bool> g_bound_reported{false};

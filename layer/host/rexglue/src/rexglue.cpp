@@ -45,6 +45,7 @@
 #endif
 
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <bit>
 #include <cstring>
@@ -1282,11 +1283,12 @@ SDL_Window* FindTitleWindow() {
 #endif
 
 // The title's interrupt callback, run on a runtime host thread (the runtime's kernel needs its own thread state),
-// synchronously for the thread that raises it (the command processor's or the vertical blank's), as the GPU does.
+// in the order raised (Raise says which callers wait).
 class InterruptThread {
  public:
-  void Start(rex::system::KernelState* kernel) {
+  void Start(rex::system::KernelState* kernel, std::function<void(const std::string&)> log) {
     kernel_ = kernel;
+    log_ = std::move(log);
     thread_ = rex::system::object_ref<rex::system::XHostThread>(
         new rex::system::XHostThread(kernel, 128 * 1024, 0, [this] { return Run(); }));
     thread_->Create();
@@ -1298,17 +1300,26 @@ class InterruptThread {
     }
     wake_.notify_all();
   }
-  // Called on any thread; returns once the callback has run.
+  // Called on any thread; the callbacks run in the order raised. A GPU interrupt is posted and not waited for (the GPU
+  // does not wait for the processor: a title's stream waits in memory for its own acknowledgement), unless
+  // kMostPosted are still to run; a vertical blank returns once its callback has run.
   void Raise(uint32_t callback, uint32_t source, uint32_t user_data, uint32_t cpu) {
     std::unique_lock lock(mutex_);
+    const bool posted = source == kGpuSource;
+    if (posted && !stopping_ && requests_.size() >= kMostPosted) {
+      if (!full_++ && log_) log_("Any360: " + std::to_string(kMostPosted) + " GPU interrupts still to run: the GPU waits");
+      done_.wait(lock, [&] { return stopping_ || requests_.size() < kMostPosted; });
+    }
     if (stopping_) return;
     const uint64_t ticket = ++queued_;
     requests_.push_back({callback, source, user_data, uint8_t(cpu)});
     wake_.notify_all();
-    done_.wait(lock, [&] { return stopping_ || served_ >= ticket; });
+    if (!posted) done_.wait(lock, [&] { return stopping_ || served_ >= ticket; });
   }
 
  private:
+  static constexpr uint32_t kGpuSource = 1;
+  static constexpr size_t kMostPosted = 1024;
   struct Request {
     uint32_t callback, source, user_data;
     uint8_t cpu;
@@ -1330,6 +1341,8 @@ class InterruptThread {
         kernel_->function_dispatcher()->ExecuteInterrupt(thread->thread_state(), r.callback, args, 2);
         ::any360::sys::Graphics().InterruptEnds();
       }
+      // The GPU may sleep on what a posted callback wrote (its acknowledgement).
+      if (r.source == kGpuSource) ::any360::sys::Graphics().GuestProgress();
       lock.lock();
       ++served_;
       done_.notify_all();
@@ -1339,6 +1352,8 @@ class InterruptThread {
   }
 
   rex::system::KernelState* kernel_ = nullptr;
+  std::function<void(const std::string&)> log_;
+  uint64_t full_ = 0;
   rex::system::object_ref<rex::system::XHostThread> thread_;
   std::mutex mutex_;
   std::condition_variable wake_, done_;
@@ -1777,7 +1792,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   binding->cp->SetDisplaySize(options.width, options.height);
 
   // any360::sys's graphics kernel: the command processor as its backend, interrupts through the runtime's thread.
-  binding->interrupts.Start(kernel);
+  binding->interrupts.Start(kernel, options.log);
   sys::Objects().SetGuest({memory->virtual_membase()});
   sys::Graphics().Reset();
   sys::Graphics().SetBackend(binding->cp.get());

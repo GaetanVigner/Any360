@@ -1817,6 +1817,12 @@ ANY360_SYS_EXPORT(XamIsNuiAutomationEnabled) { ctx.r3.u64 = 0; }  // no Kinect a
 ANY360_SYS_EXPORT(XamQueryLiveHiveW) { ctx.r3.u64 = 0xC00000EF; }  // STATUS_INVALID_PARAMETER_1: no Live hive offline
 ANY360_SYS_EXPORT(XamSwapDisc) { ctx.r3.u64 = 0; }                 // the one disc stays in, as the reference answers
 ANY360_SYS_EXPORT(XAudioEnableDucker) { ctx.r3.u64 = 0; }          // no voice chat to duck under
+// The ducker's parameters, in f1, as a title reads them (linear gain, mean square, seconds). Unity: nothing ducks.
+ANY360_SYS_EXPORT(XAudioGetDuckerAttackTime) { ctx.f1.f64 = 1.0; }
+ANY360_SYS_EXPORT(XAudioGetDuckerHoldTime) { ctx.f1.f64 = 1.0; }
+ANY360_SYS_EXPORT(XAudioGetDuckerLevel) { ctx.f1.f64 = 1.0; }
+ANY360_SYS_EXPORT(XAudioGetDuckerReleaseTime) { ctx.f1.f64 = 1.0; }
+ANY360_SYS_EXPORT(XAudioGetDuckerThreshold) { ctx.f1.f64 = 1.0; }
 ANY360_SYS_EXPORT(XCustomRegisterDynamicActions) {}               // the guide's custom actions are not shown
 
 // Batch 31: the executable's image range (sys_io_tests against the reference, sys_object_tests).
@@ -2399,6 +2405,11 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(XamSetDvrStorage),
     ANY360_SYS_ENTRY(XamSwapDisc),
     ANY360_SYS_ENTRY(XAudioEnableDucker),
+    ANY360_SYS_ENTRY(XAudioGetDuckerAttackTime),
+    ANY360_SYS_ENTRY(XAudioGetDuckerHoldTime),
+    ANY360_SYS_ENTRY(XAudioGetDuckerLevel),
+    ANY360_SYS_ENTRY(XAudioGetDuckerReleaseTime),
+    ANY360_SYS_ENTRY(XAudioGetDuckerThreshold),
     ANY360_SYS_ENTRY(XCustomRegisterDynamicActions),
     ANY360_SYS_ENTRY(XeCryptBnQwNeRsaPubCrypt),
     ANY360_SYS_ENTRY(XeCryptBnQwNeRsaPrvCrypt),

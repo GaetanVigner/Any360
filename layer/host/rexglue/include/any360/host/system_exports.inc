@@ -2493,6 +2493,21 @@ ANY360_REXGLUE_BIND_SYSTEM(XamSwapDisc, kStateless)
 #ifndef ANY360_REXGLUE_SKIP_XAudioEnableDucker
 ANY360_REXGLUE_BIND_SYSTEM(XAudioEnableDucker, kAudio)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XAudioGetDuckerAttackTime
+ANY360_REXGLUE_BIND_SYSTEM(XAudioGetDuckerAttackTime, kAudio)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XAudioGetDuckerHoldTime
+ANY360_REXGLUE_BIND_SYSTEM(XAudioGetDuckerHoldTime, kAudio)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XAudioGetDuckerLevel
+ANY360_REXGLUE_BIND_SYSTEM(XAudioGetDuckerLevel, kAudio)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XAudioGetDuckerReleaseTime
+ANY360_REXGLUE_BIND_SYSTEM(XAudioGetDuckerReleaseTime, kAudio)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XAudioGetDuckerThreshold
+ANY360_REXGLUE_BIND_SYSTEM(XAudioGetDuckerThreshold, kAudio)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XCustomRegisterDynamicActions
 ANY360_REXGLUE_BIND_SYSTEM(XCustomRegisterDynamicActions, kStateless)
 #endif

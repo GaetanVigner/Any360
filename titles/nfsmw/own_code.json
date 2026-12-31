@@ -1,6 +1,8 @@
 {
   "_comment": "Addresses the port asks a proof for before it binds them (tools/own_code_checks.py): the handler and the parameter of the bind line, as it is to be written.",
   "candidates": {
+    "0x820E62E8": ["CrtVectorConstructorIterator", "0x820E62E8"],
+    "0x820EA730": ["CrtVectorDestructorIterator", "0x820EA730"],
     "0x828501F8": ["CrtWcslen", ""],
     "0x828502F8": ["CrtWcsncpy", ""],
     "0x82850588": ["CrtWcscmp", ""],

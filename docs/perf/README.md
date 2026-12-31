@@ -422,3 +422,4 @@ GPU functions, their cost per frame, owners and 100x targets: [gpu-functions.md]
 - [2026-12-31-cpu-mftb](archive/2026-12-31-cpu-mftb/): mftb: the ordered counter read is the cost; `rdtsc` goes back across threads; no code change.
 - [2026-12-31-wsa-event-select](archive/2026-12-31-wsa-event-select/): a re-selected socket's event starts over, so a title that never resets its events sees its second socket
 - [2026-12-31-lock-wait](archive/2026-12-31-lock-wait/): waits for the global lock under guest reservation sections: up to 19 ms with ReXGlue's form, 0 with ours; the multi-second stalls are not reproduced
+- [2026-12-31-nfs-forza-leaves](archive/2026-12-31-nfs-forza-leaves/): the array iterators, the XAudio fills of 128 and 16384 floats, GetProcessHeap and five Lua leaf functions against the titles' own code (`xdk_leaf_bench`)

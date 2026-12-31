@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "any360/xdk/lua_gc.h"
+#include "any360/xdk/lua_leaf.h"
 
 namespace any360::host::rexglue::xdk {
 
@@ -79,6 +80,88 @@ void LuaStepWith(PPCContext& ctx, uint8_t* base, GuestFunction original, const L
 
 inline void LuaStepNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const LuaCallees& callees) {
   LuaStepWith<LuaRuntimeLookup>(ctx, base, original, callees);
+}
+
+// Lua 5.1.1's small functions (any360/xdk/lua_leaf.h). `nil_object` is the title's luaO_nilobject, `mark` its
+// reallymarkobject. A declined call runs the function's own code. As luaC_step, they are bound while their in-game
+// check is pending: the native runs with any360_xdk_unchecked.
+inline bool LuaRuns(uint8_t* base, XapiCount& count) {
+  if (g_mode == Mode::kUnresolved) [[unlikely]] ResolveMode(base);
+  return g_unchecked && LeafRuns(base, count);
+}
+
+inline void LuaIndex2Adr(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t nil_object) {
+  static constinit XapiCount count{"LuaIndex2Adr"};
+  uint64_t r3;
+  if (LuaRuns(base, count) && any360::xdk::LuaIndex2Adr(g_memory, ctx.r3.u64, ctx.r4.u32, nil_object, r3)) [[likely]] {
+    ctx.r3.u64 = r3;
+    return;
+  }
+  original(ctx, base);
+}
+
+inline void LuaHGetStr(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t nil_object) {
+  static constinit XapiCount count{"LuaHGetStr"};
+  uint64_t r3;
+  if (LuaRuns(base, count) && any360::xdk::LuaHGetStr(g_memory, ctx.r3.u32, ctx.r4.u32, nil_object, r3)) [[likely]] {
+    ctx.r3.u64 = r3;
+    return;
+  }
+  original(ctx, base);
+}
+
+inline void LuaTGetTm(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t nil_object) {
+  static constinit XapiCount count{"LuaTGetTm"};
+  uint64_t r3;
+  if (LuaRuns(base, count) &&
+      any360::xdk::LuaTGetTm(g_memory, ctx.r1.u32, uint32_t(ctx.lr), ctx.r30.u64, ctx.r31.u64, ctx.r3.u32,
+                             ctx.r4.u32, ctx.r5.u32, nil_object, r3)) [[likely]] {
+    ctx.r12.u64 = uint32_t(ctx.lr);
+    ctx.r3.u64 = r3;
+    return;
+  }
+  original(ctx, base);
+}
+
+template <class Lookup>
+uint64_t LuaMark(PPCContext& ctx, uint8_t* base, uint32_t mark, uint64_t g, uint64_t object) {
+  ctx.r3.u64 = g, ctx.r4.u64 = object;
+  Lookup::Function(mark)(ctx, base);
+  return ctx.r3.u64;
+}
+
+template <class Lookup>
+void LuaBarrierFWith(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t mark) {
+  static constinit XapiCount count{"LuaBarrierF"};
+  uint64_t r3;
+  if (LuaRuns(base, count) &&
+      any360::xdk::LuaBarrierF(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u64, r3, [&](uint64_t g, uint64_t object) {
+        return LuaMark<Lookup>(ctx, base, mark, g, object);
+      })) [[likely]] {
+    ctx.r3.u64 = r3;
+    return;
+  }
+  original(ctx, base);
+}
+inline void LuaBarrierF(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t mark) {
+  LuaBarrierFWith<GuestLookup>(ctx, base, original, mark);
+}
+
+template <class Lookup>
+void LuaLinkUpvalueWith(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t mark) {
+  static constinit XapiCount count{"LuaLinkUpvalue"};
+  uint64_t r3 = ctx.r3.u64;
+  if (LuaRuns(base, count) &&
+      any360::xdk::LuaLinkUpvalue(g_memory, r3, ctx.r4.u32, [&](uint64_t g, uint64_t object) {
+        return LuaMark<Lookup>(ctx, base, mark, g, object);
+      })) [[likely]] {
+    ctx.r3.u64 = r3;
+    return;
+  }
+  original(ctx, base);
+}
+inline void LuaLinkUpvalue(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t mark) {
+  LuaLinkUpvalueWith<GuestLookup>(ctx, base, original, mark);
 }
 
 }  // namespace any360::host::rexglue::xdk

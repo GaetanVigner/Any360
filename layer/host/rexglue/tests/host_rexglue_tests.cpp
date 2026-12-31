@@ -7,6 +7,9 @@
 // back, and the title's callback (a guest function) must run on the runtime's thread for the ring's INTERRUPT
 // (source 1) and for vertical blanks (source 0).
 // Run: host_rexglue_tests [--gpu NAME]
+#include <utility>
+#include <vector>
+#include <algorithm>
 #include <rex/cvar.h>
 #include <rex/ppc.h>
 #include <rex/runtime.h>
@@ -58,6 +61,13 @@ std::atomic<bool> g_done{false};
 std::atomic<int> g_interrupts[2] = {0, 0};
 std::atomic<uint32_t> g_user_data{0}, g_placeholder_writes{0};
 std::atomic<bool> g_on_runtime_thread{true};
+// The interrupt callback held (a title's waiting on its own lock), and what it saw at g_fence_at when it started.
+std::atomic<bool> g_hold{false};
+std::atomic<uint32_t> g_fence_at{0}, g_fence_seen{0};
+// XDK D3D's fence: the counter the ring interrupt's callback acknowledges, and what it found there.
+std::atomic<uint32_t> g_ack_at{0}, g_acks{0}, g_bad_acks{0};
+std::atomic<int> g_ack_work_us{0};  // the callback's work before it acknowledges
+std::atomic<int64_t> g_started_ns{0};  // when the last ring interrupt's callback began
 std::mutex g_log_mutex;
 std::string g_log;  // the binding's log lines (it keeps the logger for its whole life)
 
@@ -85,9 +95,27 @@ void Store32(uint8_t* base, uint32_t address, uint32_t value) {
 }
 
 // The title's graphics interrupt callback: r3 the source, r4 its user data.
-void Callback(PPCContext& ctx, uint8_t*) {
+void Callback(PPCContext& ctx, uint8_t* base) {
   if (!rex::system::XThread::GetCurrentThread()) g_on_runtime_thread = false;
   g_user_data = ctx.r4.u32;
+  if (ctx.r3.u32 == 1) g_started_ns = std::chrono::steady_clock::now().time_since_epoch().count();
+  if (ctx.r3.u32 == 1 && g_hold) {
+    uint32_t seen;
+    std::memcpy(&seen, base + g_fence_at.load(), 4);
+    g_fence_seen = __builtin_bswap32(seen);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+    while (g_hold && std::chrono::steady_clock::now() < until) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  if (ctx.r3.u32 == 1 && g_ack_at) {
+    uint32_t counter;
+    std::memcpy(&counter, base + g_ack_at.load(), 4);
+    if (__builtin_bswap32(counter) != 4) ++g_bad_acks;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(g_ack_work_us.load());
+    while (std::chrono::steady_clock::now() < until) {
+    }
+    Store32(base, g_ack_at, 0);
+    ++g_acks;
+  }
   if (ctx.r3.u32 < 2) ++g_interrupts[ctx.r3.u32];
 }
 
@@ -207,6 +235,104 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   CHECK(g_interrupts[1] == 1 && g_interrupts[0] >= 5 && g_user_data == 0x1234 && g_on_runtime_thread);
   CHECK(read_back == at || __builtin_bswap32(read_back) == at);
   CHECK(g_placeholder_writes == 0);
+
+  // A fence, an interrupt whose callback waits, a fence: the stream goes on beside the callback, which sees the first
+  // fence; the interrupts after it run in order once it returns.
+  auto put = [&](uint32_t word) { Store32(base, ring + 4 * (at++ % 0x4000), word); };
+  auto memory_write = [&](uint32_t address, uint32_t value) {
+    put(3u << 30 | 1u << 16 | 0x3Du << 8);  // MEM_WRITE: the address (8-in-32 swap), the value
+    put((address & 0x1FFFFFFFu) | 2u);
+    put(value);
+  };
+  // From the kick of an INTERRUPT to its callback's start, the GPU idle.
+  std::vector<double> delays;
+  for (int i = 0; i < 301; ++i) {
+    put(3u << 30 | 0u << 16 | 0x54u << 8), put(1u << 2);
+    while (at % 8) put(2u << 30);
+    const int before = g_interrupts[1];
+    const auto kicked = std::chrono::steady_clock::now();
+    rex::runtime::MMIOHandler::global_handler()->CheckStore(kCpRbWptr, at);
+    while (g_interrupts[1] == before && std::chrono::steady_clock::now() - kicked < std::chrono::seconds(2)) {
+      std::this_thread::yield();
+    }
+    delays.push_back(std::chrono::duration<double, std::micro>(
+                         std::chrono::steady_clock::duration(g_started_ns.load()) - kicked.time_since_epoch())
+                         .count());
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  std::sort(delays.begin(), delays.end());
+  std::printf("host_rexglue_tests: kick to ring interrupt callback: median %.1f us, 99th of 100 %.1f us\n",
+              delays[delays.size() / 2], delays[delays.size() * 99 / 100]);
+  const int counted = g_interrupts[1];
+  const uint32_t first_fence = write_back + 16, second_fence = write_back + 32;
+  g_fence_at = first_fence;
+  g_hold = true;
+  const auto held_at = std::chrono::steady_clock::now();
+  memory_write(first_fence, 0x11);
+  put(3u << 30 | 0u << 16 | 0x54u << 8), put(1u << 2);
+  memory_write(second_fence, 0x22);
+  for (int i = 0; i < 4; ++i) put(3u << 30 | 0u << 16 | 0x54u << 8), put(1u << 2);
+  while (at % 8) put(2u << 30);
+  rex::runtime::MMIOHandler::global_handler()->CheckStore(kCpRbWptr, at);
+  while (Load32(base, second_fence) != 0x22 && std::chrono::steady_clock::now() - held_at < std::chrono::seconds(4)) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  const bool went_on = Load32(base, second_fence) == 0x22 && g_interrupts[1] == counted;
+  g_hold = false;
+  const auto released = std::chrono::steady_clock::now();
+  while (g_interrupts[1] < counted + 5 && std::chrono::steady_clock::now() - released < std::chrono::seconds(4)) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  std::printf("host_rexglue_tests: beside a waiting interrupt the stream %s; it saw fence %02X; %d ring interrupts\n",
+              went_on ? "went on" : "stopped", g_fence_seen.load(), g_interrupts[1].load());
+  CHECK(went_on && g_fence_seen == 0x11 && g_interrupts[1] == counted + 5);
+
+  // XDK D3D's fence as FenceWords writes it: the scratch value, a wait for it, INTERRUPT, 0x45E, a wait for the
+  // callback's acknowledgement at 0. Alone, then two one after the other.
+  {
+    const uint32_t block = write_back + 64, counter = block, marker = write_back + 128;
+    auto registers = [&](uint32_t index, uint32_t value) { put(index), put(value); };
+    auto wait = [&](uint32_t reference) {
+      put(0xC0043C01u);
+      for (uint32_t v : {19u, (counter & 0x1FFFFFFFu) | 2u, reference, 0xFFFFFFFFu, 256u}) put(v);
+    };
+    auto fence = [&] {
+      registers(0x578, 4);
+      wait(4);
+      put(0xC0005401u), put(4);
+      registers(0x45E, 4);
+      wait(0);
+    };
+    registers(0x1DD, block & 0x1FFFFFFFu);
+    registers(0x1DC, 1);
+    Store32(base, counter, 0);
+    g_ack_at = counter;
+    for (const auto [fences, work_us] : {std::pair{1, 0}, std::pair{2, 0}, std::pair{1, 300}, std::pair{2, 300}}) {
+      g_ack_work_us = work_us;
+      std::vector<double> times;
+      const uint32_t before = g_acks;
+      for (uint32_t i = 1; i <= 301; ++i) {
+        // The ring is 16K dwords: the write index wraps.
+        for (int n = 0; n < fences; ++n) fence();
+        memory_write(marker, i);
+        while (at % 8) put(2u << 30);
+        const auto kicked = std::chrono::steady_clock::now();
+        rex::runtime::MMIOHandler::global_handler()->CheckStore(kCpRbWptr, at % 0x4000);
+        while (Load32(base, marker) != i && std::chrono::steady_clock::now() - kicked < std::chrono::seconds(2)) {
+          std::this_thread::yield();
+        }
+        times.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - kicked).count());
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+      std::sort(times.begin(), times.end());
+      std::printf("host_rexglue_tests: fences %d, callback work %d us: kick to the write after, median %.1f us, 99th of 100 "
+                  "%.1f us, max %.1f us; acknowledged %u, wrong %u\n",
+                  fences, work_us, times[times.size() / 2], times[times.size() * 99 / 100], times.back(), g_acks - before,
+                  g_bad_acks.load());
+      CHECK(g_acks - before == uint32_t(fences) * 301 && g_bad_acks == 0);
+    }
+    g_ack_at = 0;
+  }
   StopGraphics();
   g_done = true;
 }

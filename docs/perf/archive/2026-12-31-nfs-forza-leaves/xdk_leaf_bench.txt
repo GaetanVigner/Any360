@@ -1,0 +1,44 @@
+== round 1
+xdk_leaf_bench: 21 runs, the fastest
+xdk_leaf_bench: vector constructor iterator (candidate), title's code, 16 elements: 39.06 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: vector constructor iterator (candidate), Any360, 16 elements: 31.72 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: vector destructor iterator (candidate), title's code, 16 elements: 37.83 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: vector destructor iterator (candidate), Any360, 16 elements: 31.97 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: XAudio fill 128, title's code: 110.15 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: XAudio fill 128, Any360: 9.19 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: XAudio fill 16384, title's code: 14066.21 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: XAudio fill 16384, Any360: 527.34 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: GetProcessHeap, title's code: 1.22 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: GetProcessHeap, Any360: 1.82 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: index2adr, title's code, a positive index: 3.40 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: index2adr, Any360, a positive index: 3.61 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaH_getstr, title's code, found at the first node: 4.38 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaH_getstr, Any360, found at the first node: 6.38 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaT_gettm, title's code, found at the first node: 9.96 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaT_gettm, Any360, found at the first node: 10.90 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaC_barrierf, title's code, whitened: 3.29 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaC_barrierf, Any360, whitened: 3.09 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaC_linkupval, title's code, whitened: 5.76 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaC_linkupval, Any360, whitened: 5.67 ns a call, 0.0000 allocations and 0.00 bytes a call
+== round 2
+xdk_leaf_bench: 21 runs, the fastest
+xdk_leaf_bench: vector constructor iterator (candidate), title's code, 16 elements: 40.01 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: vector constructor iterator (candidate), Any360, 16 elements: 33.75 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: vector destructor iterator (candidate), title's code, 16 elements: 39.53 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: vector destructor iterator (candidate), Any360, 16 elements: 32.71 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: XAudio fill 128, title's code: 111.37 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: XAudio fill 128, Any360: 8.98 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: XAudio fill 16384, title's code: 14293.07 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: XAudio fill 16384, Any360: 532.13 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: GetProcessHeap, title's code: 1.24 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: GetProcessHeap, Any360: 1.24 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: index2adr, title's code, a positive index: 3.33 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: index2adr, Any360, a positive index: 3.62 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaH_getstr, title's code, found at the first node: 4.40 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaH_getstr, Any360, found at the first node: 6.44 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaT_gettm, title's code, found at the first node: 9.90 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaT_gettm, Any360, found at the first node: 10.94 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaC_barrierf, title's code, whitened: 3.31 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaC_barrierf, Any360, whitened: 3.10 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaC_linkupval, title's code, whitened: 5.73 ns a call, 0.0000 allocations and 0.00 bytes a call
+xdk_leaf_bench: luaC_linkupval, Any360, whitened: 5.77 ns a call, 0.0000 allocations and 0.00 bytes a call

@@ -78,6 +78,14 @@ ELSEWHERE = {
     'XMemDestroyDecompressionContext': 'calls the title\'s allocator',
     'CrtQsortNative': 'calls the title\'s comparator: xdk_crt_qsort_tests',
     'XapiQueryPerformanceCounter': 'reads the time base: xdk_xapi_clock_tests',
+    'CrtVectorConstructorIterator': 'calls the title\'s constructor: xdk_crt_vector_iterator_tests',
+    'CrtVectorDestructorIterator': 'calls the title\'s destructor: xdk_crt_vector_iterator_tests',
+    'XapiGetProcessHeap': 'loads a global of the title: xdk_xapi_heap_tests',
+    'LuaIndex2Adr': 'reads a Lua state: xdk_lua_leaf_tests',
+    'LuaHGetStr': 'reads a Lua table: xdk_lua_leaf_tests',
+    'LuaTGetTm': 'reads a Lua table: xdk_lua_leaf_tests',
+    'LuaBarrierF': 'calls the title\'s reallymarkobject: xdk_lua_leaf_tests',
+    'LuaLinkUpvalue': 'calls the title\'s reallymarkobject: xdk_lua_leaf_tests',
     'XapiQueryPerformanceCounterOnce': 'reads the time base: xdk_xapi_clock_tests',
 }
 # The programs that compare natives with the function of each title tools/xdk_crt.py finds, by the kind it gives.

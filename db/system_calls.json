@@ -2108,7 +2108,7 @@
 "simpsons",
 "tdu"
 ],
-"note":"accepted, nothing stored: no title calls it directly and which options it keeps is unknown",
+"note":"accepted, nothing stored: no title calls it directly and which options it keeps is unknown; in NFS MW, Simpsons and TDU no code reaches its wrapper (static scan)",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -2218,6 +2218,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2236,6 +2237,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2254,6 +2256,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2272,6 +2275,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2290,6 +2294,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2308,6 +2313,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2326,6 +2332,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2344,6 +2351,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2362,6 +2370,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2380,6 +2389,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2398,6 +2408,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2438,6 +2449,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2456,6 +2468,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2474,6 +2487,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2492,6 +2506,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2510,6 +2525,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2528,6 +2544,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2546,6 +2563,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2564,6 +2582,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2582,6 +2601,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2600,6 +2620,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2618,6 +2639,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2636,6 +2658,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2654,6 +2677,7 @@
 "nfsmw",
 "tdu"
 ],
+"note":"imported by nfsmw and tdu, never called (static)",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -9963,7 +9987,7 @@
 "titles":[
 "nfsmw"
 ],
-"note":"ERROR_FUNCTION_FAILED, nothing written: its arguments are not known (no title calls it directly; NFS links it)",
+"note":"ERROR_FUNCTION_FAILED, nothing written: its arguments are not known (no title calls it directly; NFS links it); no code reaches its wrapper in NFS MW (static scan)",
 "sites":{
 "nfsmw":1
 },
@@ -24599,7 +24623,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper ignores it and the caller's BOOL stays unwritten; shape (user, XUID, BOOL*) suggests XUserMuteListQuery (N3: write FALSE)",
+"note":"Any360: success, FALSE (nobody muted); taken for XUserMuteListQuery by its shape (user, XUID, BOOL*), which the callers read without initialising",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25200,7 +25224,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: success, as the reference; output-bearing, left unwritten (N3)",
+"note":"Any360: success, results count and pointer 0 (no registrant); Need for Speed reads the count. Lacks the registrants of a real session (N3)",
 "sites":{
 "burnoutparadise":1,
 "crackdown":1,
@@ -25384,7 +25408,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: success, as the reference; output-bearing, left unwritten; lacks a stats store (N3)",
+"note":"Any360: success, one view a spec with no rows (Crackdown walks the views without checking their count); lacks a stats store (N3)",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -40324,7 +40348,7 @@
 "titles":[
 "nfsmw"
 ],
-"note":"STATUS_UNSUCCESSFUL, nothing written: the console's private keys are not on a host",
+"note":"STATUS_UNSUCCESSFUL, nothing written: the console's private keys are not on a host; NFS MW's one caller is not reached from any entry (static scan)",
 "sites":{
 "nfsmw":1
 },
@@ -43665,10 +43689,11 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "farcry3"
 ],
+"note":"1.0 (a linear gain): hypothesis from Far Cry 3, which applies the inverse to its own buffer with a -48 dB floor; the console value is unknown",
 "sites":{
 "farcry3":2
 },
@@ -43681,10 +43706,11 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "farcry3"
 ],
+"note":"1.0: hypothesis from Far Cry 3, which compares it with a block's mean square; the console value is unknown",
 "sites":{
 "farcry3":4
 },
@@ -43709,10 +43735,11 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "farcry3"
 ],
+"note":"1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
 "sites":{
 "farcry3":1
 },
@@ -43737,10 +43764,11 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "farcry3"
 ],
+"note":"1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
 "sites":{
 "farcry3":1
 },
@@ -43765,10 +43793,11 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"todo",
+"any360":"stub",
 "titles":[
 "farcry3"
 ],
+"note":"1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
 "sites":{
 "farcry3":1
 },

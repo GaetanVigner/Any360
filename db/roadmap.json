@@ -13415,20 +13415,6 @@
 }
 },
 {
-"id":"vector constructor iterator (candidate)",
-"family":"CRT",
-"state":"missing",
-"uses":501.9,
-"source":"calls a second (profile)",
-"titles":{
-"gta4":304,
-"crackdown":14,
-"nfsmw":6,
-"sonic06":1,
-"tdu":26
-}
-},
-{
 "id":"GetCurrentThreadId",
 "family":"XAPI",
 "state":"missing",
@@ -13533,18 +13519,6 @@
 "sonic06":1,
 "splitsecond":20,
 "tdu":21
-}
-},
-{
-"id":"GetProcessHeap",
-"family":"XAPI",
-"state":"missing",
-"uses":181,
-"source":"static call sites",
-"titles":{
-"forza2":145,
-"svr2009":14,
-"farcry3":22
 }
 },
 {
@@ -13747,16 +13721,6 @@
 }
 },
 {
-"id":"index2adr",
-"family":"Lua",
-"state":"missing",
-"uses":41,
-"source":"static call sites",
-"titles":{
-"forza2":41
-}
-},
-{
 "id":"qsort (second copy)",
 "family":"CRT",
 "state":"missing",
@@ -13832,20 +13796,6 @@
 }
 },
 {
-"id":"vector destructor iterator (candidate)",
-"family":"CRT",
-"state":"missing",
-"uses":22,
-"source":"static call sites",
-"titles":{
-"gta4":8,
-"crackdown":12,
-"nfsmw":0,
-"sonic06":2,
-"tdu":0
-}
-},
-{
 "id":"D3DDevice_CreateShaderB",
 "family":"D3D",
 "state":"missing",
@@ -13874,52 +13824,6 @@
 "source":"static call sites",
 "titles":{
 "forza2":15
-}
-},
-{
-"id":"luaH_getstr",
-"family":"Lua",
-"state":"missing",
-"uses":14,
-"source":"static call sites",
-"titles":{
-"fable2":10,
-"forza2":4
-}
-},
-{
-"id":"luaT_gettm",
-"family":"Lua",
-"state":"missing",
-"uses":13,
-"source":"static call sites",
-"titles":{
-"fable2":6,
-"forza2":7
-}
-},
-{
-"id":"XAudio fill 128",
-"family":"XAudio",
-"state":"missing",
-"uses":12,
-"source":"static call sites",
-"titles":{
-"tdu":4,
-"simpsons":4,
-"nfsmw":4
-}
-},
-{
-"id":"XAudio fill 16384",
-"family":"XAudio",
-"state":"missing",
-"uses":12,
-"source":"static call sites",
-"titles":{
-"tdu":4,
-"simpsons":4,
-"nfsmw":4
 }
 },
 {
@@ -13973,13 +13877,13 @@
 }
 },
 {
-"id":"luaC_barrierf",
+"id":"luaH_getstr",
 "family":"Lua",
 "state":"missing",
-"uses":9,
+"uses":10,
 "source":"static call sites",
 "titles":{
-"forza2":9
+"fable2":10
 }
 },
 {
@@ -13990,6 +13894,16 @@
 "source":"static call sites",
 "titles":{
 "forza2":7
+}
+},
+{
+"id":"luaT_gettm",
+"family":"Lua",
+"state":"missing",
+"uses":6,
+"source":"static call sites",
+"titles":{
+"fable2":6
 }
 },
 {
@@ -14196,16 +14110,6 @@
 },
 {
 "id":"luaC_fullgc",
-"family":"Lua",
-"state":"missing",
-"uses":1,
-"source":"static call sites",
-"titles":{
-"forza2":1
-}
-},
-{
-"id":"luaC_linkupval",
 "family":"Lua",
 "state":"missing",
 "uses":1,

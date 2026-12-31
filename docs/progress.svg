@@ -5064,434 +5064,436 @@
 <text x="896" y="555" font-size="11" fill="#8b949e">not on the Xenon</text>
 <rect x="1008" y="546" width="10" height="10" rx="2" fill="#f85149"/>
 <text x="1022" y="555" font-size="11" fill="#8b949e">missing</text>
-<text x="0" y="577" font-size="16" fill="#c9d1d9" font-weight="600">XDK library functions native: 74.2% (253/341) <tspan font-size="12" font-weight="400" fill="#8b949e">· 50 title's code kept on purpose (not counted) · one square per function</tspan></text>
+<text x="0" y="577" font-size="16" fill="#c9d1d9" font-weight="600">XDK library functions native: 76.7% (263/343) <tspan font-size="12" font-weight="400" fill="#8b949e">· 50 title's code kept on purpose (not counted) · one square per function</tspan></text>
 <rect x="0" y="586" width="1000" height="140" fill="#0d1117"/>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>D3D: 227 (71% native/ported; 161 native, 16 todo, 50 title_code)</title>
-<rect x="0.00" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="18.73" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="37.46" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="56.18" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="74.91" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="93.64" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="112.37" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="131.09" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="149.82" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="168.55" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="187.28" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="206.01" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="224.73" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="243.46" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="262.19" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="280.92" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="299.65" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="318.37" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="337.10" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="355.83" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="374.56" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="393.28" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="412.01" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="430.74" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="449.47" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="468.20" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="486.92" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="505.65" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="524.38" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="543.11" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="561.83" y="586.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="0.00" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="18.73" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="37.46" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="56.18" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="74.91" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="93.64" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="112.37" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="131.09" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="149.82" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="168.55" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="187.28" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="206.01" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="224.73" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="243.46" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="262.19" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="280.92" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="299.65" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="318.37" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="337.10" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="355.83" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="374.56" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="393.28" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="412.01" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="430.74" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="449.47" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="468.20" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="486.92" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="505.65" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="524.38" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="543.11" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="561.83" y="603.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="0.00" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="18.73" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="37.46" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="56.18" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="74.91" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="93.64" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="112.37" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="131.09" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="149.82" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="168.55" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="187.28" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="206.01" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="224.73" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="243.46" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="262.19" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="280.92" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="299.65" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="318.37" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="337.10" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="355.83" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="374.56" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="393.28" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="412.01" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="430.74" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="449.47" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="468.20" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="486.92" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="505.65" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="524.38" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="543.11" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="561.83" y="621.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="0.00" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="18.73" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="37.46" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="56.18" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="74.91" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="93.64" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="112.37" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="131.09" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="149.82" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="168.55" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="187.28" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="206.01" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="224.73" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="243.46" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="262.19" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="280.92" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="299.65" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="318.37" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="337.10" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="355.83" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="374.56" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="393.28" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="412.01" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="430.74" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="449.47" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="468.20" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="486.92" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="505.65" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="524.38" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="543.11" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="561.83" y="638.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="0.00" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="18.73" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="37.46" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="56.18" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="74.91" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="93.64" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="112.37" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="131.09" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="149.82" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="168.55" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="187.28" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="206.01" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="224.73" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="243.46" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="262.19" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="280.92" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="299.65" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="318.37" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="337.10" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="355.83" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="374.56" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="393.28" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="412.01" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="430.74" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="449.47" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="468.20" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="486.92" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="505.65" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="524.38" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="543.11" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="561.83" y="656.00" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="0.00" y="673.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="18.73" y="673.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="37.46" y="673.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="56.18" y="673.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="74.91" y="673.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="93.64" y="673.50" width="18.23" height="17.00" fill="#2ea043"/>
-<rect x="112.37" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="131.09" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="149.82" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="168.55" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="187.28" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="206.01" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="224.73" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="243.46" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="262.19" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="280.92" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="299.65" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="318.37" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="337.10" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="355.83" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="374.56" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<rect x="393.28" y="673.50" width="18.23" height="17.00" fill="#f85149"/>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_AlphaBlendEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.09 ns (2026-12-22-d3d-limits-2)</title><rect x="412.01" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_AlphaFunc: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.17 ns (2026-12-22-d3d-limits-2)</title><rect x="430.74" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_AlphaTestEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="449.47" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_AlphaToMaskEnable: native written, the title's code kept (measured faster): ours 2.28 ns a call, the title's 2.17 ns (2026-12-22-d3d-limits-2)</title><rect x="468.20" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_BlendOp: native written, the title's code kept (measured faster): ours 2.18 ns a call, the title's 2.14 ns (2026-12-22-d3d-limits-2)</title><rect x="486.92" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_BlendOpAlpha: native written, the title's code kept (measured faster): ours 2.18 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="505.65" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CCW_StencilFail: native written, the title's code kept (measured faster): ours 2.25 ns a call, the title's 2.18 ns (2026-12-22-d3d-limits-2)</title><rect x="524.38" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CCW_StencilFunc: native written, the title's code kept (measured faster): ours 2.28 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="543.11" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CCW_StencilPass: native written, the title's code kept (measured faster): ours 2.28 ns a call, the title's 2.16 ns (2026-12-22-d3d-limits-2)</title><rect x="561.83" y="673.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CCW_StencilZFail: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="0.00" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ColorWriteEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.06 ns (2026-12-22-d3d-limits-2)</title><rect x="18.73" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ColorWriteEnable1: native written, the title's code kept (measured faster): ours 2.15 ns a call, the title's 1.99 ns (2026-12-22-d3d-limits-2)</title><rect x="37.46" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ColorWriteEnable2: native written, the title's code kept (measured faster): ours 2.16 ns a call, the title's 2.02 ns (2026-12-22-d3d-limits-2)</title><rect x="56.18" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ColorWriteEnable3: native written, the title's code kept (measured faster): ours 2.11 ns a call, the title's 1.98 ns (2026-12-22-d3d-limits-2)</title><rect x="74.91" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CullMode: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.13 ns (2026-12-22-d3d-limits-2)</title><rect x="93.64" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_DestBlend: native written, the title's code kept (measured faster): ours 2.21 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="112.37" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_FillMode: native written, the title's code kept (measured faster): ours 2.12 ns a call, the title's 2.12 ns (2026-12-22-d3d-limits-2)</title><rect x="131.09" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_HighPrecisionBlendEnable: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.00 ns (2026-12-22-d3d-limits-2)</title><rect x="149.82" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_HighPrecisionBlendEnable1: native written, the title's code kept (measured faster): ours 2.24 ns a call, the title's 2.02 ns (2026-12-22-d3d-limits-2)</title><rect x="168.55" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_HighPrecisionBlendEnable2: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.03 ns (2026-12-22-d3d-limits-2)</title><rect x="187.28" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_HighPrecisionBlendEnable3: native written, the title's code kept (measured faster): ours 2.19 ns a call, the title's 1.99 ns (2026-12-22-d3d-limits-2)</title><rect x="206.01" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_MultiSampleAntiAlias: native written, the title's code kept (measured faster): ours 2.25 ns a call, the title's 2.10 ns (2026-12-22-d3d-limits-2)</title><rect x="224.73" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_PrimitiveResetEnable: native written, the title's code kept (measured faster): ours 2.20 ns a call, the title's 2.14 ns (2026-12-22-d3d-limits-2)</title><rect x="243.46" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_PrimitiveResetIndex: native written, the title's code kept (measured faster): ours 2.13 ns a call, the title's 1.95 ns (2026-12-22-d3d-limits-2)</title><rect x="262.19" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ScissorTestEnable: native written, the title's code kept (measured faster): ours 2.21 ns a call, the title's 2.06 ns (2026-12-22-d3d-limits-2)</title><rect x="280.92" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_SrcBlend: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.17 ns (2026-12-22-d3d-limits-2)</title><rect x="299.65" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.05 ns (2026-12-22-d3d-limits-2)</title><rect x="318.37" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilFail: native written, the title's code kept (measured faster): ours 2.15 ns a call, the title's 2.02 ns (2026-12-22-d3d-limits-2)</title><rect x="337.10" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilFunc: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.07 ns (2026-12-22-d3d-limits-2)</title><rect x="355.83" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilPass: native written, the title's code kept (measured faster): ours 2.19 ns a call, the title's 2.10 ns (2026-12-22-d3d-limits-2)</title><rect x="374.56" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilZFail: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="393.28" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_TwoSidedStencilMode: native written, the title's code kept (measured faster): ours 2.20 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="412.01" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap1: native written, the title's code kept (measured faster): ours 2.18 ns a call, the title's 2.14 ns (2026-12-22-d3d-limits-2)</title><rect x="430.74" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap2: native written, the title's code kept (measured faster): ours 2.13 ns a call, the title's 2.12 ns (2026-12-22-d3d-limits-2)</title><rect x="449.47" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap3: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.15 ns (2026-12-22-d3d-limits-2)</title><rect x="468.20" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap5: native written, the title's code kept (measured faster): ours 2.17 ns a call, the title's 2.15 ns (2026-12-22-d3d-limits-2)</title><rect x="486.92" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap7: native written, the title's code kept (measured faster): ours 2.11 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="505.65" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ZEnable: native written, the title's code kept (measured faster): ours 2.21 ns a call, the title's 1.93 ns (2026-12-22-d3d-limits-2)</title><rect x="524.38" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ZFunc: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.05 ns (2026-12-22-d3d-limits-2)</title><rect x="543.11" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ZWriteEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="561.83" y="691.00" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_AddressU: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.19 ns (2026-12-22-d3d-limits-2)</title><rect x="0.00" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_AddressV: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.24 ns (2026-12-22-d3d-limits-2)</title><rect x="18.73" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_AddressW: native written, the title's code kept (measured faster): ours 2.28 ns a call, the title's 2.22 ns (2026-12-22-d3d-limits-2)</title><rect x="37.46" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_BorderColor: native written, the title's code kept (measured faster): ours 2.21 ns a call, the title's 2.31 ns (2026-12-22-d3d-limits-2)</title><rect x="56.18" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_MaxAnisotropy: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.46 ns (2026-12-22-d3d-limits-2)</title><rect x="74.91" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_MaxMipLevel: native written, the title's code kept (measured faster): ours 2.25 ns a call, the title's 2.47 ns (2026-12-22-d3d-limits-2)</title><rect x="93.64" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_MipFilter: native written, the title's code kept (measured faster): ours 2.23 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="112.37" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3D_GetHiZControlBit2: native written, the title's code kept (measured faster): ours 2.17 ns a call, the title's 2.15 ns (2026-12-22-d3d-limits-2)</title><rect x="131.09" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3D_GetHiZControlBit3: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.14 ns (2026-12-22-d3d-limits-2)</title><rect x="149.82" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3D_GetHiZControlBit5: native written, the title's code kept (measured faster): ours 2.19 ns a call, the title's 2.10 ns (2026-12-22-d3d-limits-2)</title><rect x="168.55" y="708.50" width="18.23" height="17.00" fill="#4d6b55"/></g></a>
-<rect x="0.0" y="586.0" width="580.6" height="140.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<rect x="0.00" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="18.63" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="37.27" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="55.90" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="74.53" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="93.16" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="111.80" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="130.43" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="149.06" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="167.69" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="186.33" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="204.96" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="223.59" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="242.22" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="260.86" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="279.49" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="298.12" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="316.75" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="335.39" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="354.02" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="372.65" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="391.28" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="409.92" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="428.55" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="447.18" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="465.81" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="484.45" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="503.08" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="521.71" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="540.34" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="558.98" y="586.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="0.00" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="18.63" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="37.27" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="55.90" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="74.53" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="93.16" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="111.80" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="130.43" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="149.06" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="167.69" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="186.33" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="204.96" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="223.59" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="242.22" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="260.86" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="279.49" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="298.12" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="316.75" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="335.39" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="354.02" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="372.65" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="391.28" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="409.92" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="428.55" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="447.18" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="465.81" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="484.45" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="503.08" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="521.71" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="540.34" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="558.98" y="603.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="0.00" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="18.63" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="37.27" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="55.90" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="74.53" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="93.16" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="111.80" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="130.43" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="149.06" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="167.69" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="186.33" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="204.96" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="223.59" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="242.22" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="260.86" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="279.49" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="298.12" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="316.75" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="335.39" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="354.02" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="372.65" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="391.28" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="409.92" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="428.55" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="447.18" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="465.81" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="484.45" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="503.08" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="521.71" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="540.34" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="558.98" y="621.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="0.00" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="18.63" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="37.27" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="55.90" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="74.53" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="93.16" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="111.80" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="130.43" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="149.06" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="167.69" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="186.33" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="204.96" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="223.59" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="242.22" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="260.86" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="279.49" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="298.12" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="316.75" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="335.39" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="354.02" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="372.65" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="391.28" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="409.92" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="428.55" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="447.18" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="465.81" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="484.45" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="503.08" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="521.71" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="540.34" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="558.98" y="638.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="0.00" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="18.63" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="37.27" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="55.90" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="74.53" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="93.16" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="111.80" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="130.43" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="149.06" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="167.69" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="186.33" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="204.96" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="223.59" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="242.22" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="260.86" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="279.49" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="298.12" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="316.75" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="335.39" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="354.02" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="372.65" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="391.28" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="409.92" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="428.55" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="447.18" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="465.81" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="484.45" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="503.08" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="521.71" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="540.34" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="558.98" y="656.00" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="0.00" y="673.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="18.63" y="673.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="37.27" y="673.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="55.90" y="673.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="74.53" y="673.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="93.16" y="673.50" width="18.13" height="17.00" fill="#2ea043"/>
+<rect x="111.80" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="130.43" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="149.06" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="167.69" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="186.33" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="204.96" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="223.59" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="242.22" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="260.86" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="279.49" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="298.12" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="316.75" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="335.39" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="354.02" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="372.65" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<rect x="391.28" y="673.50" width="18.13" height="17.00" fill="#f85149"/>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_AlphaBlendEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.09 ns (2026-12-22-d3d-limits-2)</title><rect x="409.92" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_AlphaFunc: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.17 ns (2026-12-22-d3d-limits-2)</title><rect x="428.55" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_AlphaTestEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="447.18" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_AlphaToMaskEnable: native written, the title's code kept (measured faster): ours 2.28 ns a call, the title's 2.17 ns (2026-12-22-d3d-limits-2)</title><rect x="465.81" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_BlendOp: native written, the title's code kept (measured faster): ours 2.18 ns a call, the title's 2.14 ns (2026-12-22-d3d-limits-2)</title><rect x="484.45" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_BlendOpAlpha: native written, the title's code kept (measured faster): ours 2.18 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="503.08" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CCW_StencilFail: native written, the title's code kept (measured faster): ours 2.25 ns a call, the title's 2.18 ns (2026-12-22-d3d-limits-2)</title><rect x="521.71" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CCW_StencilFunc: native written, the title's code kept (measured faster): ours 2.28 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="540.34" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CCW_StencilPass: native written, the title's code kept (measured faster): ours 2.28 ns a call, the title's 2.16 ns (2026-12-22-d3d-limits-2)</title><rect x="558.98" y="673.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CCW_StencilZFail: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="0.00" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ColorWriteEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.06 ns (2026-12-22-d3d-limits-2)</title><rect x="18.63" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ColorWriteEnable1: native written, the title's code kept (measured faster): ours 2.15 ns a call, the title's 1.99 ns (2026-12-22-d3d-limits-2)</title><rect x="37.27" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ColorWriteEnable2: native written, the title's code kept (measured faster): ours 2.16 ns a call, the title's 2.02 ns (2026-12-22-d3d-limits-2)</title><rect x="55.90" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ColorWriteEnable3: native written, the title's code kept (measured faster): ours 2.11 ns a call, the title's 1.98 ns (2026-12-22-d3d-limits-2)</title><rect x="74.53" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_CullMode: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.13 ns (2026-12-22-d3d-limits-2)</title><rect x="93.16" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_DestBlend: native written, the title's code kept (measured faster): ours 2.21 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="111.80" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_FillMode: native written, the title's code kept (measured faster): ours 2.12 ns a call, the title's 2.12 ns (2026-12-22-d3d-limits-2)</title><rect x="130.43" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_HighPrecisionBlendEnable: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.00 ns (2026-12-22-d3d-limits-2)</title><rect x="149.06" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_HighPrecisionBlendEnable1: native written, the title's code kept (measured faster): ours 2.24 ns a call, the title's 2.02 ns (2026-12-22-d3d-limits-2)</title><rect x="167.69" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_HighPrecisionBlendEnable2: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.03 ns (2026-12-22-d3d-limits-2)</title><rect x="186.33" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_HighPrecisionBlendEnable3: native written, the title's code kept (measured faster): ours 2.19 ns a call, the title's 1.99 ns (2026-12-22-d3d-limits-2)</title><rect x="204.96" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_MultiSampleAntiAlias: native written, the title's code kept (measured faster): ours 2.25 ns a call, the title's 2.10 ns (2026-12-22-d3d-limits-2)</title><rect x="223.59" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_PrimitiveResetEnable: native written, the title's code kept (measured faster): ours 2.20 ns a call, the title's 2.14 ns (2026-12-22-d3d-limits-2)</title><rect x="242.22" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_PrimitiveResetIndex: native written, the title's code kept (measured faster): ours 2.13 ns a call, the title's 1.95 ns (2026-12-22-d3d-limits-2)</title><rect x="260.86" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ScissorTestEnable: native written, the title's code kept (measured faster): ours 2.21 ns a call, the title's 2.06 ns (2026-12-22-d3d-limits-2)</title><rect x="279.49" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_SrcBlend: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.17 ns (2026-12-22-d3d-limits-2)</title><rect x="298.12" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.05 ns (2026-12-22-d3d-limits-2)</title><rect x="316.75" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilFail: native written, the title's code kept (measured faster): ours 2.15 ns a call, the title's 2.02 ns (2026-12-22-d3d-limits-2)</title><rect x="335.39" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilFunc: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.07 ns (2026-12-22-d3d-limits-2)</title><rect x="354.02" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilPass: native written, the title's code kept (measured faster): ours 2.19 ns a call, the title's 2.10 ns (2026-12-22-d3d-limits-2)</title><rect x="372.65" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_StencilZFail: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="391.28" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_TwoSidedStencilMode: native written, the title's code kept (measured faster): ours 2.20 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="409.92" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap1: native written, the title's code kept (measured faster): ours 2.18 ns a call, the title's 2.14 ns (2026-12-22-d3d-limits-2)</title><rect x="428.55" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap2: native written, the title's code kept (measured faster): ours 2.13 ns a call, the title's 2.12 ns (2026-12-22-d3d-limits-2)</title><rect x="447.18" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap3: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.15 ns (2026-12-22-d3d-limits-2)</title><rect x="465.81" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap5: native written, the title's code kept (measured faster): ours 2.17 ns a call, the title's 2.15 ns (2026-12-22-d3d-limits-2)</title><rect x="484.45" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_Wrap7: native written, the title's code kept (measured faster): ours 2.11 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="503.08" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ZEnable: native written, the title's code kept (measured faster): ours 2.21 ns a call, the title's 1.93 ns (2026-12-22-d3d-limits-2)</title><rect x="521.71" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ZFunc: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.05 ns (2026-12-22-d3d-limits-2)</title><rect x="540.34" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetRenderState_ZWriteEnable: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.08 ns (2026-12-22-d3d-limits-2)</title><rect x="558.98" y="691.00" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_AddressU: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.19 ns (2026-12-22-d3d-limits-2)</title><rect x="0.00" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_AddressV: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.24 ns (2026-12-22-d3d-limits-2)</title><rect x="18.63" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_AddressW: native written, the title's code kept (measured faster): ours 2.28 ns a call, the title's 2.22 ns (2026-12-22-d3d-limits-2)</title><rect x="37.27" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_BorderColor: native written, the title's code kept (measured faster): ours 2.21 ns a call, the title's 2.31 ns (2026-12-22-d3d-limits-2)</title><rect x="55.90" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_MaxAnisotropy: native written, the title's code kept (measured faster): ours 2.26 ns a call, the title's 2.46 ns (2026-12-22-d3d-limits-2)</title><rect x="74.53" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_MaxMipLevel: native written, the title's code kept (measured faster): ours 2.25 ns a call, the title's 2.47 ns (2026-12-22-d3d-limits-2)</title><rect x="93.16" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3DDevice_GetSamplerState_MipFilter: native written, the title's code kept (measured faster): ours 2.23 ns a call, the title's 2.11 ns (2026-12-22-d3d-limits-2)</title><rect x="111.80" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3D_GetHiZControlBit2: native written, the title's code kept (measured faster): ours 2.17 ns a call, the title's 2.15 ns (2026-12-22-d3d-limits-2)</title><rect x="130.43" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3D_GetHiZControlBit3: native written, the title's code kept (measured faster): ours 2.27 ns a call, the title's 2.14 ns (2026-12-22-d3d-limits-2)</title><rect x="149.06" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<a href="https://github.com/GaetanVigner/Any360/tree/main/docs/perf/archive/2026-12-22-d3d-limits-2"><g><title>D3D_GetHiZControlBit5: native written, the title's code kept (measured faster): ours 2.19 ns a call, the title's 2.10 ns (2026-12-22-d3d-limits-2)</title><rect x="167.69" y="708.50" width="18.13" height="17.00" fill="#4d6b55"/></g></a>
+<rect x="0.0" y="586.0" width="577.6" height="140.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 <text x="4.0" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">D3D</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>CRT: 65 (92% native/ported; 60 native, 5 todo)</title>
-<rect x="580.56" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="599.03" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="617.50" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="635.98" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="654.45" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="672.92" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="691.39" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="709.86" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="728.33" y="586.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="580.56" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="599.03" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="617.50" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="635.98" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="654.45" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="672.92" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="691.39" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="709.86" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="728.33" y="603.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="580.56" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="599.03" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="617.50" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="635.98" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="654.45" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="672.92" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="691.39" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="709.86" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="728.33" y="621.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="580.56" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="599.03" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="617.50" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="635.98" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="654.45" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="672.92" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="691.39" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="709.86" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="728.33" y="638.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="580.56" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="599.03" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="617.50" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="635.98" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="654.45" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="672.92" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="691.39" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="709.86" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="728.33" y="656.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="580.56" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="599.03" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="617.50" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="635.98" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="654.45" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="672.92" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="691.39" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="709.86" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="728.33" y="673.50" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="580.56" y="691.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="599.03" y="691.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="617.50" y="691.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="635.98" y="691.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="654.45" y="691.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="672.92" y="691.00" width="17.97" height="17.00" fill="#2ea043"/>
-<rect x="691.39" y="691.00" width="17.97" height="17.00" fill="#f85149"/>
-<rect x="709.86" y="691.00" width="17.97" height="17.00" fill="#f85149"/>
-<rect x="728.33" y="691.00" width="17.97" height="17.00" fill="#f85149"/>
-<rect x="580.56" y="708.50" width="17.97" height="17.00" fill="#f85149"/>
-<rect x="599.03" y="708.50" width="17.97" height="17.00" fill="#f85149"/>
-<rect x="580.6" y="586.0" width="166.2" height="140.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
-<text x="584.6" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">CRT</text>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>CRT: 65 (95% native/ported; 62 native, 3 todo)</title>
+<rect x="577.61" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="595.99" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="614.36" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="632.74" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="651.12" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="669.49" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="687.87" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="706.25" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="724.63" y="586.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="577.61" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="595.99" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="614.36" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="632.74" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="651.12" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="669.49" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="687.87" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="706.25" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="724.63" y="603.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="577.61" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="595.99" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="614.36" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="632.74" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="651.12" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="669.49" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="687.87" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="706.25" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="724.63" y="621.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="577.61" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="595.99" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="614.36" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="632.74" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="651.12" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="669.49" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="687.87" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="706.25" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="724.63" y="638.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="577.61" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="595.99" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="614.36" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="632.74" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="651.12" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="669.49" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="687.87" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="706.25" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="724.63" y="656.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="577.61" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="595.99" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="614.36" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="632.74" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="651.12" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="669.49" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="687.87" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="706.25" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="724.63" y="673.50" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="577.61" y="691.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="595.99" y="691.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="614.36" y="691.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="632.74" y="691.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="651.12" y="691.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="669.49" y="691.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="687.87" y="691.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="706.25" y="691.00" width="17.88" height="17.00" fill="#2ea043"/>
+<rect x="724.63" y="691.00" width="17.88" height="17.00" fill="#f85149"/>
+<rect x="577.61" y="708.50" width="17.88" height="17.00" fill="#f85149"/>
+<rect x="595.99" y="708.50" width="17.88" height="17.00" fill="#f85149"/>
+<rect x="577.6" y="586.0" width="165.4" height="140.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<text x="581.6" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">CRT</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>XAPI: 39 (28% native/ported; 11 native, 28 todo)</title>
-<rect x="746.80" y="586.00" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="766.75" y="586.00" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="786.70" y="586.00" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="806.65" y="586.00" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="826.60" y="586.00" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="746.80" y="603.50" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="766.75" y="603.50" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="786.70" y="603.50" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="806.65" y="603.50" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="826.60" y="603.50" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="746.80" y="621.00" width="19.45" height="17.00" fill="#2ea043"/>
-<rect x="766.75" y="621.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="786.70" y="621.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="806.65" y="621.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="826.60" y="621.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="746.80" y="638.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="766.75" y="638.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="786.70" y="638.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="806.65" y="638.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="826.60" y="638.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="746.80" y="656.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="766.75" y="656.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="786.70" y="656.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="806.65" y="656.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="826.60" y="656.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="746.80" y="673.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="766.75" y="673.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="786.70" y="673.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="806.65" y="673.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="826.60" y="673.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="746.80" y="691.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="766.75" y="691.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="786.70" y="691.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="806.65" y="691.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="826.60" y="691.00" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="746.80" y="708.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="766.75" y="708.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="786.70" y="708.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="806.65" y="708.50" width="19.45" height="17.00" fill="#f85149"/>
-<rect x="746.8" y="586.0" width="99.7" height="140.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
-<text x="750.8" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">XAPI</text>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>XAPI: 39 (31% native/ported; 12 native, 27 todo)</title>
+<rect x="743.00" y="586.00" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="762.85" y="586.00" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="782.70" y="586.00" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="802.54" y="586.00" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="822.39" y="586.00" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="743.00" y="603.50" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="762.85" y="603.50" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="782.70" y="603.50" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="802.54" y="603.50" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="822.39" y="603.50" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="743.00" y="621.00" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="762.85" y="621.00" width="19.35" height="17.00" fill="#2ea043"/>
+<rect x="782.70" y="621.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="802.54" y="621.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="822.39" y="621.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="743.00" y="638.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="762.85" y="638.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="782.70" y="638.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="802.54" y="638.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="822.39" y="638.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="743.00" y="656.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="762.85" y="656.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="782.70" y="656.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="802.54" y="656.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="822.39" y="656.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="743.00" y="673.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="762.85" y="673.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="782.70" y="673.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="802.54" y="673.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="822.39" y="673.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="743.00" y="691.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="762.85" y="691.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="782.70" y="691.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="802.54" y="691.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="822.39" y="691.00" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="743.00" y="708.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="762.85" y="708.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="782.70" y="708.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="802.54" y="708.50" width="19.35" height="17.00" fill="#f85149"/>
+<rect x="743.0" y="586.0" width="99.2" height="140.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<text x="747.0" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">XAPI</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>Lua: 36 (0% native/ported; 36 todo)</title>
-<rect x="846.55" y="586.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="864.96" y="586.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="883.38" y="586.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="901.79" y="586.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="920.20" y="586.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="846.55" y="603.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="864.96" y="603.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="883.38" y="603.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="901.79" y="603.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="920.20" y="603.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="846.55" y="621.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="864.96" y="621.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="883.38" y="621.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="901.79" y="621.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="920.20" y="621.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="846.55" y="638.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="864.96" y="638.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="883.38" y="638.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="901.79" y="638.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="920.20" y="638.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="846.55" y="656.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="864.96" y="656.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="883.38" y="656.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="901.79" y="656.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="920.20" y="656.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="846.55" y="673.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="864.96" y="673.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="883.38" y="673.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="901.79" y="673.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="920.20" y="673.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="846.55" y="691.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="864.96" y="691.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="883.38" y="691.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="901.79" y="691.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="920.20" y="691.00" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="846.55" y="708.50" width="17.91" height="17.00" fill="#f85149"/>
-<rect x="846.5" y="586.0" width="92.1" height="140.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
-<text x="850.5" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">Lua</text>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>Lua: 38 (13% native/ported; 5 native, 33 todo)</title>
+<rect x="842.24" y="586.00" width="18.84" height="17.00" fill="#2ea043"/>
+<rect x="861.58" y="586.00" width="18.84" height="17.00" fill="#2ea043"/>
+<rect x="880.92" y="586.00" width="18.84" height="17.00" fill="#2ea043"/>
+<rect x="900.25" y="586.00" width="18.84" height="17.00" fill="#2ea043"/>
+<rect x="919.59" y="586.00" width="18.84" height="17.00" fill="#2ea043"/>
+<rect x="842.24" y="603.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="861.58" y="603.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="880.92" y="603.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="900.25" y="603.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="919.59" y="603.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="842.24" y="621.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="861.58" y="621.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="880.92" y="621.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="900.25" y="621.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="919.59" y="621.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="842.24" y="638.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="861.58" y="638.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="880.92" y="638.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="900.25" y="638.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="919.59" y="638.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="842.24" y="656.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="861.58" y="656.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="880.92" y="656.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="900.25" y="656.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="919.59" y="656.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="842.24" y="673.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="861.58" y="673.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="880.92" y="673.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="900.25" y="673.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="919.59" y="673.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="842.24" y="691.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="861.58" y="691.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="880.92" y="691.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="900.25" y="691.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="919.59" y="691.00" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="842.24" y="708.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="861.58" y="708.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="880.92" y="708.50" width="18.84" height="17.00" fill="#f85149"/>
+<rect x="842.2" y="586.0" width="96.7" height="140.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<text x="846.2" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">Lua</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>XAudio: 13 (85% native/ported; 11 native, 2 todo)</title>
-<rect x="938.62" y="586.00" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="959.08" y="586.00" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="979.54" y="586.00" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="938.62" y="601.17" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="959.08" y="601.17" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="979.54" y="601.17" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="938.62" y="616.33" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="959.08" y="616.33" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="979.54" y="616.33" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="938.62" y="631.50" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="959.08" y="631.50" width="19.96" height="14.67" fill="#2ea043"/>
-<rect x="979.54" y="631.50" width="19.96" height="14.67" fill="#f85149"/>
-<rect x="938.62" y="646.67" width="19.96" height="14.67" fill="#f85149"/>
-<rect x="938.6" y="586.0" width="61.4" height="75.8" fill="none" stroke="#0d1117" stroke-width="1.5"/>
-<text x="942.6" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">XAudio</text>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>XAudio: 13 (100% native/ported; 13 native)</title>
+<rect x="938.93" y="586.00" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="959.29" y="586.00" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="979.64" y="586.00" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="938.93" y="601.17" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="959.29" y="601.17" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="979.64" y="601.17" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="938.93" y="616.33" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="959.29" y="616.33" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="979.64" y="616.33" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="938.93" y="631.50" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="959.29" y="631.50" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="979.64" y="631.50" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="938.93" y="646.67" width="19.86" height="14.67" fill="#2ea043"/>
+<rect x="938.9" y="586.0" width="61.1" height="75.8" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<text x="942.9" y="599.0" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">XAudio</text>
 </g></a>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>Lionhead: 5 (100% native/ported; 5 native)</title>
-<rect x="938.62" y="661.83" width="19.96" height="14.08" fill="#2ea043"/>
-<rect x="959.08" y="661.83" width="19.96" height="14.08" fill="#2ea043"/>
-<rect x="979.54" y="661.83" width="19.96" height="14.08" fill="#2ea043"/>
-<rect x="938.62" y="676.42" width="19.96" height="14.08" fill="#2ea043"/>
-<rect x="959.08" y="676.42" width="19.96" height="14.08" fill="#2ea043"/>
-<rect x="938.6" y="661.8" width="61.4" height="29.2" fill="none" stroke="#0d1117" stroke-width="1.5"/>
-<text x="942.6" y="674.8" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">Lionhead</text>
+<rect x="938.93" y="661.83" width="19.86" height="14.08" fill="#2ea043"/>
+<rect x="959.29" y="661.83" width="19.86" height="14.08" fill="#2ea043"/>
+<rect x="979.64" y="661.83" width="19.86" height="14.08" fill="#2ea043"/>
+<rect x="938.93" y="676.42" width="19.86" height="14.08" fill="#2ea043"/>
+<rect x="959.29" y="676.42" width="19.86" height="14.08" fill="#2ea043"/>
+<rect x="938.9" y="661.8" width="61.1" height="29.2" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<text x="942.9" y="674.8" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">Lionhead</text>
 </g></a>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>Havok: 2 (100% native/ported; 2 native)</title>
-<rect x="938.62" y="691.00" width="19.96" height="17.00" fill="#2ea043"/>
-<rect x="938.62" y="708.50" width="19.96" height="17.00" fill="#2ea043"/>
-<rect x="938.6" y="691.0" width="20.5" height="35.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<rect x="938.93" y="691.00" width="19.86" height="17.00" fill="#2ea043"/>
+<rect x="938.93" y="708.50" width="19.86" height="17.00" fill="#2ea043"/>
+<rect x="938.9" y="691.0" width="20.4" height="35.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 </g></a>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>zlib: 2 (100% native/ported; 2 native)</title>
-<rect x="959.08" y="691.00" width="19.96" height="17.00" fill="#2ea043"/>
-<rect x="959.08" y="708.50" width="19.96" height="17.00" fill="#2ea043"/>
-<rect x="959.1" y="691.0" width="20.5" height="35.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<rect x="959.29" y="691.00" width="19.86" height="17.00" fill="#2ea043"/>
+<rect x="959.29" y="708.50" width="19.86" height="17.00" fill="#2ea043"/>
+<rect x="959.3" y="691.0" width="20.4" height="35.0" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 </g></a>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>LZMA SDK: 1 (0% native/ported; 1 todo)</title>
-<rect x="979.54" y="691.00" width="19.96" height="17.00" fill="#f85149"/>
-<rect x="979.5" y="691.0" width="20.5" height="17.5" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<rect x="979.64" y="691.00" width="19.86" height="17.00" fill="#f85149"/>
+<rect x="979.6" y="691.0" width="20.4" height="17.5" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 </g></a>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>libpng: 1 (100% native/ported; 1 native)</title>
-<rect x="979.54" y="708.50" width="19.96" height="17.00" fill="#2ea043"/>
-<rect x="979.5" y="708.5" width="20.5" height="17.5" fill="none" stroke="#0d1117" stroke-width="1.5"/>
+<rect x="979.64" y="708.50" width="19.86" height="17.00" fill="#2ea043"/>
+<rect x="979.6" y="708.5" width="20.4" height="17.5" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 </g></a>
 <rect x="0" y="732" width="10" height="10" rx="2" fill="#2ea043"/>
 <text x="14" y="741" font-size="11" fill="#8b949e">native (Any360)</text>

@@ -281,7 +281,7 @@
 "versus_ns":69.2,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -294,7 +294,7 @@
 "versus_ns":69.4,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -643,7 +643,7 @@
 "versus_ns":69.7,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -9083,7 +9083,7 @@
 "versus_ns":70.6,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -10333,7 +10333,7 @@
 "versus_ns":68.3,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -10381,6 +10381,32 @@
 "archive":"2026-12-31-sys-win32",
 "first":"2026-12-31-sys-win32",
 "limit":"stub"
+},
+{
+"function":"GetProcessHeap",
+"measure":"Any360",
+"ns":1.24,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"GetProcessHeap",
+"measure":"title's code",
+"ns":1.22,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
 },
 {
 "function":"GetRenderState_AlphaFunc",
@@ -11142,6 +11168,32 @@
 "limit":"open (slower than the host)"
 },
 {
+"function":"index2adr",
+"measure":"Any360, a positive index",
+"ns":3.61,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"index2adr",
+"measure":"title's code, a positive index",
+"ns":3.33,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
 "function":"Indirect call dispatch (bctr / bctrl)",
 "measure":"crackdown, 1 targets, register, table in cache",
 "ns":1.236,
@@ -11735,7 +11787,7 @@
 "versus_ns":70.0,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -11748,7 +11800,7 @@
 "versus_ns":67.9,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -11827,7 +11879,7 @@
 "versus_ns":106.2,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -11973,7 +12025,7 @@
 "versus_ns":68.8,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -12252,7 +12304,7 @@
 "versus_ns":70.6,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -12476,7 +12528,7 @@
 "versus_ns":68.2,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -13688,7 +13740,7 @@
 "versus_ns":68.0,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -13701,7 +13753,7 @@
 "versus_ns":67.6,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -13911,6 +13963,110 @@
 "speed":null,
 "archive":"2026-12-31-cpu-missing-forms",
 "first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
+"function":"luaC_barrierf",
+"measure":"Any360, whitened",
+"ns":3.09,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"luaC_barrierf",
+"measure":"title's code, whitened",
+"ns":3.29,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"luaC_linkupval",
+"measure":"Any360, whitened",
+"ns":5.67,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"luaC_linkupval",
+"measure":"title's code, whitened",
+"ns":5.73,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"luaH_getstr",
+"measure":"Any360, found at the first node",
+"ns":6.38,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"luaH_getstr",
+"measure":"title's code, found at the first node",
+"ns":4.38,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"luaT_gettm",
+"measure":"Any360, found at the first node",
+"ns":10.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"luaT_gettm",
+"measure":"title's code, found at the first node",
+"ns":9.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
 "limit":""
 },
 {
@@ -16817,7 +16973,7 @@
 "versus_ns":68.4,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -17973,7 +18129,7 @@
 "versus_ns":70.3,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -18012,7 +18168,7 @@
 "versus_ns":70.5,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -20427,7 +20583,7 @@
 "versus_ns":68.0,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -27666,6 +27822,58 @@
 "limit":"open"
 },
 {
+"function":"vector constructor iterator (candidate)",
+"measure":"Any360, 16 elements",
+"ns":31.72,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"vector constructor iterator (candidate)",
+"measure":"title's code, 16 elements",
+"ns":39.06,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"vector destructor iterator (candidate)",
+"measure":"Any360, 16 elements",
+"ns":31.97,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"vector destructor iterator (candidate)",
+"measure":"title's code, 16 elements",
+"ns":37.83,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
 "function":"vertex bool constants",
 "measure":"D3D native against the title",
 "ns":48.152,
@@ -33190,7 +33398,7 @@
 "versus_ns":68.8,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -33243,7 +33451,7 @@
 "versus_ns":68.7,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -33256,7 +33464,7 @@
 "versus_ns":69.3,
 "speed":null,
 "archive":"2026-12-31-sys-timezone",
-"first":"2026-12-31-sys-lot9",
+"first":"2026-12-31-sys-ducker",
 "limit":"stub"
 },
 {
@@ -37641,6 +37849,58 @@
 "limit":"open"
 },
 {
+"function":"XAudio fill 128",
+"measure":"Any360",
+"ns":8.98,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"XAudio fill 128",
+"measure":"title's code",
+"ns":110.15,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"XAudio fill 16384",
+"measure":"Any360",
+"ns":527.34,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
+"function":"XAudio fill 16384",
+"measure":"title's code",
+"ns":14066.21,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-31-nfs-forza-leaves",
+"first":"2026-12-31-nfs-forza-leaves",
+"limit":""
+},
+{
 "function":"XAudio fill 2048",
 "measure":"D3D native against the title",
 "ns":121.3,
@@ -38419,6 +38679,71 @@
 "ceiling":34.94736842105264,
 "of_bound":8.685714285714285,
 "limit":"open"
+},
+{
+"function":"XAudioGetDuckerAttackTime",
+"measure":"through the ABI",
+"ns":2.1,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":68.4,
+"speed":null,
+"archive":"2026-12-31-sys-ducker",
+"first":"2026-12-31-sys-ducker",
+"limit":"stub"
+},
+{
+"function":"XAudioGetDuckerHoldTime",
+"measure":"through the ABI",
+"ns":2.9,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":70.4,
+"speed":null,
+"archive":"2026-12-31-sys-ducker",
+"first":"2026-12-31-sys-ducker",
+"limit":"stub"
+},
+{
+"function":"XAudioGetDuckerLevel",
+"measure":"through the ABI",
+"ns":2.4,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":70.7,
+"speed":null,
+"archive":"2026-12-31-sys-ducker",
+"first":"2026-12-31-sys-ducker",
+"limit":"stub"
+},
+{
+"function":"XAudioGetDuckerReleaseTime",
+"measure":"through the ABI",
+"ns":2.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":70.1,
+"speed":null,
+"archive":"2026-12-31-sys-ducker",
+"first":"2026-12-31-sys-ducker",
+"limit":"stub"
+},
+{
+"function":"XAudioGetDuckerThreshold",
+"measure":"through the ABI",
+"ns":2.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"stub",
+"versus_ns":70.1,
+"speed":null,
+"archive":"2026-12-31-sys-ducker",
+"first":"2026-12-31-sys-ducker",
+"limit":"stub"
 },
 {
 "function":"XAutomationpUnbindController",

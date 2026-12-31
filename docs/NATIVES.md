@@ -4,7 +4,7 @@
 
 **A proof in one title proves nothing in another.** "Proven" always names its titles; in a new port nothing is proven yet, and each native it binds is still to prove on its own code.
 
-303 natives: 204 proven in at least one game, 1 proven but to review, 12 proven before their last change only, 36 still to prove in any game, 50 written but left to the title's own code, measured faster.
+313 natives: 204 proven in at least one game, 11 proven but to review, 12 proven before their last change only, 36 still to prove in any game, 50 written but left to the title's own code, measured faster.
 
 A native is **proven** by a run on a title's own code with calls compared and 0 different results ([db/native_proofs.json](../db/native_proofs.json)). **Proven before its last change** (with the version of the change): the native's code, or code it calls, changed after the proof, which is to make again. **To review**: only its file is known to have changed since, or a version is not known; it is not a sign that the native is wrong. The code of the verify is not followed: a native-mode call never runs it, so a change there leaves the proofs as they are. One exception: when a version corrects the verify because it compared too little, the proofs made by the old one are to review by hand, for what it did not compare. A change of a native read by hand as having no effect (code moved, the same body) leaves its proofs too: `no_effect` in [db/native_bindings.json](../db/native_bindings.json) lists each with its commit and the reason. **To prove**: no such run is recorded. *Not for* names the titles where it gives another result (wrong) or loses time (slower) today. "unknown" is a value no source gives; the versions are tagged from 0.1.568 on, which stands for "then or before".
 
@@ -15,11 +15,11 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | Family | Natives | Proven | To review | Proven before its last change | To prove | Title's code kept | Wrong or slower for a title |
 |---|---|---|---|---|---|---|---|
 | D3D | 211 | 125 | 0 | 6 | 30 | 50 | 30 |
-| C runtime | 60 | 55 | 0 | 5 | 0 | 0 | 5 |
-| XAPI and fibers | 11 | 8 | 0 | 0 | 3 | 0 | 0 |
-| XAudio | 11 | 10 | 0 | 0 | 1 | 0 | 1 |
+| C runtime | 62 | 55 | 2 | 5 | 0 | 0 | 5 |
+| XAPI and fibers | 12 | 8 | 1 | 0 | 3 | 0 | 0 |
+| XAudio | 13 | 10 | 2 | 0 | 1 | 0 | 1 |
 | Engines | 5 | 2 | 1 | 0 | 2 | 0 | 0 |
-| Third-party libraries | 5 | 4 | 0 | 1 | 0 | 0 | 1 |
+| Third-party libraries | 10 | 4 | 5 | 1 | 0 | 0 | 1 |
 
 ## Settings
 
@@ -366,6 +366,8 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `tolower` | proven | codbo, crackdown, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1039 | 2.08x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, CrtTolower)` |
 | `toupper` | proven | burnoutparadise, crackdown, forza2, gta4, sonic06, tdu | - | 0.1.568, 0.1.1039 | 1.61x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, CrtToupper)` |
 | `unsigned 64-bit to double` | proven | burnoutparadise, codbo, crackdown, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, simpsons, sonic06, splitsecond, svr2009, tdu | - | 0.1.888, 0.1.1324 | 1.75x; 0 B; at its limit | `ANY360_XDK_BIND(<address>, CrtUint64ToDoubleNative)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
+| `vector constructor iterator (candidate)` | proven, to review | nfsmw (to review) | - | 0.1.1619, 0.1.1619 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtVectorConstructorIterator, 0x<address>)` |
+| `vector destructor iterator (candidate)` | proven, to review | nfsmw (to review) | - | 0.1.1619, 0.1.1619 | unknown | `ANY360_XDK_BIND_WITH(<address>, CrtVectorDestructorIterator, 0x<address>)` |
 | `wcschr` | proven | crackdown, fable2, forza2, mirrorsedge, tdu | - | 0.1.1010, 0.1.1324 | 1.73-25.16x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtWcschrNative)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)` |
 | `wcscmp` | proven before its last change | crackdown (before its last change, 0.1.1554), fable2 (before its last change, 0.1.1554), forza2 (before its last change, 0.1.1554), mirrorsedge (before its last change, 0.1.1554), nfsmw (before its last change, 0.1.1554), simpsons (before its last change, 0.1.1554), svr2009 (before its last change, 0.1.1554), tdu (before its last change, 0.1.1554) | - | 0.1.568, 0.1.1554 | 1.82-32.93x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtWcscmp)` |
 | `wcscpy` | proven before its last change | crackdown (before its last change, 0.1.1554), fable2 (before its last change, 0.1.1554), forza2 (before its last change, 0.1.1554), mirrorsedge (before its last change, 0.1.1554), simpsons (before its last change, 0.1.1554), tdu (before its last change, 0.1.1554) | fable2 (slower) | 0.1.568, 0.1.1554 | 0.63-17.97x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtWcscpy)` |
@@ -394,6 +396,7 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | `CreateFiber` | proven | farcry3, forza2 | - | 0.1.1014, 0.1.1324 | unknown | `ANY360_XDK_BIND_WITH(<address>, XapiCreateFiber, &<build>)`<br>written by `any360_bind_xapi_fibers(<target> <generated folder>)` |
 | `DeleteFiber` | to prove | - | - | 0.1.878, 0.1.878 | unknown | `ANY360_XDK_BIND(<address>, XapiDeleteFiber)`<br>written by `any360_bind_xapi_fibers(<target> <generated folder>)` |
 | `GetLastError` | proven | burnoutparadise, codbo, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1039 | unknown | `ANY360_XDK_BIND(<address>, XapiGetLastError)` |
+| `GetProcessHeap` | proven, to review | forza2 (to review) | - | 0.1.1619, 0.1.1619 | unknown | `ANY360_XDK_BIND_WITH(<address>, XapiGetProcessHeap, <the heap global>)` |
 | `QueryPerformanceCounter` | proven | burnoutparadise, crackdown, fable2, farcry3, forza2, mirrorsedge, simpsons, sonic06, svr2009 | - | 0.1.1554, 0.1.1492 | unknown | `ANY360_XDK_BIND(<address>, XapiQueryPerformanceCounter)`<br>`ANY360_XDK_BIND(<address>, XapiQueryPerformanceCounterOnce)`<br>written by `any360_bind_xdk_crt(<target> <generated folder>)`<br>needs `any360_xdk_unchecked` |
 | `SetLastError` | proven | burnoutparadise, codbo, fable2, farcry3, forza2, gta4, mirrorsedge, nfsmw, sonic06, splitsecond, svr2009, tdu | - | 0.1.568, 0.1.1039 | unknown | `ANY360_XDK_BIND(<address>, XapiSetLastError)` |
 | `SwitchToFiber` | to prove | - | - | 0.1.878, 0.1.1439 | unknown | `ANY360_XDK_BIND(<address>, XapiSwitchToFiber)`<br>`ANY360_XDK_BIND_WITH(<address>, XapiSwitchToFiber, &::any360::sys::kXapiFiberVmx64)`<br>written by `any360_bind_xapi_fibers(<target> <generated folder>)` |
@@ -412,6 +415,8 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 | Native | State | Proven in | Not for | Since, changed | Against the title's code | Bind |
 |---|---|---|---|---|---|---|
 | `XAudio fill 1024` | proven | crackdown, forza2, nfsmw, simpsons, tdu | - | 0.1.568, 0.1.640 | 15.76x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, XAudioFill, 1024)` |
+| `XAudio fill 128` | proven, to review | nfsmw (to review) | - | 0.1.1619, 0.1.640 | unknown | `ANY360_XDK_BIND_WITH(<address>, XAudioFill, 128)` |
+| `XAudio fill 16384` | proven, to review | nfsmw (to review) | - | 0.1.1619, 0.1.640 | unknown | `ANY360_XDK_BIND_WITH(<address>, XAudioFill, 16384)` |
 | `XAudio fill 2048` | proven | crackdown, forza2, nfsmw, simpsons, tdu | - | 0.1.568, 0.1.640 | 15.86x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, XAudioFill, 2048)` |
 | `XAudio fill 256` | proven | crackdown, forza2, nfsmw, simpsons, tdu | - | 0.1.568, 0.1.640 | 14.5x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, XAudioFill, 256)` |
 | `XAudio fill 4096` | proven | crackdown, forza2, nfsmw, simpsons, tdu | - | 0.1.568, 0.1.640 | 15.7x; 0 B; limit open | `ANY360_XDK_BIND_WITH(<address>, XAudioFill, 4096)` |
@@ -445,6 +450,11 @@ For a new port: `python -I tools/native_port.py <title>` ([PIPELINE.md](PIPELINE
 |---|---|---|---|---|---|---|
 | `strcmp (loop of bytes)` (Havok) | proven | crackdown, tdu | - | 0.1.568, 0.1.1039 | 1.03-46.22x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtStrcmp)` |
 | `strlen (loop of bytes)` (Havok) | proven | crackdown, tdu | - | 0.1.568, 0.1.1039 | 0.8-26.18x; 0 B; limit open | `ANY360_XDK_BIND(<address>, CrtStrlen)` |
+| `index2adr` (Lua) | proven, to review | forza2 (to review) | - | 0.1.1619, 0.1.1619 | unknown | `ANY360_XDK_BIND_WITH(<address>, LuaIndex2Adr, <luaO_nilobject>)`<br>needs `any360_xdk_unchecked` |
+| `Lua 5.1.1 luaH_getstr` (Lua) | proven, to review | forza2 (to review) | - | 0.1.1619, 0.1.1619 | unknown | `ANY360_XDK_BIND_WITH(<address>, LuaHGetStr, <luaO_nilobject>)`<br>needs `any360_xdk_unchecked` |
+| `Lua 5.1.1 luaT_gettm` (Lua) | proven, to review | forza2 (to review) | - | 0.1.1619, 0.1.1619 | unknown | `ANY360_XDK_BIND_WITH(<address>, LuaTGetTm, <luaO_nilobject>)`<br>needs `any360_xdk_unchecked` |
+| `luaC_barrierf` (Lua) | proven, to review | forza2 (to review) | - | 0.1.1619, 0.1.1619 | unknown | `ANY360_XDK_BIND_WITH(<address>, LuaBarrierF, <reallymarkobject>)`<br>needs `any360_xdk_unchecked` |
+| `luaC_linkupval` (Lua) | proven, to review | forza2 (to review) | - | 0.1.1619, 0.1.1619 | unknown | `ANY360_XDK_BIND_WITH(<address>, LuaLinkUpvalue, <reallymarkobject>)`<br>needs `any360_xdk_unchecked` |
 | `png_read_filter_row` (libpng) | proven | crackdown, forza2, nfsmw, simpsons, sonic06 | - | 0.1.568, 0.1.902 | unknown | `ANY360_XDK_BIND(<address>, PngReadFilterRow)` |
 | `zlib 1.2.3 inflate_fast` (zlib) | proven before its last change | crackdown (before its last change, 0.1.1564), fable2 (before its last change, 0.1.1564), farcry3 (before its last change, 0.1.1564), forza2 (before its last change, 0.1.1564), gta4 (before its last change, 0.1.1564), mirrorsedge (before its last change, 0.1.1564), sonic06 (before its last change, 0.1.1564), splitsecond (before its last change, 0.1.1564), svr2009 (before its last change, 0.1.1564), tdu (before its last change, 0.1.1564) | - | 0.1.1554, 0.1.1564 | unknown | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(<address>, <messages and build fields>)` |
 | `zlib inflate_fast` (zlib) | proven | crackdown, forza2, simpsons, sonic06 | burnoutparadise (wrong), svr2009 (slower) | 0.1.568, 0.1.902 | unknown | `ANY360_XDK_BIND(<address>, ZlibInflateFast)` |

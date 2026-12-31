@@ -17,6 +17,48 @@ uint32_t Session(Guest g, uint32_t buffer, uint32_t length) {
   return (LocalSessions().*call)(g, buffer, length);
 }
 
+// Named XUserMuteListQuery from the shape of its arguments alone (user, XUID and the BOOL the answer goes to, which
+// comes in the place of the length of an in-process call): no header or document gives the id. Nobody is muted. A small
+// value there is a length, not an address.
+uint32_t NotMuted(Guest g, uint32_t, uint32_t muted) {
+  LogLineOnce("xam: message 0x5800E taken for XUserMuteListQuery from the shape of its arguments: nobody muted");
+  if (muted >= 0x10000) g.Store32(muted, 0);
+  return kHrSuccess;
+}
+
+// XSessionArbitrationRegister, 32 bytes, the results at +24: no registrant.
+uint32_t NoRegistrants(Guest g, uint32_t buffer, uint32_t length) {
+  const uint32_t results = buffer && length == 32 ? g.Load32(buffer + 24) : 0;
+  if (results) g.Store32(results, 0), g.Store32(results + 4, 0);
+  return kHrSuccess;
+}
+
+// XUserReadStats, 28 bytes: the specs' count at +12 and address at +16 (136 bytes each, the view id first), the
+// results' size at +20 and address at +24. Each view asked for is answered with no rows: XUSER_STATS_READ_RESULTS {count,
+// views}, the views (16 bytes: id, total rows, rows, row address) after it.
+uint32_t NoStats(Guest g, uint32_t buffer, uint32_t length) {
+  if (!buffer || length != 28) return kHrSuccess;
+  const uint32_t count = g.Load32(buffer + 12), specs = g.Load32(buffer + 16), size = g.Load32(buffer + 20),
+                 results = g.Load32(buffer + 24);
+  if (!results || !specs || size < 8) return kHrSuccess;
+  if (count > (size - 8) / 16) {
+    // The titles' wrapper answers ERROR_INSUFFICIENT_BUFFER itself, without sending: no code shows what the message
+    // would answer. No view, rather than the results left as they were.
+    LogLineOnce("xam: XUserReadStats with results too small for its views: answered with none");
+    g.Store32(results, 0);
+    g.Store32(results + 4, 0);
+    return kHrSuccess;
+  }
+  g.Store32(results, count);
+  g.Store32(results + 4, results + 8);
+  for (uint32_t i = 0; i < count; ++i) {
+    const uint32_t view = results + 8 + 16 * i;
+    g.Store32(view, g.Load32(specs + 136 * i));
+    for (uint32_t at = 4; at < 16; at += 4) g.Store32(view + at, 0);
+  }
+  return kHrSuccess;
+}
+
 }  // namespace
 
 uint32_t Accept(Guest, uint32_t, uint32_t) { return kHrSuccess; }
@@ -55,14 +97,14 @@ constexpr Message kXgi[] = {
     {0xB0016, Accept, "XSessionSearch"},
     {0xB0018, Session<&Sessions::Modify>, "XSessionModify"},
     {0xB0019, Accept, "XSessionGetInvitationData"},
-    {0xB001A, Accept, "XSessionArbitrationRegister"},
+    {0xB001A, NoRegistrants, "XSessionArbitrationRegister"},
     {0xB001B, Accept, "XSessionSearchByID"},
     {0xB001C, Accept, "XSessionSearchEx"},
     {0xB001D, Session<&Sessions::GetDetails>, "XSessionGetDetails"},
     {0xB001E, Accept, "XSessionMigrateHost"},
     {0xB001F, Accept, "XSessionModifySkill"},
     {0xB0020, Accept, "XUserResetStatsView"},
-    {0xB0021, Accept, "XUserReadStats"},
+    {0xB0021, NoStats, "XUserReadStats"},
     {0xB0025, Accept, "XSessionWriteStats"},
     {0xB0026, Accept, "XSessionFlushStats"},
     {0xB003D, Accept, "XUserGetANID"},
@@ -75,6 +117,7 @@ constexpr Message kLiveBase[] = {
     {0x58004, WriteOne, "XLiveBaseGetLogonId"},
     {0x58006, WriteOne, "XOnlineGetNatType"},  // 1: XONLINE_NAT_OPEN
     {0x58007, ConnectionInvalid, "XOnlineGetServiceInfo"},
+    {0x5800E, NotMuted, "XUserMuteListQuery"},
     {0x58020, Fail, "XFriendsCreateEnumerator"},
     {0x58023, Fail, "XInviteGetAcceptedInfo"},
     {0x58037, Accept, "XPresenceInitialize"},

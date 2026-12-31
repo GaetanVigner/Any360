@@ -1,6 +1,12 @@
 {
   "_comment": "Addresses the port asks a proof for before it binds them (tools/own_code_checks.py): the handler and the parameter of the bind line, as it is to be written.",
   "candidates": {
+    "0x824117B8": ["XapiGetProcessHeap", "0x82A78CF4"],
+    "0x824B6518": ["LuaIndex2Adr", "0x820407A8"],
+    "0x824BEAE0": ["LuaHGetStr", "0x820407A8"],
+    "0x824BC6B8": ["LuaTGetTm", "0x820407A8"],
+    "0x824BB2C8": ["LuaBarrierF", "0x824B9F00"],
+    "0x824BB348": ["LuaLinkUpvalue", "0x824B9F00"],
     "0x823B1050": ["PngReadFilterRow", ""],
     "0x823C58B8": ["ZlibInflateFast", ""],
     "0x8241CFF8": ["CrtAddExp", ""],

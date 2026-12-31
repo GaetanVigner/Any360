@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "any360/sys/alloc_meter.h"
 #include "any360/sys/config.h"
 #include "any360/sys/exports.h"
 #include "any360/sys/files.h"
@@ -477,6 +478,20 @@ void NuiAdapters() {
   for (uint32_t i = 0; i < 0x1C; ++i) CHECK(g_base[kOut + i] == 0);
   CHECK(g_base[kOut + 0x1C] == 0xAA);
   CHECK(Call("XamNuiSkeletonGetBestSkeletonIndex", {0}) == ~0ull);
+}
+
+// The ducker's getters answer unity in f1 and leave r3 and guest memory alone.
+void DuckerAdapters() {
+  for (const char* name : {"XAudioGetDuckerAttackTime", "XAudioGetDuckerHoldTime", "XAudioGetDuckerLevel",
+                           "XAudioGetDuckerReleaseTime", "XAudioGetDuckerThreshold"}) {
+    PPCContext ctx{};
+    ctx.fpscr.InitHost();
+    ctx.r3.u64 = 0x1122334455667788ull;
+    ctx.f1.f64 = -3.5;
+    const AllocCounts before = ThreadAllocations();
+    Export(name)(ctx, g_base);
+    CHECK(ctx.f1.f64 == 1.0 && ctx.r3.u64 == 0x1122334455667788ull && ThreadAllocations().count == before.count);
+  }
 }
 
 void MiscAdapters() {
@@ -1594,6 +1609,7 @@ int main() {
   InfoAdapters();
   NuiAdapters();
   MiscAdapters();
+  DuckerAdapters();
   UiAdapters();
   ModuleAdapters();
   InputNetNotifyAdapters();

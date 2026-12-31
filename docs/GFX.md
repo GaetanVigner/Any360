@@ -419,8 +419,13 @@ missing, not a feature.
      command processor. No SDK patch is needed for either.
    - The title's interrupt callback calls the runtime's kernel, which needs a runtime thread: `GraphicsKernel` got an
      interrupt dispatch (`SetInterruptDispatch`), and the binding runs the callback on a runtime host thread through
-     `ExecuteInterrupt`, synchronously for the thread that raised it (the command processor's, the vertical
-     blank's), as the reference does.
+     `ExecuteInterrupt`, in the order raised. A vertical blank waits for its callback. A GPU interrupt (the ring's
+     INTERRUPT) is posted and not waited for: XDK D3D writes its own wait for the processor's acknowledgement after
+     it (the fence function, `d3d_draw.h` `FenceWords`, byte for byte the title's `sub_826BB5C8`: a predicated
+     INTERRUPT, then a wait for the counter at 0), so the GPU does not wait for the callback by itself. 1024 posted and
+     not yet run make the next one wait, with a log line. The callback's return wakes a GPU wait
+     that sleeps (spin off, or vsync), as the vertical blank's does. Waiting for each one (the reference's way, until
+     2026-12-31) let a title's callback that waits stop the completion thread, and with it every batch.
    - `StartGraphics` makes a Vulkan device presenting to the title's own window (see "The title's window, on every
      system" below; at first a plain Win32 window of its own), the renderer over the guest's physical memory, the
      command processor (on its worker thread), and starts vertical blanks; each swap is presented on the command

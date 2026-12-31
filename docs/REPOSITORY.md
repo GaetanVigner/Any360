@@ -14,6 +14,7 @@ The pieces of Any360 and how to run its tools. The overview is in the [README](.
 | [docs/progress.html](progress.html) | Global progress page: one square per system call, instruction id, XDK function and GPU unit, the known titles as sources, toolkit by stage, history ([progress.json](progress.json), [progress.svg](progress.svg)) |
 | [docs/ROADMAP.md](ROADMAP.md) | Everything not native yet (ReXGlue's `reference` included), most called first, by area ([tools/native_roadmap.py](../tools/native_roadmap.py)) |
 | [docs/NATIVES.md](NATIVES.md) | Every native a port can bind, with its bind line, its proofs per title and the traps per build ([tools/native_catalogue.py](../tools/native_catalogue.py)) |
+| [docs/ENGINES.md](ENGINES.md) | Engines and middleware of each title, and the functions with a known name ([tools/engines.py](../tools/engines.py), `db/engines.json`) |
 | [docs/NATIVES_TRACKING.md](NATIVES_TRACKING.md) | Every Any360 native a title does not run yet, why, and who brings it back (CLAUDE.md, "Doing the work") |
 | [docs/NATIVE_FUNCTIONS.md](NATIVE_FUNCTIONS.md) | The rule every native library function follows: model, tests, bench, proof, registration |
 | [docs/perf/](perf/README.md) | The 100x-or-limit rule and the archive of every measured step; [FUNCTIONS.md](perf/FUNCTIONS.md) lists each measured function's latest time and memory a call ([tools/perf_index.py](../tools/perf_index.py)); [gpu-functions.md](perf/gpu-functions.md) the GPU functions' cost a frame |

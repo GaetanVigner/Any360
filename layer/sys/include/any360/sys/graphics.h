@@ -51,6 +51,10 @@ constexpr bool IsGpuMmio(uint32_t address) { return (address & 0xFFF80000) == 0x
 
 class GraphicsKernel {
  public:
+  // A callback dispatched elsewhere (SetInterruptDispatch) has returned: what the GPU waits on may have changed.
+  void GuestProgress() {
+    if (backend_) backend_->GuestProgress();
+  }
   void Reset();
   void SetBackend(GpuBackend* backend) { backend_ = backend; }
   // Runs the title's interrupt callback (`callback(source, user_data)`) on a guest thread of the host's, at dispatch

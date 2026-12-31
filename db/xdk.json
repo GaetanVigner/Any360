@@ -948,7 +948,7 @@
  {
   "name": "vector constructor iterator (candidate)",
   "library": "CRT",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "gta4": "0x82120220",
    "crackdown": "0x8213CA70",
@@ -956,12 +956,12 @@
    "sonic06": "0x82160A80",
    "tdu": "0x823E04E8"
   },
-  "note": "candidate name (N1 naming pass, 2026-12-22): calls a constructor through ctr count times, stepping the pointer by the element size (r3 array, r4 size, r5 count, r6 constructor): the shape of MSVC's `vector constructor iterator' (??_H) or its EH variant (??_L), linked at the start of .text; the same 18 instructions in five titles (Burnout Paradise has two copies). GTA IV calls it from 304 sites. No native yet"
+  "note": "candidate name (N1 naming pass, 2026-12-22): calls a constructor through ctr count times, stepping the pointer by the element size (r3 array, r4 size, r5 count, r6 constructor): the shape of MSVC's `vector constructor iterator' (??_H) or its EH variant (??_L), linked at the start of .text; the same 18 instructions in five titles (Burnout Paradise has two copies). GTA IV calls it from 304 sites. Any360: xdk::CrtVectorConstructorIterator."
  },
  {
   "name": "vector destructor iterator (candidate)",
   "library": "CRT",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "gta4": "0x82120268",
    "crackdown": "0x82130000",
@@ -969,7 +969,7 @@
    "sonic06": "0x82167678",
    "tdu": "0x823E0498"
   },
-  "note": "candidate name (N1 naming pass, 2026-12-22): calls a destructor through ctr count times from the last element backwards (r3 array, r4 size, r5 count, r6 destructor): the shape of MSVC's `vector destructor iterator' (??_I) or its EH variant (??_M); the same 19 instructions in five titles. No native yet"
+  "note": "candidate name (N1 naming pass, 2026-12-22): calls a destructor through ctr count times from the last element backwards (r3 array, r4 size, r5 count, r6 destructor): the shape of MSVC's `vector destructor iterator' (??_I) or its EH variant (??_M); the same 19 instructions in five titles. Any360: xdk::CrtVectorDestructorIterator."
  },
  {
   "name": "wcschr",
@@ -4454,6 +4454,24 @@
   "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 14 ms of its own in 90 s of race. No Any360 native"
  },
  {
+  "name": "Lua 5.1.1 luaH_getstr",
+  "library": "Lua",
+  "any360": "native",
+  "titles": {
+   "forza2": "0x824BEAE0"
+  },
+  "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 586 ms of its own in 90 s of race. Any360: xdk::LuaHGetStr, lua_Number a double only."
+ },
+ {
+  "name": "Lua 5.1.1 luaT_gettm",
+  "library": "Lua",
+  "any360": "native",
+  "titles": {
+   "forza2": "0x824BC6B8"
+  },
+  "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 14 ms of its own in 90 s of race. Any360: xdk::LuaTGetTm, lua_Number a double only."
+ },
+ {
   "name": "atomic",
   "library": "Lua",
   "any360": "todo",
@@ -4465,20 +4483,20 @@
  {
   "name": "index2adr",
   "library": "Lua",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "forza2": "0x824B6518"
   },
-  "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 826 ms of its own in 90 s of race. No Any360 native"
+  "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 826 ms of its own in 90 s of race. Any360: xdk::LuaIndex2Adr (nil object 0x820407A8)."
  },
  {
   "name": "luaC_barrierf",
   "library": "Lua",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "forza2": "0x824BB2C8"
   },
-  "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 0 ms of its own in 90 s of race. No Any360 native"
+  "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 0 ms of its own in 90 s of race. Any360: xdk::LuaBarrierF (reallymarkobject 0x824B9F00)."
  },
  {
   "name": "luaC_freeall",
@@ -4501,11 +4519,11 @@
  {
   "name": "luaC_linkupval",
   "library": "Lua",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "forza2": "0x824BB348"
   },
-  "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 0 ms of its own in 90 s of race. No Any360 native"
+  "note": "Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 0 ms of its own in 90 s of race. Any360: xdk::LuaLinkUpvalue (reallymarkobject 0x824B9F00)."
  },
  {
   "name": "luaC_step",
@@ -4620,10 +4638,9 @@
   "library": "Lua",
   "any360": "todo",
   "titles": {
-   "fable2": "0x82228570",
-   "forza2": "0x824BEAE0"
+   "fable2": "0x82228570"
   },
-  "note": "Lua 5.1.2. (table, string): the hash chain of a string key; the value, or the shared nil object at a miss. 1188 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 586 ms of its own in 90 s of race."
+  "note": "Lua 5.1.2. (table, string): the hash chain of a string key; the value, or the shared nil object at a miss. 1188 ms of its own in 120 s. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame. No Any360 native"
  },
  {
   "name": "luaM_realloc_",
@@ -4657,10 +4674,9 @@
   "library": "Lua",
   "any360": "todo",
   "titles": {
-   "fable2": "0x82228518",
-   "forza2": "0x824BC6B8"
+   "fable2": "0x82228518"
   },
-  "note": "Lua 5.1.2. (metatable, event, name): the metamethod, its absence cached in the table's flags (byte 6). 252 ms of its own in 120 s. No Any360 native. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame Forza 2: Lua 5.1.1, lua_Number a double (TValue 16 bytes, Node 32), named by reading its code; 14 ms of its own in 90 s of race."
+  "note": "Lua 5.1.2. (metatable, event, name): the metamethod, its absence cached in the table's flags (byte 6). 252 ms of its own in 120 s. Later: on Fable II's game thread, which idles in its tick wait; it does not bound the frame. No Any360 native"
  },
  {
   "name": "luaV_execute",
@@ -4908,13 +4924,13 @@
  {
   "name": "GetProcessHeap",
   "library": "XAPI",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "forza2": "0x824117B8",
    "svr2009": "0x82251D30",
    "farcry3": "0x82346BE0"
   },
-  "note": "the process heap from its global: the heap malloc and free pass to HeapAlloc and HeapFree"
+  "note": "the process heap from its global: the heap malloc and free pass to HeapAlloc and HeapFree. Any360: xdk::XapiGetProcessHeap (the global: Forza 2 0x82A78CF4)."
  },
  {
   "name": "HeapAlloc",
@@ -5466,24 +5482,24 @@
  {
   "name": "XAudio fill 128",
   "library": "XAudio",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "tdu": "0x826B9EA0",
    "simpsons": "0x82C6E8D8",
    "nfsmw": "0x828613B8"
   },
-  "note": "XAudio's fill of a block's 128 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 16 rounds of 8 floats. Named after what it does. xdk::XAudioFill takes the count; not bound yet. Need for Speed: Most Wanted: the same instructions but the float registers"
+  "note": "XAudio's fill of a block's 128 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 16 rounds of 8 floats. Named after what it does. Any360: xdk::XAudioFill with the count. Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio fill 16384",
   "library": "XAudio",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "tdu": "0x826B9DD0",
    "simpsons": "0x82C6E808",
    "nfsmw": "0x828612E8"
   },
-  "note": "XAudio's fill of a block's 16384 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 2048 rounds of 8 floats. Named after what it does. xdk::XAudioFill takes the count; not bound yet. Need for Speed: Most Wanted: the same instructions but the float registers"
+  "note": "XAudio's fill of a block's 16384 floats (from +8) with its float at +4, then 0 at +0: the steps of XAudio fill 256 with 2048 rounds of 8 floats. Named after what it does. Any360: xdk::XAudioFill with the count. Need for Speed: Most Wanted: the same instructions but the float registers"
  },
  {
   "name": "XAudio fill 2048",

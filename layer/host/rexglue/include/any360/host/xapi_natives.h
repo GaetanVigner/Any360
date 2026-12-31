@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstdint>
 
+#include "any360/xdk/xapi_heap.h"
 #include "any360/xdk/xapi_kernel.h"
 #include "image_local.h"
 #include "xdk_natives.h"
@@ -102,6 +103,58 @@ ANY360_XAPI_HANDLER(XapiCreateEventA)
 ANY360_XAPI_HANDLER(XapiUserGetXuid)
 ANY360_XAPI_HANDLER(XapiUserCheckPrivilege)
 #undef ANY360_XAPI_HANDLER
+
+// The handlers below have no verify and no measure mode: the native runs under every mode but the original's.
+struct GuestLookup {
+  static GuestFunction Function(uint32_t address) { return rex::runtime::ResolveIndirectFunction(address); }
+};
+
+// Counts the call. False: the natives are off.
+inline bool LeafRuns(uint8_t* base, XapiCount& count) {
+  if (g_mode == Mode::kUnresolved) [[unlikely]] ResolveMode(base);
+  if (g_mode == Mode::kOriginal) [[unlikely]] return false;
+  const uint64_t before = count.calls.load(std::memory_order_relaxed);
+  count.calls.store(before + 1, std::memory_order_relaxed);
+  if (!before) [[unlikely]] XapiFirstCall(count);
+  return true;
+}
+
+// The C runtime's array construction and destruction helpers (any360/xdk/crt_vector_iterator.h): `address` the
+// helper's own in the title. The function in r6 is looked up again only when it changes.
+template <class Lookup, bool Backwards>
+void CrtVectorIteratorWith(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t address) {
+  static constinit XapiCount count{Backwards ? "CrtVectorDestructorIterator" : "CrtVectorConstructorIterator"};
+  if (LeafRuns(base, count)) [[likely]] {
+    GuestFunction function = nullptr;
+    uint32_t found = 0;
+    const auto call = [&](uint32_t target) {
+      if (!function || target != found) [[unlikely]] function = Lookup::Function(found = target);
+      ctx.last_indirect_target = target;
+      function(ctx, base);
+    };
+    if (Backwards ? any360::xdk::CrtVectorDestructorIterator(g_memory, ctx, address, call)
+                  : any360::xdk::CrtVectorConstructorIterator(g_memory, ctx, address, call))
+      return;
+  }
+  original(ctx, base);
+}
+inline void CrtVectorConstructorIterator(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t address) {
+  CrtVectorIteratorWith<GuestLookup, false>(ctx, base, original, address);
+}
+inline void CrtVectorDestructorIterator(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t address) {
+  CrtVectorIteratorWith<GuestLookup, true>(ctx, base, original, address);
+}
+
+// XAPI's GetProcessHeap (any360/xdk/xapi_heap.h): `global` the title's word that holds the process heap.
+inline void XapiGetProcessHeap(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t global) {
+  static constinit XapiCount count{"XapiGetProcessHeap"};
+  uint64_t r3;
+  if (LeafRuns(base, count) && any360::xdk::XapiGetProcessHeap(g_memory, global, r3)) [[likely]] {
+    ctx.r3.u64 = r3;
+    return;
+  }
+  original(ctx, base);
+}
 
 }  // namespace any360::host::rexglue::xdk
 ANY360_IMAGE_LOCAL_END
