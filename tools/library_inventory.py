@@ -413,17 +413,20 @@ def names(seed):
 
 
 def merge_named(entries):
-    """Entries of one library with the same name become one: `<library>:<name>`, the hash keys in `variants`."""
+    """Entries of one library with the same name become one: `<library>:<name>`, the hash keys in `variants`; so do the
+    entries of one `<library>:<name>:unnamed` id (split_names)."""
     by_name, out = {}, []
     for e in entries:
-        if not e['name'] or e.get('inlined'):
+        if not (e['name'] or e['id'].endswith(':unnamed')) or e.get('inlined'):
             out.append(e)
             continue
-        m = by_name.get((e['library'], e['name']))
+        key = (e['library'], e['name'] or e['id'])
+        m = by_name.get(key)
         if m is None:
-            m = by_name[(e['library'], e['name'])] = dict(e, titles={t: list(v) for t, v in e['titles'].items()},
-                                                          variants=sorted(set(e.get('variants') or [e['id']])))
-            m['id'] = f'{slug(e["library"])}:{e["name"]}'
+            m = by_name[key] = dict(e, titles={t: list(v) for t, v in e['titles'].items()},
+                                    variants=sorted(set(e.get('variants') or [e['id']])))
+            if e['name']:
+                m['id'] = f'{slug(e["library"])}:{e["name"]}'
             for k in ('versions', 'where', 'sites', 'measured'):
                 m[k] = dict(e.get(k) or {})
             out.append(m)
@@ -454,13 +457,17 @@ def split_names(e, named, bound, counts=None):
     """The entry with its name, or its parts. A name given to one address is every copy's when it is the entry's only
     name and the body tells functions apart; when the body does not (`generic`), or its copies have several names, each
     name keeps the addresses it was given to and the other copies stay together without a name. counts(title, address)
-    -> (sites, measured) shares a title's figures between the parts; without it a title divided between parts has none."""
+    -> (sites, measured) shares a title's figures between the parts; without it a title divided between parts has none.
+    Read back without --refresh, an entry's id is its name's: what loses the name takes `<id>:unnamed`, not that id."""
+    unnamed = e['id'] + ':unnamed' if e['id'] == f'{slug(e["library"])}:{e.get("name")}' else e['id']
     copies = [(t, int(a, 16)) for t, v in e['titles'].items() for a in v]
     given = {c: named[c] for c in copies if c in named}
     if not given:
         given = {c: bound[c]['name'] for c in copies if c in bound and bound[c]['name']}
     if len(set(given.values())) <= 1 and (not e.get('generic') or len(given) in (0, len(copies))):
         e['name'] = next(iter(given.values()), '')
+        if not e['name']:
+            e['id'] = unnamed
         e['bound'] = any(c in bound for c in copies)
         return [e]
     parts = defaultdict(list)
@@ -472,6 +479,8 @@ def split_names(e, named, bound, counts=None):
         for t, a in own:
             titles[t].append(f'0x{a:08X}')
         part = dict(e, name=name, titles=dict(titles), bound=any(c in bound for c in own))
+        if not name:
+            part['id'] = unnamed
         for k in ('versions', 'where', 'sites', 'measured'):
             part[k] = {t: v for t, v in (e.get(k) or {}).items() if t in titles}
         for t in titles:

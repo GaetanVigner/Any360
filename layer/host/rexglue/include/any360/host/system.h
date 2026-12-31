@@ -28,6 +28,10 @@
 
 #include "any360/host/rexglue.h"
 
+namespace rex::runtime {
+class FunctionDispatcher;
+}
+
 namespace any360::host::rexglue {
 
 // The groups, in the order the plan switches them.
@@ -77,6 +81,9 @@ struct SystemOptions {
   // Any360 decides which input device is which player (players.h: stable split-screen slots, each pad's family for
   // its bindings and glyphs); false: the runtime's own assignment.
   bool player_slots = true;
+  // XamGetSystemVersion answers the minimum the title's XEX header asks for, not 0: its paths for newer systems. Off
+  // until each title is checked in game.
+  bool title_system_version = false;
   // One player (players.h, SetOnePlayer): every pad and the keyboard feed user 0. Nothing without player_slots.
   bool one_player = false;
 };
@@ -153,10 +160,19 @@ bool VariableGroup(const char* name, SysGroup& group);
 // meanwhile.
 std::unique_lock<std::mutex> LockHostInput();
 
+// Every bound export, by name: what XexGetProcedureAddress hands a title for a system module's ordinal is the same
+// function its import table calls.
+bool RegisterBoundExport(const char* name, void (*function)(PPCContext&, uint8_t*));
+// A guest address the title calls `name` at, for the module of `caller`; 0 when `name` is not bound.
+uint32_t BoundExportThunk(::rex::runtime::FunctionDispatcher& dispatcher, const char* name, uint32_t caller);
+
 }  // namespace any360::host::rexglue
 
 // One override: the title's generated code calls `__imp__<name>`, which a definition in the title takes from the
 // runtime's import library. The runtime's own export is looked up once.
+#define ANY360_REXGLUE_REGISTER_EXPORT(name) \
+  [[maybe_unused]] static const bool any360_bound_##name = ::any360::host::rexglue::RegisterBoundExport(#name, &__imp__##name);
+
 #define ANY360_REXGLUE_BIND_SYSTEM(name, group)                                                                    \
   extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                    \
   extern "C" void __imp__##name(PPCContext& __restrict ctx, uint8_t* base) {                                        \
@@ -166,7 +182,8 @@ std::unique_lock<std::mutex> LockHostInput();
         ::any360::host::rexglue::ReferenceExport("__imp__" #name);                                                  \
     ::any360::host::rexglue::CallSystemExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
                                               ctx, base);                                                                \
-  }
+  }                                                                                                                \
+  ANY360_REXGLUE_REGISTER_EXPORT(name)
 
 // The title's own mftb: its recompiled code calls the runtime's guest clock (REX_QUERY_TIMEBASE), which this definition
 // in the title takes from the runtime's import library, as the overrides above. Every mftb of the title, the natives'
@@ -195,7 +212,8 @@ std::unique_lock<std::mutex> LockHostInput();
     ANY360_REXGLUE_SYSTEM_REFERENCE(name);                                                                               \
     ::any360::host::rexglue::CallHandleExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
                                               ctx.reg.u32, ctx, base);                                                   \
-  }
+  }                                                                                                                     \
+  ANY360_REXGLUE_REGISTER_EXPORT(name)
 
 #define ANY360_REXGLUE_BIND_HANDLE_AT(name, group, reg)                                                                 \
   extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                         \
@@ -207,7 +225,8 @@ std::unique_lock<std::mutex> LockHostInput();
     ANY360_REXGLUE_SYSTEM_REFERENCE(name);                                                                               \
     ::any360::host::rexglue::CallHandleExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
                                               handle, ctx, base);                                                        \
-  }
+  }                                                                                                                     \
+  ANY360_REXGLUE_REGISTER_EXPORT(name)
 
 #define ANY360_REXGLUE_BIND_PATH(name, group, reg, kind)                                                                \
   extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                         \
@@ -215,7 +234,8 @@ std::unique_lock<std::mutex> LockHostInput();
     ANY360_REXGLUE_SYSTEM_REFERENCE(name);                                                                               \
     ::any360::host::rexglue::CallPathExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference,   \
                                             ::any360::host::rexglue::PathKind::kind, ctx.reg.u32, ctx, base);            \
-  }
+  }                                                                                                                     \
+  ANY360_REXGLUE_REGISTER_EXPORT(name)
 
 #define ANY360_REXGLUE_BIND_BOTH(name, group)                                                                           \
   extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                         \
@@ -225,4 +245,5 @@ std::unique_lock<std::mutex> LockHostInput();
     ANY360_REXGLUE_SYSTEM_REFERENCE(name);                                                                               \
     ::any360::host::rexglue::CallBothExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference,   \
                                             ctx, base);                                                                  \
-  }
+  }                                                                                                                     \
+  ANY360_REXGLUE_REGISTER_EXPORT(name)

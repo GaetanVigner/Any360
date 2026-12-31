@@ -10,6 +10,9 @@
 #include <utility>
 #include <vector>
 #include <algorithm>
+#include <initializer_list>
+#include <tuple>
+#include <bit>
 #include <rex/cvar.h>
 #include <rex/ppc.h>
 #include <rex/runtime.h>
@@ -30,6 +33,7 @@
 #include <string>
 #include <thread>
 
+#include "../../../gfx/tests/ucode_encode.h"
 #include "any360/host/module_host.h"
 #include "any360/host/rexglue.h"
 #include "any360/host/system.h"
@@ -208,7 +212,7 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   const uint32_t write_back = memory->SystemHeapAlloc(0x100, 0x100, rex::memory::kSystemHeapPhysical);
   std::printf("host_rexglue_tests: ring %08X, write-back %08X\n", ring, write_back);
   ctx.r3.u64 = ring;
-  ctx.r4.u64 = 16;
+  ctx.r4.u64 = 13;  // log2 of its quadwords: 64 KB
   __imp__VdInitializeRingBuffer(ctx, base);
   ctx.r3.u64 = write_back;
   ctx.r4.u64 = 2;
@@ -307,31 +311,96 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     registers(0x1DC, 1);
     Store32(base, counter, 0);
     g_ack_at = counter;
-    for (const auto [fences, work_us] : {std::pair{1, 0}, std::pair{2, 0}, std::pair{1, 300}, std::pair{2, 300}}) {
+    // A quad over a 320x180 surface, colour blended: the draws still in flight when the stream reaches the fence, their
+    // passed samples counted by an occlusion query.
+    namespace shaders = any360::gfx::test;
+    namespace uc = rex::graphics::ucode;
+    const uint32_t quad = memory->SystemHeapAlloc(0x1000, 0x1000, rex::memory::kSystemHeapPhysical);
+    const float corners[4][4] = {{-1, -1, 0.5f, 1}, {1, -1, 0.5f, 1}, {-1, 1, 0.5f, 1}, {1, 1, 0.5f, 1}};
+    for (uint32_t i = 0; i < 16; ++i) Store32(base, quad + 4 * i, std::bit_cast<uint32_t>(corners[i / 4][i % 4]));
+    const uint32_t query_begin = quad + 0x100, query_end = quad + 0x140;
+    auto type0 = [&](uint32_t index, std::initializer_list<uint32_t> values) {
+      put((uint32_t(values.size()) - 1) << 16 | index);
+      for (uint32_t v : values) put(v);
+    };
+    auto type3 = [&](uint32_t opcode, std::initializer_list<uint32_t> values) {
+      put(3u << 30 | (uint32_t(values.size()) - 1) << 16 | opcode << 8);
+      for (uint32_t v : values) put(v);
+    };
+    auto load = [&](uint32_t type, const std::vector<uint32_t>& words) {
+      put(3u << 30 | uint32_t(words.size() + 1) << 16 | 0x2Bu << 8);  // IM_LOAD_IMMEDIATE
+      put(type), put(uint32_t(words.size()));
+      for (uint32_t v : words) put(v);
+    };
+    auto bits = [](float f) { return std::bit_cast<uint32_t>(f); };
+    load(0, shaders::BuildFetchPositionShader());
+    load(1, shaders::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+    type0(0x2000, {320, 0, 1024});
+    type0(0x2208, {4});
+    type0(0x2100, {0xFFFFFF, 0, 0, 0});
+    type0(0x2206, {0x3F | 1u << 10});
+    type0(0x210F, {bits(160), bits(160), bits(-90), bits(90), bits(1), bits(0)});
+    type0(0x200E, {0, 180u << 16 | 320});
+    type0(0x2080, {0, 0, 180u << 16 | 320});
+    type0(0x2200, {0});
+    type0(0x2201, {0x07060706});  // source alpha blending
+    type0(0x2209, {0x00010001, 0x00010001, 0x00010001});
+    type0(0x2104, {0xF});
+    type0(0x2205, {0});
+    type3(0x2D, {1u << 16 | 0, (quad & 0x1FFFFFFFu) | 3u, 2u | 16u << 2});  // SET_CONSTANT: vertex fetch 0
+    type3(0x2D, {1024, bits(0.5f), bits(0.25f), bits(0.75f), bits(0.5f)});   // pixel c0
+    auto draws = [&](int count) {
+      type0(0x2325, {query_begin & 0x1FFFFFFFu});
+      type3(0x5B, {0x15});  // EVENT_WRITE_ZPD
+      for (int i = 0; i < count; ++i) type3(0x36, {4u << 16 | 2u << 6 | 6u});  // DRAW_INDX_2: a 4-vertex strip
+      type0(0x2325, {query_end & 0x1FFFFFFFu});
+      type3(0x5B, {0x15});
+    };
+    uint32_t run = 0;
+    for (const auto [draw_count, fences, work_us] :
+         {std::tuple{0, 1, 0}, std::tuple{0, 2, 0}, std::tuple{0, 1, 300}, std::tuple{0, 2, 300}, std::tuple{50, 1, 0},
+          std::tuple{50, 2, 0}, std::tuple{50, 1, 300}, std::tuple{50, 2, 300}}) {
       g_ack_work_us = work_us;
+      std::memset(base + query_begin, 0, 0x80);
+      ++run;
       std::vector<double> times;
       const uint32_t before = g_acks;
       for (uint32_t i = 1; i <= 301; ++i) {
+        if (draw_count) {
+          for (uint32_t word = 8; word < 24; word += 4) Store32(base, query_end + word, 0xFFFFFEED);  // D3D's end markers
+          draws(draw_count);
+        }
         // The ring is 16K dwords: the write index wraps.
         for (int n = 0; n < fences; ++n) fence();
-        memory_write(marker, i);
+        memory_write(marker, run << 16 | i);
         while (at % 8) put(2u << 30);
         const auto kicked = std::chrono::steady_clock::now();
         rex::runtime::MMIOHandler::global_handler()->CheckStore(kCpRbWptr, at % 0x4000);
-        while (Load32(base, marker) != i && std::chrono::steady_clock::now() - kicked < std::chrono::seconds(2)) {
+        while (Load32(base, marker) != (run << 16 | i) && std::chrono::steady_clock::now() - kicked < std::chrono::seconds(2)) {
           std::this_thread::yield();
         }
         times.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - kicked).count());
+        if (times.back() > 1e6) {
+          std::printf("host_rexglue_tests: draws %d, fences %d: iteration %u stuck, ring %u of 16384, marker %08X, %u acks\n",
+                      draw_count, fences, i, at % 0x4000, Load32(base, marker), g_acks - before);
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
       }
       std::sort(times.begin(), times.end());
-      std::printf("host_rexglue_tests: fences %d, callback work %d us: kick to the write after, median %.1f us, 99th of 100 "
+      uint32_t samples;
+      std::memcpy(&samples, base + query_end + 16, 4);  // ZPass_A, host order
+      CHECK((draw_count != 0) == (samples != 0));
+      std::printf("host_rexglue_tests: draws %d (samples passed %u), fences %d, callback work %d us: kick to the write after, median %.1f us, 99th of 100 "
                   "%.1f us, max %.1f us; acknowledged %u, wrong %u\n",
-                  fences, work_us, times[times.size() / 2], times[times.size() * 99 / 100], times.back(), g_acks - before,
+                  draw_count, samples, fences, work_us, times[times.size() / 2], times[times.size() * 99 / 100], times.back(), g_acks - before,
                   g_bad_acks.load());
       CHECK(g_acks - before == uint32_t(fences) * 301 && g_bad_acks == 0);
     }
     g_ack_at = 0;
+  }
+  {
+    const size_t line = g_log.find("Any360: Vulkan device ");
+    if (line != std::string::npos) std::printf("host_rexglue_tests: %s\n", g_log.substr(line + 8, g_log.find('\n', line) - line - 8).c_str());
   }
   StopGraphics();
   g_done = true;

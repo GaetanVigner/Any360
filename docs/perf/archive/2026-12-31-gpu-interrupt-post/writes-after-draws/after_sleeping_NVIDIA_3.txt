@@ -1,0 +1,15 @@
+host_rexglue_tests: the runtime's display mode 1280x720
+host_rexglue_tests: ring FFC9F000, write-back FFC9E000
+host_rexglue_tests: 1 ring interrupts, 6 vertical blanks, user data 1234, read pointer written back 08000000 (raw), placeholder MMIO writes 0
+host_rexglue_tests: kick to ring interrupt callback: median 23.2 us, 99th of 100 50.3 us
+host_rexglue_tests: beside a waiting interrupt the stream went on; it saw fence 11; 307 ring interrupts
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 35.3 us, 99th of 100 68.3 us, max 109.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 52.0 us, 99th of 100 104.6 us, max 2944.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 340.1 us, 99th of 100 378.8 us, max 3602.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 650.5 us, 99th of 100 780.6 us, max 5715.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 92.3 us, 99th of 100 530.0 us, max 5971.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 110.7 us, 99th of 100 471.1 us, max 5555.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 389.4 us, 99th of 100 556.8 us, max 7828.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 712.7 us, 99th of 100 3032.3 us, max 12196.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks

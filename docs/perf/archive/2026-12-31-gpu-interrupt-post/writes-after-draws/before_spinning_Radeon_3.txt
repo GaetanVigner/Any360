@@ -1,0 +1,16 @@
+host_rexglue_tests: the runtime's display mode 1280x720
+host_rexglue_tests: ring FFC9F000, write-back FFC9E000
+host_rexglue_tests: 1 ring interrupts, 8 vertical blanks, user data 1234, read pointer written back 08000000 (raw), placeholder MMIO writes 0
+host_rexglue_tests: kick to ring interrupt callback: median 30.0 us, 99th of 100 483.3 us
+host_rexglue_tests: beside a waiting interrupt the stream stopped; it saw fence 11; 307 ring interrupts
+F:/Any360/any360-fn-drawbuild/layer/host/rexglue/tests/host_rexglue_tests.cpp:292: went_on && g_fence_seen == 0x11 && g_interrupts[1] == counted + 5
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 39.8 us, 99th of 100 298.2 us, max 469.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 56.7 us, 99th of 100 511.3 us, max 3103.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 342.8 us, 99th of 100 781.3 us, max 10150.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 664.3 us, 99th of 100 3288.4 us, max 5421.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 137.8 us, 99th of 100 1783.0 us, max 10044.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 154.9 us, 99th of 100 571.0 us, max 4823.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 433.5 us, 99th of 100 862.2 us, max 3399.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 752.1 us, 99th of 100 6730.9 us, max 10556.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 1 failing checks

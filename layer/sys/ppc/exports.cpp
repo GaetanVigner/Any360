@@ -65,7 +65,7 @@ ANY360_SYS_EXPORT(RtlComputeCrc32) { ctx.r3.u64 = RtlComputeCrc32({base}, ctx.r3
 ANY360_SYS_EXPORT(XGetAVPack) { ctx.r3.u64 = XGetAVPack(); }
 ANY360_SYS_EXPORT(XGetGameRegion) { ctx.r3.u64 = XGetGameRegion(); }
 ANY360_SYS_EXPORT(XGetLanguage) { ctx.r3.u64 = XGetLanguage(); }
-ANY360_SYS_EXPORT(XamGetSystemVersion) { ctx.r3.u64 = XamGetSystemVersion(); }
+ANY360_SYS_EXPORT(XamGetSystemVersion) { ctx.r3.u64 = XamState().title().system_version; }
 
 // Arguments past the eighth come from the caller's stack frame, one 8-byte slot each from r1 + 0x54.
 static uint32_t StackArgument(PPCContext& ctx, uint8_t* base, unsigned index) {
@@ -602,7 +602,7 @@ ANY360_SYS_EXPORT(XamInputGetKeystrokeEx) {
 }
 ANY360_SYS_EXPORT(RtlImageXexHeaderField) { ctx.r3.u64 = XamState().ImageXexHeaderField({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(XexGetModuleHandle) { ctx.r3.u64 = XamState().GetModuleHandle({base}, ctx.r3.u32, ctx.r4.u32); }
-ANY360_SYS_EXPORT(XexGetProcedureAddress) { ctx.r3.u64 = XamState().GetProcedureAddress({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XexGetProcedureAddress) { ctx.r3.u64 = XamState().GetProcedureAddress({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, uint32_t(ctx.lr)); }
 ANY360_SYS_EXPORT(XexCheckExecutablePrivilege) { ctx.r3.u64 = XamState().CheckExecutablePrivilege({base}, ctx.r3.u32); }
 ANY360_SYS_EXPORT(XamGetExecutionId) { ctx.r3.u64 = XamState().GetExecutionId({base}, ctx.r3.u32); }
 ANY360_SYS_EXPORT(ExRegisterTitleTerminateNotification) {

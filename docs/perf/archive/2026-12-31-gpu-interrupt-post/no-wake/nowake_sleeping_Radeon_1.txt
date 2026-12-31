@@ -1,0 +1,15 @@
+host_rexglue_tests: the runtime's display mode 1280x720
+host_rexglue_tests: ring FFC9F000, write-back FFC9E000
+host_rexglue_tests: 1 ring interrupts, 7 vertical blanks, user data 1234, read pointer written back 08000000 (raw), placeholder MMIO writes 0
+host_rexglue_tests: kick to ring interrupt callback: median 19.0 us, 99th of 100 59.0 us
+host_rexglue_tests: beside a waiting interrupt the stream went on; it saw fence 11; 307 ring interrupts
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 25.5 us, 99th of 100 16011.1 us, max 16047.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 33.6 us, 99th of 100 16021.4 us, max 16102.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 349.5 us, 99th of 100 16027.2 us, max 16201.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 15813.6 us, 99th of 100 30988.4 us, max 31967.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 40.4 us, 99th of 100 7712.9 us, max 14979.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 44.4 us, 99th of 100 15075.3 us, max 16012.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 362.2 us, 99th of 100 7900.0 us, max 8621.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 7625.7 us, 99th of 100 16305.3 us, max 16513.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks

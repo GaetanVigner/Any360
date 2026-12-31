@@ -1,0 +1,15 @@
+host_rexglue_tests: the runtime's display mode 1280x720
+host_rexglue_tests: ring FFC9F000, write-back FFC9E000
+host_rexglue_tests: 1 ring interrupts, 5 vertical blanks, user data 1234, read pointer written back 08000000 (raw), placeholder MMIO writes 0
+host_rexglue_tests: kick to ring interrupt callback: median 14.4 us, 99th of 100 35.6 us
+host_rexglue_tests: beside a waiting interrupt the stream went on; it saw fence 11; 307 ring interrupts
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.1 us, 99th of 100 46.0 us, max 1889.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.0 us, 99th of 100 58.2 us, max 2847.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 313.9 us, 99th of 100 418.3 us, max 1521.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 613.4 us, 99th of 100 646.6 us, max 5925.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 20.4 us, 99th of 100 50.2 us, max 396.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 21.6 us, 99th of 100 55.4 us, max 3230.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 319.5 us, 99th of 100 497.3 us, max 2174.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 621.4 us, 99th of 100 2836.1 us, max 3191.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks

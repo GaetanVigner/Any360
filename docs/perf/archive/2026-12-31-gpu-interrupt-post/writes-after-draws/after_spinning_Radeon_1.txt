@@ -1,0 +1,15 @@
+host_rexglue_tests: the runtime's display mode 1280x720
+host_rexglue_tests: ring FFC9F000, write-back FFC9E000
+host_rexglue_tests: 1 ring interrupts, 5 vertical blanks, user data 1234, read pointer written back 08000000 (raw), placeholder MMIO writes 0
+host_rexglue_tests: kick to ring interrupt callback: median 33.1 us, 99th of 100 65.3 us
+host_rexglue_tests: beside a waiting interrupt the stream went on; it saw fence 11; 307 ring interrupts
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 37.4 us, 99th of 100 118.5 us, max 5105.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 43.0 us, 99th of 100 233.6 us, max 493.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 336.0 us, 99th of 100 689.6 us, max 3117.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 643.3 us, 99th of 100 5806.6 us, max 10057.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 139.1 us, 99th of 100 1888.4 us, max 14750.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 148.2 us, 99th of 100 548.4 us, max 3260.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 440.9 us, 99th of 100 3152.1 us, max 3863.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 755.9 us, 99th of 100 6743.9 us, max 9281.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks

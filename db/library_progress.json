@@ -483,9 +483,9 @@
    ]
   },
   "farcry3": {
-   "date": "2026-12-30", "repo": "9808608 2026-12-25 (origin/main)",
+   "date": "2026-12-31", "repo": "9808608 2026-12-25 (origin/main)",
    "counts": {"D3D runtime": {"total": 639, "bound": 1}, "D3DX / XGraphics": {"total": 357}, "CRT": {"total": 516, "bound": 18}, "XAPI": {"total": 410, "bound": 6}, "audio (XAudio, XMA)": {"total": 972}, "Xbox Live and voice (XOnline, XHV)": {"total": 213}, "libpng / zlib": {"total": 291}},
-   "middleware": {"Lua": 552, "Havok": 2242, "Bink": 136, "other middleware": 6477},
+   "middleware": {"Lua": 552, "Havok": 6674, "Bink": 136, "other middleware": 6477},
    "bound": [
     {"address": "0x8360D4B0", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
     {"address": "0x8360D938", "category": "CRT", "name": "memcpy (plain forward copy)", "handler": "CrtCopyForward"},
@@ -1285,9 +1285,9 @@
    ]
   },
   "splitsecond": {
-   "date": "2026-12-30", "repo": "293813c 2026-12-30 (origin/main)",
+   "date": "2026-12-31", "repo": "ac076bf 2026-12-31 (origin/main)",
    "counts": {"D3D runtime": {"total": 1231, "bound": 17}, "D3DX / XGraphics": {"total": 4308}, "CRT": {"total": 861, "bound": 44, "pending": 1}, "XAPI": {"total": 373, "bound": 4}, "audio (XAudio, XMA)": {"total": 1831}, "Xbox Live and voice (XOnline, XHV)": {"total": 257}, "libpng / zlib": {"total": 416}},
-   "middleware": {"Havok": 4515, "Bink": 132, "FMOD": 2541, "other middleware": 2873},
+   "middleware": {"Havok": 4515, "Bink": 132, "FMOD": 2823, "other middleware": 2873},
    "bound": [
     {"address": "0x888BBF58", "category": "CRT", "name": "CrtParseNative", "handler": "CrtParseNative"},
     {"address": "0x888BC0D0", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},

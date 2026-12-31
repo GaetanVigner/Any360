@@ -1,0 +1,15 @@
+host_rexglue_tests: the runtime's display mode 1280x720
+host_rexglue_tests: ring FFC9F000, write-back FFC9E000
+host_rexglue_tests: 1 ring interrupts, 8 vertical blanks, user data 1234, read pointer written back 08000000 (raw), placeholder MMIO writes 0
+host_rexglue_tests: kick to ring interrupt callback: median 19.1 us, 99th of 100 109.5 us
+host_rexglue_tests: beside a waiting interrupt the stream went on; it saw fence 11; 307 ring interrupts
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 24.8 us, 99th of 100 287.7 us, max 2714.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 28.6 us, 99th of 100 67.4 us, max 2673.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 330.9 us, 99th of 100 2698.1 us, max 5858.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 650.7 us, 99th of 100 4253.7 us, max 5396.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 32.1 us, 99th of 100 471.1 us, max 5253.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 36.6 us, 99th of 100 76.6 us, max 5618.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 339.2 us, 99th of 100 3027.5 us, max 6521.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 659.6 us, 99th of 100 5152.7 us, max 6343.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks

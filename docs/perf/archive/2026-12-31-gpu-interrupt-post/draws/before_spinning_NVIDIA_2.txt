@@ -1,0 +1,16 @@
+host_rexglue_tests: the runtime's display mode 1280x720
+host_rexglue_tests: ring FFC9F000, write-back FFC9E000
+host_rexglue_tests: 1 ring interrupts, 6 vertical blanks, user data 1234, read pointer written back 08000000 (raw), placeholder MMIO writes 0
+host_rexglue_tests: kick to ring interrupt callback: median 12.3 us, 99th of 100 30.4 us
+host_rexglue_tests: beside a waiting interrupt the stream stopped; it saw fence 11; 307 ring interrupts
+F:/Any360/any360-fn-drawbuild/layer/host/rexglue/tests/host_rexglue_tests.cpp:292: went_on && g_fence_seen == 0x11 && g_interrupts[1] == counted + 5
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 20.2 us, 99th of 100 50.0 us, max 3510.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 35.5 us, 99th of 100 68.1 us, max 3587.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 320.2 us, 99th of 100 350.2 us, max 4113.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 635.3 us, 99th of 100 2916.0 us, max 3139.6 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 26.7 us, 99th of 100 76.0 us, max 1002.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 40.4 us, 99th of 100 71.0 us, max 2521.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 327.0 us, 99th of 100 415.9 us, max 804.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 640.2 us, 99th of 100 2863.2 us, max 2998.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 1 failing checks

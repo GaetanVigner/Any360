@@ -233,6 +233,32 @@ uint32_t Sessions::GetDetails(Guest g, uint32_t buffer, uint32_t length) {
   return kHrSuccess;
 }
 
+// {object, XSESSION_INFO, user, ...}. A local user takes the hosting: the info, with this console's address, goes back
+// to the title, which sends it to its peers; the id and key stay the session's (what the console gives a new host is not
+// known). No local user (XUSER_INDEX_NONE): the new host's info comes from the title.
+uint32_t Sessions::MigrateHost(Guest g, uint32_t buffer, uint32_t length) {
+  if (OtherLayout(buffer, length, 24)) return kHrSuccess;
+  const uint32_t info = g.Load32(buffer + 4), user = g.Load32(buffer + 8);
+  if (!info) return kHrInvalidArg;
+  std::lock_guard lock(mutex_);
+  Session* s = Find(g, buffer);
+  if (!s) return Refuse("xam: XSessionMigrateHost of a session not known");
+  const bool local = user < 4;
+  if (local) {
+    std::memcpy(g.host(info), s->info.data(), s->info.size());
+    Net().XNetGetTitleXnAddr(g, info + kInfoAddress);
+    std::memcpy(s->info.data(), g.host(info), s->info.size());
+    s->flags |= kHost;
+  } else {
+    if (s->key_registered) Net().ForgetKey(s->info.data());
+    std::memcpy(s->info.data(), g.host(info), s->info.size());
+    s->key_registered = s->key_registered && Net().XNetRegisterKey(g, info, info + kInfoKey) == 0;
+    s->flags &= ~kHost;
+  }
+  s->user = user;
+  return kHrSuccess;
+}
+
 bool Sessions::OnFree(uint32_t object) {
   std::lock_guard lock(mutex_);
   for (Session& s : sessions_) {

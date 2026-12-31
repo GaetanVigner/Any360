@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "about": "Xbox platform functions each title imports or links (system calls, XDK D3D runtime, D3DX/XGraphics, CRT, XAPI, audio, Xbox Live, libpng/zlib, import thunks), not the game's own code nor its middleware. counts: [in the title, ported]; the library categories are written by tools/library_progress.py from db/library_progress.json (total: the title's functions in its library ranges; ported: bound to a native of Any360 in the title's port; counted / repo: the day and the title repository's commit read), the system calls by hand. proofs: the ported functions by their proof in docs/perf/functions.json (100x, limit, open, unmeasured; the rule in tools/library_progress.py). ready = native in Any360 with a bind line, its address known in the title, not bound there, not measured slower or found wrong there (made by tools/library_progress.py from db/natives.json and the snapshot; proven: a proof in that title on the native's code as it is, else a verify run is needed); ready_left_out = the natives not listed, by reason (no_address: not linked or not recognised yet; not_recorded: an address outside the platform library ranges, whose binds the snapshot does not hold); covered = native in Any360 inside a parent the title binds natively (run only when that parent declines), counted apart; pacing = native, held back while the owner of frame pacing (owner) works on it; not_worth = native, checked, measured without a gain (why: the measure and its archive), bound in no title; estimated = library ranges found by landmarks matched against other titles (no modules.json yet), +-10-20%. middleware: the title's functions in its third-party middleware ranges (Lua, Havok, Bink, CRI ...; zlib and libpng count as libpng / zlib above), by middleware, apart from the platform counts.",
   "categories": ["system calls", "D3D runtime", "D3DX / XGraphics", "CRT", "XAPI", "audio (XAudio, XMA)", "Xbox Live and voice (XOnline, XHV)", "libpng / zlib", "kernel import thunks"],
   "middleware_categories": ["Lua", "Havok", "Bink", "CRI", "Boost", "FMOD", "PhysX", "other middleware"],
@@ -282,10 +282,10 @@
         "libpng / zlib": [416, 0]
       },
       "proofs": {"D3D runtime": {"limit": 3, "open": 12, "unmeasured": 2}, "CRT": {"limit": 14, "open": 12, "unmeasured": 18}, "XAPI": {"open": 4}},
-      "counted": "2026-12-30",
-      "repo": "293813c 2026-12-30 (origin/main)",
+      "counted": "2026-12-31",
+      "repo": "ac076bf 2026-12-31 (origin/main)",
       "note": "Library ranges from titles/splitsecond/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, not on any360::sys yet.",
-      "middleware": {"Havok": 4515, "Bink": 132, "FMOD": 2541, "other middleware": 2873},
+      "middleware": {"Havok": 4515, "Bink": 132, "FMOD": 2823, "other middleware": 2873},
       "ready": [
         {"name": "D3DDevice_CreateTexture", "address": "0x888D37D8", "proven": false},
         {"name": "D3DDevice_DrawIndexedVertices", "address": "0x888E4E08", "proven": false},
@@ -427,10 +427,10 @@
         "libpng / zlib": [291, 0]
       },
       "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 8, "open": 3, "unmeasured": 7}, "XAPI": {"limit": 2, "open": 1, "unmeasured": 3}},
-      "counted": "2026-12-30",
+      "counted": "2026-12-31",
       "repo": "9808608 2026-12-25 (origin/main)",
       "note": "Library ranges from titles/farcry3/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds CRT functions (tools/xdk_crt.py) and the XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here (each tool prints its list and count for a generated folder).",
-      "middleware": {"Lua": 552, "Havok": 2242, "Bink": 136, "other middleware": 6477},
+      "middleware": {"Lua": 552, "Havok": 6674, "Bink": 136, "other middleware": 6477},
       "waiting_for_check": {},
       "ready": [
         {"name": "D3D dirty words", "address": "0x83667A38", "proven": true},

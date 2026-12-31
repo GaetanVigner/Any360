@@ -15,8 +15,8 @@ What each title is built on, and how many of its functions have a name. A name s
 | Bullet | middleware | gta4 | 0 | 0 |
 | DirtySDK | middleware | burnoutparadise; mirrorsedge | 0 | 0 |
 | FaceFX | middleware | mirrorsedge | 0 | 0 |
-| FMOD Ex | middleware | splitsecond (4.28.00 / 4.28.9) | 0 | 707 |
-| Havok Physics | middleware | farcry3 (2010.2.0-r1 / 2010.2.0-r1); splitsecond (5.5.0 / 5.5.0-r1) | 0 | 108 |
+| FMOD Ex | middleware | splitsecond (4.28.00 / 4.28.9) | 0 | 691 |
+| Havok Physics | middleware | farcry3 (2010.2.0-r1 / 2010.2.0-r1); splitsecond (5.5.0 / 5.5.0-r1) | 0 | 99 |
 | NaturalMotion Euphoria | middleware | gta4 | 0 | 0 |
 | PhysX | middleware | mirrorsedge (2.8.0_FC7 / 2.8.0.7) | 0 | 0 |
 | Quazal (Net-Z / Rendez-Vous) | middleware | farcry3; splitsecond | 0 | 0 |

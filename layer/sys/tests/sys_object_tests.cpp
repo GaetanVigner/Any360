@@ -3089,7 +3089,6 @@ void XamMessageTests() {
       {0xFA, 0x7000E, kAccepted, 3},
       {0xFA, 0x70013, kAccepted, 3},
       {0xFA, 0x7001A, kAccepted, 14},
-      {0xFA, 0x7001B, kAccepted, 14},
       {0xFA, 0x70025, kFailed, 4},
       {0xFA, 0x70029, kAccepted, 3},
       {0xFA, 0x7002E, kAccepted, 3},
@@ -3194,6 +3193,13 @@ void XamMessageTests() {
   CHECK(XamState().MsgInProcessCall(g, 0xFC, 0x5800E, buf, muted) == 0 && !g.Load32(muted));
   pattern();
   CHECK(XamState().MsgStartIORequest(g, 0xFC, 0x5800E, 0, buf, 16, 0) == 0 && untouched(0));
+  // XMPGetPlaybackController: what its readers test, controller 0 and locked 0 (the title has control).
+  const uint32_t controller = out + 0x80, locked = out + 0x84;
+  g.Store32(controller, 0xEEEEEEEE), g.Store32(locked, 0xEEEEEEEE);
+  g.Store32(buf, 2), g.Store32(buf + 4, controller), g.Store32(buf + 8, locked);
+  CHECK(XamState().MsgInProcessCall(g, 0xFA, 0x7001B, buf, 0) == 0 && !g.Load32(controller) && !g.Load32(locked));
+  g.Store32(buf + 4, 0), g.Store32(buf + 8, 0);
+  CHECK(XamState().MsgInProcessCall(g, 0xFA, 0x7001B, buf, 0) == 0 && XamState().MsgInProcessCall(g, 0xFA, 0x7001B, 0, 0) == 0);
   // XSessionArbitrationRegister: no registrant.
   const uint32_t results = out + 0x100, specs = out + 0x400;
   std::memset(g.host(results), 0xEE, 64);
@@ -3471,8 +3477,24 @@ void XamTests() {
   std::memcpy(g.host(str), "xbdm.xex", 9);
   CHECK(XamState().GetModuleHandle(g, str, out) == 0xC0000225u);  // not on a retail console
   CHECK(XamState().GetProcedureAddress(g, 0x100, 5, out) == 0xC000007Au && g.Load32(out) == 0);
-  XamState().host().procedure = [](const char*, uint32_t ordinal) { return ordinal == 5 ? 0x82001000u : 0u; };
-  CHECK(XamState().GetProcedureAddress(g, 0x100, 5, out) == 0 && g.Load32(out) == 0x82001000);
+  XamState().host().procedure = [](const char* library, uint32_t ordinal, uint32_t caller) {
+    const bool kernel = !std::strcmp(library, "xboxkrnl.exe");
+    return ordinal == 5 && caller == 0x82000040 ? (kernel ? 0x82002000u : 0x82001000u) : 0u;
+  };
+  CHECK(XamState().GetProcedureAddress(g, 0x100, 5, out, 0x82000040) == 0xC000007Au && g.Load32(out) == 0);  // no module
+  std::memcpy(g.host(str), "xam.xex", 8);
+  CHECK(XamState().GetModuleHandle(g, str, out) == 0);
+  const uint32_t xam = g.Load32(out);
+  std::memcpy(g.host(str), "xboxkrnl.exe", 13);
+  CHECK(XamState().GetModuleHandle(g, str, out) == 0 && g.Load32(out) != xam);
+  const uint32_t krnl = g.Load32(out);
+  CHECK(XamState().GetProcedureAddress(g, xam, 5, out, 0x82000040) == 0 && g.Load32(out) == 0x82001000);
+  CHECK(XamState().GetProcedureAddress(g, krnl, 5, out, 0x82000040) == 0 && g.Load32(out) == 0x82002000);
+  CHECK(XamState().GetProcedureAddress(g, xam, 0x10005, out, 0x82000040) == 0xC000007Au && !g.Load32(out));
+  // XamReadTileToTextureEx (xam 765), absent: not found, so the title takes its plain call.
+  CHECK(XamState().GetProcedureAddress(g, xam, 765, out, 0x82000040) == 0xC000007Au && g.Load32(out) == 0);
+  CHECK(XamState().UnloadImage(xam) == 0 && XamState().UnloadImage(krnl) == 0);
+  XamState().host().procedure = nullptr;
   // Stops go to the host; thread names are not exceptions.
   g.Store32(buf, 0x406D1388);
   XamState().RaiseException(g, buf);
@@ -7028,6 +7050,84 @@ void WakeBench() {
 
 // The local session table: the XGI messages' buffers as the XDK wrappers send them, on a session object from
 // XamSessionCreateHandle; every output pre-filled with 0xEE so an unwritten byte shows.
+// The system version a title is announced: the minimum of xam.xex in its XEX header, and which of its comparisons it then
+// passes (docs/perf/archive/2026-12-31-sys-version: A privilege check 2.0.2411, B XNet and WSA startup 2.0.2610, C gamer
+// tile 2.0.2623, D session details and migration 2.0.3305, 3 skill 2.0.3800, E music override, build 2209).
+void SystemVersionTests() {
+  Fresh();
+  const uint32_t xex = kScratch + 0x1000, section = xex + 0x100;
+  auto header = [&](uint32_t version) {
+    std::memset(g.host(xex), 0, 0x200);
+    g.Store32(xex, 0x58455832);
+    g.Store32(xex + 0x14, 1);
+    g.Store32(xex + 0x18, 0x000103FF);
+    g.Store32(xex + 0x1C, section - xex);
+    g.Store32(section, 12 + 24 + 2 * 0x28);
+    g.Store32(section + 4, 24);
+    g.Store32(section + 8, 2);
+    std::memcpy(g.host(section + 12), "xboxkrnl.exe", 13);
+    std::memcpy(g.host(section + 12 + 16), "xam.xex", 8);
+    for (uint32_t i = 0; i < 2; ++i) {
+      const uint32_t at = section + 36 + 0x28 * i;
+      g.Store32(at, 0x28);
+      g.Store32(at + 0x20, i ? version : 0x11111111);
+      g.Store16(at + 0x24, uint16_t(i));
+    }
+  };
+  struct Title {
+    const char* name;
+    uint32_t version;
+    const char *compares, *above;
+  };
+  constexpr Title kTitles[] = {
+      {"burnoutparadise", 0x201A3D00, "ABCDE", "ABCDE"},
+      {"codbo", 0x2022FB00, "ABD3E", "ABD3E"},
+      {"crackdown", 0x2011C800, "ABCE", "ABCE"},
+      {"fable2", 0x201CCB00, "ABCE", "ABCE"},
+      {"farcry3", 0x203CD600, "ABCDE", "ABCDE"},
+      {"forza2", 0x2011C800, "ABE", "ABE"},
+      {"gta4", 0x201A1B00, "ABDE", "ABDE"},
+      {"mirrorsedge", 0x201A3D00, "AB3E", "AB3E"},
+      {"nfsmw", 0x20074500, "E", ""},
+      {"simpsons", 0x20168600, "ABCE", "ABCE"},
+      {"sonic06", 0x200B2A00, "BE", "BE"},
+      {"splitsecond", 0x2022FB00, "ABDE", "ABDE"},
+      {"svr2009", 0x201A3D00, "ABDE", "ABDE"},
+      {"tdu", 0x200B2A00, "ABCE", "ABCE"},
+  };
+  for (const Title& t : kTitles) {
+    header(t.version);
+    const uint32_t v = XamState().XexSystemVersionMin(g, xex);
+    CHECK(v == t.version);
+    std::string above;
+    for (const char* k = t.compares; *k; ++k) {
+      const bool passes = *k == 'A'   ? v >= 0x20096B00
+                          : *k == 'B' ? v >= 0x200A3200
+                          : *k == 'C' ? v >= 0x200A3F00
+                          : *k == 'D' ? v >= 0x200CE900
+                          : *k == '3' ? v >= 0x200ED800
+                                      : (v & 0x00FFFF00) >= 0x0008A100;
+      if (passes) above += *k;
+    }
+    if (above != t.above) std::printf("%s: %s\n", t.name, above.c_str());
+    CHECK(above == t.above);
+  }
+  // Not there, or a section that does not hold: 0.
+  header(0x2011C800);
+  g.Store32(xex + 0x14, 0);
+  CHECK(XamState().XexSystemVersionMin(g, xex) == 0 && XamState().XexSystemVersionMin(g, 0) == 0);
+  header(0x2011C800);
+  g.Store32(section, 12 + 24);  // the libraries cut off
+  CHECK(XamState().XexSystemVersionMin(g, xex) == 0);
+  header(0x2011C800);
+  g.Store32(section + 4, 0x1000);  // names past the section
+  CHECK(XamState().XexSystemVersionMin(g, xex) == 0);
+  header(0x2011C800);
+  g.Store32(section + 36, 0);  // a library of no size
+  CHECK(XamState().XexSystemVersionMin(g, xex) == 0);
+  CHECK(XamState().title().system_version == 0);  // off by default
+}
+
 void SessionTests() {
   Fresh();
   XamState().Reset();
@@ -7096,6 +7196,19 @@ void SessionTests() {
   CHECK(send(0xB0015, 16, {object}) == 0 && read(128) == 0 && g.Load32(details + 40) == 3);
   CHECK(send(0xB0018, 16, {object, 0x08, 4, 2}) == 0 && read(128) == 0 && g.Load32(details + 12) == 0x29 &&
         g.Load32(details + 16) == 4 && g.Load32(details + 20) == 2);
+  // Migration: a local user takes the hosting and gets the info with this console's address; no local user gives the
+  // new host's info, whose key replaces the session's.
+  const uint32_t moved = kScratch + 0x580;
+  std::memset(g.host(moved), 0xEE, 60);
+  CHECK(send(0xB001E, 24, {object, moved, 0}) == 0 && std::memcmp(g.host(moved), g.host(info), 8) == 0 &&
+        g.Load32(moved + 8) == 0x7F000001 && read(128) == 0 && g.Load32(details) == 0 && (g.Load32(details + 12) & 1));
+  std::memcpy(g.host(moved), g.host(info), 60);
+  g.Store8(moved, uint8_t(g.Load8(moved) ^ 1));
+  CHECK(send(0xB001E, 24, {object, moved, 0xFE}) == 0 && read(128) == 0 && g.Load32(details) == 0xFE &&
+        !(g.Load32(details + 12) & 1) && std::memcmp(g.host(details + 56), g.host(moved), 60) == 0);
+  CHECK(Net().ForgetKey(g.host(info)) != 0 && Net().ForgetKey(g.host(moved)) == 0 && Net().XNetRegisterKey(g, moved, moved + 44) == 0);
+  CHECK(send(0xB001E, 24, {object, info, 0xFE}) == 0 && send(0xB001E, 24, {object, info, 0}) == 0 && read(128) == 0);
+  CHECK(send(0xB001E, 24, {object, 0, 0}) == xmsg::kHrInvalidArg && send(0xB001E, 24, {object + 0x1000, info, 0}) == xmsg::kHrFail);
   // Another layout than the wrappers': accepted, nothing done. An object never created: refused.
   CHECK(send(0xB0011, 12, {object}) == 0 && read(128) == 0);
   CHECK(send(0xB0011, 16, {object + 0x1000}) == xmsg::kHrFail && send(0xB0014, 16, {0}) == xmsg::kHrFail);
@@ -7187,6 +7300,7 @@ int main(int argc, char** argv) {
   XamTests();
   XamMessageTests();
   SessionTests();
+  SystemVersionTests();
   FileTests();
   KernelOddsTests();
   CompletionPortTests();

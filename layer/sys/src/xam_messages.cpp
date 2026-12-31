@@ -26,6 +26,16 @@ uint32_t NotMuted(Guest g, uint32_t, uint32_t muted) {
   return kHrSuccess;
 }
 
+// XMPGetPlaybackController: {client, controller out, locked out}. 0 and 0: the title has playback control, nothing else
+// plays. Not mirrored from XMPSetPlaybackController: no code shows what its other values answer here.
+uint32_t TitleHasPlayback(Guest g, uint32_t buffer, uint32_t) {
+  if (!buffer) return kHrSuccess;
+  for (const uint32_t at : {4u, 8u}) {
+    if (const uint32_t out = g.Load32(buffer + at)) g.Store32(out, 0);
+  }
+  return kHrSuccess;
+}
+
 // XSessionArbitrationRegister, 32 bytes, the results at +24: no registrant.
 uint32_t NoRegistrants(Guest g, uint32_t buffer, uint32_t length) {
   const uint32_t results = buffer && length == 32 ? g.Load32(buffer + 24) : 0;
@@ -80,7 +90,7 @@ constexpr Message kXmp[] = {
     {0x7000B, Accept, "XMPGetVolume"},         {0x7000C, Accept, "XMPSetVolume"},
     {0x7000D, Accept, "XMP 0x7000D"},          {0x7000E, Accept, "XMP 0x7000E"},
     {0x70013, Accept, "XMP 0x70013"},          {0x7001A, Accept, "XMPSetPlaybackController"},
-    {0x7001B, Accept, "XMPGetPlaybackController"}, {0x70029, Accept, "XMPGetPlaybackBehavior"},
+    {0x7001B, TitleHasPlayback, "XMPGetPlaybackController"}, {0x70029, Accept, "XMPGetPlaybackBehavior"},
     {0x7002E, Accept, "XMP 0x7002E"},          {0x7003D, Accept, "XMPCaptureOutput"},
 };
 
@@ -101,7 +111,7 @@ constexpr Message kXgi[] = {
     {0xB001B, Accept, "XSessionSearchByID"},
     {0xB001C, Accept, "XSessionSearchEx"},
     {0xB001D, Session<&Sessions::GetDetails>, "XSessionGetDetails"},
-    {0xB001E, Accept, "XSessionMigrateHost"},
+    {0xB001E, Session<&Sessions::MigrateHost>, "XSessionMigrateHost"},
     {0xB001F, Accept, "XSessionModifySkill"},
     {0xB0020, Accept, "XUserResetStatsView"},
     {0xB0021, NoStats, "XUserReadStats"},

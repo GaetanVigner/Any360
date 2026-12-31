@@ -25333,7 +25333,7 @@
 "splitsecond",
 "svr2009"
 ],
-"note":"Any360: success, as the reference; output-bearing, left unwritten (N3)",
+"note":"Any360 (sessions.h): the local table's session changes host; a local user gets the session info with this console's address. Stub: no peer is told, a new session id is not made",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,

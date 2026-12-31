@@ -145,6 +145,9 @@ REXCVAR_DEFINE_INT32(any360_input_sample_us, 1000, "Kernel",
 REXCVAR_DEFINE_BOOL(any360_sys_keep_files, true, "Kernel",
                     "Any360: an open file keeps its host file open between its reads; off: every read opens it "
                     "(to tell whether a title's trouble comes from that)");
+REXCVAR_DEFINE_BOOL(any360_sys_title_version, false, "Kernel",
+                    "Any360: XamGetSystemVersion answers the minimum version the title's XEX asks for instead of 0, so the "
+                    "title takes its paths for newer systems (not yet checked in game)");
 REXCVAR_DEFINE_STRING(any360_sys_network, "loopback", "Kernel",
                       "Any360: the console's network with the xam group: loopback (the console alone at 127.0.0.1, its "
                       "sockets the host's, nothing leaves the machine) or off (no connection: every socket call fails)");
@@ -731,6 +734,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
   if (groups.empty()) return false;
   SystemOptions options;
   options.trace_calls = REXCVAR_GET(any360_sys_trace);
+  options.title_system_version = REXCVAR_GET(any360_sys_title_version);
   options.player_slots = REXCVAR_GET(any360_input_players);
   bool one_player_known = false;
   options.one_player = OnePlayerSetting(one_player_known);

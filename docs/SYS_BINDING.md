@@ -688,3 +688,9 @@ Each step ends with an in-game check. `tools/title_progress.py` reads this table
 - `layer/host/rexglue` (the binder, the dispatcher, the mounts): the session that owns the host layer, or the sys
   session with its agreement.
 - `crackdown-any360-test` (the settings in the title, the in-game checks): the Crackdown session.
+
+## The system version (`any360_sys_title_version`)
+
+Off (default): `XamGetSystemVersion` answers 0, below every version a title compares it with. On: the minimum the title's
+XEX header asks of xam.xex, so the title takes its paths for newer systems; not yet checked in game. The comparisons of
+each title: docs/perf/archive/2026-12-31-sys-version/.

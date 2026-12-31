@@ -13,7 +13,6 @@ inline uint32_t XGetAVPack() { return 6; }         // VGA
 inline uint32_t XGetGameRegion() { return 0xFFFF; }  // every region
 // XGetLanguage: the base language (up to Russian, 12), as XTLGetLanguageV2: the console's language when it is one.
 uint32_t XGetLanguage();
-inline uint32_t XamGetSystemVersion() { return 0; }
 
 // Locales, as XAM's tables give them (the reference's): the console's country (ConsoleSettings) gives the locale, or
 // the game region does when it has none. The string forms write big-endian UTF-16 with a terminator: E_INVALIDARG for

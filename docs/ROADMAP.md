@@ -88,7 +88,7 @@ Goal: every square of the progress page that is not native (purple, yellow or re
 
 ## Xbox platform functions by title
 
-Counted on 2026-12-30: what each title imports or links from the Xbox platform, not the game's own code nor its middleware. Each cell is ported / in the title (ported: bound to a native of Any360 in the title's port, read from its sources by `tools/library_progress.py --refresh`), with in brackets how many of the ported ones are 100x their original or proved at their theoretical limit (docs/perf/README.md). A function a port binds to its own decompiled copy is not ported: Any360's shared native is to replace it. Titles marked ~ have no `modules.json` yet: their library ranges come from landmarks matched against the other titles, +-10-20%. Source: `db/platform_functions.json`, `db/library_progress.json`.
+Counted on 2026-12-31: what each title imports or links from the Xbox platform, not the game's own code nor its middleware. Each cell is ported / in the title (ported: bound to a native of Any360 in the title's port, read from its sources by `tools/library_progress.py --refresh`), with in brackets how many of the ported ones are 100x their original or proved at their theoretical limit (docs/perf/README.md). A function a port binds to its own decompiled copy is not ported: Any360's shared native is to replace it. Titles marked ~ have no `modules.json` yet: their library ranges come from landmarks matched against the other titles, +-10-20%. Source: `db/platform_functions.json`, `db/library_progress.json`.
 
 | category | crackdown | simpsons | tdu | codbo | mirrorsedge | splitsecond | svr2009 | burnoutparadise | fable2 | farcry3 | forza2 | gta4 | nfsmw | sonic06 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -112,10 +112,10 @@ Third-party middleware the titles link, functions by title (its ranges in each `
 | middleware | crackdown | simpsons | tdu | codbo | mirrorsedge | splitsecond | svr2009 | burnoutparadise | fable2 | farcry3 | forza2 | gta4 | nfsmw | sonic06 | titles |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Lua | 600 | 883 | - | - | - | - | 547 | 1,131 | 839 | 552 | 475 | - | 306 | 375 | 9 |
-| Havok | 2,699 | 6,789 | 8,156 | - | - | 4,515 | - | - | 4,885 | 2,242 | - | - | - | 2,147 | 7 |
+| Havok | 2,699 | 6,789 | 8,156 | - | - | 4,515 | - | - | 4,885 | 6,674 | - | - | - | 2,147 | 7 |
 | Bink | 127 | - | 205 | 130 | 107 | 132 | 110 | - | 104 | 136 | 133 | 130 | - | - | 10 |
 | CRI | - | - | - | - | - | - | - | - | - | - | - | - | - | 541 | 1 |
-| FMOD | - | - | - | - | - | 2,541 | 1,867 | - | - | - | 1,263 | - | - | - | 3 |
+| FMOD | - | - | - | - | - | 2,823 | 1,867 | - | - | - | 1,263 | - | - | - | 3 |
 | PhysX | - | - | - | - | 4,831 | - | - | - | - | - | - | - | - | - | 1 |
 | other middleware | 2,141 | - | - | - | - | 2,873 | 1,685 | 857 | 1,807 | 6,477 | 2,536 | - | - | 1,679 | 8 |
 

@@ -24,7 +24,9 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <map>
 #include <mutex>
+#include <tuple>
 #include <vector>
 #include <string>
 #include <unordered_set>
@@ -356,6 +358,34 @@ uint64_t DispatchGuest(uint32_t address, uint32_t stack_top, uint32_t pcr, const
   return ctx.r3.u64;
 }
 
+namespace {
+std::vector<std::pair<const char*, ::PPCFunc*>>& BoundExports() {
+  static std::vector<std::pair<const char*, ::PPCFunc*>> exports;
+  return exports;
+}
+std::mutex g_thunks_mutex;
+// (dispatcher, the caller's module, the function) -> the thunk: a module's thunk space is small.
+std::map<std::tuple<const rex::runtime::FunctionDispatcher*, uint32_t, ::PPCFunc*>, uint32_t> g_thunks;
+}  // namespace
+
+bool RegisterBoundExport(const char* name, void (*function)(PPCContext&, uint8_t*)) {
+  BoundExports().emplace_back(name, function);
+  return true;
+}
+
+uint32_t BoundExportThunk(rex::runtime::FunctionDispatcher& dispatcher, const char* name, uint32_t caller) {
+  for (const auto& [bound, function] : BoundExports()) {
+    if (std::strcmp(bound, name)) continue;
+    const uint32_t module = dispatcher.FindCallerModuleBase(caller);
+    if (!module) caller = 0;  // no module of the title's: the entry module's thunk space
+    std::lock_guard lock(g_thunks_mutex);
+    uint32_t& thunk = g_thunks[{&dispatcher, module, function}];
+    if (!thunk) thunk = dispatcher.AllocateThunk(function, caller);
+    return thunk;
+  }
+  return 0;
+}
+
 bool VariableGroup(const char* name, SysGroup& group) {
   static const struct {
     const char* name;
@@ -446,6 +476,19 @@ uint32_t HostModuleProcedure(uint32_t handle, uint32_t ordinal) {
     if (module->hmodule_ptr() == handle) return module->GetProcAddressByOrdinal(uint16_t(ordinal));
   }
   return 0;
+}
+// An export of xam.xex or xboxkrnl.exe by ordinal, as the title's import of it would be bound.
+uint32_t HostSystemProcedure(const char* library, uint32_t ordinal, uint32_t caller) {
+  auto* kernel = REX_KERNEL_STATE();
+  if (!kernel || !kernel->emulator()) return 0;
+  auto* dispatcher = kernel->emulator()->function_dispatcher();
+  const rex::runtime::Export* entry = dispatcher->export_resolver()->GetExportByOrdinal(library, uint16_t(ordinal));
+  if (!entry) return 0;
+  if (entry->type != rex::runtime::Export::Type::kVariable) return BoundExportThunk(*dispatcher, entry->name, caller);
+  SysGroup group;
+  const bool ours = VariableGroup(entry->name, group) && SystemGroupEnabled(group);
+  const uint32_t address = ours ? any360::sys::VariableAddress(g_base, entry->name) : 0;
+  return address ? address : entry->variable_ptr;
 }
 bool HostControllerConnected(uint32_t user) {
   rex::input::X_INPUT_STATE state{};
@@ -568,11 +611,19 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
   any360::sys::SetShutdownHook(&UpdateDirectCalls);
   g_started = true;
   UpdateDirectCalls();
-  if (auto module = kernel->GetExecutableModule()) {
+  any360::sys::XamState().host().procedure = &HostSystemProcedure;
+  auto module = kernel->GetExecutableModule();
+  any360::sys::TitleSettings& title = any360::sys::XamState().title();
+  if (module) title.xex_header = module->guest_xex_header();
+  title.system_version = options.title_system_version ? any360::sys::XamState().XexSystemVersionMin({g_base}, title.xex_header) : 0;
+  if (options.title_system_version && options.log) {
+    char line[64];
+    std::snprintf(line, sizeof line, "system version announced: %08X", title.system_version);
+    options.log(line);
+  }
+  if (module) {
     any360::sys::FillTimeZoneFromHost();
-    any360::sys::TitleSettings& title = any360::sys::XamState().title();
     title.module_handle = module->hmodule_ptr();
-    title.xex_header = module->guest_xex_header();
     title.title_id = module->title_id();
     // A thread created with no stack size gets the title's default, as the console's kernel gives it.
     any360::sys::Threads().SetDefaultStackSize(module->stack_size());

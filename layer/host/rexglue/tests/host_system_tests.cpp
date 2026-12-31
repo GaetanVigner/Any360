@@ -4,6 +4,7 @@
 // (XeCryptRandom: 0xFD bytes in the runtime, random in Any360; XamUserIsOnlineEnabled: 1 in the runtime, 0 offline in
 // Any360). It also runs a guest function through the dispatcher any360::sys's scheduler gets.
 // Run: host_system_tests
+#include <rex/kernel/xam/module.h>
 #include <rex/ppc.h>
 #include <rex/runtime.h>
 #include <rex/system/function_dispatcher.h>
@@ -13,6 +14,7 @@
 #include <rex/system/xthread.h>
 
 #include <atomic>
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -24,6 +26,7 @@
 #include <thread>
 #include <vector>
 
+#include "any360/sys/xam.h"
 #include "any360/sys/config.h"
 #include "any360/host/settings.h"
 #include "any360/host/system.h"
@@ -90,7 +93,27 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   };
   options.trace_calls = true;
   options.mounts.push_back({"\\Device\\Harddisk0\\Partition1", files.string(), true, {"game:"}});
+  // No title is loaded, so its header is the test's: what StartSystem reads the announced version from.
+  const uint32_t header = g_runtime->memory()->SystemHeapAlloc(0x100);
+  {
+    any360::sys::Guest g{base};
+    const uint32_t section = header + 0x40;
+    std::memset(base + header, 0, 0x100);
+    g.Store32(header + 0x14, 1);
+    g.Store32(header + 0x18, 0x000103FF);  // the import libraries, at this offset
+    g.Store32(header + 0x1C, section - header);
+    g.Store32(section, 12 + 8 + 0x28);
+    g.Store32(section + 4, 8);
+    g.Store32(section + 8, 1);
+    std::memcpy(base + section + 12, "xam.xex", 8);
+    g.Store32(section + 20, 0x28);
+    g.Store32(section + 20 + 0x20, 0x2011C800);
+  }
+  any360::sys::XamState().title().xex_header = header;
+  options.title_system_version = true;
   CHECK(StartSystem(options, error));
+  CHECK(any360::sys::XamState().title().system_version == 0x2011C800);
+  CHECK(std::find(trace.begin(), trace.end(), "system version announced: 2011C800") != trace.end());
   // No title is loaded here: the console's time zone stays UTC.
   for (const uint32_t setting : any360::sys::Console().time_zone) CHECK(!setting);
   SysGroup group;
@@ -325,6 +348,85 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     const uint32_t physical = any360::sys::Memory().AllocatePhysical(g, 0, 0x2000, 4, 0, 0xFFFFFFFF, 0x1000);
     CHECK(physical >= 0xA0000000 && memory->LookupHeap(physical)->QueryRegionInfo(physical, &info) && info.state != 0);
     any360::sys::Memory().FreePhysical(0, physical);
+  }
+  // The title's own call, on any360::sys, then on the runtime.
+  {
+    EnableSystemGroup(SysGroup::kStateless, true);
+    call.r3.u64 = 0;
+    __imp__XamGetSystemVersion(call, base);
+    CHECK(call.r3.u32 == 0x2011C800);
+    EnableSystemGroup(SysGroup::kStateless, false);
+  }
+  // A title's XNet startup above system version 2.0.2610: the ordinal looked up in xam.xex, then called.
+  {
+    const uint32_t name = g_runtime->memory()->SystemHeapAlloc(32), out = g_runtime->memory()->SystemHeapAlloc(8);
+    std::memcpy(base + name, "xam.xex", 8);
+    // A title loads the system modules; this runtime, set up with none, only has to know xam.xex's ordinals.
+    rex::kernel::xam::XamModule::RegisterExportTable(g_runtime->function_dispatcher()->export_resolver());
+    EnableSystemGroup(SysGroup::kXam, true);
+    call.lr = kEntry;
+    call.r3.u64 = name;
+    call.r4.u64 = out;
+    __imp__XexGetModuleHandle(call, base);
+    CHECK(call.r3.u32 == 0);
+    const uint32_t xam = Load32(base, out);
+    for (const uint32_t ordinal : {80u, 36u}) {  // NetDll_XNetStartupEx, NetDll_WSAStartupEx
+      call.r3.u64 = xam;
+      call.r4.u64 = ordinal;
+      call.r5.u64 = out;
+      __imp__XexGetProcedureAddress(call, base);
+      CHECK(call.r3.u32 == 0);
+      const uint32_t address = Load32(base, out);
+      ::PPCFunc* function = address ? g_runtime->function_dispatcher()->GetFunction(address) : nullptr;
+      CHECK(function);
+      call.r3.u64 = xam;
+      call.r4.u64 = ordinal;
+      call.r5.u64 = out;
+      __imp__XexGetProcedureAddress(call, base);
+      CHECK(Load32(base, out) == address);  // one thunk a function
+      if (!function) continue;
+      call.r3.u64 = 1;  // the caller, XNCALLER_TITLE
+      if (ordinal == 80) {  // (caller, parameters, version)
+        call.r4.u64 = 0;
+        call.r5.u64 = 0x2012C200;
+      } else {  // (caller, version, data, XDK version)
+        call.r4.u64 = 0x0202;
+        call.r5.u64 = g_runtime->memory()->SystemHeapAlloc(0x200);
+        call.r6.u64 = 0x2012C200;
+      }
+      function(call, base);
+      CHECK(call.r3.u32 == 0);
+    }
+    // The same lookup from a second module of the title's (Burnout Paradise's update, Split/Second's DLL): a thunk of
+    // that module's own, which calls.
+    constexpr uint32_t kModule = 0x88000000;
+    CHECK(g_runtime->function_dispatcher()->InitializeFunctionTable(kModule, 0x10000, kModule, 0x20000, false));
+    uint32_t thunks[2] = {};
+    for (int module = 0; module < 2; ++module) {
+      call.lr = module ? kModule + 0x40 : kEntry;
+      call.r3.u64 = xam;
+      call.r4.u64 = 80;
+      call.r5.u64 = out;
+      __imp__XexGetProcedureAddress(call, base);
+      CHECK(call.r3.u32 == 0);
+      thunks[module] = Load32(base, out);
+    }
+    CHECK(thunks[0] != thunks[1] && thunks[1] >= kModule && thunks[1] < kModule + 0x20000);
+    ::PPCFunc* second = g_runtime->function_dispatcher()->GetFunction(thunks[1]);
+    CHECK(second);
+    if (second) {
+      call.r3.u64 = 1;
+      call.r4.u64 = 0;
+      second(call, base);
+      CHECK(call.r3.u32 == 0);
+    }
+    call.lr = kEntry;
+    call.r3.u64 = xam;
+    call.r4.u64 = 765;  // XamReadTileToTextureEx, absent
+    call.r5.u64 = out;
+    __imp__XexGetProcedureAddress(call, base);
+    CHECK(call.r3.u32 == 0xC000007A && !Load32(base, out));
+    EnableSystemGroup(SysGroup::kXam, false);
   }
   // Guest code through the dispatcher, eight arguments.
   CHECK(DispatchGuest(kSum, 0x12340000, 0x56780000, std::initializer_list<uint64_t>{1, 2, 3, 4, 5, 6, 7, 8}.begin(), 8, nullptr) == 36);

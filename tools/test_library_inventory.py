@@ -7,6 +7,7 @@ do not travel (GetProcessHeap and __pctype_func, one body), the name merge and t
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -236,6 +237,29 @@ class MergeNamed(unittest.TestCase):
         self.assertEqual(m['variants'], ['crt:1', 'crt:2'])
         self.assertEqual(m['titles'], {'a': ['0x82000000'], 'b': ['0x82100000']})
         self.assertEqual((m['instructions'], m['sites']), (30, {'a': 3, 'b': 2}))
+
+
+class Ids(unittest.TestCase):
+    def test_entry_read_back_and_split(self):
+        """Without --refresh a merged entry is split again: the copies with no name do not keep the name's id."""
+        e = {'id': 'd3d:f', 'name': 'f', 'library': 'D3D runtime', 'generic': True, 'variants': ['d3d:1', 'd3d:2'],
+             'versions': {}, 'instructions': 14, 'titles': {'a': ['0x82000000'], 'b': ['0x82100000']}, 'where': {},
+             'sites': {}, 'measured': {}}
+        given = {('a', 0x82000000): 'f'}
+        once = li.merge_named(li.split_names(e, given, {}))
+        self.assertEqual(sorted((x['id'], x['name']) for x in once), [('d3d:f', 'f'), ('d3d:f:unnamed', '')])
+        again = li.merge_named([p for x in once for p in li.split_names(x, given, {})])
+        self.assertEqual(sorted(x['id'] for x in again), ['d3d:f', 'd3d:f:unnamed'])
+        lost = li.merge_named([p for x in again for p in li.split_names(x, {}, {})])
+        self.assertEqual([(x['id'], x['titles']) for x in lost],
+                         [('d3d:f:unnamed', {'a': ['0x82000000'], 'b': ['0x82100000']})])
+
+    def test_database_ids_are_unique(self):
+        for path in sorted(li.LIBS.glob('*.json')):
+            if path.name == 'index.json':
+                continue
+            seen = Counter(e['id'] for e in li.load(path)['functions'])
+            self.assertEqual([i for i, n in seen.items() if n > 1], [], path.name)
 
 
 if __name__ == '__main__':

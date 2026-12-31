@@ -46,8 +46,9 @@ struct XamHost {
   ControllerFamily (*controller_family)(uint32_t user) = nullptr;
   // A bug check, an uncaught guest exception, a title terminate or a return to firmware: the default exits the process.
   void (*stop)(const char* reason, uint32_t code) = nullptr;
-  // Resolves XexGetProcedureAddress for a system module ("xam.xex", "xboxkrnl.exe") by ordinal; 0 when unknown.
-  uint32_t (*procedure)(const char* module, uint32_t ordinal) = nullptr;
+  // Resolves XexGetProcedureAddress for a system module ("xam.xex", "xboxkrnl.exe") by ordinal: the guest address the
+  // title calls, 0 when unknown. `caller` is the guest address after the title's call.
+  uint32_t (*procedure)(const char* module, uint32_t ordinal, uint32_t caller) = nullptr;
   // Loads a guest DLL module the title's XEX names (XexLoadImage), as recompiled beside the executable; its handle,
   // 0 when there is none. Default: none.
   uint32_t (*load_module)(const char* path) = nullptr;
@@ -59,6 +60,8 @@ struct TitleSettings {
   uint32_t module_handle = 0;  // the title's module (its XEX header address doubles as the handle)
   uint32_t xex_header = 0;     // guest address of the XEX2 header, for RtlImageXexHeaderField and friends
   std::string module_name = "default.xex";
+  // What XamGetSystemVersion answers. 0 (the default): below every version a title compares it with.
+  uint32_t system_version = 0;
   std::filesystem::path content_root;  // where content packages (saves, DLC) live on the host
   // Marketplace content (type 0x00000002, DLC) belongs to the console, not a profile: the console and the reference
   // runtime keep it under the zero XUID, <user data>/0000000000000000/<title id>, which is where launchers install it.
@@ -507,6 +510,9 @@ class Xam {
 
   // The title module.
   uint32_t ImageXexHeaderField(Guest g, uint32_t header, uint32_t key) const;
+  // The minimum system version the title asks of xam.xex in its XEX header's import libraries; 0 when not there. That
+  // the console enforces it is deduced, not verified.
+  uint32_t XexSystemVersionMin(Guest g, uint32_t header) const;
   uint32_t GetModuleHandle(Guest g, uint32_t name, uint32_t handle_ptr);
   // The module handle GetModuleHandle gives (0: not found).
   uint32_t ModuleHandle(Guest g, uint32_t name);
@@ -565,7 +571,7 @@ class Xam {
   // `buffer`, as the kernel leaves it; the directory entries keep their offsets. STATUS_NO_SUCH_FILE,
   // STATUS_INVALID_IMAGE_FORMAT (also a security info outside the headers), STATUS_BUFFER_TOO_SMALL otherwise.
   uint32_t LoadImageHeaders(Guest g, uint32_t path, uint32_t buffer, uint32_t size);
-  uint32_t GetProcedureAddress(Guest g, uint32_t module, uint32_t ordinal, uint32_t out);
+  uint32_t GetProcedureAddress(Guest g, uint32_t module, uint32_t ordinal, uint32_t out, uint32_t caller = 0);
   uint32_t CheckExecutablePrivilege(Guest g, uint32_t privilege) const;
   uint32_t GetExecutionId(Guest g, uint32_t info_ptr) const;
   // ExRegisterTitleTerminateNotification: a registration {routine, priority, LIST_ENTRY} added or taken off.
@@ -717,8 +723,8 @@ class Xam {
   void DeliverDueSystemUiClose();
   std::vector<Enumerator> enumerators_;
   // The handle system modules answer by: a zeroed loader entry from the kernel heap, made at first use.
-  uint32_t SystemModule(Guest g);
-  uint32_t system_module_ = 0;
+  uint32_t SystemModule(Guest g, bool kernel);
+  uint32_t system_modules_[2] = {};  // xam.xex, xboxkrnl.exe
   std::vector<std::pair<std::string, uint32_t>> guest_modules_;  // DLL file name (lower case), handle
   uint32_t GuestModule(const std::string& file) const;
   bool IsGuestModule(uint32_t handle) const;

@@ -480,6 +480,18 @@ void NuiAdapters() {
   CHECK(Call("XamNuiSkeletonGetBestSkeletonIndex", {0}) == ~0ull);
 }
 
+// XamGetSystemVersion answers what the host set for the title: 0 by default.
+void SystemVersionAdapter() {
+  CHECK(XamState().title().system_version == 0);
+  for (const uint32_t version : {0x2011C800u, 0u}) {
+    XamState().title().system_version = version;
+    PPCContext ctx{};
+    ctx.r3.u64 = 0xEEEEEEEE;
+    Export("XamGetSystemVersion")(ctx, g_base);
+    CHECK(ctx.r3.u32 == version);
+  }
+}
+
 // The ducker's getters answer unity in f1 and leave r3 and guest memory alone.
 void DuckerAdapters() {
   for (const char* name : {"XAudioGetDuckerAttackTime", "XAudioGetDuckerHoldTime", "XAudioGetDuckerLevel",
@@ -1610,6 +1622,7 @@ int main() {
   NuiAdapters();
   MiscAdapters();
   DuckerAdapters();
+  SystemVersionAdapter();
   UiAdapters();
   ModuleAdapters();
   InputNetNotifyAdapters();

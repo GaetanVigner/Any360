@@ -87,7 +87,7 @@ void Xam::Reset() {
   smc_power_led_ = 0x0100, smc_leds_ = 0x8001;
   content_change_callback_ = launch_request_callback_ = nui_tilt_callback_ = 0;
   close_hook_ = Objects().AddCloseHook([](uint32_t object) { return XamState().OnClose(object); });
-  system_module_ = 0;
+  system_modules_[0] = system_modules_[1] = 0;
   settings_.clear();
   {
     std::lock_guard lock(terminate_mutex_);
@@ -1695,6 +1695,35 @@ uint32_t Xam::InputGetKeystroke(Guest g, uint32_t user, uint32_t flags, uint32_t
 
 // --- the title module ---------------------------------------------------------------------------------------------
 
+uint32_t Xam::XexSystemVersionMin(Guest g, uint32_t header) const {
+  // {section size, string table size, library count, names (each padded to 4)}, then the libraries: {size, digest[20],
+  // id, version, minimum version, name index (u16), record count (u16), records}.
+  const uint32_t section = ImageXexHeaderField(g, header, 0x000103FF);
+  if (!section) return 0;
+  const uint32_t size = g.Load32(section), names_size = g.Load32(section + 4), count = g.Load32(section + 8);
+  if (size > 0x100000 || size < 12 || names_size > size - 12 || count > 32) return 0;
+  std::string name;
+  uint32_t index = count;  // of "xam.xex" among the names
+  for (uint32_t at = 0, n = 0; at < names_size && n < count; ++at) {
+    const char c = char(g.Load8(section + 12 + at));
+    if (c) {
+      name += c;
+      continue;
+    }
+    if (name == "xam.xex") index = n;
+    ++n;
+    name.clear();
+    at |= 3;
+  }
+  for (uint32_t at = 12 + names_size; index < count && at + 0x28 <= size;) {
+    const uint32_t library = g.Load32(section + at);
+    if ((g.Load16(section + at + 0x24) & 0xFF) == index) return g.Load32(section + at + 0x20);
+    if (library < 0x28 || library > size - at) break;
+    at += library;
+  }
+  return 0;
+}
+
 uint32_t Xam::ImageXexHeaderField(Guest g, uint32_t header, uint32_t key) const {
   // XEX2: the optional headers follow at +0x18 as (key, value) pairs, their count at +0x14. The low byte of the key is
   // the size in words: 0 = the value itself, 1 = the value's address, otherwise an offset from the header.
@@ -1724,7 +1753,7 @@ uint32_t Xam::ModuleHandle(Guest g, uint32_t name) {
   for (char& c : lower) c = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
   uint32_t handle = 0;
   if (module.empty() || lower == "default.xex" || lower == title_.module_name) handle = title_.module_handle;
-  else if (lower == "xam.xex" || lower == "xboxkrnl.exe") handle = SystemModule(g);
+  else if (lower == "xam.xex" || lower == "xboxkrnl.exe") handle = SystemModule(g, lower == "xboxkrnl.exe");
   else handle = GuestModule(lower.substr(lower.find_last_of("\\/:") + 1));
   return handle;
 }
@@ -1743,12 +1772,13 @@ bool Xam::IsGuestModule(uint32_t handle) const {
   return false;
 }
 
-uint32_t Xam::SystemModule(Guest g) {
-  if (!system_module_) {
-    system_module_ = Objects().AllocateObject(0x60);  // LDR_DATA_TABLE_ENTRY-sized
-    if (system_module_) std::memset(g.host(system_module_), 0, 0x60);
+uint32_t Xam::SystemModule(Guest g, bool kernel) {
+  uint32_t& handle = system_modules_[kernel];
+  if (!handle) {
+    handle = Objects().AllocateObject(0x60);  // LDR_DATA_TABLE_ENTRY-sized
+    if (handle) std::memset(g.host(handle), 0, 0x60);
   }
-  return system_module_;
+  return handle;
 }
 
 uint32_t Xam::LoadImage(Guest g, uint32_t name, uint32_t handle_ptr) {
@@ -1758,7 +1788,7 @@ uint32_t Xam::LoadImage(Guest g, uint32_t name, uint32_t handle_ptr) {
   for (char& c : file) c = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
   uint32_t handle = 0;
   if (file == "default.xex" || file == title_.module_name) handle = title_.module_handle;
-  else if (file == "xam.xex" || file == "xboxkrnl.exe") handle = SystemModule(g);
+  else if (file == "xam.xex" || file == "xboxkrnl.exe") handle = SystemModule(g, file == "xboxkrnl.exe");
   else if (!file.empty() && !(handle = GuestModule(file)) && host_.load_module && (handle = host_.load_module(guest_path.c_str()))) {
     guest_modules_.emplace_back(file, handle);
   }
@@ -1775,7 +1805,7 @@ uint32_t Xam::LoadImageFromMemory(Guest g, uint32_t name, uint32_t handle_ptr) {
 }
 
 uint32_t Xam::UnloadImage(uint32_t handle) {
-  if (handle && (handle == title_.module_handle || handle == system_module_ || IsGuestModule(handle))) return kStatusSuccess;
+  if (handle && (handle == title_.module_handle || handle == system_modules_[0] || handle == system_modules_[1] || IsGuestModule(handle))) return kStatusSuccess;
   return kStatusInvalidHandle;
 }
 
@@ -1802,11 +1832,16 @@ uint32_t Xam::LoadImageHeaders(Guest g, uint32_t path, uint32_t buffer, uint32_t
   return kStatusSuccess;
 }
 
-uint32_t Xam::GetProcedureAddress(Guest g, uint32_t module, uint32_t ordinal, uint32_t out) {
+uint32_t Xam::GetProcedureAddress(Guest g, uint32_t module, uint32_t ordinal, uint32_t out, uint32_t caller) {
   if (out) g.Store32(out, 0);
   uint32_t address = 0;
   if (module && IsGuestModule(module)) address = host_.module_procedure ? host_.module_procedure(module, ordinal) : 0;
-  else if (host_.procedure && module != title_.module_handle) address = host_.procedure(module ? "system" : "", ordinal);
+  else if (module && (module == system_modules_[0] || module == system_modules_[1])) {
+    const char* library = module == system_modules_[1] ? "xboxkrnl.exe" : "xam.xex";
+    // Above 16 bits it is a name's address, not an ordinal: no export is looked up by name.
+    if (host_.procedure && !(ordinal >> 16)) address = host_.procedure(library, ordinal, caller);
+    if (!address) xmsg::LogLineOnce("xam: XexGetProcedureAddress: no ordinal " + std::to_string(ordinal) + " in " + library);
+  }
   if (!address) return kStatusProcedureNotFound;
   if (out) g.Store32(out, address);
   return kStatusSuccess;

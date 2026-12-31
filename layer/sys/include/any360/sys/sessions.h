@@ -1,5 +1,5 @@
 // The local session table behind XamSessionCreateHandle and the XGI session messages (app 0xFB): XSessionCreate,
-// Delete, Join, Leave, Start, End, Modify and GetDetails on this console alone, with no server and no other console.
+// Delete, Join, Leave, Start, End, Modify, GetDetails and MigrateHost on this console alone, with no server and no other console.
 //
 // A message's buffer starts with the session object XamSessionRefObjByHandle gave. A session is found by that object
 // and leaves the table, its key forgotten, when the object's memory goes back to the heap. An object the table does
@@ -30,6 +30,7 @@ class Sessions {
   uint32_t End(Guest g, uint32_t buffer, uint32_t length);
   uint32_t Modify(Guest g, uint32_t buffer, uint32_t length);
   uint32_t GetDetails(Guest g, uint32_t buffer, uint32_t length);
+  uint32_t MigrateHost(Guest g, uint32_t buffer, uint32_t length);
   void Reset();
   // The object manager's free hook; true when the object was a session's.
   bool OnFree(uint32_t object);
