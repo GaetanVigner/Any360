@@ -7,7 +7,10 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
+#include <cstdio>
+#include <string>
 #include <thread>
 
 #include "guest.h"
@@ -56,6 +59,24 @@ class GraphicsKernel {
   void SetInterruptDispatch(InterruptDispatch dispatch, void* user) {
     dispatch_ = dispatch;
     dispatch_user_ = user;
+  }
+
+  // The interrupt callback running now, marked by whoever runs it, for a stall line.
+  void InterruptBegins(uint32_t callback, uint32_t source, uint32_t cpu) {
+    running_source_ = source;
+    running_cpu_ = cpu;
+    running_since_ = std::chrono::steady_clock::now().time_since_epoch().count();
+    running_callback_ = callback;
+  }
+  void InterruptEnds() { running_callback_ = 0; }
+  std::string DescribeInterrupt() const {
+    const uint32_t callback = running_callback_;
+    if (!callback) return {};
+    const std::chrono::steady_clock::duration ran(std::chrono::steady_clock::now().time_since_epoch().count() - running_since_);
+    char text[128];
+    std::snprintf(text, sizeof text, "; interrupt %08X source %u on processor %u for %.1f s", callback, unsigned(running_source_),
+                  unsigned(running_cpu_), std::chrono::duration<double>(ran).count());
+    return text;
   }
 
   uint32_t InitializeEngines();
@@ -109,6 +130,8 @@ class GraphicsKernel {
   uint32_t ring_base_ = 0, ring_size_log2_ = 0, write_back_ = 0, write_back_block_log2_ = 0;
   uint32_t callback_ = 0, user_data_ = 0;
   uint32_t persisted_ = 0;
+  std::atomic<uint32_t> running_callback_{0}, running_source_{0}, running_cpu_{0};
+  std::atomic<std::chrono::steady_clock::rep> running_since_{0};
   std::atomic<bool> no_image_logged_{false};
   GuestContext context_{};
   std::atomic<bool> vblank_running_{false};

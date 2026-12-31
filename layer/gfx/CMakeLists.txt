@@ -138,6 +138,10 @@ target_include_directories(any360_gfx_vulkan PUBLIC include ${CMAKE_CURRENT_SOUR
 # The Vulkan idiom {sType} leaves the other fields zero on purpose.
 target_compile_options(any360_gfx_vulkan PRIVATE -Wall -Wextra)
 target_compile_options(any360_gfx_vulkan PUBLIC -Wno-missing-field-initializers)
+if(WIN32)
+    target_sources(any360_gfx_vulkan PRIVATE src/vulkan/child_window.cpp)
+    target_link_libraries(any360_gfx_vulkan PUBLIC user32 comctl32)
+endif()
 if(NOT WIN32)
     target_link_libraries(any360_gfx_vulkan PUBLIC ${CMAKE_DL_LIBS})
     # Its inline and template code from the vendored translator's headers stays hidden too (see any360_xenos_shader).
@@ -306,6 +310,21 @@ target_compile_options(gfx_slow_frames_hook_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_slow_frames_hook_tests
          COMMAND gfx_slow_frames_hook_tests ${CMAKE_CURRENT_BINARY_DIR}/gfx_render_tests.a360cap)
 any360_gpu_tests(gfx_slow_frames_hook_tests)
+
+# The presenter's child window (child_window.h) over hidden windows, and on a device a swapchain on it (skipped without
+# one).
+if(WIN32)
+    add_executable(gfx_child_window_tests tests/gfx_child_window_tests.cpp)
+    target_link_libraries(gfx_child_window_tests PRIVATE any360_gfx_vulkan)
+    target_compile_options(gfx_child_window_tests PRIVATE -Wall -Wextra)
+    add_test(NAME gfx_child_window_tests COMMAND gfx_child_window_tests)
+    add_executable(gfx_child_present_tests tests/gfx_child_present_tests.cpp)
+    target_link_libraries(gfx_child_present_tests PRIVATE any360_gfx_vulkan)
+    target_compile_options(gfx_child_present_tests PRIVATE -Wall -Wextra)
+    add_test(NAME gfx_child_present_tests COMMAND gfx_child_present_tests)
+    any360_gpu_tests(gfx_child_present_tests)
+    set_tests_properties(gfx_child_present_tests PROPERTIES SKIP_RETURN_CODE 77)
+endif()
 
 # A window showing the whole chain every frame (PM4 -> command processor -> renderer -> resolve -> swap -> present).
 # The window comes from SDL3 (the platform layer's choice); until SDL3 is vendored, its headers and static library

@@ -1116,6 +1116,7 @@ class VulkanRenderer : public gfx::Renderer {
   std::deque<std::function<void()>> ready_actions_;  // under done_mutex_
   uint64_t actions_queued_ = 0, actions_run_ = 0;    // under done_mutex_
   bool running_actions_ = false;                     // under done_mutex_
+  bool actions_waiting_ = false;                     // under done_mutex_
   std::condition_variable actions_cv_;
   bool fences_when_captured_ = true;
   std::chrono::milliseconds completion_delay_{0};
@@ -1129,6 +1130,15 @@ class VulkanRenderer : public gfx::Renderer {
   std::function<void(const std::string&)> stall_log_;
   // Where the completion and submitter threads are (WaitBatch's stall report): phase codes and the batch.
   std::atomic<uint32_t> complete_phase_{0}, complete_batch_{0}, submit_phase_{0}, submit_batch_{0};
+  // The step of FinishBatch (phase 4), when the phase or step began, and the batches finished.
+  std::atomic<uint32_t> finish_step_{0};
+  std::atomic<int64_t> complete_since_{0};
+  std::atomic<uint64_t> batches_finished_{0};
+  void CompleteAt(uint32_t phase, uint32_t step = 0);
+  // guest_watch_, timed: its total, and when the call or Flush's loop of calls running now began (0: none). It takes
+  // the runtime's lock.
+  void WatchGuest(uint32_t begin, uint32_t end);
+  std::atomic<int64_t> watching_since_{0}, watched_ns_{0};
   std::mutex audit_mutex_;
   struct AuditedWrite {
     const char* what;

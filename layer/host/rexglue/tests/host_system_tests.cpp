@@ -24,6 +24,7 @@
 #include <thread>
 #include <vector>
 
+#include "any360/sys/config.h"
 #include "any360/host/settings.h"
 #include "any360/host/system.h"
 #include "any360/sys/memory.h"
@@ -90,6 +91,8 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   options.trace_calls = true;
   options.mounts.push_back({"\\Device\\Harddisk0\\Partition1", files.string(), true, {"game:"}});
   CHECK(StartSystem(options, error));
+  // No title is loaded here: the console's time zone stays UTC.
+  for (const uint32_t setting : any360::sys::Console().time_zone) CHECK(!setting);
   SysGroup group;
   CHECK(ParseSysGroup("threads", group) && group == SysGroup::kThreads && !ParseSysGroup("gpu", group));
   CHECK(VariableGroup("KeTimeStampBundle", group) && group == SysGroup::kThreads && !VariableGroup("ExEventObjectType", group));

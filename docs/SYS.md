@@ -267,7 +267,7 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   `XamGetCountryFromOnlineCountry`) and the strings (`XamGetCountryString`, `XamGetOnlineCountryString`,
   `XamGetLanguageString`, `XamGetOnlineLanguageString`, `XamGetLocaleString`, `XamGetLanguageLocaleString`,
   `XamGetOnlineLanguageAndCountryString`), from XAM's tables as the reference has them; `XamFormatDateString` /
-  `XamFormatTimeString` ("MM/DD/YYYY", "HH:MM" in the host's time zone); `XamBuildResourceLocator` and its gamercard,
+  `XamFormatTimeString` ("MM/DD/YYYY", "HH:MM" in the console's time zone, `time_zone.h`); `XamBuildResourceLocator` and its gamercard,
   shared, legacy and XAM forms. The reference byte-swaps the characters it copies from guest names into a locator, and
   formats dates as if the FILETIME were 0: the layer copies the names as they are and formats the FILETIME in r4, so
   those parts are checked by scenario tests only.

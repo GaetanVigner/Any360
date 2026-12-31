@@ -180,8 +180,11 @@ int main(int argc, char** argv) {
     CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR, all) == VK_PRESENT_MODE_IMMEDIATE_KHR);
     CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_MAILBOX_KHR, fifo_only) == VK_PRESENT_MODE_FIFO_KHR);
     CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR, {}) == VK_PRESENT_MODE_FIFO_KHR);
-    // Vsync off: IMMEDIATE, else MAILBOX, else FIFO (Linux); FIFO on Windows; vsync on: FIFO everywhere.
+    // Vsync off: IMMEDIATE, else MAILBOX, else FIFO on a window of our own; FIFO on a shared one; vsync on: FIFO.
     const std::vector<VkPresentModeKHR> unsynced = vk::PresentModeOrder(false, false);
+    const std::vector<VkPresentModeKHR> unsynced_order = {VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR,
+                                                          VK_PRESENT_MODE_FIFO_KHR};
+    CHECK(unsynced == unsynced_order);
     const std::vector<VkPresentModeKHR> radv_x11 = {VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR,
                                                     VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR};
     const std::vector<VkPresentModeKHR> gamescope = {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR};
@@ -191,11 +194,37 @@ int main(int argc, char** argv) {
     CHECK(vk::ChoosePresentMode(unsynced, gamescope) == VK_PRESENT_MODE_MAILBOX_KHR);
     CHECK(vk::ChoosePresentMode(unsynced, wayland_fifo) == VK_PRESENT_MODE_FIFO_KHR);
     CHECK(vk::ChoosePresentMode(unsynced, {}) == VK_PRESENT_MODE_FIFO_KHR);
-    for (const bool windows : {false, true}) {
-      CHECK(vk::ChoosePresentMode(vk::PresentModeOrder(true, windows), radv_x11) == VK_PRESENT_MODE_FIFO_KHR);
-      CHECK(vk::ChoosePresentMode(vk::PresentModeOrder(true, windows), gamescope) == VK_PRESENT_MODE_FIFO_KHR);
+    for (const bool shared : {false, true}) {
+      CHECK(vk::ChoosePresentMode(vk::PresentModeOrder(true, shared), radv_x11) == VK_PRESENT_MODE_FIFO_KHR);
+      CHECK(vk::ChoosePresentMode(vk::PresentModeOrder(true, shared), gamescope) == VK_PRESENT_MODE_FIFO_KHR);
     }
     CHECK(vk::ChoosePresentMode(vk::PresentModeOrder(false, true), all) == VK_PRESENT_MODE_FIFO_KHR);
+    // The child window: on Windows alone, for a mode other than FIFO.
+    for (const char* asked : {"", "nonsense", "fifo", "mailbox", "immediate"}) {
+      for (const bool vsync : {false, true}) {
+        const std::string a = asked;
+        const bool other = a == "mailbox" || a == "immediate" || (vk::kWindowsUnsyncedByDefault && a != "fifo" && !vsync);
+        CHECK(!vk::WantsChildWindow(vsync, a, false));
+        CHECK(vk::WantsChildWindow(vsync, a, true) == other);
+      }
+    }
+    const std::vector<VkPresentModeKHR> fifo = {VK_PRESENT_MODE_FIFO_KHR};
+    CHECK(vk::ChoosePresentOrder(false, "", true, true, "").modes == unsynced_order);
+    CHECK(vk::ChoosePresentOrder(false, "", false, false, "").modes == unsynced_order);
+    CHECK(vk::ChoosePresentOrder(false, "", true, false, "").modes == fifo);
+    CHECK(vk::ChoosePresentOrder(false, "", true, false, "").log.find(vk::kWindowsUnsyncedByDefault
+                                                                          ? "no child window made"
+                                                                          : "vsync off: present mode fifo") != std::string::npos);
+    CHECK(vk::ChoosePresentOrder(false, "immediate", true, false, "no").log.find("no child window made (no)") !=
+          std::string::npos);
+    CHECK(vk::ChoosePresentOrder(true, "", true, false, "").modes == fifo);
+    CHECK(vk::ChoosePresentOrder(true, "", true, false, "").log.find("vsync on") != std::string::npos);
+    CHECK(vk::ChoosePresentOrder(false, "fifo", true, false, "").modes == fifo);
+    CHECK(vk::ChoosePresentOrder(true, "mailbox", true, true, "").modes ==
+          std::vector<VkPresentModeKHR>{VK_PRESENT_MODE_MAILBOX_KHR});
+    CHECK(vk::ChoosePresentOrder(true, "immediate", true, false, "no").modes == fifo);
+    CHECK(vk::ChoosePresentOrder(false, "immediate", false, false, "").modes ==
+          std::vector<VkPresentModeKHR>{VK_PRESENT_MODE_IMMEDIATE_KHR});
   }
   vk::Device device;
   vk::DeviceOptions options;

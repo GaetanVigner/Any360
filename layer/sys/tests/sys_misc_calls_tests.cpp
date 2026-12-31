@@ -10,7 +10,9 @@
 #include "any360/sys/alloc_meter.h"
 #include "any360/sys/memory.h"
 #include "any360/sys/misc_calls.h"
+#include "any360/sys/time_zone.h"
 #include "any360/sys/config.h"
+#include "any360/sys/info.h"
 #include "any360/sys/xam_messages.h"
 #include "any360/sys/xam.h"
 #include "any360/sys/objects.h"
@@ -292,12 +294,10 @@ void Local() {
 void LocalTime() {
   const Guest g = G();
   Clear();
-  CHECK(LocalTimeOffset() == 0);  // the console's settings as they start: UTC
-  Console().time_zone[0] = uint32_t(-60), Console().time_zone[5] = 0;  // an hour east: local = UTC - bias
-  CHECK(LocalTimeOffset() == 36'000'000'000ll);
+  CHECK(LocalTimeOffset(SystemTime()) == 0);  // the console's settings as they start: UTC
   Console().time_zone[0] = 300, Console().time_zone[5] = uint32_t(-30);
-  const int64_t offset = LocalTimeOffset();
-  CHECK(offset == -270 * 600'000'000ll);
+  const int64_t offset = LocalTimeOffset(SystemTime());
+  CHECK(offset == -300 * 600'000'000ll);  // no dates: the bias alone
   g.Store64(kA, 133000000000000000ull);
   CHECK(Win32FileTimeToLocalFileTime(g, kThread, kA, kB) == 1 && g.Load64(kB) == 133000000000000000ull + offset &&
         Filled(kB + 8, 8) && Error() == kSentinel);
@@ -318,6 +318,27 @@ void LocalTime() {
         g.Load16(kA + 6) == unsigned(date.day()) && g.Load16(kA + 8) == time.hours().count() &&
         g.Load16(kA + 10) == time.minutes().count() && g.Load16(kA + 14) < 1000 && Filled(kA + 16, 8));
   Console().time_zone[0] = Console().time_zone[5] = 0;
+}
+
+// The daylight saving FileTimeToLocalFileTime applies is today's; XamFormatTimeString's, that of the time shown.
+void LocalTimeSeason() {
+  const Guest g = G();
+  Clear();
+  const uint32_t zone[7] = {uint32_t(-60), 0, 0, 0x0A050003, 0x03050002, 0, uint32_t(-60)};
+  std::memcpy(Console().time_zone, zone, sizeof zone);
+  const uint64_t noon[2] = {134129520000000000ull, 134285904000000000ull};  // 15 January and 15 July 2026, 12:00 UTC
+  uint64_t added[2];
+  uint16_t hours[2];
+  for (int i = 0; i < 2; ++i) {
+    g.Store64(kA, noon[i]);
+    CHECK(Win32FileTimeToLocalFileTime(g, kThread, kA, kB) == 1);
+    added[i] = g.Load64(kB) - noon[i];
+    XamFormatTimeString(g, noon[i], kB, 16);
+    hours[i] = uint16_t((g.Load16(kB) - '0') * 10 + (g.Load16(kB + 2) - '0'));
+  }
+  CHECK(added[0] == added[1] && added[0] == uint64_t(LocalTimeOffset(SystemTime())));
+  CHECK(hours[0] == 13 && hours[1] == 14);
+  std::memset(Console().time_zone, 0, sizeof zone);
 }
 
 void Uniform() {
@@ -404,7 +425,7 @@ void Allocations() {
   g.Store32(kOut, 1);
   KeInitializeMutant(g, kB, 1, kThread);
   Win32LocalFree(g, kThread, Win32LocalAlloc(g, kThread, 0, 32));
-  LocalTimeOffset();
+  LocalTimeOffset(SystemTime());
   List args({kStr, 5});
   const AllocCounts before = ThreadAllocations();
   for (int i = 0; i < 100; ++i) {
@@ -438,6 +459,7 @@ int main() {
   Pointers();
   Local();
   LocalTime();
+  LocalTimeSeason();
   Uniform();
   Mutants();
   TimersAndPorts();

@@ -91,7 +91,9 @@ bool GraphicsKernel::RaiseInterrupt(Guest g, uint32_t source, uint32_t cpu) {
   // At dispatch level, as a DPC: the title's handler checks this through KeGetCurrentProcessType and the IRQL.
   g.Store32(context_.pcr + kPrcbDpcActive, 1);
   g.Store8(context_.pcr + kPcrIrql, 2);
+  InterruptBegins(callback_, source, cpu);
   Threads().Dispatch(callback_, context_, {source, user_data_});
+  InterruptEnds();
   g.Store8(context_.pcr + kPcrIrql, 0);
   g.Store32(context_.pcr + kPrcbDpcActive, 0);
   return true;

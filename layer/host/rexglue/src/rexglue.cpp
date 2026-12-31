@@ -1,10 +1,11 @@
 // any360::host::rexglue: see the header. The graphics binding inside a ReXGlue title: any360::sys's GraphicsKernel and
 // any360::gfx behind the title's Vd* calls and GPU MMIO, interrupts run on a runtime host thread, frames presented
 // into the title's own window, the runtime's display window, on every system: a Vulkan surface on it from the start
-// (Win32 on Windows; elsewhere through the runtime's SDL, exported by its library: X11 or Wayland, or the X11 window of
-// a runtime that opens its window with GTK: title_window.h), and at our first
-// frame the runtime's presenter is detached from it (its supported "detached" state) so the swapchain is ours. Input
-// and focus stay the title window's, as before.
+// (Win32 on Windows, on a child window of ours over it for a present mode other than FIFO,
+// any360/gfx/vulkan/child_window.h; elsewhere through the runtime's SDL, exported by its library: X11 or Wayland, or
+// the X11 window of a runtime that opens its window with GTK: title_window.h), and at our first frame the runtime's
+// presenter is detached from it (its supported "detached" state) so the swapchain is ours. Input and focus stay the
+// title window's, as before.
 #include "any360/host/rexglue.h"
 #include "any360/sys/activity.h"
 #include "any360/host/d3d_draw.h"
@@ -65,6 +66,7 @@
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/frame_counter.h"
 #include "any360/gfx/slow_frames.h"
+#include "any360/gfx/vulkan/child_window.h"
 #include "any360/gfx/vulkan/presenter.h"
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/sys/graphics.h"
@@ -391,34 +393,14 @@ WatchTable& Watches() {
 class PresentingRenderer : public gfx::vk::VulkanRenderer {
  public:
   // `window`: the title's window (`title`, the runtime's), presented to from our first frame on.
-  PresentingRenderer(gfx::vk::Device& device, uint8_t* physical, Window window, rex::ui::Window* title,
+  // `child`: the child window over the title's the surface is on (null: on the title's window itself).
+  PresentingRenderer(gfx::vk::Device& device, uint8_t* physical, Window window, void* child,
+                     const gfx::vk::PresentChoice& present, rex::ui::Window* title,
                      std::function<void(const std::string&)> log, double stats_seconds, uint32_t resolution_scale)
       : VulkanRenderer(device, physical, kPhysicalBytes, resolution_scale), log_(std::move(log)), stats_seconds_(stats_seconds),
-        presenter_(device), window_(window), title_(title) {
-    // ANY360_PRESENT_MODE=fifo|mailbox|immediate takes that present mode when the surface has it (FIFO otherwise:
-    // see Presenter::PreferPresentMode); without it, the vsync setting chooses (PresentModeOrder).
-    const char* mode = std::getenv("ANY360_PRESENT_MODE");
-    const std::string m = mode ? mode : "";
-    if (m == "fifo" || m == "mailbox" || m == "immediate") {
-      presenter_.PreferPresentMode(m == "fifo" ? VK_PRESENT_MODE_FIFO_KHR
-                                   : m == "mailbox" ? VK_PRESENT_MODE_MAILBOX_KHR
-                                                    : VK_PRESENT_MODE_IMMEDIATE_KHR);
-      if (log_) log_("Any360: present mode " + m + " asked for by ANY360_PRESENT_MODE");
-    } else {
-      const bool vsync = rex::cvar::GetFlagByName("vsync") == "true";
-#if defined(_WIN32)
-      constexpr bool windows = true;
-#else
-      constexpr bool windows = false;
-#endif
-      presenter_.PreferPresentModes(gfx::vk::PresentModeOrder(vsync, windows));
-      if (log_) {
-        log_(vsync     ? "Any360: present mode fifo (vsync on)"
-             : windows ? "Any360: present mode fifo with vsync off (Windows: mailbox and immediate show nothing on "
-                         "NVIDIA in a window the runtime's presenter drew; ANY360_PRESENT_MODE overrides)"
-                       : "Any360: vsync off: present mode immediate, else mailbox, else fifo, as the surface offers");
-      }
-    }
+        presenter_(device), window_(window), child_(child), title_(title) {
+    presenter_.PreferPresentModes(present.modes);
+    if (log_) log_(present.log);
   }
 
   bool Resize() {
@@ -491,8 +473,9 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
   std::pair<uint32_t, uint32_t> Size() const {
     if (!owned_->load(std::memory_order_acquire)) return {0, 0};
 #ifdef _WIN32
+    const HWND shown = child_ ? static_cast<HWND>(child_) : window_;
     RECT r{};
-    if (!IsWindow(window_) || !GetClientRect(window_, &r)) return {0, 0};
+    if (!IsWindow(shown) || !GetClientRect(shown, &r)) return {0, 0};
     return {uint32_t(r.right - r.left), uint32_t(r.bottom - r.top)};
 #else
     if (!window_.sdl) {  // the X server asked four times a second, not each frame
@@ -510,6 +493,12 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
 #endif
   }
 
+  static void ShowChild([[maybe_unused]] void* child) {
+#ifdef _WIN32
+    gfx::vk::ChildWindow::Show(child);
+#endif
+  }
+
   // Asks the runtime's UI thread, once, to detach its presenter from the title's window (Window::SetPresenter(nullptr),
   // its detached mode): a native window takes one swapchain at a time. The flag is shared with the UI thread's call,
   // which may run after this renderer is gone.
@@ -518,13 +507,19 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     take_asked_ = true;
     rex::ui::Window* window = title_;
     auto owned = owned_;
-    if (!window || !window->app_context().CallInUIThread([window, owned] {
+    void* child = child_;
+    if (!window || !window->app_context().CallInUIThread([window, owned, child] {
           window->SetPresenter(nullptr);
+          ShowChild(child);
           owned->store(true, std::memory_order_release);
         })) {
+      ShowChild(child);
       owned->store(true, std::memory_order_release);
     }
-    if (log_) log_("Any360: presenting in the title's window (the runtime's presenter detached from it)");
+    if (log_) {
+      log_(child_ ? "Any360: presenting in a child window over the title's (the runtime's presenter detached)"
+                  : "Any360: presenting in the title's window (the runtime's presenter detached from it)");
+    }
   }
 #ifndef _WIN32
   mutable std::pair<uint32_t, uint32_t> x11_size_{0, 0};
@@ -1261,6 +1256,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
 
   gfx::vk::Presenter presenter_;
   Window window_;
+  void* child_;
   rex::ui::Window* title_;
   uint32_t width_ = 0, height_ = 0;
 };
@@ -1330,7 +1326,9 @@ class InterruptThread {
       uint64_t args[] = {r.source, r.user_data};
       {
         const ::any360::xdk::InterruptsOff off(thread->thread_state()->context()->msr);
+        ::any360::sys::Graphics().InterruptBegins(r.callback, r.source, r.cpu);
         kernel_->function_dispatcher()->ExecuteInterrupt(thread->thread_state(), r.callback, args, 2);
+        ::any360::sys::Graphics().InterruptEnds();
       }
       lock.lock();
       ++served_;
@@ -1351,6 +1349,9 @@ class InterruptThread {
 
 struct Binding {
   Window window{};  // the title's (the runtime's window: nothing of ours to destroy)
+#ifdef _WIN32
+  gfx::vk::ChildWindow child;  // the surface's window when not the title's; before `device`: destroyed after it
+#endif
   gfx::vk::Device device;
   std::unique_ptr<PresentingRenderer> renderer;
   std::unique_ptr<gfx::CommandProcessor> cp;
@@ -1551,6 +1552,16 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   rex::Runtime* const runtime_for_window = rex::Runtime::instance();
   rex::ui::Window* const title_window = runtime_for_window ? runtime_for_window->display_window() : nullptr;
   ShowVersionInWindowTitle();
+  const char* asked_mode = std::getenv("ANY360_PRESENT_MODE");
+  const std::string present_asked = asked_mode ? asked_mode : "";
+  const bool vsync = rex::cvar::GetFlagByName("vsync") == "true";
+#ifdef _WIN32
+  constexpr bool windows = true;
+#else
+  constexpr bool windows = false;
+#endif
+  void* child_window = nullptr;
+  std::string child_error;
   if (!title_window) {
     // Tool mode (tests, tools): no window, frames rendered and not presented.
     if (options.log) options.log("Any360: the runtime has no display window; frames are rendered, not presented");
@@ -1561,15 +1572,25 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
       error = "window: the runtime's display window has no Win32 handle";
       return false;
     }
+    if (gfx::vk::WantsChildWindow(vsync, present_asked, windows)) {
+      // Made on the runtime's UI thread, the title window's, which pumps both.
+      if (!title_window->app_context().CallInUIThreadSynchronous([&] { binding->child.Create(window); })) {
+        child_error = "the runtime's UI thread is gone";
+      } else {
+        child_error = binding->child.error();
+      }
+      child_window = binding->child.handle();
+    }
+    const HWND surface_window = child_window ? static_cast<HWND>(child_window) : window;
     device_options.instance_extensions = {VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME};
-    device_options.make_surface = [window](VkInstance instance) {
+    device_options.make_surface = [surface_window](VkInstance instance) {
       VkSurfaceKHR surface = VK_NULL_HANDLE;
       auto get = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
           reinterpret_cast<void*>(GetProcAddress(GetModuleHandleA("vulkan-1.dll"), "vkGetInstanceProcAddr")));
       auto create = get ? reinterpret_cast<PFN_vkCreateWin32SurfaceKHR>(get(instance, "vkCreateWin32SurfaceKHR")) : nullptr;
       VkWin32SurfaceCreateInfoKHR info{VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR};
       info.hinstance = GetModuleHandleA(nullptr);
-      info.hwnd = window;
+      info.hwnd = surface_window;
       if (!create || create(instance, &info, nullptr, &surface) != VK_SUCCESS) return VkSurfaceKHR(VK_NULL_HANDLE);
       return surface;
     };
@@ -1646,8 +1667,12 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
     options.log("Any360: any360_msaa_samples=" + std::to_string(MsaaSamplesSetting()) +
                 " is not 0, 1, 2, 4 or 8: left as the title sets it");
   }
-  binding->renderer = std::make_unique<PresentingRenderer>(binding->device, physical, binding->window, title_window,
-                                                          options.log, options.stats_seconds, resolution_scale);
+  const gfx::vk::PresentChoice present =
+      title_window ? gfx::vk::ChoosePresentOrder(vsync, present_asked, windows, child_window != nullptr, child_error)
+                   : gfx::vk::PresentChoice{{VK_PRESENT_MODE_FIFO_KHR}, "Any360: nothing is presented"};
+  binding->renderer = std::make_unique<PresentingRenderer>(binding->device, physical, binding->window, child_window,
+                                                          present, title_window, options.log, options.stats_seconds,
+                                                          resolution_scale);
   step("with the device and the renderer");
   binding->renderer->SetPipelineCache(options.pipeline_cache_path);
   binding->renderer->SetScreenshotPath(options.screenshot_path);
@@ -1774,7 +1799,6 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
     binding->sampler = std::make_unique<Sampler>(options.profile_path);
     binding->renderer->sampler_ = binding->sampler.get();
   }
-  const bool vsync = rex::cvar::GetFlagByName("vsync") == "true";
   const double vblank_hz = GuestVblankHz(options.vblank_hz > 0.0 ? options.vblank_hz : FrameRateVblankHz(), vsync);
   // As the runtime's own command processor: without vsync, waits spin.
   binding->cp->SetSpinWaits(!vsync && options.spin != 0);

@@ -1,0 +1,10 @@
+form     loopers yielding |     takes longest ms   >1 ms   >100 ms |   sections/s   looper locks
+locked         3        0 |     31481       3.88      10         0 |     27997563      447961002
+Any360         3        0 |     31748       0.00       0         0 |     43606082              0
+locked         6        0 |      1030      15.51      75         0 |     27195803      435132844
+Any360         6        0 |       632       0.00       0         0 |     31385222              0
+locked         6        2 |      2310       8.09      31         0 |     27631440      442103034
+Any360         6        2 |      1791       0.00       0         0 |     31485265              0
+locked        12        4 |       647      19.21      43         0 |     27410410      438566564
+Any360        12        4 |       376       0.00       0         0 |     32154766              0
+cpu_global_lock_wait_tests: passed

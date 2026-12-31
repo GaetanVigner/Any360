@@ -789,7 +789,7 @@ presented to shows nothing from a MAILBOX (or IMMEDIATE) Vulkan swapchain made o
 swapchain is released.** The runtime's own presenter is D3D12 (`DXGI_SWAP_EFFECT_FLIP_DISCARD`) and draws the title's
 window first; since "Present into the title's own window" (2026-11-17) our swapchain goes on that same window. Before,
 the frames went to a child window of our own that DXGI had never presented to, which is why MAILBOX showed the day before.
-`tools/present_probe.cpp` (Windows) shows it: four windows on one screen, each cleared to a pulsing colour by Vulkan
+`tools/present_probe.cpp` (Windows) shows it: windows 1 to 4 (of five) on one screen, each cleared to a pulsing colour by Vulkan
 from a render thread, with every present reported successful:
 
 | Window | Before Vulkan | Vulkan surface made | Mode | Seen |
@@ -798,6 +798,7 @@ from a render thread, with every present reported successful:
 | 2 | a D3D12 flip swapchain, 10 presents, released | while the D3D12 swapchain lived | MAILBOX | black |
 | 3 | the same | after it was released | MAILBOX | black |
 | 4 | the same | while the D3D12 swapchain lived | FIFO | colour |
+| 5 | the same | while the D3D12 swapchain lived, on a child window | IMMEDIATE | colour (2026-12-31) |
 
 The monitor does not matter (`vkcube` in MAILBOX shows on the 240 Hz primary and the 165 Hz secondary), nor when the
 surface is made (2 and 3). MAILBOX can come back on Windows once the title's window has never been presented to by D3D12:
@@ -825,17 +826,48 @@ The binding asks for `PresentModeOrder(vsync, windows)` and the presenter takes 
 
 | vsync | Linux (Steam Deck, gamescope, Wayland, X11) | Windows |
 |---|---|---|
-| on | FIFO | FIFO |
-| off | IMMEDIATE, else MAILBOX, else FIFO | FIFO |
+| on | FIFO, in the title's window | FIFO, in the title's window |
+| off | IMMEDIATE, else MAILBOX, else FIFO, in the title's window | FIFO, in the title's window (not the default yet, below) |
 
 gamescope and most Wayland compositors offer FIFO and MAILBOX (MAILBOX taken), some only FIFO (FIFO taken).
-Windows stays FIFO because of the black window above; that is an open bug (`docs/coverage/blockers.json`,
-"MAILBOX and IMMEDIATE presents on Windows"), to be fixed by keeping the runtime's presenter off the title's window or
-presenting into a child window of our own. `ANY360_PRESENT_MODE=fifo|mailbox|immediate` overrides on every platform.
-The log says which was asked for and why ("Any360: present mode ..."), and each swapchain's line the mode taken.
+`ANY360_PRESENT_MODE=fifo|mailbox|immediate` overrides the setting; on Windows `mailbox` and `immediate`, and only they,
+go in the child window. Presenting without waiting for the display by default on Windows is one constant,
+`kWindowsUnsyncedByDefault` (presenter.h), off. The log says which was asked for and why ("Any360: present mode ..."), and each swapchain's line the mode
+taken.
+
+#### The child window on Windows (2026-12-31)
+
+Because of the black window above, a mode other than FIFO is presented into a child window of our own that D3D12 never
+presents to (`any360/gfx/vulkan/child_window.h`). It covers the title window's client area, takes no focus and lets the
+mouse through (`HTTRANSPARENT`). It is made on the runtime's UI thread, the title window's, so one thread pumps both
+and `HTTRANSPARENT` reaches the parent; it follows the parent's size from the parent's own `WM_WINDOWPOSCHANGED` (a subclass), so
+the renderer's thread only reads its client area, empty while the window is minimized. It stays hidden until the
+runtime's presenter is detached. When it cannot be made, the swapchain stays on the title's window in FIFO and the log
+says why.
+
+Seen on screen (2026-12-31, RTX 5070 Ti, `present_probe.exe --child`, 20 s): window 5 (child, IMMEDIATE) shows its
+pulsing colour like the control, window 4 (FIFO): three captures of each window's inside, 5 s apart, and the colour
+changes; 3687 frames presented in each, none failed. Limits: windowed, on the secondary screen, one card. Not seen:
+full screen, the Radeon, a real title, the latency; windows 1 to 3 (the old black window) were not opened that day.
+`present_probe.exe --child` opens windows 4 (the control) and 5 (the child) only, for 20 s.
+
+Seen in a title (2026-12-31, Crackdown, RTX 5070 Ti, `--vsync=false`, the build where vsync off alone took the child
+window): the title screen shown and animated in the child window in IMMEDIATE; resized, minimized and restored (the child
+follows its parent, the swapchain made again); full screen (F11) and back; the window closed cleanly; no present error;
+about 2,100 guest FPS (1% low about 1,300). Not seen: the intro, the menu, a keyboard press taking effect, a real mouse
+click, the Radeon, the latency. Escape and Space sent to the title window left the title screen as it was. The known cause
+(Crackdown ignores Start above about 1,000 FPS) was not separated from a keyboard problem due to the child window: in
+this run both give the same result.
+
+Why it is not the default: a title that ignores Start at uncapped rates keeps the player on its title screen, where the
+display's rate holds it today. Other titles may do the same.
+
+Not known yet: the latency of a child window. Its presents may always go through the Windows compositor, so without
+direct scan-out in full screen.
 
 Tests: `gfx_vulkan_tests` (the order against the modes a RADV X11 surface, gamescope, a FIFO-only Wayland surface and
-none offer, on both platforms and both vsync settings), `host_rexglue_tests` (`GuestVblankHz`).
+none offer, and when the child window is wanted), `gfx_child_window_tests` (the child over hidden windows),
+`gfx_child_present_tests` (a swapchain on a hidden child, resized and emptied), `host_rexglue_tests` (`GuestVblankHz`).
 ### Dot products: the rule where it can change the sum (2026-11-17)
 
 A Xenos dp4 was four products, each with the multiply rule (a multiply, two compares, an or and a select), and

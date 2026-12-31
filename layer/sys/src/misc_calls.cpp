@@ -4,7 +4,6 @@
 
 #include "any360/sys/xam.h"
 
-#include "any360/sys/config.h"
 
 #include <chrono>
 #include <cstdio>
@@ -14,6 +13,7 @@
 #include "any360/sys/objects.h"
 #include "any360/sys/pool.h"
 #include "any360/sys/rtl.h"
+#include "any360/sys/time_zone.h"
 #include "any360/sys/win32.h"
 #include "any360/sys/xam_win32.h"
 
@@ -414,16 +414,11 @@ uint32_t Win32LocalFree(Guest g, uint32_t thread, uint32_t block) {
   return 0;
 }
 
-// UTC to the console's local time, from the zone the settings hold (config.h): the bias and the standard
-// bias in minutes, local = UTC - bias. No daylight saving (no transition dates are set).
-int64_t LocalTimeOffset() {
-  return -int64_t(int32_t(Console().time_zone[0] + Console().time_zone[5])) * 600'000'000;
-}
-
 uint32_t Win32FileTimeToLocalFileTime(Guest g, uint32_t thread, uint32_t file_time, uint32_t local_file_time) {
   if (!file_time || !local_file_time) return Fail(g, thread, kErrorInvalidParameter);
   const uint64_t time = g.Load64(file_time);
-  const uint64_t local = time + uint64_t(LocalTimeOffset());
+  // As Win32, the daylight saving of today, not of the time converted.
+  const uint64_t local = time + uint64_t(LocalTimeOffset(SystemTime()));
   if ((time >> 63) || (local >> 63)) return Fail(g, thread, kErrorInvalidParameter);
   g.Store64(local_file_time, local);
   return 1;
@@ -432,7 +427,8 @@ uint32_t Win32FileTimeToLocalFileTime(Guest g, uint32_t thread, uint32_t file_ti
 void Win32GetLocalTime(Guest g, uint32_t system_time) {
   if (!system_time) return;
   // The destination holds the file time while it is turned into the SYSTEMTIME.
-  g.Store64(system_time, SystemTime() + uint64_t(LocalTimeOffset()));
+  const uint64_t now = SystemTime();
+  g.Store64(system_time, now + uint64_t(LocalTimeOffset(now)));
   Win32FileTimeToSystemTime(g, 0, system_time, system_time);
 }
 

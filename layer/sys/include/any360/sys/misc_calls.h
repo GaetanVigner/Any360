@@ -38,8 +38,6 @@ uint32_t Win32LocalAlloc(Guest g, uint32_t thread, uint32_t flags, uint32_t byte
 // LocalFree: 0 when freed or null; the handle, with ERROR_INVALID_HANDLE, for what LocalAlloc did not give.
 uint32_t Win32LocalFree(Guest g, uint32_t thread, uint32_t block);
 
-// UTC to the console's local time in 100 ns units, from the zone of its settings (config.h).
-int64_t LocalTimeOffset();
 uint32_t Win32FileTimeToLocalFileTime(Guest g, uint32_t thread, uint32_t file_time, uint32_t local_file_time);
 void Win32GetLocalTime(Guest g, uint32_t system_time);
 

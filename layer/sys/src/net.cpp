@@ -280,7 +280,6 @@ uint32_t Network::Connect(Guest g, uint32_t s, uint32_t name, uint32_t length) {
   if (!refused || error == host_net::kWouldBlock || error == kWsaEInProgress) {
     std::lock_guard lock(mutex_);
     e->connected = true, e->connect_seen = e->send_seen = false;
-    // A new attempt: what the one before signalled is not signalled again.
     e->receive_seen = e->close_seen = false, e->latched = 0;
     if (e->events) Wake();
   }

@@ -5,6 +5,7 @@
 #include "any360/gfx/vulkan/write_back.h"
 #include "any360/gfx/vulkan/draw_extent.h"
 #include "any360/gfx/vulkan/system_constants.h"
+#include "any360/sys/graphics.h"
 #include "fsr1_shaders.h"
 
 #include <algorithm>
@@ -6213,6 +6214,26 @@ void VulkanRenderer::Submit(uint32_t index) {
   RunActions(false);
 }
 
+namespace {
+int64_t SteadyNs() {
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+}  // namespace
+
+void VulkanRenderer::CompleteAt(uint32_t phase, uint32_t step) {
+  finish_step_ = step;
+  complete_phase_ = phase;
+  complete_since_ = SteadyNs();
+}
+
+void VulkanRenderer::WatchGuest(uint32_t begin, uint32_t end) {
+  const int64_t start = SteadyNs();
+  watching_since_ = start;
+  guest_watch_(begin, end);
+  watching_since_ = 0;
+  watched_ns_ += SteadyNs() - start;
+}
+
 void VulkanRenderer::QueueActions(std::vector<std::function<void()>>& actions) {
   for (auto& action : actions) ready_actions_.push_back(std::move(action));
   actions_queued_ += actions.size();
@@ -6225,7 +6246,9 @@ void VulkanRenderer::RunActions(bool wait) {
   while (actions_run_ < due) {
     if (running_actions_) {
       if (!wait) return;  // the thread running them runs these next, in order
+      actions_waiting_ = true;
       actions_cv_.wait(lock, [&] { return actions_run_ >= due || !running_actions_; });
+      actions_waiting_ = false;
       continue;
     }
     running_actions_ = true;
@@ -6470,8 +6493,12 @@ void VulkanRenderer::Flush() {
       }
       // Only the copied runs are watched: the pages already current still are, and protecting a range is a system
       // call for each of the runtime's views of physical memory.
-      if (guest_watch_) {
+      if (guest_watch_ && !watch_runs_.empty()) {
+        const int64_t start = SteadyNs();
+        watching_since_ = start;
         for (const VkBufferCopy& run : watch_runs_) guest_watch_(uint32_t(run.srcOffset), uint32_t(run.srcOffset + run.size));
+        watching_since_ = 0;
+        watched_ns_ += SteadyNs() - start;
       }
       watch_runs_.clear();
     }
@@ -6661,7 +6688,11 @@ void VulkanRenderer::WaitBatch(uint32_t index, sys::WaitCause cause) {
   const sys::WaitScope waits(cause, uint8_t(std::min<uint64_t>(ago, sys::WaitLane::kNoTag)));
   // A wait of more than 5 s is a stall: where the renderer's threads are is reported once (StallLog).
   bool reported = false;
+  uint64_t finished = batches_finished_.load();
+  int64_t watched = watched_ns_.load();
   while (!done_cv_.wait_for(lock, std::chrono::seconds(5), [&] { return batches_[index].done; })) {
+    const uint64_t finished_since = batches_finished_.load() - std::exchange(finished, batches_finished_.load());
+    const int64_t watched_since = watched_ns_.load() - std::exchange(watched, watched_ns_.load());
     if (reported || !stall_log_) continue;
     reported = true;
     std::string in_flight;
@@ -6674,11 +6705,22 @@ void VulkanRenderer::WaitBatch(uint32_t index, sys::WaitCause cause) {
                                                   "waiting for the fence", "finishing the batch", "running actions",
                                                   "running released actions"};
     static const char* const kSubmitPhases[] = {"idle", "waiting for work", "waiting for recording threads", "submitting"};
-    const uint32_t cp = complete_phase_.load(), sp = submit_phase_.load();
+    static const char* const kFinishSteps[] = {"", " (queries)", " (time stamps)", " (memexport logs)", " (write-backs)",
+                                               " (images and samples)", " (progress listener)",
+                                               " (fences and interrupts)"};
+    const uint32_t cp = complete_phase_.load(), sp = submit_phase_.load(), step = finish_step_.load();
+    const int64_t now = SteadyNs(), watching = watching_since_.load();
+    char times[160];
+    std::snprintf(times, sizeof times,
+                  "; %.1f s in it, %llu batches finished in the last 5 s; page watches %.0f ms of them, a loop or call running for %.1f s",
+                  double(now - complete_since_.load()) / 1e9, (unsigned long long)finished_since, double(watched_since) / 1e6,
+                  watching ? double(now - watching) / 1e9 : 0.0);
     stall_log_("Any360: renderer stalled 5 s waiting for batch " + std::to_string(index) + "; in flight:" + in_flight +
-               "; completion thread " + (cp < 7 ? kCompletePhases[cp] : "?") + " (batch " +
-               std::to_string(complete_batch_.load()) + "); submitter " + (sp < 4 ? kSubmitPhases[sp] : "?") + " (batch " +
-               std::to_string(submit_batch_.load()) + ")");
+               "; completion thread " + (cp < 7 ? kCompletePhases[cp] : "?") + (step < 8 ? kFinishSteps[step] : "") +
+               " (batch " + std::to_string(complete_batch_.load()) + ")" + times + "; submitter " + (sp < 4 ? kSubmitPhases[sp] : "?") + " (batch " +
+               std::to_string(submit_batch_.load()) + ")" +
+               (actions_waiting_ ? "; waiting for actions another thread runs" : running_actions_ ? "; an action running" : "") +
+               sys::Graphics().DescribeInterrupt());
   }
 }
 
@@ -6724,7 +6766,7 @@ void VulkanRenderer::Complete() {
   for (;;) {
     uint32_t index;
     {
-      complete_phase_ = 1;
+      CompleteAt(1);
       std::unique_lock lock(done_mutex_);
       work_cv_.wait(lock, [&] { return stopping_ || !in_flight_.empty(); });
       if (in_flight_.empty()) return;
@@ -6734,14 +6776,14 @@ void VulkanRenderer::Complete() {
     Batch& b = batches_[index];
     // Not before the submitter thread has submitted it: a fence must not be waited on while vkQueueSubmit uses it.
     if (submitter_.joinable()) {
-      complete_phase_ = 2;
+      CompleteAt(2);
       std::unique_lock lock(submit_mutex_);
       submitted_cv_.wait(lock, [&] {
         return !(submitting_ && submitting_index_ == index) &&
                std::find(to_submit_.begin(), to_submit_.end(), index) == to_submit_.end();
       });
     }
-    complete_phase_ = 3;
+    CompleteAt(3);
     // SetCompletionDelay: held until that long after its submission, as a GPU that far behind would be.
     if (completion_delay_.count()) std::this_thread::sleep_until(submitted_at_[index] + completion_delay_);
     // A batch the GPU has not finished after a second (the driver resets the GPU at two): its shaders are reported.
@@ -6768,9 +6810,10 @@ void VulkanRenderer::Complete() {
       }
     }
     b.signalled = std::chrono::steady_clock::now();
-    complete_phase_ = 4;
+    CompleteAt(4, 1);
     FinishBatch(b);
-    complete_phase_ = 5;
+    ++batches_finished_;
+    CompleteAt(5);
     // Actions WhenDone attached while these ran, until none is left: then the batch is done.
     for (;;) {
       {
@@ -6785,9 +6828,9 @@ void VulkanRenderer::Complete() {
       }
       RunActions(true);
     }
-    complete_phase_ = 6;
+    CompleteAt(6);
     RunActions(true);  // the batches released after it
-    complete_phase_ = 0;
+    CompleteAt(0);
     done_cv_.notify_all();
   }
 }
@@ -6888,12 +6931,16 @@ void VulkanRenderer::FinishBatch(Batch& b) {
   const uint32_t index = uint32_t(&b - batches_.data());
   for (const Batch::Query& query : b.queries) WriteQuery(query, submitted_at_[index], b.signalled);
   // A batch released at its submission has already run its fences' actions: what waits on the counts wakes here.
-  if (!b.queries.empty() && progress_listener_) progress_listener_();
+  if (!b.queries.empty() && progress_listener_) {
+    CompleteAt(4, 6);
+    progress_listener_();
+  }
   b.queries.clear();
   stats_.ns_gpu_latency += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                         std::chrono::steady_clock::now() - submitted_at_[index]).count());
   CardFrames::Times card;
   bool timed = false;
+  CompleteAt(4, 2);
   if (timestamps_) {
     const double period = device_.properties().limits.timestampPeriod;
     uint64_t stamps[4] = {};
@@ -6975,8 +7022,11 @@ void VulkanRenderer::FinishBatch(Batch& b) {
   }
   card_frames_.Finished(b.frame, timed ? &card : nullptr);
   ++stats_.gpu_batches;
+  CompleteAt(4, 3);
   FinishMemExportLogs(b);
+  CompleteAt(4, 4);
   FinishWriteBacks(b);
+  CompleteAt(4, 5);
   if (textures_) {
     textures_->RecycleStaging(b.staging);  // for later uploads
   } else {
@@ -7000,6 +7050,7 @@ void VulkanRenderer::FinishBatch(Batch& b) {
     std::lock_guard lock(done_mutex_);
     QueueActions(b.actions);
   }
+  CompleteAt(4, 7);
   RunActions(true);
 }
 
@@ -7390,7 +7441,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   if (guest_watch_) {
     const uint32_t element = ResolveTexelBytes(r.image.format);
     const uint64_t end = uint64_t(dest_base) + uint64_t(pitch) * ((ry1 + 31) & ~31u) * element;
-    guest_watch_(dest_base, uint32_t(std::min<uint64_t>(end, mirror_bytes_)));
+    WatchGuest(dest_base, uint32_t(std::min<uint64_t>(end, mirror_bytes_)));
   }
   TrimResolvesBelow(dest_base);
   if (textures_) {
@@ -9808,7 +9859,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   r.scale = s;
   if (guest_watch_) {  // a CPU write into the destination supersedes it (CpuWrote)
     const uint64_t end = uint64_t(dest_base) + uint64_t(pitch) * ((ry1 + 31) & ~31u) * 4;
-    guest_watch_(dest_base, uint32_t(std::min<uint64_t>(end, mirror_bytes_)));
+    WatchGuest(dest_base, uint32_t(std::min<uint64_t>(end, mirror_bytes_)));
   }
   TrimResolvesBelow(dest_base);
   if (textures_) {

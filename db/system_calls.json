@@ -14065,7 +14065,7 @@
 "reference":"stub",
 "any360":"stub",
 "titles":[],
-"note":"the console's zone settings of config.h answer (UTC unless a title sets them), no daylight saving; not checked against a console; XamFormatDateString and XamFormatTimeString use the host's zone",
+"note":"the console's zone settings of config.h answer (filled from the host's zone at a title's start), with the daylight saving of now; not checked against a console",
 "sites":{},
 "gfx_audio":false
 },
@@ -14500,7 +14500,7 @@
 "reference":"stub",
 "any360":"stub",
 "titles":[],
-"note":"the console's zone settings of config.h answer (UTC unless a title sets them), no daylight saving; not checked against a console",
+"note":"the console's zone settings of config.h answer (filled from the host's zone at a title's start), with the daylight saving of now; not checked against a console",
 "sites":{},
 "gfx_audio":false
 },

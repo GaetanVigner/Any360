@@ -1,15 +1,18 @@
 // Present probe (Windows): does a window show a Vulkan swapchain's frames after a D3D12 swapchain presented to it, as
-// a title's window does when the runtime's D3D12 presenter draws it before Any360 takes it? Four windows (always on
+// a title's window does when the runtime's D3D12 presenter draws it before Any360 takes it? Five windows (always on
 // top) on one screen, each cleared to a pulsing colour by Vulkan from a render thread; the eye says which show:
 //   1 red    plain window, MAILBOX
 //   2 green  a D3D12 FLIP_DISCARD swapchain presented then released; the Vulkan surface made while it still lived; MAILBOX
 //   3 blue   the same D3D12 swapchain, released before the Vulkan surface is made; MAILBOX
 //   4 yellow like 2, FIFO (control)
+//   5 magenta like 2, IMMEDIATE, the surface on a child window over it (vk::ChildWindow, as Any360 presents with vsync
+//             off)
 // NVIDIA RTX 5070 Ti, driver 32.0.16.1088 (2026-11-19): 1 and 4 show, 2 and 3 stay black (docs/GFX.md, "A black
 // window"). Stdout: each swapchain made, then the frames presented and failed per window.
-// Build (Developer prompt): cl /O1 /EHsc /std:c++17 /I %VULKAN_SDK%\Include present_probe.cpp
-//                           /link /LIBPATH:%VULKAN_SDK%\Lib
-// Usage: present_probe.exe [x y seconds]   (x, y: top-left of the 2x2 grid, in desktop coordinates; default 120 s)
+// Build (Developer prompt, in tools): cl /O1 /EHsc /std:c++17 /I %VULKAN_SDK%\Include /I ..\layer\gfx\include
+//                           present_probe.cpp ..\layer\gfx\src\vulkan\child_window.cpp /link /LIBPATH:%VULKAN_SDK%\Lib
+// Usage: present_probe.exe [--child] [x y seconds]   (x, y: top-left of the grid of three columns, in desktop coordinates;
+//                                    default 120 s; --child: windows 4 and 5 only, the control and the child, 20 s)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #define VK_USE_PLATFORM_WIN32_KHR
@@ -26,8 +29,11 @@
 #include <cstring>
 #include <thread>
 #include <vector>
+
+#include "any360/gfx/vulkan/child_window.h"
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
+#pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "vulkan-1.lib")
 using Microsoft::WRL::ComPtr;
@@ -38,16 +44,20 @@ struct Variant {
   bool surface_while_d3d12;
   VkPresentModeKHR mode;
   float r, g, b;
+  bool child = false;
 };
-static const Variant kVariants[4] = {
+static const int kWindows = 5;
+static const Variant kVariants[kWindows] = {
     {"probe 1 red: plain, MAILBOX", false, false, VK_PRESENT_MODE_MAILBOX_KHR, 1, 0, 0},
     {"probe 2 green: D3D12 before, surface while it lived, MAILBOX", true, true, VK_PRESENT_MODE_MAILBOX_KHR, 0, 1, 0},
     {"probe 3 blue: D3D12 before, surface after, MAILBOX", true, false, VK_PRESENT_MODE_MAILBOX_KHR, 0, 0, 1},
     {"probe 4 yellow: D3D12 before, surface while it lived, FIFO", true, true, VK_PRESENT_MODE_FIFO_KHR, 1, 1, 0},
+    {"probe 5 magenta: D3D12 before, child window, IMMEDIATE", true, true, VK_PRESENT_MODE_IMMEDIATE_KHR, 1, 0, 1, true},
 };
 
 struct Win {
   HWND hwnd = nullptr;
+  any360::gfx::vk::ChildWindow child;
   ComPtr<IDXGISwapChain1> dxgi;
   VkSurfaceKHR surface = VK_NULL_HANDLE;
   VkSwapchainKHR swapchain = VK_NULL_HANDLE;
@@ -70,10 +80,13 @@ struct Win {
 static LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) { return DefWindowProcW(h, m, w, l); }
 
 int main(int argc, char** argv) {
+  const bool child_only = argc > 1 && std::strcmp(argv[1], "--child") == 0;
+  if (child_only) --argc, ++argv;
+  const int first = child_only ? 3 : 0;
   const int x0 = argc > 2 ? std::atoi(argv[1]) : 2600;
   const int y0 = argc > 2 ? std::atoi(argv[2]) : 520;
-  const int seconds = argc > 3 ? std::atoi(argv[3]) : 120;
-  const int ww = 900, wh = 480;
+  const int seconds = argc > 3 ? std::atoi(argv[3]) : child_only ? 20 : 120;
+  const int ww = 700, wh = 420;
 
   WNDCLASSW wc{};
   wc.lpfnWndProc = Proc;
@@ -81,12 +94,12 @@ int main(int argc, char** argv) {
   wc.lpszClassName = L"Any360PresentProbe";
   wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
   RegisterClassW(&wc);
-  Win wins[4];
-  for (int i = 0; i < 4; ++i) {
+  Win wins[kWindows];
+  for (int i = first; i < kWindows; ++i) {
     wchar_t title[128];
     MultiByteToWideChar(CP_UTF8, 0, kVariants[i].title, -1, title, 128);
-    wins[i].hwnd = CreateWindowExW(WS_EX_TOPMOST, wc.lpszClassName, title, WS_OVERLAPPEDWINDOW | WS_VISIBLE, x0 + (i % 2) * (ww + 10),
-                                   y0 + (i / 2) * (wh + 10), ww, wh, nullptr, nullptr, wc.hInstance, nullptr);
+    wins[i].hwnd = CreateWindowExW(WS_EX_TOPMOST, wc.lpszClassName, title, WS_OVERLAPPEDWINDOW | WS_VISIBLE, x0 + ((i - first) % 3) * (ww + 10),
+                                   y0 + ((i - first) / 3) * (wh + 10), ww, wh, nullptr, nullptr, wc.hInstance, nullptr);
   }
   MSG msg;
   while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&msg);
@@ -109,7 +122,7 @@ int main(int argc, char** argv) {
   }
   D3D12_COMMAND_QUEUE_DESC qd{};
   d3d->CreateCommandQueue(&qd, IID_PPV_ARGS(&queue12));
-  for (int i = 0; i < 4; ++i) {
+  for (int i = first; i < kWindows; ++i) {
     if (!kVariants[i].d3d12) continue;
     DXGI_SWAP_CHAIN_DESC1 sd{};
     sd.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
@@ -121,6 +134,13 @@ int main(int argc, char** argv) {
     HRESULT hr = factory->CreateSwapChainForHwnd(queue12.Get(), wins[i].hwnd, &sd, nullptr, nullptr, &wins[i].dxgi);
     std::printf("window %d: D3D12 swapchain 0x%08lX\n", i + 1, hr);
     for (int k = 0; SUCCEEDED(hr) && k < 10; ++k) wins[i].dxgi->Present(0, DXGI_PRESENT_ALLOW_TEARING);
+  }
+  // The child window made once the D3D12 swapchain exists, as in a title.
+  for (int i = first; i < kWindows; ++i) {
+    if (kVariants[i].child && !wins[i].child.Create(wins[i].hwnd)) {
+      std::printf("FAIL child window: %s\n", wins[i].child.error().c_str());
+      return 1;
+    }
   }
   while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&msg);
 
@@ -137,21 +157,22 @@ int main(int argc, char** argv) {
   auto make_surface = [&](Win& w) {
     VkWin32SurfaceCreateInfoKHR si{VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR};
     si.hinstance = wc.hInstance;
-    si.hwnd = w.hwnd;
+    si.hwnd = w.child.handle() ? static_cast<HWND>(w.child.handle()) : w.hwnd;
     CHECK(vkCreateWin32SurfaceKHR(instance, &si, nullptr, &w.surface));
   };
-  for (int i = 0; i < 4; ++i) {
+  for (int i = first; i < kWindows; ++i) {
     if (!kVariants[i].d3d12 || kVariants[i].surface_while_d3d12) make_surface(wins[i]);
   }
-  // The runtime's presenter detached: its swapchain released.
-  for (int i = 0; i < 4; ++i) wins[i].dxgi.Reset();
+  // The runtime's presenter detached: its swapchain released, the child window shown.
+  for (int i = first; i < kWindows; ++i) wins[i].dxgi.Reset();
   {
     ComPtr<ID3D12Fence> fence;
     d3d->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
     queue12->Signal(fence.Get(), 1);
     while (fence->GetCompletedValue() < 1) Sleep(1);
   }
-  for (int i = 0; i < 4; ++i) {
+  for (int i = first; i < kWindows; ++i) any360::gfx::vk::ChildWindow::Show(wins[i].child.handle());
+  for (int i = first; i < kWindows; ++i) {
     if (kVariants[i].d3d12 && !kVariants[i].surface_while_d3d12) make_surface(wins[i]);
   }
 
@@ -191,7 +212,7 @@ int main(int argc, char** argv) {
   std::atomic<bool> done{false};
   // The render thread makes the swapchains and presents, as the title's renderer does (not the window's thread).
   std::thread render([&] {
-    for (int i = 0; i < 4; ++i) {
+    for (int i = first; i < kWindows; ++i) {
       Win& w = wins[i];
       VkBool32 ok = VK_FALSE;
       vkGetPhysicalDeviceSurfaceSupportKHR(pd, 0, w.surface, &ok);
@@ -242,7 +263,7 @@ int main(int argc, char** argv) {
     const ULONGLONG end = GetTickCount64() + ULONGLONG(seconds) * 1000;
     for (unsigned frame = 0; GetTickCount64() < end; ++frame) {
       const float pulse = 0.55f + 0.45f * std::sin(frame * 0.05f);
-      for (int i = 0; i < 4; ++i) {
+      for (int i = first; i < kWindows; ++i) {
         Win& w = wins[i];
         uint32_t index = 0;
         VkResult r = vkAcquireNextImageKHR(device, w.swapchain, 1000000000ull, w.acquired, VK_NULL_HANDLE, &index);
@@ -299,7 +320,7 @@ int main(int argc, char** argv) {
       Sleep(4);
     }
     vkDeviceWaitIdle(device);
-    for (int i = 0; i < 4; ++i) {
+    for (int i = first; i < kWindows; ++i) {
       std::printf("window %d: %llu presented, %llu failed\n", i + 1, wins[i].presented, wins[i].failed);
     }
     std::fflush(stdout);

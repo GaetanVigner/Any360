@@ -30,6 +30,7 @@
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/sys/alloc_meter.h"
+#include "any360/sys/graphics.h"
 #include "fsr1_reference.h"
 #include "ucode_encode.h"
 
@@ -1071,6 +1072,23 @@ int main(int argc, char** argv) {
     const vk::RendererStats deferred_after = renderer.stats();
     renderer.WaitIdle();
     const uint32_t unlanded_idle = renderer.memexport_unlanded();
+    {
+      // A wait of more than 5 s: the stall line says where the completion thread is and for how long.
+      std::string stall;
+      renderer.SetStallLog([&](const std::string& line) {
+        if (line.find("renderer stalled") != std::string::npos) stall = line;
+      });
+      renderer.SetCompletionDelay(std::chrono::milliseconds(5500));
+      CHECK(renderer.ClearColor(color0, black));
+      renderer.WaitIdle();
+      renderer.SetStallLog([](const std::string& line) {
+        std::printf("gfx_render_tests: %s\n", line.c_str());
+        std::fflush(stdout);
+      });
+      std::printf("gfx_render_tests: %s\n", stall.c_str());
+      CHECK(stall.find("completion thread waiting for the fence (batch ") != std::string::npos);
+      CHECK(stall.find(" s in it, 0 batches finished in the last 5 s; page watches ") != std::string::npos);
+    }
     renderer.SetCompletionDelay(std::chrono::milliseconds(0));
     const bool cpu_kept = g_memory[dest] == 0xEE && g_memory[dest + 15] == 0xEE && g_memory[dest + 16] == 0xCD;
     std::printf("gfx_render_tests: logged memexport: %u dispatches submitted in %.0f ms (completion held 300 ms), "
@@ -1082,6 +1100,42 @@ int main(int argc, char** argv) {
                 deferred_after.memexports_logged - deferred_before.memexports_logged,
                 (unsigned long long)(deferred_after.memexport_logged_stores - deferred_before.memexport_logged_stores));
     CHECK(renderer.memexport_dispatches() - deferred_dispatches == 3 && submit_ms < 250 && landed_at_submit == 0);
+    {
+      // An interrupt run by a batch's action, waiting for a lock held by the thread that waits for that batch.
+      std::string stall;
+      renderer.SetStallLog([&](const std::string& line) {
+        if (line.find("renderer stalled") != std::string::npos) stall = line;
+      });
+      std::timed_mutex title_lock;
+      std::atomic<bool> taken{true};
+      std::unique_lock held(title_lock);
+      renderer.SetFencesWhenCaptured(false);
+      renderer.SetCompletionDelay(std::chrono::milliseconds(500));
+      s.Defaults();
+      s.Reg(0x2208, 0);
+      stream_constants();
+      s.Put({Type3(pm4::DRAW_INDX, 4), 0, 2u << 16 | 0u << 6 | 1u, indices, 1u << 30 | 2u});
+      s.Reg(0x2208, 4);
+      s.Run();
+      renderer.WhenDone([&] {
+        any360::sys::Graphics().InterruptBegins(0x82001000, 1, 2);
+        const bool got = title_lock.try_lock_for(std::chrono::seconds(8));
+        any360::sys::Graphics().InterruptEnds();
+        if (got) title_lock.unlock();
+        taken = got;
+      });
+      renderer.WaitIdle();
+      held.unlock();
+      renderer.SetFencesWhenCaptured(true);
+      renderer.SetStallLog([](const std::string& line) {
+        std::printf("gfx_render_tests: %s\n", line.c_str());
+        std::fflush(stdout);
+      });
+      std::printf("gfx_render_tests: %s\n", stall.c_str());
+      CHECK(!taken);
+      CHECK(stall.find("completion thread finishing the batch (fences and interrupts) (batch ") != std::string::npos);
+      CHECK(stall.find("; an action running; interrupt 82001000 source 1 on processor 2 for ") != std::string::npos);
+    }
     CHECK(fence_saw == 1 && texture_viewed && landed_ok && cpu_kept);
     CHECK(deferred_after.memexport_waits - deferred_before.memexport_waits >= 1);
     CHECK(deferred_after.idle_waits == deferred_before.idle_waits);

@@ -36,6 +36,7 @@
 #include "any360/sys/memory.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/time_zone.h"
 #include "any360/sys/xam.h"
 
 namespace any360::host::rexglue {
@@ -568,6 +569,7 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
   g_started = true;
   UpdateDirectCalls();
   if (auto module = kernel->GetExecutableModule()) {
+    any360::sys::FillTimeZoneFromHost();
     any360::sys::TitleSettings& title = any360::sys::XamState().title();
     title.module_handle = module->hmodule_ptr();
     title.xex_header = module->guest_xex_header();

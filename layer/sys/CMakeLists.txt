@@ -21,7 +21,7 @@ function(any360_copy_glyphs target)
 endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/xhttp.cpp
-            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/sessions.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp src/crypt_more.cpp src/crypt_sched.cpp src/rtl_strings.cpp src/object_queries.cpp src/xmem.cpp src/file_delete.cpp src/xam_win32.cpp src/misc_calls.cpp
+            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/sessions.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp src/crypt_more.cpp src/crypt_sched.cpp src/rtl_strings.cpp src/object_queries.cpp src/xmem.cpp src/file_delete.cpp src/xam_win32.cpp src/misc_calls.cpp src/time_zone.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/time_base.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
 target_include_directories(any360_sys PUBLIC include)
@@ -336,6 +336,12 @@ target_include_directories(sys_misc_calls_tests PRIVATE tests)
 target_compile_options(sys_misc_calls_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_misc_calls_tests COMMAND sys_misc_calls_tests)
 any360_parallel_tests(sys_misc_calls_tests)
+
+add_executable(sys_time_zone_tests tests/sys_time_zone_tests.cpp)
+target_link_libraries(sys_time_zone_tests PRIVATE any360_sys any360_alloc_meter)
+target_include_directories(sys_time_zone_tests PRIVATE tests)
+target_compile_options(sys_time_zone_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_time_zone_tests COMMAND sys_time_zone_tests)
 
 add_executable(sys_xmem_stream_tests tests/sys_xmem_stream_tests.cpp)
 target_link_libraries(sys_xmem_stream_tests PRIVATE any360_sys)

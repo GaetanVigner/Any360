@@ -176,6 +176,19 @@ add_test(NAME cpu_reservation_tests COMMAND cpu_reservation_tests)
 target_include_directories(cpu_reservation_bench PRIVATE ${CPU_GENERATED} tests)
 target_link_libraries(cpu_reservation_bench PRIVATE any360_xdk)
 target_compile_options(cpu_reservation_bench PRIVATE ${CPU_TEST_OPTIONS})
+add_custom_command(
+  OUTPUT ${CPU_GENERATED}/cpu_lock_wait_rexglue.h
+  COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/ppc_translate.py --cases ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
+          --keep-global-lock --rexglue-rules --namespace any360::cpu::translated::isa_locked
+          --out ${CPU_GENERATED}/cpu_lock_wait_rexglue.h
+  DEPENDS ${ANY360_CPU_TRANSLATOR} ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
+  VERBATIM)
+add_executable(cpu_global_lock_wait_tests tests/cpu_global_lock_wait_tests.cpp ${CPU_GENERATED}/cpu_isa_cases.h
+               ${CPU_GENERATED}/cpu_lock_wait_rexglue.h)
+target_include_directories(cpu_global_lock_wait_tests PRIVATE ${CPU_GENERATED} tests)
+target_link_libraries(cpu_global_lock_wait_tests PRIVATE any360_xdk)
+target_compile_options(cpu_global_lock_wait_tests PRIVATE ${CPU_TEST_OPTIONS})
+add_test(NAME cpu_global_lock_wait_tests COMMAND cpu_global_lock_wait_tests)
 # cpu_dispatch_bench: indirect-call dispatch (bctrl / bctr through ctr) against a table-only, a host-pointer and a direct
 # call, on the titles' code layouts.
 add_executable(cpu_dispatch_bench tests/cpu_dispatch_bench.cpp)

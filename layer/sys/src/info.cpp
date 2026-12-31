@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "any360/sys/config.h"
+#include "any360/sys/time_zone.h"
 
 namespace any360::sys {
 
@@ -143,11 +144,12 @@ std::u16string GuestWide(Guest g, uint32_t string) {
   return s;
 }
 
-// A FILETIME in the host's local time zone.
+// A FILETIME in the console's local time, with the daylight saving of that date.
 std::tm LocalTime(uint64_t filetime) {
-  const auto since_epoch = std::chrono::nanoseconds((int64_t(filetime) - 116444736000000000ll) * 100);
-  const std::chrono::sys_seconds utc = std::chrono::floor<std::chrono::seconds>(std::chrono::sys_time<std::chrono::nanoseconds>(since_epoch));
-  const auto local = std::chrono::current_zone()->to_local(utc);
+  const auto since_epoch =
+      std::chrono::nanoseconds((int64_t(filetime) + LocalTimeOffset(filetime) - 116444736000000000ll) * 100);
+  const std::chrono::sys_seconds local =
+      std::chrono::floor<std::chrono::seconds>(std::chrono::sys_time<std::chrono::nanoseconds>(since_epoch));
   const auto days = std::chrono::floor<std::chrono::days>(local);
   const std::chrono::year_month_day date{days};
   const std::chrono::hh_mm_ss time{local - days};

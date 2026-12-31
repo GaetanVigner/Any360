@@ -5,7 +5,9 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "device.h"
@@ -27,12 +29,58 @@ inline VkPresentModeKHR ChoosePresentMode(VkPresentModeKHR wanted, const std::ve
   return ChoosePresentMode(std::vector<VkPresentModeKHR>{wanted}, available);
 }
 
-// The present modes asked for, in order: FIFO with vsync; without it IMMEDIATE, else MAILBOX, else FIFO, except on
-// Windows, where it stays FIFO (MAILBOX and IMMEDIATE show nothing on NVIDIA's driver in a window the runtime's D3D12
-// presenter drew first, docs/GFX.md).
-inline std::vector<VkPresentModeKHR> PresentModeOrder(bool vsync, bool windows) {
-  if (vsync || windows) return {VK_PRESENT_MODE_FIFO_KHR};
+// The present modes asked for, in order: FIFO with vsync, or on a window another presenter draws (`shared_window`);
+// else IMMEDIATE, else MAILBOX, else FIFO.
+inline std::vector<VkPresentModeKHR> PresentModeOrder(bool vsync, bool shared_window) {
+  if (vsync || shared_window) return {VK_PRESENT_MODE_FIFO_KHR};
   return {VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_KHR};
+}
+
+// The mode `asked` names (ANY360_PRESENT_MODE: fifo, mailbox or immediate), if it names one.
+inline std::optional<VkPresentModeKHR> NamedPresentMode(std::string_view asked) {
+  if (asked == "fifo") return VK_PRESENT_MODE_FIFO_KHR;
+  if (asked == "mailbox") return VK_PRESENT_MODE_MAILBOX_KHR;
+  if (asked == "immediate") return VK_PRESENT_MODE_IMMEDIATE_KHR;
+  return std::nullopt;
+}
+
+// Whether vsync off alone presents without waiting for the display on Windows; off: FIFO, unless ANY360_PRESENT_MODE
+// names another mode.
+inline constexpr bool kWindowsUnsyncedByDefault = false;
+
+// Whether the swapchain goes in a child window of our own (child_window.h): on Windows, when a mode other than FIFO is
+// wanted.
+inline bool WantsChildWindow(bool vsync, std::string_view asked, bool windows) {
+  if (!windows) return false;
+  const std::optional<VkPresentModeKHR> named = NamedPresentMode(asked);
+  return named ? *named != VK_PRESENT_MODE_FIFO_KHR : kWindowsUnsyncedByDefault && !vsync;
+}
+
+// What the presenter is asked for, and the log's line saying it and why. `child_window`: the swapchain is in one;
+// `child_error`: why a wanted one was not made.
+struct PresentChoice {
+  std::vector<VkPresentModeKHR> modes;
+  std::string log;
+};
+inline PresentChoice ChoosePresentOrder(bool vsync, std::string_view asked, bool windows, bool child_window,
+                                        const std::string& child_error) {
+  const std::optional<VkPresentModeKHR> named = NamedPresentMode(asked);
+  const bool shared = windows && !child_window;
+  const std::string in_child = child_window ? ", in a child window of our own over the title's" : "";
+  if (shared && WantsChildWindow(vsync, asked, windows)) {
+    return {{VK_PRESENT_MODE_FIFO_KHR},
+            "Any360: present mode fifo in the title's window, no child window made (" + child_error +
+                "); mailbox and immediate show nothing on NVIDIA in a window the runtime's presenter drew"};
+  }
+  if (named) return {{*named}, "Any360: present mode " + std::string(asked) + " asked for by ANY360_PRESENT_MODE" + in_child};
+  if (vsync) return {PresentModeOrder(vsync, shared), "Any360: present mode fifo (vsync on)"};
+  if (shared) {
+    return {PresentModeOrder(vsync, shared),
+            "Any360: vsync off: present mode fifo in the title's window (ANY360_PRESENT_MODE=immediate or mailbox presents "
+            "without waiting for the display, in a child window)"};
+  }
+  return {PresentModeOrder(vsync, shared),
+          "Any360: vsync off: present mode immediate, else mailbox, else fifo, as the surface offers" + in_child};
 }
 
 // The overlay's draw, recorded after the frame's blit: a `width` x `height` band of pixels (rows `width` apart, in the
@@ -67,11 +115,9 @@ class Presenter {
   // nothing recorded. Rasterized into a frame slot's own buffer when it changes (no wait on the other frames in
   // flight), copied onto the swapchain image each frame.
   void SetOverlay(const std::string& text);
-  // The present mode: FIFO (vertical sync) unless another is asked for and the surface has it. FIFO is the one mode
-  // every driver must have, and the one that shows: on NVIDIA's Windows driver (2026-11, RTX 5070 Ti, 32.0.16.1088)
-  // MAILBOX and IMMEDIATE show nothing on a window a D3D12 flip swapchain presented to before (the runtime's own
-  // presenter draws the title's window first; docs/GFX.md, tools/present_probe.cpp). A minimized window has
-  // no swapchain, so measuring runs are not held to the display's rate. Takes effect at the next Resize.
+  // The present mode: FIFO (vertical sync) unless another is asked for and the surface has it. On Windows the others are
+  // for a surface on a window no D3D12 swapchain presented to (PresentModeOrder, docs/GFX.md). Takes effect at the next
+  // Resize.
   void PreferPresentMode(VkPresentModeKHR mode) { wanted_ = {mode}; }
   // The first of `modes` the surface has (FIFO when none): PresentModeOrder's list.
   void PreferPresentModes(std::vector<VkPresentModeKHR> modes) { wanted_ = std::move(modes); }

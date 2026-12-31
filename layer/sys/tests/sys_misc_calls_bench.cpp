@@ -13,6 +13,7 @@
 #include <cstring>
 
 #include "any360/sys/alloc_meter.h"
+#include "any360/sys/config.h"
 #include "any360/sys/exports.h"
 #include "any360/sys/memory.h"
 #include "any360/sys/misc_calls.h"
@@ -191,6 +192,9 @@ int main(int argc, char** argv) {
   Pool().Allocate(g, 64, kLocalTag);
 
   if (!AdaptersReadTheirRegisters(g, pages, timer, port)) return 1;
+  // The local-time rows are measured in a zone with daylight saving (Central Europe), their longest path.
+  const uint32_t zone[7] = {uint32_t(-60), 0x43455400, 0x43455354, 0x0A050003, 0x03050002, 0, uint32_t(-60)};
+  std::memcpy(Console().time_zone, zone, sizeof zone);
 #define CALL(name) #name, &__imp__##name
   Row rows[] = {
       {CALL(MultiByteToWideChar), {65001, 0, kTextA, kCharacters, kBuffer, 64}, 100000},
