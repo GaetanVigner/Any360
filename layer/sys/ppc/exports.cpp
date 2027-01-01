@@ -415,7 +415,7 @@ ANY360_SYS_EXPORT(NtCancelTimer) { ctx.r3.u64 = Objects().NtCancelTimer({base}, 
 ANY360_SYS_EXPORT(KeWaitForMultipleObjects) {
   // (count, objects, wait type, reason, mode, alertable, timeout, wait blocks)
   const uint32_t count = ctx.r3.u32;
-  std::vector<uint32_t> objects(count);
+  WaitArray<uint32_t> objects(count);
   for (uint32_t i = 0; i < count; ++i) objects[i] = Guest{base}.Load32(ctx.r4.u32 + 4 * i);
   int64_t storage;
   ctx.r3.u64 = AlertableWait(ctx, base, ctx.r8.u32, [&](bool alertable) {

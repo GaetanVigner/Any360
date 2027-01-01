@@ -7,7 +7,7 @@ covers the GPU's calls, and display_exports.inc, generated beside it, the rest o
 EDRAM training, the display hardware), bound only while the graphics are. Each override can be left out by defining ANY360_REXGLUE_SKIP_<name> before the include
 (a call the title hooks itself). Standard library only.
 
-Usage: python tools/gen_host_binding.py   (rerun when exports change; build_db.py first for new calls' groups)
+Usage: python tools/gen_host_binding.py [<output folder>]   (rerun when exports change; build_db.py first for new calls' groups)
 """
 import json
 import re
@@ -84,7 +84,9 @@ BOTH_ROUTES = {'ObCreateSymbolicLink', 'ObDeleteSymbolicLink'}
 OBJECT_NAMES = re.compile(r'Event|Semaphore|Mutant|Timer|WaitFor|SignalAndWait|IoCompletion')
 
 
-def main():
+def main(out_dir=None):
+    """Writes the two lists beside rexglue.h, or in `out_dir`."""
+    out, display_out = (Path(out_dir) / p.name if out_dir else p for p in (OUT, DISPLAY_OUT))
     # Every definition (not the macro's own parameter).
     names = [n for n in re.findall(r'ANY360_SYS_EXPORT\((\w+)\)', EXPORTS.read_text(encoding='utf-8')) if n != 'name']
     db = json.loads(DB.read_text(encoding='utf-8'))
@@ -121,7 +123,7 @@ def main():
         else:
             bind = f'ANY360_REXGLUE_BIND_SYSTEM({name}, {group})'
         lines += [f'#ifndef ANY360_REXGLUE_SKIP_{name}', bind, '#endif']
-    OUT.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    out.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     header = REXGLUE_H.read_text(encoding='utf-8')
     macro = re.search(r'#define ANY360_REXGLUE_GRAPHICS_EXPORTS\(\)((?:[^\n]*\\\n)*[^\n]*)', header).group(1)
     graphics = set(re.findall(r'ANY360_REXGLUE_BIND_GRAPHICS\((\w+)\)', macro)) | {'VdSwap'}
@@ -133,13 +135,13 @@ def main():
             continue
         display += [f'#ifndef ANY360_REXGLUE_SKIP_{name}', f'ANY360_REXGLUE_BIND_DISPLAY({name})', '#endif']
         count += 1
-    DISPLAY_OUT.write_text('\n'.join(display) + '\n', encoding='utf-8')
-    print(f'{DISPLAY_OUT.relative_to(ROOT)}: {count} overrides')
-    print(f'{OUT.relative_to(ROOT)}: {sum(counts.values())} overrides ' +
+    display_out.write_text('\n'.join(display) + '\n', encoding='utf-8')
+    print(f'{display_out.name}: {count} overrides')
+    print(f'{out.name}: {sum(counts.values())} overrides ' +
           ', '.join(f'{k[1:].lower()} {v}' for k, v in sorted(counts.items())))
     if unknown:
         sys.exit(f'no group for: {" ".join(unknown)} (run tools/build_db.py, or add them to OVERRIDES)')
 
 
 if __name__ == '__main__':
-    main()
+    main(*sys.argv[1:2])

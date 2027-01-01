@@ -1,0 +1,13 @@
+sys_kernel_bench: xboxkrnl calls with the reference kernel running (tool mode, a guest thread), ns a call (fastest of 9 runs of 20000 calls); original = the reference runtime's __imp__; speed = original / Any360
+host: cycle 0.198 ns (5.04 GHz), locked compare-and-swap 1.58 ns
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  KeWaitForSingleObject                    | checking  KeWaitForSingleObject                    |      278.7 |        8.9       0.0    0.00 |     31.3x
+  NtWaitForSingleObjectEx                  | checking  NtWaitForSingleObjectEx                  |      252.2 |       10.3       0.0    0.00 |     24.6x
+
+bounds: bound = max(floor, essential accesses at the issue rates or the work's own chain in cycles, locked RMWs x 1.58 ns, the host operation it needs timed bare); % of bound = bound / measured; ceiling = original / bound (the most any implementation gains here)
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  KeWaitForSingleObject                    | abi    |      8.89 |     2.67 |     1.58 |     2.67 |        30% |   104.6x |   31.3x | open
+  KeWaitForSingleObject                    | direct |      6.29 |     2.48 |     1.58 |     2.48 |        39% |   112.1x |   44.3x | open
+  NtWaitForSingleObjectEx                  | abi    |     10.26 |     2.60 |     1.58 |     2.60 |        25% |    97.0x |   24.6x | open
+  NtWaitForSingleObjectEx                  | direct |      7.25 |     2.46 |     1.58 |     2.46 |        34% |   102.5x |   34.8x | open
+sys_kernel_bench: 2 calls, 0 answering differently

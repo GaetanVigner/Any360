@@ -1,0 +1,75 @@
+sys_wait_bench: timer resolution 1 ms requested, kept while minimized
+timer resolution 1.000 ms; processors allowed 0xF00 (4 of 16); thread cycles 4.197 a ns
+any360: wait looks 16 ms; reference: the runtime's __imp__
+fast    | floor: a call that does nothing                | Any360    |      3.0 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | floor: call, handle, one exchange              | Any360    |      4.8 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtWaitForSingleObjectEx, signalled             | original  |    250.4 ns a call | r3 00000000
+fast    | NtWaitForSingleObjectEx, semaphore             | original  |    251.0 ns a call | r3 00000000
+fast    | NtSetEvent + NtWaitForSingleObjectEx, auto     | original  |    487.7 ns a call | r3 00000000
+fast    | NtSetEvent, auto, already set                  | original  |    236.8 ns a call | r3 00000000
+fast    | KeWaitForSingleObject, signalled               | original  |    258.2 ns a call | r3 00000000
+fast    | NtCreateEvent + NtClose                        | original  |   3277.6 ns a call | r3 00000000
+fast    | NtWaitForSingleObjectEx, unsignalled, 0 time-out | original  |    426.8 ns a call | r3 00000102
+fast    | KeWaitForMultipleObjects, 4, signalled         | original  |    759.2 ns a call | r3 00000000
+fast    | KeWaitForMultipleObjects, 4, unsignalled, 0    | original  |    957.7 ns a call | r3 00000102
+fast    | NtWaitForSingleObjectEx, signalled             | Any360    |     11.4 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtWaitForSingleObjectEx, semaphore             | Any360    |     12.4 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtSetEvent + NtWaitForSingleObjectEx, auto     | Any360    |     29.0 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtSetEvent, auto, already set                  | Any360    |     16.2 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | KeWaitForSingleObject, signalled               | Any360    |      9.8 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtCreateEvent + NtClose                        | Any360    |     81.1 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtWaitForSingleObjectEx, signalled, logs on    | Any360    |     11.5 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtWaitForSingleObjectEx, unsignalled, 0 time-out | Any360    |     11.5 ns a call | r3 00000102 | 0.0 B, 0.00 allocations
+fast    | KeWaitForMultipleObjects, 4, signalled         | Any360    |     25.2 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | KeWaitForMultipleObjects, 4, unsignalled, 0    | Any360    |     30.2 ns a call | r3 00000102 | 0.0 B, 0.00 allocations
+threads | NtWaitForSingleObjectEx, signalled   | original  | 1 threads, an event each |    257.4 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | original  | 2 threads, an event each |    299.8 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | original  | 4 threads, an event each |    407.8 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | original  | 2 threads, one event     |    329.7 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | original  | 4 threads, one event     |    517.3 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | original  | 1 threads, an event each |    431.0 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | original  | 2 threads, an event each |    487.2 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | original  | 4 threads, an event each |    611.2 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | original  | 2 threads, one event     |    549.1 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | original  | 4 threads, one event     |    673.3 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | Any360    | 1 threads, an event each |     11.0 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | Any360    | 2 threads, an event each |     12.1 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | Any360    | 4 threads, an event each |     21.9 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | Any360    | 2 threads, one event     |     12.8 ns of processor a call
+threads | NtWaitForSingleObjectEx, signalled   | Any360    | 4 threads, one event     |     22.1 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | Any360    | 1 threads, an event each |     10.9 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | Any360    | 2 threads, an event each |     13.1 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | Any360    | 4 threads, an event each |     22.4 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | Any360    | 2 threads, one event     |     12.3 ns of processor a call
+threads | NtWaitForSingleObjectEx, unsignalled | Any360    | 4 threads, one event     |     22.5 ns of processor a call
+timeout | NtWaitForSingleObjectEx      | original  | 1 thread | achieved median 1.014 ms, p99 2.510 ms (late 0.014 / 1.510) | 3.2 us of processor a call, 2.22 ms/s | asleep 99.8% | r3 00000102
+timeout | KeWaitForMultipleObjects, 4  | original  | 1 thread | achieved median 1.031 ms, p99 3.275 ms (late 0.031 / 2.275) | 4.2 us of processor a call, 2.85 ms/s | asleep 99.7% | r3 00000102
+timeout | KeDelayExecutionThread       | original  | 1 thread | achieved median 1.521 ms, p99 1.764 ms (late 0.521 / 0.764) | 5.2 us of processor a call, 3.36 ms/s | asleep 99.7% | r3 00000000
+timeout | NtWaitForSingleObjectEx      | Any360    | 1 thread | achieved median 2.000 ms, p99 3.301 ms (late 1.000 / 2.301) | 7.3 us of processor a call, 3.56 ms/s | asleep 99.6% | r3 00000102 | 0.00 allocations
+timeout | KeWaitForMultipleObjects, 4  | Any360    | 1 thread | achieved median 2.000 ms, p99 3.490 ms (late 1.000 / 2.490) | 6.9 us of processor a call, 3.48 ms/s | asleep 99.7% | r3 00000102 | 0.00 allocations
+timeout | KeDelayExecutionThread       | Any360    | 1 thread | achieved median 2.000 ms, p99 2.832 ms (late 1.000 / 1.832) | 2.3 us of processor a call, 1.17 ms/s | asleep 99.9% | r3 00000000 | 0.00 allocations
+wake    | NtWaitForSingle          NtSetEvent   | original  | 1 pairs,  2 threads | latency median    6.8 us, p99    25.0 us | waiter   2.1 us of processor a wait,   0.75 ms/s waiting, asleep 99.9% | signal   7.6 us | expired 0
+wake    | KeWaitForMultiple(4)     NtSetEvent   | original  | 1 pairs,  2 threads | latency median    7.9 us, p99    26.3 us | waiter   4.3 us of processor a wait,   1.50 ms/s waiting, asleep 99.8% | signal   9.7 us | expired 0
+wake    | NtWaitForSingle          NtPulseEvent | original  | 1 pairs,  2 threads | latency median    7.1 us, p99    21.7 us | waiter   2.2 us of processor a wait,   0.77 ms/s waiting, asleep 99.9% | signal   8.1 us | expired 0
+wake    | NtWaitForSingle          NtSetEvent   | Any360    | 1 pairs,  2 threads | latency median    7.7 us, p99    57.1 us | waiter   5.6 us of processor a wait,   1.95 ms/s waiting, asleep 99.8% | signal  16.3 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 800 of 800, released by the signal 800
+wake    | KeWaitForMultiple(4)     NtSetEvent   | Any360    | 1 pairs,  2 threads | latency median    7.6 us, p99    25.9 us | waiter   5.3 us of processor a wait,   1.88 ms/s waiting, asleep 99.8% | signal  10.8 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 800 of 800, released by the signal 800
+wake    | NtWaitForSingle          NtPulseEvent | Any360    | 1 pairs,  2 threads | latency median    7.6 us, p99    27.1 us | waiter   5.5 us of processor a wait,   1.95 ms/s waiting, asleep 99.8% | signal   8.4 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 800 of 800, released by the signal 800
+wake    | NtWaitForSingle          NtSetEvent   | original  | 2 pairs,  4 threads | latency median    7.0 us, p99    17.5 us | waiter   2.1 us of processor a wait,   0.72 ms/s waiting, asleep 99.9% | signal   5.0 us | expired 0
+wake    | KeWaitForMultiple(4)     NtSetEvent   | original  | 2 pairs,  4 threads | latency median    7.6 us, p99    18.6 us | waiter   4.1 us of processor a wait,   1.47 ms/s waiting, asleep 99.9% | signal   5.0 us | expired 0
+wake    | NtWaitForSingle          NtPulseEvent | original  | 2 pairs,  4 threads | latency median    6.7 us, p99    20.2 us | waiter   2.0 us of processor a wait,   0.72 ms/s waiting, asleep 99.9% | signal  10.2 us | expired 0
+wake    | NtWaitForSingle          NtSetEvent   | Any360    | 2 pairs,  4 threads | latency median    7.3 us, p99    34.9 us | waiter   5.4 us of processor a wait,   1.90 ms/s waiting, asleep 99.8% | signal  10.2 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 1600 of 1600, released by the signal 1600
+wake    | KeWaitForMultiple(4)     NtSetEvent   | Any360    | 2 pairs,  4 threads | latency median    7.4 us, p99    23.7 us | waiter   5.4 us of processor a wait,   1.90 ms/s waiting, asleep 99.8% | signal   5.4 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 1600 of 1600, released by the signal 1600
+wake    | NtWaitForSingle          NtPulseEvent | Any360    | 2 pairs,  4 threads | latency median    7.2 us, p99    27.5 us | waiter   5.4 us of processor a wait,   1.89 ms/s waiting, asleep 99.8% | signal  11.2 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 1600 of 1600, released by the signal 1600
+wake    | NtWaitForSingle          NtSetEvent   | original  | 4 pairs,  8 threads | latency median    6.5 us, p99    14.8 us | waiter   2.9 us of processor a wait,   1.02 ms/s waiting, asleep 99.9% | signal  10.1 us | expired 0
+wake    | KeWaitForMultiple(4)     NtSetEvent   | original  | 4 pairs,  8 threads | latency median    6.9 us, p99    14.3 us | waiter   3.5 us of processor a wait,   1.24 ms/s waiting, asleep 99.9% | signal   6.6 us | expired 0
+wake    | NtWaitForSingle          NtPulseEvent | original  | 4 pairs,  8 threads | latency median    6.4 us, p99    15.9 us | waiter   3.0 us of processor a wait,   1.04 ms/s waiting, asleep 99.9% | signal  12.1 us | expired 0
+wake    | NtWaitForSingle          NtSetEvent   | Any360    | 4 pairs,  8 threads | latency median    7.1 us, p99    29.7 us | waiter   5.5 us of processor a wait,   1.94 ms/s waiting, asleep 99.8% | signal   5.5 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 3200 of 3200, released by the signal 3200
+wake    | KeWaitForMultiple(4)     NtSetEvent   | Any360    | 4 pairs,  8 threads | latency median    7.0 us, p99    30.0 us | waiter   6.8 us of processor a wait,   2.39 ms/s waiting, asleep 99.8% | signal   6.4 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 3200 of 3200, released by the signal 3200
+wake    | NtWaitForSingle          NtPulseEvent | Any360    | 4 pairs,  8 threads | latency median    6.9 us, p99    27.8 us | waiter   5.3 us of processor a wait,   1.82 ms/s waiting, asleep 99.8% | signal   7.0 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 3200 of 3200, released by the signal 3200
+wake    | NtWaitForSingle          NtSetEvent   | original  | 8 pairs, 16 threads | latency median    5.7 us, p99    11.7 us | waiter   2.0 us of processor a wait,   0.73 ms/s waiting, asleep 99.9% | signal   4.9 us | expired 0
+wake    | KeWaitForMultiple(4)     NtSetEvent   | original  | 8 pairs, 16 threads | latency median    6.4 us, p99    14.1 us | waiter   4.1 us of processor a wait,   1.49 ms/s waiting, asleep 99.9% | signal   7.3 us | expired 0
+wake    | NtWaitForSingle          NtPulseEvent | original  | 8 pairs, 16 threads | latency median    5.7 us, p99    12.3 us | waiter   2.6 us of processor a wait,   0.95 ms/s waiting, asleep 99.9% | signal   4.8 us | expired 0
+wake    | NtWaitForSingle          NtSetEvent   | Any360    | 8 pairs, 16 threads | latency median    7.3 us, p99    25.6 us | waiter   6.2 us of processor a wait,   2.16 ms/s waiting, asleep 99.8% | signal   5.1 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 6400 of 6400, released by the signal 6400
+wake    | KeWaitForMultiple(4)     NtSetEvent   | Any360    | 8 pairs, 16 threads | latency median    7.4 us, p99    28.6 us | waiter   5.8 us of processor a wait,   2.01 ms/s waiting, asleep 99.8% | signal   5.2 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 6400 of 6400, released by the signal 6400
+wake    | NtWaitForSingle          NtPulseEvent | Any360    | 8 pairs, 16 threads | latency median    7.0 us, p99    27.3 us | waiter   5.5 us of processor a wait,   1.95 ms/s waiting, asleep 99.8% | signal   6.1 us | expired 0 | allocations a wait 0.00, a signal 0.00 | slept 6400 of 6400, released by the signal 6400
+sys_wait_bench: done

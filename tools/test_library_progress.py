@@ -213,7 +213,7 @@ def test_pending_forms():
 def test_published_tree():
     import subprocess
     import tempfile
-    with tempfile.TemporaryDirectory(dir=ROOT / 'tools') as tmp:
+    with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp)
         run = lambda *a: subprocess.run(['git', '-C', str(repo), *a], capture_output=True, check=True)  # noqa: E731
         run('init', '-q', '-b', 'main')
@@ -254,7 +254,7 @@ def test_compiled_code():
     check(compiled('#if 0\r\nab\r\n#endif\r\n', set()) == '#if 0\r\n\r\n#endif\r\n', 'the line endings are kept')
     text = ('#define HERE 1\n#ifdef HERE\n#endif\n#if defined(NEVER)\nPORT_BIND(82000100, A)\n#endif\n#if BY_CMAKE\n'
             'PORT_BIND(82000200, B)\n#endif\n#ifdef _WIN32\nPORT_BIND(82000300, C)\n#endif\n')
-    with tempfile.TemporaryDirectory(dir=ROOT / 'tools') as tmp:
+    with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp)
         run = lambda *a: subprocess.run(['git', '-C', str(repo), *a], capture_output=True, check=True)  # noqa: E731
         run('init', '-q', '-b', 'main')

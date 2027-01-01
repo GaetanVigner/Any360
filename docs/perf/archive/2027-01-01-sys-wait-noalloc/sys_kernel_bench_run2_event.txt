@@ -1,0 +1,23 @@
+sys_kernel_bench: xboxkrnl calls with the reference kernel running (tool mode, a guest thread), ns a call (fastest of 9 runs of 20000 calls); original = the reference runtime's __imp__; speed = original / Any360
+host: cycle 0.198 ns (5.04 GHz), locked compare-and-swap 1.68 ns
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  KeSetEvent                               | checking  KeSetEvent                               | original answers 0x1, the console 0
+  KeSetEvent                               |      207.0 |       14.7       0.0    0.00 |     14.1x
+  KeResetEvent                             | checking  KeResetEvent                             |      237.6 |       12.6       0.0    0.00 |     18.8x
+  NtSetEvent                               | checking  NtSetEvent                               |      199.2 |       15.6       0.0    0.00 |     12.7x
+  NtClearEvent                             | checking  NtClearEvent                             |      229.5 |       13.6       0.0    0.00 |     16.9x
+  NtPulseEvent                             | checking  NtPulseEvent                             |      237.0 |       15.7       0.0    0.00 |     15.1x
+
+bounds: bound = max(floor, essential accesses at the issue rates or the work's own chain in cycles, locked RMWs x 1.68 ns, the host operation it needs timed bare); % of bound = bound / measured; ceiling = original / bound (the most any implementation gains here)
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  KeSetEvent                               | abi    |     14.71 |     2.79 |     1.68 |     2.79 |        19% |    74.1x |   14.1x | open
+  KeSetEvent                               | direct |     14.34 |     2.51 |     1.68 |     2.51 |        18% |    82.5x |   14.4x | open
+  KeResetEvent                             | abi    |     12.63 |     2.68 |     1.68 |     2.68 |        21% |    88.6x |   18.8x | open
+  KeResetEvent                             | direct |     11.96 |     2.48 |     1.68 |     2.48 |        21% |    95.6x |   19.9x | open
+  NtSetEvent                               | abi    |     15.63 |     2.71 |     1.68 |     2.71 |        17% |    73.6x |   12.7x | open
+  NtSetEvent                               | direct |     14.79 |     2.48 |     1.68 |     2.48 |        17% |    80.5x |   13.5x | open
+  NtClearEvent                             | abi    |     13.58 |     2.67 |     1.68 |     2.67 |        20% |    86.1x |   16.9x | open
+  NtClearEvent                             | direct |     12.66 |     2.46 |     1.68 |     2.46 |        19% |    93.3x |   18.1x | open
+  NtPulseEvent                             | abi    |     15.69 |     2.77 |     1.68 |     2.77 |        18% |    85.7x |   15.1x | open
+  NtPulseEvent                             | direct |     14.82 |     2.50 |     1.68 |     2.50 |        17% |    94.8x |   16.0x | open
+sys_kernel_bench: 5 calls, 0 answering differently

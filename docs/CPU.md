@@ -357,7 +357,7 @@ lowered).
   Two labels. `e2e_landing`, at every landing: `cpu_e2e_tests` runs the 64 states of every pair and, for a title
   with a `cpu_reservation.txt`, the aimed states of the functions it lists (`list=<file>`); `cpu_e2e_tests_rex`
   the same; `cpu_bind_tests`. `e2e_full`, when `tools/ppc` or `layer/cpu` changes: `cpu_e2e_tests_part_<k>`, the
-  plain states and one part in 12 of the aimed ones (`part=<k>/12`; 32 for Crackdown, `part=<k>/32`), and `cpu_e2e_tests_parts`, which checks that
+  plain states and one part in 12 of the aimed ones (`part=<k>/12`; 40 for Crackdown, `part=<k>/40`), and `cpu_e2e_tests_parts`, which checks that
   the parts add up to every function left (`tools/cpu_e2e_parts.py`). Each entry has a 300 s limit.
   The tests and the bench build with SSE4.1, as the titles' recompiled code does.
 - Its coverage: a copy of the translated header (`cpu_e2e_blocks.h`, run first on each state; the compared header has no marks, which moved float conversions around the flush-mode changes) marks each block of its functions with `ANY360_CPU_BLOCK(n)` (the entry, each

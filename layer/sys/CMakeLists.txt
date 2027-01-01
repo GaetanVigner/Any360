@@ -73,6 +73,18 @@ target_link_libraries(sys_event_release_tests PRIVATE any360_sys)
 target_compile_options(sys_event_release_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_event_release_tests COMMAND sys_event_release_tests)
 set_tests_properties(sys_event_release_tests PROPERTIES TIMEOUT 300)
+# Waits that return at once, taken without the dispatcher's lock: one winner a signal, closed handles, waits on all.
+add_executable(sys_quick_wait_tests tests/sys_quick_wait_tests.cpp)
+target_link_libraries(sys_quick_wait_tests PRIVATE any360_sys)
+target_compile_options(sys_quick_wait_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_quick_wait_tests COMMAND sys_quick_wait_tests)
+set_tests_properties(sys_quick_wait_tests PROPERTIES TIMEOUT 300)
+# Waits that sleep: no host allocation, the order they are released in, lists shared by several objects.
+add_executable(sys_blocked_wait_tests tests/sys_blocked_wait_tests.cpp)
+target_link_libraries(sys_blocked_wait_tests PRIVATE any360_sys)
+target_compile_options(sys_blocked_wait_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_blocked_wait_tests COMMAND sys_blocked_wait_tests)
+set_tests_properties(sys_blocked_wait_tests PROPERTIES TIMEOUT 300)
 # Critical sections between real threads: the hand-over to a waiter, the states on the way (--bench: waits, ns a call).
 add_executable(sys_section_tests tests/sys_section_tests.cpp)
 target_link_libraries(sys_section_tests PRIVATE any360_sys)

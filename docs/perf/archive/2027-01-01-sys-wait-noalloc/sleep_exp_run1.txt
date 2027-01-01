@@ -1,0 +1,4 @@
+kernel event (WaitForSingleObject)             | processor a sleep: median  4.60 us, 10%  2.50, 90%  5.00
+WaitOnAddress                                  | processor a sleep: median  7.41 us, 10%  5.30, 90%  7.91
+SleepConditionVariableSRW                      | processor a sleep: median  7.31 us, 10%  4.90, 90%  7.81
+condition_variable_any + recursive_mutex       | processor a sleep: median  8.01 us, 10%  5.00, 90%  8.51

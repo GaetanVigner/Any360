@@ -6,6 +6,7 @@
 // looking at their objects now and then for a state written elsewhere; the scheduler proper comes later.
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -47,6 +48,20 @@ constexpr uint64_t NextTimerDue(uint64_t due, uint64_t period, uint64_t now) {
   return due + ((now - due) / period + 1) * period;
 }
 constexpr uint32_t kWaitAll = 0, kWaitAny = 1;
+constexpr uint32_t kMostWaitObjects = 64;  // the kernel's limit for one wait
+
+// Room for `count` values, in place up to the kernel's limit for one wait.
+template <typename T>
+class WaitArray {
+ public:
+  explicit WaitArray(uint32_t count) : more_(count > kMostWaitObjects ? new T[count] : nullptr) {}
+  T* data() { return more_ ? more_.get() : fixed_; }
+  T& operator[](uint32_t i) { return data()[i]; }
+
+ private:
+  T fixed_[kMostWaitObjects];
+  std::unique_ptr<T[]> more_;
+};
 
 // The guest clock: 100 ns units since 1601-01-01 (FILETIME), from the host clock.
 uint64_t SystemTime();
@@ -236,11 +251,18 @@ class ObjectManager {
   std::atomic<std::atomic<uint32_t>*> slot_chunks_[0x100000 / 4 / kSlotChunk] = {};
   std::unique_ptr<std::atomic<uint32_t>[]> slot_storage_[0x100000 / 4 / kSlotChunk];
   void SetSlot(size_t index, uint32_t object);
+  const std::atomic<uint32_t>* SlotOf(uint32_t handle) const;  // a handle's slot, null when it never had one
   // The bookkeeping of every object, in flat tables that allocate only when they grow (a title's create / close
   // cycle touches no host heap once they reach their working size; under lifetime_mutex_).
   U32Map open_handles_{256};  // object -> its open handles (Release and Closed look here, not through the table)
   U32Map references_{64};     // object -> Ob references
   std::vector<uint32_t> timers_;  // armed timers (guest addresses)
+  // The earliest due time in `timers_` (kNoneDue: none armed), read without the lock: QuickWait leaves the timers to
+  // the lock when one is due, and Poll takes the lock only when one is armed.
+  static constexpr uint64_t kNoneDue = ~0ull;
+  std::atomic<uint64_t> next_due_{kNoneDue};
+  void FindNextDue(Guest g);  // under dispatcher_mutex_, after a change of `timers_` or of a due time
+  bool TimerDue() const;
   struct TimerApc {
     uint32_t thread, routine, context;
   };
@@ -251,6 +273,11 @@ class ObjectManager {
   ForeignHandles foreign_;
   // The heap's freed blocks, (address, size) sorted by address and coalesced, in a vector kept at its capacity.
   std::vector<std::pair<uint32_t, uint32_t>> free_blocks_;
+  void FreeBlock(uint32_t at, uint32_t size);
+  // Freed blocks a thread in QuickWait still looks at: free once it has gone (under lifetime_mutex_).
+  std::vector<std::pair<uint32_t, uint32_t>> held_blocks_;
+  bool BeingTaken(uint32_t object) const;
+  void FreeHeldBlocks();
   U32Map freeable_{256};  // freed-on-close object -> its size (16-aligned), its low 4 bits the close-path hint
   // The hint: bit 0 a plain object (AllocatePlainObject), bits 1-3 its close hook's index + 1 (0: none).
   static constexpr uint32_t kHintMask = 15, kHintPlain = 1;
@@ -259,11 +286,33 @@ class ObjectManager {
   std::recursive_mutex lifetime_mutex_;              // allocation, references, release, the handle table
   // The dispatcher's lock, as the kernel's: signal states, timers and their APCs change under it, and a wait takes or
   // tests its objects under it, so a release and a wait on two threads never lose a count. A wait sleeps on its
-  // thread's condition, listed in `waiters_` under each object it waits on: a signal wakes only the waits on that
+  // thread's condition, listed in `wait_lists_` under each object it waits on: a signal wakes only the waits on that
   // object (waking every wait made the title's threads queue on the lock, a fifth of Crackdown's frame rate), and each
   // looks again now and then for states written elsewhere (the title's inline code, the other kernel): SetWaitLook.
+  // One wait on one object, already signalled or with a zero time-out, does without the lock (QuickWait): the states
+  // it may take change in one read-modify-write, under the lock or not.
   // Taken after lifetime_mutex_, never before.
   std::recursive_mutex dispatcher_mutex_;
+  struct Waiter;
+  // A wait's place on the list of one object, kept by the wait itself (WaitRegistration) while it sleeps.
+  struct WaitNode {
+    uint32_t object;
+    Waiter* waiter;
+    WaitNode *next, *previous;
+  };
+  // The waits on the objects that share a list, oldest first; `count` is read without the lock (0: none sleeps on them).
+  struct WaitList {
+    WaitNode *first = nullptr, *last = nullptr;
+    std::atomic<uint32_t> count{0};
+  };
+  static constexpr uint32_t kWaitLists = 256;
+  WaitList wait_lists_[kWaitLists];
+  WaitList& ListOf(uint32_t object) { return wait_lists_[(object * 0x9E3779B1u) >> 24]; }
+  // The next wait on `object` from `node` on, or null.
+  static WaitNode* On(uint32_t object, WaitNode* node) {
+    while (node && node->object != object) node = node->next;
+    return node;
+  }
   struct Waiter {
     std::condition_variable_any ready;
     bool woken = false;  // a signal or an APC came while it slept (under dispatcher_mutex_)
@@ -274,28 +323,42 @@ class ObjectManager {
     std::atomic<int32_t> released{-1};  // the index the wait ended with; read without the lock by a waiter that spins
     uint64_t order = 0;     // smaller: waiting for longer
   };
-  std::unordered_multimap<uint32_t, Waiter*> waiters_;  // object -> the waits on it
-  std::unordered_map<uint32_t, Waiter*> thread_waits_;  // thread -> the wait it sleeps in
   void Wake(uint32_t object);                           // under dispatcher_mutex_
+  // Odd while a wait takes several objects one after the other under the lock: a state read as 0 meanwhile may be one
+  // it gives back.
+  std::atomic<uint32_t> taking_{0};
+  // A wait on one object without the lock: STATUS_SUCCESS with its signal taken, STATUS_TIMEOUT when it has none and
+  // the time-out is zero, kNotQuick (objects.cpp) when the wait has to go through the lock. `handle`: the slot the
+  // object came from, or null; a handle closed meanwhile goes through the lock.
+  uint32_t QuickWait(Guest g, uint32_t object, const std::atomic<uint32_t>* handle, const int64_t* timeout);
+  uint32_t WaitWithLock(Guest g, uint32_t object, uint32_t thread, const int64_t* timeout, bool alertable);
   uint64_t next_wait_ = 0;                              // the next wait's order
   // The rest under dispatcher_mutex_ too. Whether the kernel would have this wait on its objects' lists: not released
   // yet, its thread not suspended, no user APC there to end it.
   bool Waiting(Guest g, const Waiter& waiter) const;
   // What the wait would end with were `signalled` signalled besides what the states say (0: the states alone), or -1.
   int32_t Satisfied(Guest g, const Waiter& waiter, uint32_t signalled) const;
-  // Ends the wait if it is satisfied, taking its objects but `signalled`, whose state its signaller writes.
-  bool Release(Guest g, Waiter& waiter, uint32_t signalled);
-  // Ends the waits on `object` that the states satisfy already and whose threads have not looked yet.
-  void TakeStates(Guest g, uint32_t object);
-  // Ends the waits an event's signal satisfies. True when one took a synchronization event.
-  bool SignalEvent(Guest g, uint32_t event);
+  // Takes every object of a wait on all but `signalled`, or none.
+  bool TakeAll(Guest g, uint32_t count, const uint32_t* objects, uint32_t thread, uint32_t signalled);
+  bool TakeRaced(Guest g, uint32_t count, const uint32_t* objects, uint32_t from, uint32_t signalled);
+  // Ends the wait if it is satisfied, taking its objects but `signalled`, whose state its signaller writes. True when
+  // `object` is one of those it ended on.
+  bool Release(Guest g, Waiter& waiter, uint32_t signalled, uint32_t object);
+  // Ends the waits on `object` that the states satisfy already and whose threads have not looked yet. True when one
+  // took a signal of `object`.
+  bool TakeStates(Guest g, uint32_t object);
+  // Ends the waits an event's signal satisfies. True when one took a synchronization event's signal; `taken`: one took
+  // the signal the event already had.
+  bool SignalEvent(Guest g, uint32_t event, bool& taken);
   class WaitRegistration;
+  WaitRegistration* thread_waits_ = nullptr;  // the waits that threads sleep in, newest first
   // One sleep of a wait: until a signal or an APC wakes it, a timer comes due, `deadline` or the next look. Says
   // whether it was woken, and makes the next look later when it was not.
   bool SleepInWait(Guest g, std::unique_lock<std::recursive_mutex>& lock, const WaitRegistration& registration,
                    std::chrono::microseconds& look, const std::chrono::steady_clock::time_point* deadline);
   void CountWait(Guest g, bool woken, uint32_t object);
   void ReportWaits();
+  WaitCounts CountedWaits() const;  // wait_counts_ and the waits taken without the lock
   std::chrono::microseconds longest_look_{1000}, first_look_{1000};
   WaitCounts wait_counts_, reported_counts_;
   std::chrono::steady_clock::time_point reported_at_{};

@@ -1,0 +1,32 @@
+1 pairs | condition_variable_any + recursive_mutex, woken under the lock (as is)   | median   6.2 us | p99  23.9 us | waiter  4.9 us of processor a wait | signal  5.6 us
+1 pairs |   the same, woken after the lock                                         | median   6.2 us | p99  24.9 us | waiter  4.8 us of processor a wait | signal  7.8 us
+1 pairs | condition_variable + mutex, woken under the lock                         | median   6.2 us | p99  21.1 us | waiter  4.6 us of processor a wait | signal  6.8 us
+1 pairs | word (WaitOnAddress), woken under the lock, lock taken on waking         | median   6.1 us | p99  27.7 us | waiter  4.7 us of processor a wait | signal  8.8 us
+1 pairs |   the same, woken after the lock                                         | median   6.2 us | p99  22.2 us | waiter  4.6 us of processor a wait | signal 16.5 us
+1 pairs | kernel event, set under the lock, lock taken on waking                   | median   7.7 us | p99  31.5 us | waiter  2.1 us of processor a wait | signal  9.8 us
+1 pairs |   the same, set after the lock                                           | median  11.0 us | p99  21.0 us | waiter  1.9 us of processor a wait | signal 13.8 us
+1 pairs | kernel event alone, no lock on waking (the reference's way)              | median  10.6 us | p99 103.9 us | waiter  2.1 us of processor a wait | signal 14.4 us
+2 pairs | condition_variable_any + recursive_mutex, woken under the lock (as is)   | median   5.7 us | p99  55.3 us | waiter  5.2 us of processor a wait | signal  7.1 us
+2 pairs |   the same, woken after the lock                                         | median   5.9 us | p99  48.3 us | waiter  5.1 us of processor a wait | signal 21.5 us
+2 pairs | condition_variable + mutex, woken under the lock                         | median  16.9 us | p99  94.8 us | waiter  9.4 us of processor a wait | signal 21.6 us
+2 pairs | word (WaitOnAddress), woken under the lock, lock taken on waking         | median   7.2 us | p99 102.6 us | waiter  6.6 us of processor a wait | signal 14.6 us
+2 pairs |   the same, woken after the lock                                         | median   5.8 us | p99  16.5 us | waiter  4.3 us of processor a wait | signal 10.7 us
+2 pairs | kernel event, set under the lock, lock taken on waking                   | median   6.0 us | p99  39.6 us | waiter  1.8 us of processor a wait | signal 10.8 us
+2 pairs |   the same, set after the lock                                           | median   6.0 us | p99  53.2 us | waiter  2.2 us of processor a wait | signal 12.7 us
+2 pairs | kernel event alone, no lock on waking (the reference's way)              | median   6.3 us | p99  29.9 us | waiter  1.9 us of processor a wait | signal  9.2 us
+4 pairs | condition_variable_any + recursive_mutex, woken under the lock (as is)   | median   5.9 us | p99  29.8 us | waiter  6.0 us of processor a wait | signal  8.2 us
+4 pairs |   the same, woken after the lock                                         | median   5.6 us | p99  17.3 us | waiter  4.5 us of processor a wait | signal  6.7 us
+4 pairs | condition_variable + mutex, woken under the lock                         | median   5.5 us | p99  16.3 us | waiter  4.5 us of processor a wait | signal  8.4 us
+4 pairs | word (WaitOnAddress), woken under the lock, lock taken on waking         | median   5.8 us | p99  23.5 us | waiter  5.6 us of processor a wait | signal  7.0 us
+4 pairs |   the same, woken after the lock                                         | median   5.4 us | p99  15.8 us | waiter  4.4 us of processor a wait | signal  9.8 us
+4 pairs | kernel event, set under the lock, lock taken on waking                   | median   5.7 us | p99  24.2 us | waiter  2.0 us of processor a wait | signal  6.5 us
+4 pairs |   the same, set after the lock                                           | median   5.3 us | p99  14.3 us | waiter  1.7 us of processor a wait | signal  9.9 us
+4 pairs | kernel event alone, no lock on waking (the reference's way)              | median   5.1 us | p99  15.6 us | waiter  1.6 us of processor a wait | signal  8.1 us
+8 pairs | condition_variable_any + recursive_mutex, woken under the lock (as is)   | median   6.0 us | p99  26.2 us | waiter  5.1 us of processor a wait | signal  5.6 us
+8 pairs |   the same, woken after the lock                                         | median   5.2 us | p99  13.2 us | waiter  4.6 us of processor a wait | signal  5.0 us
+8 pairs | condition_variable + mutex, woken under the lock                         | median   5.3 us | p99  15.3 us | waiter  4.5 us of processor a wait | signal  3.9 us
+8 pairs | word (WaitOnAddress), woken under the lock, lock taken on waking         | median   6.0 us | p99  26.0 us | waiter  5.0 us of processor a wait | signal  4.7 us
+8 pairs |   the same, woken after the lock                                         | median   5.1 us | p99  13.9 us | waiter  4.5 us of processor a wait | signal  5.9 us
+8 pairs | kernel event, set under the lock, lock taken on waking                   | median   5.7 us | p99  22.3 us | waiter  2.3 us of processor a wait | signal  3.6 us
+8 pairs |   the same, set after the lock                                           | median   5.0 us | p99  13.4 us | waiter  1.8 us of processor a wait | signal  6.3 us
+8 pairs | kernel event alone, no lock on waking (the reference's way)              | median   4.8 us | p99  12.4 us | waiter  1.7 us of processor a wait | signal  5.0 us

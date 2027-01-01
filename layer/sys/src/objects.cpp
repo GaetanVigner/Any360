@@ -51,17 +51,101 @@ class HeaderScope {
   HeaderScope& operator=(const HeaderScope&) = delete;
 };
 
+// A header store of `length` bytes went to `at`: kept for the host when it passed a watch.
+void NoteHeaderWrite(Guest g, uint32_t address, const uint8_t* at, uint32_t length) {
+  if (at == g.host(address)) return;
+  for (const HeaderWrite& w : t_header_writes) {
+    if (w.address == address && w.length >= length) return;
+  }
+  t_header_writes.push_back({address, length});
+}
+
 template <typename T>
 void StoreHeader(Guest g, uint32_t address, T value) {
   uint8_t* at = g.unwatched(address);
   if constexpr (sizeof(T) > 1) value = std::byteswap(value);
   std::memcpy(at, &value, sizeof(T));
-  if (at == g.host(address)) return;
-  for (const HeaderWrite& w : t_header_writes) {
-    if (w.address == address && w.length >= sizeof(T)) return;
-  }
-  t_header_writes.push_back({address, uint32_t(sizeof(T))});
+  NoteHeaderWrite(g, address, at, sizeof(T));
 }
+
+// An object's signal state as one atomic big-endian word. Threads that take a signal without dispatcher_mutex_
+// (QuickWait) race the routines that hold it: whoever changes a state another thread may take does it in one
+// read-modify-write.
+std::atomic_ref<uint32_t> StateWord(uint8_t* at) { return std::atomic_ref<uint32_t>(*reinterpret_cast<uint32_t*>(at)); }
+
+uint32_t ExchangeState(Guest g, uint32_t object, uint32_t value) {
+  const uint32_t address = object + kHeaderSignalState;
+  uint8_t* at = g.unwatched(address);
+  const uint32_t previous = std::byteswap(StateWord(at).exchange(std::byteswap(value)));
+  NoteHeaderWrite(g, address, at, sizeof(value));
+  return previous;
+}
+
+// Whether a wait takes the signal of an object of this type from its state word alone.
+bool TakesState(uint8_t type) { return type == kSynchronizationEvent || type == kSemaphore || type == kSynchronizationTimer; }
+
+// One signal out of the state word at `at` (an object TakesState names): one of a semaphore's count, the whole state
+// otherwise. False when there is none.
+bool TakeState(uint8_t* at, uint8_t type) {
+  const std::atomic_ref<uint32_t> word = StateWord(at);
+  uint32_t state = word.load(std::memory_order_acquire);
+  while (state) {
+    const uint32_t left = type == kSemaphore ? std::byteswap(std::byteswap(state) - 1) : 0;
+    if (word.compare_exchange_weak(state, left)) return true;
+  }
+  return false;
+}
+
+// Puts back the signal TakeState took.
+void GiveBackState(uint8_t* at, uint8_t type) {
+  const std::atomic_ref<uint32_t> word = StateWord(at);
+  uint32_t state = word.load(std::memory_order_relaxed);
+  while (!word.compare_exchange_weak(state, std::byteswap(type == kSemaphore ? std::byteswap(state) + 1 : 1u))) {
+  }
+}
+
+// What each thread that waits without the lock writes, on its own cache line: the object it is looking at (0: none),
+// whose block is not given to another object meanwhile (ObjectManager::BeingTaken), and the waits it took at once.
+struct alignas(64) QuickSlot {
+  std::atomic<uint32_t> object{0};
+  std::atomic<bool> used{false};
+  uint32_t calls = 0;
+  std::atomic<uint64_t> immediate{0};
+};
+constexpr uint32_t kQuickSlots = 256;
+constinit QuickSlot g_quick_slots[kQuickSlots];
+constinit std::atomic<uint32_t> g_quick_slots_seen{0};  // slots below this index have been used
+constinit thread_local QuickSlot* t_quick_slot = nullptr;
+constinit thread_local bool t_quick_slot_gone = false;  // the thread is ending, or found no free slot
+
+struct QuickSlotOwner {
+  ~QuickSlotOwner() {
+    t_quick_slot_gone = true;
+    if (t_quick_slot) t_quick_slot->used.store(false, std::memory_order_release);
+    t_quick_slot = nullptr;
+  }
+  void Keep() {}
+};
+
+[[gnu::noinline]] QuickSlot* ClaimQuickSlot() {
+  if (t_quick_slot_gone) return nullptr;
+  static thread_local QuickSlotOwner owner;
+  owner.Keep();
+  for (uint32_t i = 0; i < kQuickSlots; ++i) {
+    QuickSlot& slot = g_quick_slots[i];
+    if (slot.used.load(std::memory_order_relaxed) || slot.used.exchange(true)) continue;
+    uint32_t seen = g_quick_slots_seen.load();
+    while (seen <= i && !g_quick_slots_seen.compare_exchange_weak(seen, i + 1)) {
+    }
+    return t_quick_slot = &slot;
+  }
+  t_quick_slot_gone = true;
+  return nullptr;
+}
+
+constexpr uint32_t kNotQuick = 0xFFFFFFFF;  // QuickWait: the wait has to go through the lock
+constexpr uint32_t kNoObject = 0xFFFFFFFF;  // no object is being signalled
+constexpr uint32_t kQuickReports = 64;      // a thread's waits between two that go through the lock and its reports
 
 void InitializeHeader(Guest g, uint32_t object, uint8_t type, uint32_t signal_state) {
   g.Store8(object + kHeaderType, type);
@@ -115,9 +199,12 @@ void ObjectManager::Reset() {
   open_handles_.Clear();
   references_.Clear();
   timers_.clear();
+  next_due_.store(kNoneDue, std::memory_order_release);
   timer_apcs_.clear();
   free_blocks_.clear();
   free_blocks_.reserve(64);
+  held_blocks_.clear();
+  held_blocks_.reserve(16);
   freeable_.Clear();
   {
     std::lock_guard lock(ports_mutex_);
@@ -129,6 +216,7 @@ void ObjectManager::Reset() {
 uint32_t ObjectManager::Allocate(uint32_t size, bool freed_on_close, uint32_t hint) {
   const uint32_t aligned = (size + 15) & ~15u;
   std::lock_guard lock(lifetime_mutex_);
+  FreeHeldBlocks();
   uint32_t at = 0;
   // First fit among the freed blocks (lowest address first), then the untouched rest of the heap. What is left of
   // the block stays in its place in the order.
@@ -189,7 +277,7 @@ void ObjectManager::Release(uint32_t object) {
   const uint32_t* owned = freeable_.Find(object);
   if (!owned || references_.Contains(object) || HasOpenHandle(object)) return;
   const bool plain = *owned & kHintPlain;
-  uint32_t at = object, size = *owned & ~kHintMask;
+  const uint32_t size = *owned & ~kHintMask;
   if (plain && !verify_hints_) {
     freeable_.Erase(object);
   } else {
@@ -209,6 +297,36 @@ void ObjectManager::Release(uint32_t object) {
     }
     if (plain && (timer || freed || port)) HintBroken(object, timer ? "a timer" : freed ? "a free hook" : "a port");
   }
+  FreeHeldBlocks();
+  if (BeingTaken(object)) {
+    held_blocks_.push_back({object, size});
+  } else {
+    FreeBlock(object, size);
+  }
+}
+
+bool ObjectManager::BeingTaken(uint32_t object) const {
+  std::atomic_thread_fence(std::memory_order_seq_cst);
+  const uint32_t seen = g_quick_slots_seen.load(std::memory_order_acquire);
+  for (uint32_t i = 0; i < seen; ++i) {
+    if (g_quick_slots[i].object.load(std::memory_order_acquire) == object) return true;
+  }
+  return false;
+}
+
+void ObjectManager::FreeHeldBlocks() {
+  for (size_t i = 0; i < held_blocks_.size();) {
+    const auto [at, size] = held_blocks_[i];
+    if (BeingTaken(at)) {
+      ++i;
+      continue;
+    }
+    held_blocks_.erase(held_blocks_.begin() + long(i));
+    FreeBlock(at, size);
+  }
+}
+
+void ObjectManager::FreeBlock(uint32_t at, uint32_t size) {
   // Merged with the free blocks on either side; one that reaches the untouched rest of the heap joins it.
   auto next = std::lower_bound(free_blocks_.begin(), free_blocks_.end(), std::pair<uint32_t, uint32_t>{at, 0});
   if (next != free_blocks_.end() && next->first == at + size) {
@@ -289,12 +407,17 @@ void ObjectManager::SetSlot(size_t index, uint32_t object) {
   slots[index % kSlotChunk].store(object, std::memory_order_release);
 }
 
-uint32_t ObjectManager::Lookup(uint32_t handle) {
+const std::atomic<uint32_t>* ObjectManager::SlotOf(uint32_t handle) const {
   const uint32_t offset = handle - handle_base_;
-  if (offset >= kHandleRange || (offset & 3)) return 0;
+  if (offset >= kHandleRange || (offset & 3)) return nullptr;
   const uint32_t index = offset / 4;
   const std::atomic<uint32_t>* slots = slot_chunks_[index / kSlotChunk].load(std::memory_order_acquire);
-  return slots ? slots[index % kSlotChunk].load(std::memory_order_acquire) : 0;
+  return slots ? &slots[index % kSlotChunk] : nullptr;
+}
+
+uint32_t ObjectManager::Lookup(uint32_t handle) {
+  const std::atomic<uint32_t>* slot = SlotOf(handle);
+  return slot ? slot->load(std::memory_order_acquire) : 0;
 }
 
 // --- dispatcher routines ---------------------------------------------------------------------------------------
@@ -307,29 +430,31 @@ uint32_t ObjectManager::SetEvent(Guest g, uint32_t event) {
   const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(event + kHeaderSignalState);
-  StoreHeader<uint32_t>(g, event + kHeaderSignalState, SignalEvent(g, event) ? 0 : 1);
-  return previous;
+  bool taken = false;
+  const uint32_t state = SignalEvent(g, event, taken) ? 0 : 1;
+  const uint32_t before = ExchangeState(g, event, state);
+  return taken ? previous : before;
 }
 
 uint32_t ObjectManager::ResetEvent(Guest g, uint32_t event) {
   const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
-  const uint32_t previous = g.Load32(event + kHeaderSignalState);
-  StoreHeader<uint32_t>(g, event + kHeaderSignalState, 0);
-  return previous;
+  return ExchangeState(g, event, 0);
 }
 
 uint32_t ObjectManager::PulseEvent(Guest g, uint32_t event) {
   const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(event + kHeaderSignalState);
+  bool taken = false;
   if (previous) {
-    TakeStates(g, event);
-  } else {
-    SignalEvent(g, event);
+    taken = TakeStates(g, event);
+    if (ExchangeState(g, event, 0) || taken) return previous;
+    // A running thread took the signal since it was read: the pulse finds the event clear.
   }
-  StoreHeader<uint32_t>(g, event + kHeaderSignalState, 0);
-  return previous;
+  SignalEvent(g, event, taken);
+  ExchangeState(g, event, 0);
+  return 0;
 }
 
 void ObjectManager::InitializeSemaphore(Guest g, uint32_t semaphore, uint32_t count, uint32_t limit) {
@@ -340,13 +465,18 @@ void ObjectManager::InitializeSemaphore(Guest g, uint32_t semaphore, uint32_t co
 uint32_t ObjectManager::ReleaseSemaphore(Guest g, uint32_t semaphore, uint32_t adjustment, uint32_t& status) {
   const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
-  const uint32_t previous = g.Load32(semaphore + kHeaderSignalState);
-  const uint32_t limit = g.Load32(semaphore + kSemaphoreLimit);
-  if (adjustment > limit || previous > limit - adjustment) {
-    status = kStatusSemaphoreLimitExceeded;
-    return previous;
-  }
-  StoreHeader<uint32_t>(g, semaphore + kHeaderSignalState, previous + adjustment);
+  const uint32_t limit = g.Load32(semaphore + kSemaphoreLimit), address = semaphore + kHeaderSignalState;
+  uint8_t* at = g.unwatched(address);
+  const std::atomic_ref<uint32_t> word = StateWord(at);
+  uint32_t state = word.load(std::memory_order_acquire), previous;
+  do {
+    previous = std::byteswap(state);
+    if (adjustment > limit || previous > limit - adjustment) {
+      status = kStatusSemaphoreLimitExceeded;
+      return previous;
+    }
+  } while (!word.compare_exchange_weak(state, std::byteswap(previous + adjustment)));
+  NoteHeaderWrite(g, address, at, sizeof(state));
   Wake(semaphore);
   status = kStatusSuccess;
   return previous;
@@ -358,6 +488,7 @@ void ObjectManager::InitializeTimer(Guest g, uint32_t timer, uint32_t type, uint
   if (g.Load8(timer + 3)) {
     std::lock_guard lock(dispatcher_mutex_);
     if (const auto it = std::find(timers_.begin(), timers_.end(), timer); it != timers_.end()) timers_.erase(it);
+    FindNextDue(g);
   }
   g.Store8(timer + kHeaderType, uint8_t(kNotificationTimer + (type & 1)));
   g.Store8(timer + 2, uint8_t(process_type));
@@ -378,9 +509,10 @@ uint32_t ObjectManager::SetTimer(Guest g, uint32_t timer, int64_t due_time, uint
   if (period_ms) due = std::max(due, now);
   StoreHeader<uint64_t>(g, timer + kTimerDueTime, due);
   StoreHeader<uint32_t>(g, timer + kTimerPeriod, period_ms);
-  StoreHeader<uint32_t>(g, timer + kHeaderSignalState, 0);
+  ExchangeState(g, timer, 0);
   StoreHeader<uint8_t>(g, timer + 3, 1);
   if (!was_armed) timers_.push_back(timer);
+  FindNextDue(g);
   // The waits that sleep on it, and the wait of the thread its APC goes to, went to sleep before this due time
   // was known: they wake to sleep again until it, not until their next look.
   Wake(timer);
@@ -395,11 +527,24 @@ uint32_t ObjectManager::CancelTimer(Guest g, uint32_t timer) {
   auto it = std::find(timers_.begin(), timers_.end(), timer);
   if (it == timers_.end()) return 0;
   timers_.erase(it);
+  FindNextDue(g);
   StoreHeader<uint8_t>(g, timer + 3, 0);
   return 1;
 }
 
+void ObjectManager::FindNextDue(Guest g) {
+  uint64_t due = kNoneDue;
+  for (const uint32_t timer : timers_) due = std::min(due, g.Load64(timer + kTimerDueTime));
+  next_due_.store(due, std::memory_order_release);
+}
+
+bool ObjectManager::TimerDue() const {
+  const uint64_t due = next_due_.load(std::memory_order_acquire);
+  return due != kNoneDue && due <= SystemTime();
+}
+
 void ObjectManager::Poll(Guest g) {
+  if (next_due_.load(std::memory_order_acquire) == kNoneDue) return;
   const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint64_t now = SystemTime();
@@ -409,7 +554,7 @@ void ObjectManager::Poll(Guest g) {
       ++i;
       continue;
     }
-    StoreHeader<uint32_t>(g, timer + kHeaderSignalState, 1);
+    ExchangeState(g, timer, 1);
     Wake(timer);
     if (const auto apc = timer_apcs_.find(timer); apc != timer_apcs_.end()) {
       const TimerApc& a = apc->second;
@@ -425,6 +570,7 @@ void ObjectManager::Poll(Guest g) {
       timers_.erase(timers_.begin() + long(i));
     }
   }
+  FindNextDue(g);
 }
 
 void ObjectManager::InitializeMutant(Guest g, uint32_t mutant, uint32_t owner_thread) {
@@ -758,13 +904,13 @@ bool ObjectManager::TrySatisfy(Guest g, uint32_t object, uint32_t thread) {
     case kNotificationEvent:
       return state != 0;
     case kSynchronizationEvent:
-      if (!state) return false;
-      StoreHeader<uint32_t>(g, object + kHeaderSignalState, 0);
-      return true;
     case kSemaphore:
-      if (!state) return false;
-      StoreHeader<uint32_t>(g, object + kHeaderSignalState, state - 1);
+    case kSynchronizationTimer: {
+      uint8_t* at = g.unwatched(object + kHeaderSignalState);
+      if (!TakeState(at, type)) return false;
+      NoteHeaderWrite(g, object + kHeaderSignalState, at, sizeof(state));
       return true;
+    }
     case kMutant: {
       const uint32_t owner = g.Load32(object + kMutantOwner);
       if (int32_t(state) <= 0 && owner != thread) return false;
@@ -772,10 +918,6 @@ bool ObjectManager::TrySatisfy(Guest g, uint32_t object, uint32_t thread) {
       StoreHeader<uint32_t>(g, object + kMutantOwner, thread);
       return true;
     }
-    case kSynchronizationTimer:
-      if (!state) return false;
-      StoreHeader<uint32_t>(g, object + kHeaderSignalState, 0);
-      return true;
     default:
       return state != 0;
   }
@@ -788,12 +930,46 @@ bool ObjectManager::IsSatisfiable(Guest g, uint32_t object, uint32_t thread) con
   return state != 0;
 }
 
+bool ObjectManager::TakeAll(Guest g, uint32_t count, const uint32_t* objects, uint32_t thread, uint32_t signalled) {
+  uint32_t raced = 0;  // the objects a thread may take without the lock
+  for (uint32_t i = 0; i < count; ++i) {
+    if (objects[i] == signalled) continue;
+    if (!IsSatisfiable(g, objects[i], thread)) return false;
+    raced += TakesState(g.Load8(objects[i] + kHeaderType));
+  }
+  if (raced > 1) taking_.fetch_add(1);
+  const bool taken = !raced || TakeRaced(g, count, objects, 0, signalled);
+  if (raced > 1) taking_.fetch_add(1);
+  if (!taken) return false;
+  for (uint32_t i = 0; i < count; ++i) {
+    if (objects[i] != signalled && !TakesState(g.Load8(objects[i] + kHeaderType))) TrySatisfy(g, objects[i], thread);
+  }
+  return true;
+}
+
+bool ObjectManager::TakeRaced(Guest g, uint32_t count, const uint32_t* objects, uint32_t from, uint32_t signalled) {
+  for (uint32_t i = from; i < count; ++i) {
+    const uint8_t type = g.Load8(objects[i] + kHeaderType);
+    if (objects[i] == signalled || !TakesState(type)) continue;
+    const uint32_t address = objects[i] + kHeaderSignalState;
+    uint8_t* at = g.unwatched(address);
+    const bool taken = TakeState(at, type);
+    if (taken) NoteHeaderWrite(g, address, at, sizeof(uint32_t));
+    // An object listed twice is taken once if it has no more to give.
+    if (!taken && std::find(objects, objects + i, objects[i]) == objects + i) return false;
+    if (TakeRaced(g, count, objects, i + 1, signalled)) return true;
+    if (taken) GiveBackState(at, type);
+    return false;
+  }
+  return true;
+}
+
 // A wait's place on its objects' lists while it sleeps (under dispatcher_mutex_): the thread's own condition.
 class ObjectManager::WaitRegistration {
  public:
   WaitRegistration(ObjectManager& manager, const uint32_t* objects, uint32_t count, uint32_t wait_type, uint32_t thread,
                    bool alertable)
-      : manager_(manager), objects_(objects), count_(count), thread_(thread) {
+      : manager_(manager), count_(count), thread_(thread), nodes_(count) {
     waiter_.alertable = alertable;
     waiter_.objects = objects;
     waiter_.count = count;
@@ -801,23 +977,36 @@ class ObjectManager::WaitRegistration {
     waiter_.thread = thread;
     waiter_.released.store(-1, std::memory_order_relaxed);
     waiter_.order = manager.next_wait_++;
-    for (uint32_t i = 0; i < count; ++i) manager.waiters_.emplace(objects[i], &waiter_);
-    if (thread) manager.thread_waits_[thread] = &waiter_;
+    for (uint32_t i = 0; i < count; ++i) {
+      WaitList& list = manager.ListOf(objects[i]);
+      nodes_[i] = {objects[i], &waiter_, nullptr, list.last};
+      (list.last ? list.last->next : list.first) = &nodes_[i];
+      list.last = &nodes_[i];
+      list.count.fetch_add(1);
+    }
+    next_ = manager.thread_waits_;
+    if (next_) next_->previous_ = this;
+    manager.thread_waits_ = this;
   }
   ~WaitRegistration() {
-    if (thread_) {
-      const auto mine = manager_.thread_waits_.find(thread_);
-      if (mine != manager_.thread_waits_.end() && mine->second == &waiter_) manager_.thread_waits_.erase(mine);
-    }
+    (previous_ ? previous_->next_ : manager_.thread_waits_) = next_;
+    if (next_) next_->previous_ = previous_;
     for (uint32_t i = 0; i < count_; ++i) {
-      auto [first, last] = manager_.waiters_.equal_range(objects_[i]);
-      for (auto it = first; it != last; ++it) {
-        if (it->second == &waiter_) {
-          manager_.waiters_.erase(it);
-          break;
-        }
-      }
+      const WaitNode& node = nodes_[i];
+      WaitList& list = manager_.ListOf(node.object);
+      (node.previous ? node.previous->next : list.first) = node.next;
+      (node.next ? node.next->previous : list.last) = node.previous;
+      list.count.fetch_sub(1);
     }
+  }
+  WaitRegistration(const WaitRegistration&) = delete;
+  WaitRegistration& operator=(const WaitRegistration&) = delete;
+  // Wakes the wait that `thread` sleeps in, if it does: the newest of its own from `wait` on.
+  static void Alert(const WaitRegistration* wait, uint32_t thread) {
+    while (wait && wait->thread_ != thread) wait = wait->next_;
+    if (!wait) return;
+    wait->mine_->woken = true;
+    wait->mine_->ready.notify_one();
   }
   // Until a signal on one of the objects or an APC to the thread wakes it, or `until`. True when woken.
   bool Sleep(std::unique_lock<std::recursive_mutex>& lock, std::chrono::steady_clock::time_point until) const {
@@ -837,18 +1026,19 @@ class ObjectManager::WaitRegistration {
 
  private:
   ObjectManager& manager_;
-  const uint32_t* objects_;
   uint32_t count_, thread_;
+  Waiter* mine_ = &waiter_;
+  WaitRegistration *next_ = nullptr, *previous_ = nullptr;  // on thread_waits_
+  WaitArray<WaitNode> nodes_;
   static thread_local Waiter waiter_;
 };
 
 thread_local ObjectManager::Waiter ObjectManager::WaitRegistration::waiter_;
 
 void ObjectManager::Wake(uint32_t object) {
-  auto [first, last] = waiters_.equal_range(object);
-  for (auto it = first; it != last; ++it) {
-    it->second->woken = true;
-    it->second->ready.notify_one();
+  for (WaitNode* node = On(object, ListOf(object).first); node; node = On(object, node->next)) {
+    node->waiter->woken = true;
+    node->waiter->ready.notify_one();
   }
 }
 
@@ -867,54 +1057,59 @@ int32_t ObjectManager::Satisfied(Guest g, const Waiter& waiter, uint32_t signall
   return any ? -1 : 0;
 }
 
-bool ObjectManager::Release(Guest g, Waiter& waiter, uint32_t signalled) {
-  const int32_t index = Satisfied(g, waiter, signalled);
-  if (index < 0) return false;
-  const bool any = waiter.wait_type == kWaitAny;
-  const uint32_t first = any ? uint32_t(index) : 0, last = any ? first + 1 : waiter.count;
-  for (uint32_t i = first; i < last; ++i) {
-    if (waiter.objects[i] != signalled) TrySatisfy(g, waiter.objects[i], waiter.thread);
+bool ObjectManager::Release(Guest g, Waiter& waiter, uint32_t signalled, uint32_t object) {
+  int32_t index = -1;
+  if (waiter.wait_type == kWaitAny) {
+    for (uint32_t i = 0; i < waiter.count && index < 0; ++i) {
+      if (waiter.objects[i] == signalled || TrySatisfy(g, waiter.objects[i], waiter.thread)) index = int32_t(i);
+    }
+  } else if (TakeAll(g, waiter.count, waiter.objects, waiter.thread, signalled)) {
+    index = 0;
   }
+  if (index < 0) return false;
+  const bool with_object = waiter.wait_type != kWaitAny || waiter.objects[index] == object;
   waiter.released.store(index, std::memory_order_release);
   waiter.woken = true;
   waiter.ready.notify_one();
-  return true;
+  return with_object;
 }
 
-void ObjectManager::TakeStates(Guest g, uint32_t object) {
-  auto [first, last] = waiters_.equal_range(object);
-  for (auto it = first; it != last; ++it) {
-    if (Waiting(g, *it->second)) Release(g, *it->second, 0);
+bool ObjectManager::TakeStates(Guest g, uint32_t object) {
+  bool taken = false;
+  for (WaitNode* node = On(object, ListOf(object).first); node; node = On(object, node->next)) {
+    if (Waiting(g, *node->waiter)) taken |= Release(g, *node->waiter, kNoObject, object);
   }
+  return taken;
 }
 
-bool ObjectManager::SignalEvent(Guest g, uint32_t event) {
-  auto [first, last] = waiters_.equal_range(event);
-  if (first == last) return false;
-  TakeStates(g, event);
+bool ObjectManager::SignalEvent(Guest g, uint32_t event, bool& taken) {
+  WaitNode* const first = On(event, ListOf(event).first);
+  if (!first) return false;
+  taken = TakeStates(g, event);
   const bool every = g.Load8(event + kHeaderType) == kNotificationEvent;
-  Waiter* oldest = nullptr;
-  for (auto it = first; it != last; ++it) {
-    Waiter& waiter = *it->second;
-    if (waiter.released >= 0) continue;
-    if (!Waiting(g, waiter)) {
-      waiter.woken = true;
-      waiter.ready.notify_one();
-    } else if (every) {
-      Release(g, waiter, event);
-    } else if ((!oldest || waiter.order < oldest->order) && Satisfied(g, waiter, event) >= 0) {
-      oldest = &waiter;
+  for (;;) {
+    Waiter* oldest = nullptr;
+    for (WaitNode* node = first; node; node = On(event, node->next)) {
+      Waiter& waiter = *node->waiter;
+      if (waiter.released >= 0) continue;
+      if (!Waiting(g, waiter)) {
+        waiter.woken = true;
+        waiter.ready.notify_one();
+      } else if (every) {
+        Release(g, waiter, event, event);
+      } else if ((!oldest || waiter.order < oldest->order) && Satisfied(g, waiter, event) >= 0) {
+        oldest = &waiter;
+      }
     }
+    if (!oldest) return false;
+    // Not released when a running thread took one of its other objects since: the next oldest then.
+    if (Release(g, *oldest, event, event)) return true;
   }
-  return oldest && Release(g, *oldest, event);
 }
 
 void ObjectManager::AlertThread(uint32_t kthread) {
   std::lock_guard lock(dispatcher_mutex_);
-  if (const auto it = thread_waits_.find(kthread); it != thread_waits_.end()) {
-    it->second->woken = true;
-    it->second->ready.notify_one();
-  }
+  if (kthread) WaitRegistration::Alert(thread_waits_, kthread);
 }
 
 void ObjectManager::SetWaitLook(std::chrono::microseconds longest, std::chrono::microseconds first) {
@@ -925,7 +1120,14 @@ void ObjectManager::SetWaitLook(std::chrono::microseconds longest, std::chrono::
 
 ObjectManager::WaitCounts ObjectManager::wait_counts() {
   std::lock_guard lock(dispatcher_mutex_);
-  return wait_counts_;
+  return CountedWaits();
+}
+
+ObjectManager::WaitCounts ObjectManager::CountedWaits() const {
+  WaitCounts counts = wait_counts_;
+  const uint32_t seen = g_quick_slots_seen.load(std::memory_order_acquire);
+  for (uint32_t i = 0; i < seen; ++i) counts.immediate += g_quick_slots[i].immediate.load(std::memory_order_relaxed);
+  return counts;
 }
 
 void ObjectManager::SetWaitLog(std::function<void(const std::string&)> log) {
@@ -968,7 +1170,7 @@ void ObjectManager::ReportWaits() {
   const auto now = std::chrono::steady_clock::now();
   if (now - reported_at_ < std::chrono::seconds(10)) return;
   const double seconds = std::chrono::duration<double>(now - reported_at_).count();
-  const WaitCounts& c = wait_counts_;
+  const WaitCounts c = CountedWaits();
   const WaitCounts& r = reported_counts_;
   std::string types;
   for (int type = 0; type < 16; ++type) {
@@ -983,13 +1185,49 @@ void ObjectManager::ReportWaits() {
             std::to_string(c.timed_out - r.timed_out) + " timed out, " + std::to_string(c.apcs - r.apcs) + " on an APC; " +
             std::to_string(uint64_t(double(c.looks - r.looks) / seconds)) + " wake-ups a second to look (looks from " +
             std::to_string(first_look_.count() / 1000) + " to " + std::to_string(longest_look_.count() / 1000) + " ms apart)");
-  reported_counts_ = wait_counts_;
+  reported_counts_ = c;
   reported_at_ = now;
 }
 
 void ObjectManager::SignalChanged(uint32_t object) {
   std::lock_guard lock(dispatcher_mutex_);
   Wake(object);
+}
+
+uint32_t ObjectManager::QuickWait(Guest g, uint32_t object, const std::atomic<uint32_t>* handle, const int64_t* timeout) {
+  if (object & 3) return kNotQuick;
+  QuickSlot* slot = t_quick_slot;
+  if (!slot && !(slot = ClaimQuickSlot())) return kNotQuick;
+  if (slot->calls++ % kQuickReports == 0 || TimerDue()) return kNotQuick;
+  // A full barrier, as the lock was: the caller's stores before the state is read, and the object named before its
+  // handle is read again, so that whoever closes the handle after that sees it named (BeingTaken).
+  slot->object.exchange(object);
+  uint32_t status = kNotQuick;
+  const uint32_t address = object + kHeaderSignalState;
+  uint8_t* at = g.unwatched(address);
+  bool written = false;
+  if (!handle || handle->load() == object) {
+    const uint8_t type = g.Load8(object + kHeaderType);
+    const uint32_t taking = taking_.load(std::memory_order_acquire);
+    if (type == kMutant) {
+      // Its state and its owner are two words: under the lock.
+    } else if (StateWord(at).load(std::memory_order_acquire) == 0) {
+      std::atomic_thread_fence(std::memory_order_acquire);
+      const bool settled = !(taking & 1) && taking_.load(std::memory_order_relaxed) == taking;
+      if (timeout && *timeout == 0 && settled) status = kStatusTimeout;
+    } else if (!TakesState(type)) {
+      status = kStatusSuccess;
+    } else if (ListOf(object).count.load(std::memory_order_acquire) == 0 && TakeState(at, type)) {
+      status = kStatusSuccess;
+      written = at != g.host(address);
+    }
+  }
+  slot->object.store(0, std::memory_order_release);
+  if (status == kStatusSuccess) {
+    slot->immediate.store(slot->immediate.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
+    if (written) TellGuestWritten(address, sizeof(uint32_t));
+  }
+  return status;
 }
 
 uint32_t ObjectManager::WaitForObjects(Guest g, uint32_t count, const uint32_t* objects, uint32_t wait_type, uint32_t thread,
@@ -1001,11 +1239,7 @@ uint32_t ObjectManager::WaitForObjects(Guest g, uint32_t count, const uint32_t* 
       }
       return -1;
     }
-    for (uint32_t i = 0; i < count; ++i) {
-      if (!IsSatisfiable(g, objects[i], thread)) return -1;
-    }
-    for (uint32_t i = 0; i < count; ++i) TrySatisfy(g, objects[i], thread);
-    return 0;
+    return TakeAll(g, count, objects, thread, kNoObject) ? 0 : -1;
   };
   Threads().ReportStacks(g);
   const HeaderScope headers;
@@ -1052,18 +1286,26 @@ uint32_t ObjectManager::WaitForObjects(Guest g, uint32_t count, const uint32_t* 
 
 uint32_t ObjectManager::WaitForHandles(Guest g, uint32_t count, uint32_t handles, uint32_t wait_type, uint32_t thread,
                                        const int64_t* timeout, bool alertable) {
-  std::vector<uint32_t> objects(count);
-  for (uint32_t i = 0; i < count; ++i) {
-    objects[i] = Lookup(g.Load32(handles + 4 * i));
-    if (!objects[i]) return kStatusInvalidParameter;
+  WaitArray<uint32_t> objects(count);
+  {
+    std::lock_guard lock(lifetime_mutex_);
+    for (uint32_t i = 0; i < count; ++i) {
+      objects[i] = Lookup(g.Load32(handles + 4 * i));
+      if (!objects[i]) return kStatusInvalidParameter;
+    }
+    for (uint32_t i = 0; i < count; ++i) ReferenceObject(objects[i]);
   }
-  for (const uint32_t object : objects) ReferenceObject(object);
   const uint32_t status = WaitForObjects(g, count, objects.data(), wait_type, thread, timeout, alertable);
-  for (const uint32_t object : objects) DereferenceObject(g, object);
+  for (uint32_t i = 0; i < count; ++i) DereferenceObject(g, objects[i]);
   return status;
 }
 
 uint32_t ObjectManager::WaitForObject(Guest g, uint32_t object, uint32_t thread, const int64_t* timeout, bool alertable) {
+  if (const uint32_t status = QuickWait(g, object, nullptr, timeout); status != kNotQuick) return status;
+  return WaitWithLock(g, object, thread, timeout, alertable);
+}
+
+uint32_t ObjectManager::WaitWithLock(Guest g, uint32_t object, uint32_t thread, const int64_t* timeout, bool alertable) {
   Threads().ReportStacks(g);
   const HeaderScope headers;
   std::unique_lock lock(dispatcher_mutex_);
@@ -1140,11 +1382,18 @@ void ObjectManager::WaitForSection(Guest g, uint32_t cs, uint32_t thread, std::a
 }
 
 uint32_t ObjectManager::WaitForHandle(Guest g, uint32_t handle, uint32_t thread, const int64_t* timeout, bool alertable) {
-  const uint32_t object = Lookup(handle);
+  const std::atomic<uint32_t>* slot = SlotOf(handle);
+  uint32_t object = slot ? slot->load(std::memory_order_acquire) : 0;
   if (!object) return kStatusInvalidHandle;
-  // The wait keeps the object alive should its handle be closed meanwhile, as the kernel's wait does.
-  ReferenceObject(object);
-  const uint32_t status = WaitForObject(g, object, thread, timeout, alertable);
+  if (const uint32_t status = QuickWait(g, object, slot, timeout); status != kNotQuick) return status;
+  {
+    // The wait keeps the object alive should its handle be closed meanwhile, as the kernel's wait does.
+    std::lock_guard lock(lifetime_mutex_);
+    object = Lookup(handle);
+    if (!object) return kStatusInvalidHandle;
+    ReferenceObject(object);
+  }
+  const uint32_t status = WaitWithLock(g, object, thread, timeout, alertable);
   DereferenceObject(g, object);
   return status;
 }

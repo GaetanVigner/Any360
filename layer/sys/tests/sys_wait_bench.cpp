@@ -1,7 +1,8 @@
 // sys_wait_bench: the system calls a title waits in, through the PowerPC ABI, with real guest threads made by the
 // reference runtime (tool mode, as sys_kernel_bench): the reference's `__imp__<name>` and Any360's adapter.
 //
-//   fast     calls that return at once and that sys_kernel_bench does not time
+//   fast     calls that return at once, with the logs a title's host sets and without, and what they cannot do without
+//   threads  the same from 1 to 4 threads at once, on an event each and on one event
 //   timeout  a 1 ms time-out that expires
 //   wake     a sleeping waiter released by another thread's NtSetEvent or NtPulseEvent, 1 to 8 pairs of threads
 //   idle     waiters on events nobody signals
@@ -46,7 +47,8 @@
 
 #define WAIT_CALLS(X)                                                                                          \
   X(NtCreateEvent) X(NtSetEvent) X(NtPulseEvent) X(NtWaitForSingleObjectEx) X(KeWaitForMultipleObjects)        \
-  X(ObReferenceObjectByHandle) X(KeDelayExecutionThread) X(NtYieldExecution)
+  X(ObReferenceObjectByHandle) X(KeDelayExecutionThread) X(NtYieldExecution) X(KeWaitForSingleObject)          \
+  X(NtCreateSemaphore) X(NtReleaseSemaphore) X(NtClose)
 
 #define REFERENCE(name) extern "C" void __imp__##name(PPCContext& ctx, uint8_t* base);
 WAIT_CALLS(REFERENCE)
@@ -201,8 +203,51 @@ void FastRow(const char* name, const Calls& calls, const std::function<uint32_t(
   std::printf("\n");
 }
 
+// The least a wait on a handle does: the adapter's call, the handle's object, one atomic exchange on its state.
+[[gnu::noinline]] void Nothing(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 0; }
+[[gnu::noinline]] void LookupAndExchange(PPCContext& ctx, uint8_t* base) {
+  const uint32_t object = sys::Objects().Lookup(ctx.r3.u32);
+  ctx.r3.u64 = object ? std::atomic_ref(*reinterpret_cast<uint32_t*>(base + object + 4)).exchange(0) : 1;
+}
+
+void Floors(PPCContext& ctx, uint8_t* base) {
+  const Events e = MakeEvents(g_native, ctx, base, 1, 0, 0);
+  FastRow("floor: a call that does nothing", g_native, [&] { return Call(&Nothing, ctx, base, e.handles[0], 1, 0, e.timeout); });
+  FastRow("floor: call, handle, one exchange", g_native,
+          [&] { return Call(&LookupAndExchange, ctx, base, e.handles[0], 1, 0, e.timeout); });
+}
+
 void Fast(PPCContext& ctx, uint8_t* base) {
+  Floors(ctx, base);
   for (const Calls* calls : {&g_reference, &g_native}) {
+    const Guest g{base};
+    const Events one = MakeEvents(*calls, ctx, base, 0, 1, 0);
+    const Events reset = MakeEvents(*calls, ctx, base, 1, 0, 0);
+    const uint32_t many = Block();
+    Call(calls->NtCreateSemaphore, ctx, base, many, 0, 0x7FFFFFFF, 0x7FFFFFFF);
+    const uint32_t semaphore = g.Load32(many);
+    FastRow("NtWaitForSingleObjectEx, signalled", *calls, [&] { return WaitOne(*calls, ctx, base, one, 0); });
+    FastRow("NtWaitForSingleObjectEx, semaphore", *calls,
+            [&] { return Call(calls->NtWaitForSingleObjectEx, ctx, base, semaphore, 1, 0, 0); });
+    FastRow("NtSetEvent + NtWaitForSingleObjectEx, auto", *calls, [&] {
+      Call(calls->NtSetEvent, ctx, base, reset.handles[0], 0);
+      return WaitOne(*calls, ctx, base, reset, reset.timeout);
+    });
+    FastRow("NtSetEvent, auto, already set", *calls, [&] { return Call(calls->NtSetEvent, ctx, base, reset.handles[1], 0); });
+    const uint32_t object = g.Load32(one.objects);
+    FastRow("KeWaitForSingleObject, signalled", *calls,
+            [&] { return Call(calls->KeWaitForSingleObject, ctx, base, object, 3, 1, 0, 0); });
+    FastRow("NtCreateEvent + NtClose", *calls, [&] {
+      Call(calls->NtCreateEvent, ctx, base, many + 16, 0, 1, 0);
+      return Call(calls->NtClose, ctx, base, g.Load32(many + 16));
+    });
+    if (calls->any360) {
+      sys::Objects().SetWaitLog([](const std::string&) {});
+      sys::Threads().SetStackLog([](const std::string&) {}, milliseconds(2000), false);
+      FastRow("NtWaitForSingleObjectEx, signalled, logs on", *calls, [&] { return WaitOne(*calls, ctx, base, one, 0); });
+      sys::Objects().SetWaitLog(nullptr);
+      sys::Threads().SetStackLog(nullptr, milliseconds(2000), false);
+    }
     const Events clear = MakeEvents(*calls, ctx, base, 0, 0, 0);
     const Events set = MakeEvents(*calls, ctx, base, 0, 1, 0);
     FastRow("NtWaitForSingleObjectEx, unsignalled, 0 time-out", *calls,
@@ -212,6 +257,38 @@ void Fast(PPCContext& ctx, uint8_t* base) {
     FastRow("KeWaitForMultipleObjects, 4, unsignalled, 0", *calls,
             [&] { return WaitFour(*calls, ctx, base, clear, clear.timeout); });
   }
+}
+
+// Several threads calling at once for half a second: an event each (or one for all), signalled for ever or never.
+void Together(const Calls& calls, PPCContext& main, uint8_t* base, int count, bool shared, bool signalled) {
+  constexpr auto kLength = milliseconds(500);
+  std::vector<Events> events;
+  for (int i = 0; i < count; ++i) events.push_back(MakeEvents(calls, main, base, 0, signalled, 0));
+  std::vector<double> ns(count);
+  std::atomic<int> ready{0};
+  std::vector<Job*> jobs;
+  for (int i = 0; i < count; ++i) {
+    const Events e = events[shared ? 0 : i];
+    double* a_call = &ns[i];
+    jobs.push_back(Start([=, &calls, &ready](PPCContext& ctx, uint8_t* memory) {
+      ++ready;
+      while (ready.load() < count) {
+      }
+      uint64_t made = 0;
+      const auto start = Clock::now();
+      const uint64_t c = Cycles();
+      while (Clock::now() - start < kLength) {
+        for (int k = 0; k < 256; ++k) WaitOne(calls, ctx, memory, e, e.timeout);
+        made += 256;
+      }
+      *a_call = CpuNs(Cycles() - c) / double(made);
+    }));
+  }
+  Join(jobs);
+  double sum = 0;
+  for (const double n : ns) sum += n;
+  std::printf("threads | NtWaitForSingleObjectEx, %-11s | %-9s | %d threads, %-13s | %8.1f ns of processor a call\n",
+              signalled ? "signalled" : "unsignalled", calls.name, count, shared ? "one event" : "an event each", sum / count);
 }
 
 // --- a time-out that expires ---
@@ -556,6 +633,14 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   std::printf("any360: wait looks 16 ms; reference: the runtime's __imp__\n");
 
   if (Wanted("fast")) Fast(ctx, base);
+  if (Wanted("threads")) {
+    for (const Calls* calls : {&g_reference, &g_native}) {
+      for (const bool signalled : {true, false}) {
+        for (const int count : {1, 2, 4}) Together(*calls, ctx, base, count, false, signalled);
+        for (const int count : {2, 4}) Together(*calls, ctx, base, count, true, signalled);
+      }
+    }
+  }
   if (Wanted("timeout")) Timeouts();
   if (Wanted("wake")) {
     for (const int pairs : {1, 2, 4, 8}) {

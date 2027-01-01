@@ -7,6 +7,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -81,15 +82,13 @@ class ExportBindings(unittest.TestCase):
         self.assertEqual(sorted(set(bound()) - forwarded), [], 'calls a guest DLL module does not forward')
 
     def test_generated_lists_current(self):
-        before = {inc: (HOST / inc).read_bytes() for inc in ('system_exports.inc', 'display_exports.inc')}
-        try:
-            subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'gen_host_binding.py')], check=True,
+        with tempfile.TemporaryDirectory() as out:
+            subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'gen_host_binding.py'), out], check=True,
                            capture_output=True)
-            for inc, data in before.items():
-                self.assertEqual((HOST / inc).read_bytes(), data, f'{inc} differs from gen_host_binding.py output')
-        finally:
-            for inc, data in before.items():
-                (HOST / inc).write_bytes(data)
+            for inc in ('system_exports.inc', 'display_exports.inc'):
+                self.assertEqual((HOST / inc).read_text(encoding='utf-8'),
+                                 (pathlib.Path(out) / inc).read_text(encoding='utf-8'),
+                                 f'{inc} differs from gen_host_binding.py output')
 
 
 if __name__ == '__main__':

@@ -236,7 +236,7 @@ set(ANY360_CPU_E2E_TITLES "mirrorsedge;crackdown;codbo" CACHE STRING
     "The titles whose functions cpu_e2e_tests translates (titles/<title>/pipeline.json); the first one's targets are cpu_e2e_tests and cpu_e2e_bench, the others' cpu_e2e_tests_<title> and cpu_e2e_bench_<title>")
 set(CPU_E2E_SHARDS 8)
 set(CPU_E2E_PARTS 12)
-set(CPU_E2E_PARTS_crackdown 32)
+set(CPU_E2E_PARTS_crackdown 40)
 
 # The entries of one title's end-to-end executable: <name>, its plain states and the aimed ones of the functions that reserve,
 # run at every landing (label e2e_landing); <name>_part_<k>, the plain and aimed states in CPU_E2E_PARTS (or CPU_E2E_PARTS_<title>) parts, and

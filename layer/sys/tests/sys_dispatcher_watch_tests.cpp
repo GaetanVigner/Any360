@@ -199,6 +199,11 @@ int main() {
        [&] { Objects().ReleaseMutant(g, object, kThread, status); }, kMutantOwner, 0},
       {"wait on a synchronization event", [&] { Objects().InitializeEvent(g, object, kSynchronizationEvent, 1); },
        [&] { Objects().WaitForObject(g, object, kThread, &zero); }, kHeaderSignalState, 0},
+      {"70 waits on a semaphore", [&] { Objects().InitializeSemaphore(g, object, 70, 70); },
+       [&] {
+         for (int i = 0; i < 70; ++i) Objects().WaitForObject(g, object, kThread, &zero);
+         CHECK(g_told.load() >= 70);
+       }, kHeaderSignalState, 0},
       {"wait on a mutant", [&] { Objects().InitializeMutant(g, object, 0); },
        [&] { Objects().WaitForObjects(g, 1, &object, 0, kThread, &zero); }, kMutantOwner, kThread},
       {"SetTimer", [&] { Objects().InitializeTimer(g, object, 0, 0); },
