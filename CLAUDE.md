@@ -69,6 +69,9 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
     and replays behave the same at 30 or 500 FPS.
   - **Display:** presents the latest simulated state as soon as an image is ready, at its own variable rate. Between
     two steps it may draw the same state again; no interpolated or invented images.
+  - **Camera** (owner, 2027-01-01): separate from the simulation. The view is updated at every displayed image, from
+    the latest simulated state and the local player's input, outside the fixed step. It never changes the simulation
+    or the input exchanged between players in lockstep.
   - **Catch-up:** when rendering falls behind, the next image runs as many fixed steps as needed to bring game time
     back to real time. Never slow motion. A cap applies only after a long stall (loading, freeze), and the dropped
     time is logged.

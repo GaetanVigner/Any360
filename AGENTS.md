@@ -23,6 +23,9 @@ disagreement is a bug to report.
 
 - The simulation advances only by the title's own fixed step; the display runs at its own variable rate and shows the
   latest simulated state, with no interpolated image.
+- The camera is separate from the simulation: the view is updated at every displayed image, from the latest simulated
+  state and the local player's input, outside the fixed step. It never changes the simulation or the input exchanged
+  between players in lockstep.
 - When rendering falls behind, the next image runs as many steps as needed: never slow motion. A cap applies only after a
   long stall, and the dropped time is logged.
 
