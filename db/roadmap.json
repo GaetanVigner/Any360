@@ -13649,16 +13649,6 @@
 }
 },
 {
-"id":"atol",
-"family":"CRT",
-"state":"missing",
-"uses":66,
-"source":"static call sites",
-"titles":{
-"simpsons":66
-}
-},
-{
 "id":"HeapAlloc",
 "family":"XAPI",
 "state":"missing",
@@ -13718,17 +13708,6 @@
 "source":"static call sites",
 "titles":{
 "forza2":58
-}
-},
-{
-"id":"qsort (second copy)",
-"family":"CRT",
-"state":"missing",
-"uses":41,
-"source":"static call sites",
-"titles":{
-"burnoutparadise":40,
-"splitsecond":1
 }
 },
 {
@@ -14169,16 +14148,6 @@
 }
 },
 {
-"id":"mbtowc (second copy)",
-"family":"CRT",
-"state":"missing",
-"uses":1,
-"source":"static call sites",
-"titles":{
-"tdu":1
-}
-},
-{
 "id":"traverseclosure",
 "family":"Lua",
 "state":"missing",
@@ -14230,56 +14199,6 @@
 }
 },
 {
-"id":"D3DDevice_SetSamplerState_AddressU (second copy)",
-"family":"D3D",
-"state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{
-"tdu":0
-}
-},
-{
-"id":"D3DDevice_SetSamplerState_AddressV (second copy)",
-"family":"D3D",
-"state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{
-"tdu":0
-}
-},
-{
-"id":"D3DDevice_SetSamplerState_AddressW (second copy)",
-"family":"D3D",
-"state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{
-"tdu":0
-}
-},
-{
-"id":"D3DDevice_SetSamplerState_HGradientExpAdjust (second copy)",
-"family":"D3D",
-"state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{
-"tdu":0
-}
-},
-{
-"id":"D3DDevice_SetSamplerState_MipFilter (second copy)",
-"family":"D3D",
-"state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{
-"tdu":0
-}
-},
-{
 "id":"D3DDevice_SetSamplerState_SeparateZFilterEnable",
 "family":"D3D",
 "state":"missing",
@@ -14289,36 +14208,6 @@
 "crackdown":0,
 "tdu":0,
 "simpsons":0
-}
-},
-{
-"id":"D3DDevice_SetSamplerState_TrilinearThreshold (second copy)",
-"family":"D3D",
-"state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{
-"tdu":0
-}
-},
-{
-"id":"D3DDevice_SetSamplerState_VGradientExpAdjust (second copy)",
-"family":"D3D",
-"state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{
-"tdu":0
-}
-},
-{
-"id":"D3D_SetSamplerForceBorderWToMax (second copy)",
-"family":"D3D",
-"state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{
-"tdu":0
 }
 }
 ]

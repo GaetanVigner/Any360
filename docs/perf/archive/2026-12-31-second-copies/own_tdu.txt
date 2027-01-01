@@ -1,0 +1,225 @@
+ok     82545700 CrtStrcmp (CrtStrcmp, bind): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 4, 4 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82545950 CrtStrlen (CrtStrlen, bind): 6000 calls, 6000 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8263FF40 strncmp (CrtStrncmp, automatic): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 8, 8 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826401C8 CrtStrncpy (CrtStrncpy, bind): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 14, 13 in calls taken, 0 only in calls declined, 1 not covered (never run, by reading alone), 0 NOT REACHED
+  not covered, by reading: 8264020C beqlr, taken: a count of 0 has returned at the test before
+ok     82640228 CrtStrncat (CrtStrncat, bind): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 6, 6 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82640938 CrtTolower (CrtTolower, bind): 6000 calls, 6000 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82640DC0 CrtWcscpy (CrtWcscpy, bind): 9000 calls, 8145 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82640DE0 CrtStrrchr (CrtStrrchr, bind): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 12, 12 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82640E38 strtol entry (CrtParseNative, automatic): 30000 calls, 25201 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 4277 calls the title's function refuses
+ok     82640E48 _atoi_l (CrtParseNative, automatic): 30000 calls, 25093 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 4413 calls the title's function refuses
+ok     82640E58 atoi (CrtParseNative, automatic): 30000 calls, 25105 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 4381 calls the title's function refuses
+ok     82640E68 _atoi_l (CrtParseNative, automatic): 30000 calls, 25138 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 4358 calls the title's function refuses
+ok     82640E88 _strtoi64 entry (CrtParseNative, automatic): 30000 calls, 27995 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 1439 calls the title's function refuses
+ok     82641280 asin_acos (CrtAsinAcosNative, automatic): 20000 calls, 19520 taken by the native, 0 different; ways of its branches: 8, 8 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 393 calls the title's function refuses
+ok     82641378 CrtAsin (CrtAsin, bind): 20000 calls, 20000 taken by the native, 0 different; ways of its branches: 4, 4 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82641450 CrtStrchr (CrtStrchr, bind): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 8, 8 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82641D30 CrtAtan2 (CrtAtan2, bind): 30000 calls, 28280 taken by the native, 0 different; ways of its branches: 16, 16 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82642460 pow (CrtPowNative, automatic): 60000 calls, 56722 taken by the native, 0 different; ways of its branches: 162, 84 in calls taken, 56 only in calls declined, 22 not covered (never run, by reading alone), 0 NOT REACHED; r3 not compared: the result is not in r3; 48 calls and 28 functions that return after them followed, none reads it or the bytes below r1; 11 of those have no direct caller and return no value in r3; below r1 other bytes in 56722 calls
+  not covered, by reading: 8264226C bne cr6,0x826422ac, not taken: 0: pow has returned for a zero argument before
+  not covered, by reading: 8264CA30 bne cr6,0x8264ca3c, not taken: 0: pow takes the parts of a finite number that is not 0
+  not covered, by reading: 8264CA60 beq cr6,0x8264cad8, taken: 0: pow takes the parts of a finite number that is not 0
+  not covered, by reading: 8264CA70 blt cr6,0x8264ca78, taken: negative: pow passes the absolute value
+  not covered, by reading: 8264CA7C bne 0x8264cab0, taken: the exponent is 0 here, so its lowest bit is clear
+  not covered, by reading: 8264CABC beq cr6,0x8264cac8, not taken: negative: pow passes the absolute value
+  not covered, by reading: 82642E7C bne cr6,0x82642ea0, not taken: pow takes this logarithm of a number within an eighth of an octave of 1 only
+  not covered, by reading: 82642E8C bgtlr cr6, not taken: pow takes this logarithm of a number within an eighth of an octave of 1 only
+  not covered, by reading: 82642E8C bgtlr cr6, taken: pow takes this logarithm of a number within an eighth of an octave of 1 only
+  not covered, by reading: 82642EAC bgt cr6,0x82642ec4, not taken: pow takes this logarithm of a number within an eighth of an octave of 1 only
+  not covered, by reading: 82642EB4 bne cr6,0x82642e90, not taken: pow takes this logarithm of a number within an eighth of an octave of 1 only
+  not covered, by reading: 82642EB4 bne cr6,0x82642e90, taken: pow takes this logarithm of a number within an eighth of an octave of 1 only
+  not covered, by reading: 82642ED0 bge cr6,0x82642ef4, not taken: pow takes this logarithm of a number within an eighth of an octave of 1 only
+  only declined: 82642320 bne cr6,0x82642368, not taken
+  only declined: 82642320 bne cr6,0x82642368, taken
+  only declined: 8264232C bne cr6,0x826423a4, not taken
+  not covered, by reading: 8264232C bne cr6,0x826423a4, taken: a NaN: pow has added its arguments and returned before
+  only declined: 8264233C ble cr6,0x8264234c, not taken
+  only declined: 8264233C ble cr6,0x8264234c, taken
+  only declined: 82642350 bge cr6,0x82642360, not taken
+  only declined: 82642350 bge cr6,0x82642360, taken
+  only declined: 8264236C bne cr6,0x826423a4, not taken
+  only declined: 8264236C bne cr6,0x826423a4, taken
+  only declined: 82642378 bne cr6,0x826423a4, not taken
+  not covered, by reading: 82642378 bne cr6,0x826423a4, taken: a NaN: pow has added its arguments and returned before
+  only declined: 82642388 bgt cr6,0x82642354, not taken
+  only declined: 82642388 bgt cr6,0x82642354, taken
+  only declined: 82642390 blt cr6,0x82642340, not taken
+  only declined: 82642390 blt cr6,0x82642340, taken
+  only declined: 826423AC bne cr6,0x82642400, not taken
+  only declined: 826423AC bne cr6,0x82642400, taken
+  only declined: 826423B8 bne cr6,0x826423e0, not taken
+  not covered, by reading: 826423B8 bne cr6,0x826423e0, taken: a NaN: pow has added its arguments and returned before
+  only declined: 826423C8 bgt cr6,0x82642340, not taken
+  only declined: 826423C8 bgt cr6,0x82642340, taken
+  not covered, by reading: 826423D0 blt cr6,0x826423dc, not taken: the second argument is not 0: pow has returned 1 before
+  only declined: 826423D0 blt cr6,0x826423dc, taken
+  only declined: 82642404 bne cr6,0x826423e0, not taken
+  not covered, by reading: 82642404 bne cr6,0x826423e0, taken: pow calls this with at least one infinity
+  only declined: 82642410 bne cr6,0x826423e0, not taken
+  not covered, by reading: 82642410 bne cr6,0x826423e0, taken: a NaN: pow has added its arguments and returned before
+  only declined: 82642428 ble cr6,0x82642444, not taken
+  only declined: 82642428 ble cr6,0x82642444, taken
+  only declined: 82642438 bne cr6,0x826423dc, not taken
+  only declined: 82642438 bne cr6,0x826423dc, taken
+  only declined: 82642448 bge cr6,0x826423d4, not taken
+  not covered, by reading: 82642448 bge cr6,0x826423d4, taken: the second argument is not 0: pow has returned 1 before
+  only declined: 82642450 bne cr6,0x826423dc, not taken
+  only declined: 82642450 bne cr6,0x826423dc, taken
+  only declined: 826424AC bne cr6,0x826424fc, not taken
+  only declined: 826424BC bge cr6,0x826424dc, not taken
+  only declined: 826424BC bge cr6,0x826424dc, taken
+  only declined: 826424CC bne cr6,0x82642940, not taken
+  only declined: 826424CC bne cr6,0x82642940, taken
+  only declined: 826424E0 ble cr6,0x826424fc, not taken
+  only declined: 826424E0 ble cr6,0x826424fc, taken
+  only declined: 826424E8 bne cr6,0x826424f4, not taken
+  only declined: 826424E8 bne cr6,0x826424f4, taken
+  only declined: 8264250C beq cr6,0x826428c8, taken
+  only declined: 82642518 beq cr6,0x826428c8, taken
+  not covered, by reading: 82642618 beq cr6,0x82642634, taken: the exponent is an integer from 1 to 128 here
+  not covered, by reading: 8264265C bge cr6,0x826428a8, not taken: the exponent of the result is above -130 here: both arguments are integers, the second from 1 to 128, the first not 0
+  only declined: 826428D0 bne cr6,0x826428ec, not taken
+  only declined: 826428D0 bne cr6,0x826428ec, taken
+  only declined: 826428DC bne 0x8264293c, not taken
+  only declined: 826428DC bne 0x8264293c, taken
+  only declined: 826428E8 bne cr6,0x8264293c, not taken
+  only declined: 826428E8 bne cr6,0x8264293c, taken
+  only declined: 826428F4 bne cr6,0x82642910, not taken
+  only declined: 826428F4 bne cr6,0x82642910, taken
+  only declined: 82642900 bne 0x8264293c, not taken
+  only declined: 82642900 bne 0x8264293c, taken
+  only declined: 8264290C bne cr6,0x8264293c, not taken
+  only declined: 8264290C bne cr6,0x8264293c, taken
+  only declined: 82642914 beq cr6,0x8264293c, not taken
+  only declined: 82642914 beq cr6,0x8264293c, taken
+  only declined: 8264291C beq cr6,0x8264293c, not taken
+  only declined: 8264291C beq cr6,0x8264293c, taken
+ok     826431B0 CrtWcslen (CrtWcslen, bind): 6000 calls, 6000 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82644078 strstr (CrtStrstr, automatic): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 16, 15 in calls taken, 0 only in calls declined, 1 not covered (never run, by reading alone), 0 NOT REACHED
+  not covered, by reading: 8264409C beq cr6,0x826440cc, taken: the character is not the string's terminator on both ways here
+ok     82644140 CrtToupper (CrtToupper, bind): 6000 calls, 6000 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82644158 CrtWcsncpy (CrtWcsncpy, bind): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 14, 13 in calls taken, 0 only in calls declined, 1 not covered (never run, by reading alone), 0 NOT REACHED
+  not covered, by reading: 8264419C beqlr, taken: a count of 0 has returned at the test before
+ok     826441B8 wcsstr (CrtWcsstrNative, automatic): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 16, 15 in calls taken, 0 only in calls declined, 1 not covered (never run, by reading alone), 0 NOT REACHED
+  not covered, by reading: 826441DC beq cr6,0x82644208, taken: both ways here have found the character not 0
+ok     826446A0 wcschr (CrtWcschrNative, automatic): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 8, 8 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82644930 memmove (CrtMemmove, automatic): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 18, 18 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82645BF0 memcpy (CrtMemcpy, automatic): 9000 calls, 7912 taken by the native, 0 different; ways of its branches: 88, 85 in calls taken, 0 only in calls declined, 3 not covered (never run, by reading alone), 0 NOT REACHED
+  not covered, by reading: 82645DB0 bdnz 0x82645d24, not taken: the copy's end less the prefetch distance (128 bytes or more) is reached before the count of lines runs out; past it the function branches to itself
+  not covered, by reading: 82645EE0 bdnz 0x82645ea4, not taken: the copy's end less the prefetch distance (128 bytes or more) is reached before the count of lines runs out; past it the function branches to itself
+  not covered, by reading: 82645FF0 bdnz 0x82645fac, not taken: the copy's end less the prefetch distance (128 bytes or more) is reached before the count of lines runs out; past it the function branches to itself
+ok     82646010 copy_forward (CrtCopyForward, automatic): 9000 calls, 7954 taken by the native, 0 different; ways of its branches: 14, 14 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826460C0 memset (CrtMemset, automatic): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 18, 18 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82646760 uint64_to_double (CrtUint64ToDoubleNative, automatic): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82646788 _get_exp (CrtGetExp, bind): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826467A0 CrtSetExp (CrtSetExp, bind): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264C8F8 CrtSetExp (CrtSetExp, bind): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264C920 CrtGetExp (CrtGetExp, bind): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264C998 CrtSptype (CrtSptype, bind): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 16, 15 in calls taken, 0 only in calls declined, 1 not covered (never run, by reading alone), 0 NOT REACHED
+  not covered, by reading: 8264CA08 beq cr6,0x8264ca14, taken: an infinity, which has returned 1 or 2 before
+ok     8264CB40 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CBF0 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CC48 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CCA0 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CCF8 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CD50 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CDA8 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CE00 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CE58 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264CEB0 ctype (CrtCtypeNative, automatic): 3072 calls, 3072 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8264E1A0 strtol core (CrtParseNative, automatic): 30000 calls, 23375 taken by the native, 0 different; ways of its branches: 90, 65 in calls taken, 16 only in calls declined, 9 not covered (never run, by reading alone), 0 NOT REACHED; 6135 calls the title's function refuses
+  only declined: 82650F58 bgt cr6,0x82650f78, not taken
+  not covered, by reading: 82650F58 bgt cr6,0x82650f78, taken: the number parsers pass a byte, 0 to 255
+  only declined: 8264E1CC bne cr6,0x8264e1fc, not taken
+  only declined: 8264E208 blt cr6,0x8264e1d0, taken
+  only declined: 8264E210 bgt cr6,0x8264e1d0, taken
+  only declined: 8264E234 ble cr6,0x8264e250, not taken
+  not covered, by reading: 8264E29C blt cr6,0x8264e47c, taken: the base is 0 or 2 to 36 since the function's first tests
+  not covered, by reading: 8264E2A4 beq cr6,0x8264e47c, taken: the base is 0 or 2 to 36 since the function's first tests
+  not covered, by reading: 8264E2AC bgt cr6,0x8264e47c, taken: the base is 0 or 2 to 36 since the function's first tests
+  not covered, by reading: 8264E334 twllei r28,0, taken: the base is 2 to 36 here
+  not covered, by reading: 8264E374 bgt cr6,0x8264e37c, taken: the C locale's class table has no letter above z below 128, and a byte from 128 is negative here
+  only declined: 8264E394 bne cr6,0x8264e3b4, taken
+  not covered, by reading: 8264E39C twllei r28,0, taken: the base is 2 to 36 here
+  only declined: 8264E3B0 ble cr6,0x8264e3e0, not taken
+  only declined: 8264E3BC bne cr6,0x8264e3e8, not taken
+  only declined: 8264E3BC bne cr6,0x8264e3e8, taken
+  only declined: 8264E404 bne 0x8264e430, taken
+  only declined: 8264E41C bgt cr6,0x8264e430, taken
+  only declined: 8264E42C ble cr6,0x8264e45c, not taken
+  only declined: 8264E440 beq 0x8264e44c, not taken
+  only declined: 8264E440 beq 0x8264e44c, taken
+  only declined: 8264E454 bne 0x8264e45c, not taken
+  only declined: 8264E454 bne 0x8264e45c, taken
+  not covered, by reading: 8264E480 beq cr6,0x8264e488, not taken: only the three base tests at +0xFC to +0x10C come here, which are never taken
+  not covered, by reading: 8264E480 beq cr6,0x8264e488, taken: only the three base tests at +0xFC to +0x10C come here, which are never taken
+ok     8264E498 strtol entry (CrtParseNative, automatic): 30000 calls, 23344 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 6169 calls the title's function refuses
+ok     8264E4B8 strtol entry (CrtParseNative, automatic): 30000 calls, 23280 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 6249 calls the title's function refuses
+ok     8264E4D8 strtol entry (CrtParseNative, automatic): 30000 calls, 23369 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 6147 calls the title's function refuses
+ok     8264E4F8 strtol entry (CrtParseNative, automatic): 30000 calls, 23465 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 6068 calls the title's function refuses
+ok     8264E518 _strtoi64 core (CrtParseNative, automatic): 30000 calls, 26950 taken by the native, 0 different; ways of its branches: 82, 62 in calls taken, 16 only in calls declined, 4 not covered (never run, by reading alone), 0 NOT REACHED; 2503 calls the title's function refuses
+  only declined: 82650F58 bgt cr6,0x82650f78, not taken
+  not covered, by reading: 82650F58 bgt cr6,0x82650f78, taken: the number parsers pass a byte, 0 to 255
+  only declined: 8264E544 bne cr6,0x8264e578, not taken
+  only declined: 8264E584 blt cr6,0x8264e548, taken
+  only declined: 8264E58C bgt cr6,0x8264e548, taken
+  only declined: 8264E5B0 ble cr6,0x8264e5cc, not taken
+  not covered, by reading: 8264E698 tdllei r9,0, taken: the base is 2 to 36 here
+  not covered, by reading: 8264E6D8 bgt cr6,0x8264e6e0, taken: the C locale's class table has no letter above z below 128, and a byte from 128 is negative here
+  only declined: 8264E6F8 bne cr6,0x8264e71c, taken
+  not covered, by reading: 8264E708 tdllei r9,0, taken: the base is 2 to 36 here
+  only declined: 8264E718 ble cr6,0x8264e748, not taken
+  only declined: 8264E724 bne cr6,0x8264e754, not taken
+  only declined: 8264E724 bne cr6,0x8264e754, taken
+  only declined: 8264E774 bne 0x8264e7a0, taken
+  only declined: 8264E78C bgt cr6,0x8264e7a0, taken
+  only declined: 8264E79C ble cr6,0x8264e7cc, not taken
+  only declined: 8264E7B0 beq 0x8264e7bc, not taken
+  only declined: 8264E7B0 beq 0x8264e7bc, taken
+  only declined: 8264E7C4 bne 0x8264e7cc, not taken
+  only declined: 8264E7C4 bne 0x8264e7cc, taken
+ok     8264E7F0 _strtoi64 entry (CrtParseNative, automatic): 30000 calls, 26858 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 2578 calls the title's function refuses
+ok     8264E810 _strtoi64 entry (CrtParseNative, automatic): 30000 calls, 26933 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 2526 calls the title's function refuses
+ok     8264E830 _strtoi64 entry (CrtParseNative, automatic): 30000 calls, 27026 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 2431 calls the title's function refuses
+ok     8264E850 _strtoi64 entry (CrtParseNative, automatic): 30000 calls, 27091 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 2359 calls the title's function refuses
+ok     82654378 CrtIsnan (CrtIsnan, bind): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 8, 8 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82658AF8 memcpy_s (CrtMemcpySNative, automatic): 9000 calls, 7428 taken by the native, 0 different; ways of its branches: 12, 5 in calls taken, 6 only in calls declined, 1 not covered (never run, by reading alone), 0 NOT REACHED; 692 calls the title's function refuses
+  only declined: 82658B24 bne cr6,0x82658b5c, not taken
+  only declined: 82658B60 beq cr6,0x82658b7c, taken
+  only declined: 82658B68 blt cr6,0x82658b7c, taken
+  only declined: 82658B8C bne cr6,0x82658bbc, not taken
+  only declined: 82658B8C bne cr6,0x82658bbc, taken
+  only declined: 82658BC0 bge cr6,0x82658b50, not taken
+  not covered, by reading: 82658BC0 bge cr6,0x82658b50, taken: only a source that is not null comes here, after the size was found smaller than the count
+ok     8265D0C0 CrtMbtowc (CrtMbtowc, candidate): 4000 calls, 4000 taken by the native, 0 different; ways of its branches: 10, 10 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82670E48 FormatBlock (FormatBlock, bind): 4224 calls, 4224 taken by the native, 0 different; ways of its branches: 26, 26 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826737B8 d3d_wait_step (D3dGpuWaitStep, automatic): 8000 calls, 8000 taken by the native, 0 different; ways of its branches: 12, 12 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     8268F160 FlushCpuRange (FlushCpuRange, bind): 6000 calls, 6000 taken by the native, 0 different; ways of its branches: 8, 8 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; below r1 other bytes in 5699 calls
+ok     82694A68 GetLastError (XapiGetLastError, bind): 4000 calls, 4000 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82696950 XMemCpy (XMemCpy, bind): 12000 calls, 6007 taken by the native, 0 different; ways of its branches: 60, 58 in calls taken, 0 only in calls declined, 2 not covered (never run, by reading alone), 0 NOT REACHED; below r1 other bytes in 6007 calls
+  not covered, by reading: 82696A44 beq cr6,0x82696a58, taken: the size is 16 or more here, and the count is the smaller of it and 1024
+  not covered, by reading: 82696AE0 blt cr6,0x82696acc, taken: the count is 0 or 128 here, and the first pass has added 128
+ok     82697018 XapiSetLastError (XapiSetLastError, bind): 4000 calls, 4000 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82697068 XapiGetLastError (XapiGetLastError, bind): 4000 calls, 4000 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82697088 SetLastError (XapiSetLastError, bind): 4000 calls, 4000 taken by the native, 0 different; ways of its branches: 0, 0 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826B9DD0 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826B9E38 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826B9EA0 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826B9F08 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826B9F70 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826B9FD8 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     826BA040 XAudioFill (XAudioFill, bind): 1500 calls, 1500 taken by the native, 0 different; ways of its branches: 2, 2 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     827834F0 _stricmp (CrtStricmp, automatic): 12000 calls, 12000 taken by the native, 0 different; ways of its branches: 14, 14 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82783FC8 CrtWcscmp (CrtWcscmp, bind): 9000 calls, 9000 taken by the native, 0 different; ways of its branches: 8, 8 in calls taken, 0 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED
+ok     82784130 _wcsicmp (CrtWcsicmpNative, automatic): 12000 calls, 11930 taken by the native, 0 different; ways of its branches: 16, 14 in calls taken, 2 only in calls declined, 0 not covered (never run, by reading alone), 0 NOT REACHED; 70 calls the title's function refuses
+  only declined: 82784140 bne cr6,0x82784178, not taken
+  only declined: 8278417C beq cr6,0x82784144, taken
+compared by xdk_crt_qsort_tests_tdu: 82642A48 qsort
+compared by xdk_xapi_clock_tests_tdu: 82692D38 QueryPerformanceCounter (once)
+compared by xdk_xaudio_xma_builds_tests_tdu_826A88F8: 826A88F8 XAUDIO_XMA_SUBMIT
+compared by xdk_xaudio_i3dl2_builds_tests_tdu: 826B2260 XAUDIO_I3DL2
+compared by xdk_xaudio_effect_builds_tests_tdu: 826B39C0 XAUDIO_I3DL2_PROCESS
+compared by xdk_xaudio_mix_builds_tests_tdu: 826B50B8 XAudioMixRamp
+compared by xdk_xaudio_mix_builds_tests_tdu: 826B5240 XAUDIO_MIX
+tdu: 75 addresses checked on the title's own code, 0 failed (0 with a difference), 7 compared by another program, 0 not proven, 71 other binds of the port not of these libraries

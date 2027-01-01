@@ -43,7 +43,7 @@
       "repo": "5d8ce33 2026-12-25 (fork/main)",
       "middleware": {"Lua": 600, "Havok": 2699, "Bink": 127, "other middleware": 2141},
       "waiting_for_check": {"D3D runtime": 1, "CRT": 1},
-      "ready_left_out": {"no_address": 36, "not_recorded": 4}
+      "ready_left_out": {"no_address": 47, "not_recorded": 4}
     },
     "simpsons": {
       "estimated": false,
@@ -102,7 +102,7 @@
       "repo": "6dca86d5 2026-12-30 (fork/main)",
       "middleware": {"Lua": 883, "Havok": 6789},
       "waiting_for_check": {"D3DX / XGraphics": 2, "CRT": 10, "audio (XAudio, XMA)": 5},
-      "ready_left_out": {"no_address": 71, "not_recorded": 7},
+      "ready_left_out": {"no_address": 81, "not_recorded": 7},
       "optional_build": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)",
       "unproven": [
         {"address": "0x82441470", "name": "", "reason": "bound behind simpsons_ring_natives (off by default), no in-game check yet: unproven, not failed"},
@@ -133,12 +133,20 @@
       "pacing": {"owner": "refresh-codbo", "functions": ["D3D_SegmentSubmit"]},
       "ready": [
         {"name": "D3DDevice_CreateTexture", "address": "0x82672FF0", "proven": false},
+        {"name": "D3DDevice_SetSamplerState_AddressU (second copy)", "address": "0x82686808", "proven": true},
+        {"name": "D3DDevice_SetSamplerState_AddressV (second copy)", "address": "0x82686840", "proven": true},
+        {"name": "D3DDevice_SetSamplerState_AddressW (second copy)", "address": "0x82686878", "proven": true},
+        {"name": "D3DDevice_SetSamplerState_HGradientExpAdjust (second copy)", "address": "0x82686968", "proven": true},
+        {"name": "D3DDevice_SetSamplerState_MipFilter (second copy)", "address": "0x826868B0", "proven": true},
+        {"name": "D3DDevice_SetSamplerState_TrilinearThreshold (second copy)", "address": "0x82686930", "proven": true},
+        {"name": "D3DDevice_SetSamplerState_VGradientExpAdjust (second copy)", "address": "0x826869A0", "proven": true},
         {"name": "D3D_AddCallsToPrimaryBuffer", "address": "0x8267FAD0", "proven": false},
         {"name": "D3D_FlushFetchConstants", "address": "0x8268DD90", "proven": false},
         {"name": "D3D_FlushWaitGroup", "address": "0x8268DC10", "proven": false},
         {"name": "D3D_LinkShaders", "address": "0x8268E7C0", "proven": true},
         {"name": "D3D_OcclusionQueryBeginEnd", "address": "0x82679F88", "proven": false},
         {"name": "D3D_SegmentEnd", "address": "0x8267FE48", "proven": false},
+        {"name": "D3D_SetSamplerForceBorderWToMax (second copy)", "address": "0x826869D8", "proven": true},
         {"name": "D3D_SurfaceViewport", "address": "0x826686F0", "proven": false},
         {"name": "QueryPerformanceCounter", "address": "0x82692D38", "proven": false},
         {"name": "_atoi64", "address": "0x82640E88", "proven": true},
@@ -157,6 +165,7 @@
         {"name": "ispunct", "address": "0x8264CD50", "proven": true},
         {"name": "isspace", "address": "0x8264CCF8", "proven": true},
         {"name": "isxdigit", "address": "0x8264CCA0", "proven": true},
+        {"name": "mbtowc (second copy)", "address": "0x8265D0C0", "proven": true},
         {"name": "memcpy_s", "address": "0x82658AF8", "proven": true},
         {"name": "pow", "address": "0x82642460", "proven": true},
         {"name": "qsort", "address": "0x82642A48", "proven": false},
@@ -180,7 +189,7 @@
       "repo": "33dd89b 2026-12-26 (origin/master)",
       "middleware": {"Havok": 8156, "Bink": 205},
       "waiting_for_check": {},
-      "ready_left_out": {"no_address": 103, "not_recorded": 5}
+      "ready_left_out": {"no_address": 105, "not_recorded": 5}
     },
     "codbo": {
       "estimated": false,
@@ -218,7 +227,7 @@
       "repo": "e743e24 2026-12-26 (origin/main)",
       "middleware": {"Bink": 130},
       "waiting_for_check": {"D3D runtime": 1, "CRT": 1},
-      "ready_left_out": {"no_address": 174, "not_recorded": 2}
+      "ready_left_out": {"no_address": 185, "not_recorded": 2}
     },
     "mirrorsedge": {
       "estimated": false,
@@ -267,7 +276,7 @@
       "repo": "b919322 2026-12-26 (origin/main)",
       "middleware": {"Bink": 107, "PhysX": 4831},
       "waiting_for_check": {"CRT": 2},
-      "ready_left_out": {"no_address": 157, "not_recorded": 4}
+      "ready_left_out": {"no_address": 168, "not_recorded": 4}
     },
     "splitsecond": {
       "estimated": false,
@@ -304,7 +313,7 @@
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x8888A498", "proven": false}
       ],
       "waiting_for_check": {"CRT": 1},
-      "ready_left_out": {"no_address": 196}
+      "ready_left_out": {"no_address": 206}
     },
     "svr2009": {
       "estimated": false,
@@ -334,7 +343,7 @@
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x8246EE60", "proven": false}
       ],
       "waiting_for_check": {"CRT": 1},
-      "ready_left_out": {"no_address": 160, "not_recorded": 4}
+      "ready_left_out": {"no_address": 171, "not_recorded": 4}
     },
     "burnoutparadise": {
       "estimated": false,
@@ -387,7 +396,7 @@
         {"name": "strstr", "address": "0x8278EC08", "proven": true},
         {"name": "toupper", "address": "0x82790458", "proven": true}
       ],
-      "ready_left_out": {"no_address": 172}
+      "ready_left_out": {"no_address": 182}
     },
     "fable2": {
       "estimated": false,
@@ -412,7 +421,7 @@
         {"name": "D3DVertexBuffer_Unlock", "address": "0x82B98750", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x82B59D28", "proven": false}
       ],
-      "ready_left_out": {"no_address": 182, "not_recorded": 30, "slower": 2}
+      "ready_left_out": {"no_address": 193, "not_recorded": 30, "slower": 2}
     },
     "farcry3": {
       "estimated": false,
@@ -524,7 +533,7 @@
         {"name": "wcsstr", "address": "0x83611AF8", "proven": true},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x8368ABE8", "proven": false}
       ],
-      "ready_left_out": {"no_address": 139}
+      "ready_left_out": {"no_address": 150}
     },
     "forza2": {
       "estimated": false,
@@ -590,7 +599,7 @@
         {"name": "wcscpy", "address": "0x82416D10", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x82802458", "proven": false}
       ],
-      "ready_left_out": {"no_address": 41, "not_recorded": 7}
+      "ready_left_out": {"no_address": 52, "not_recorded": 7}
     },
     "gta4": {
       "estimated": false,
@@ -638,7 +647,7 @@
         {"name": "strchr", "address": "0x8298FEB0", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x828087F0", "proven": false}
       ],
-      "ready_left_out": {"no_address": 162, "not_recorded": 2}
+      "ready_left_out": {"no_address": 173, "not_recorded": 2}
     },
     "nfsmw": {
       "estimated": false,
@@ -670,7 +679,7 @@
         {"name": "mbtowc", "address": "0x826D3540", "proven": false},
         {"name": "wcscpy", "address": "0x82850568", "proven": false}
       ],
-      "ready_left_out": {"no_address": 201, "not_recorded": 2, "slower": 1}
+      "ready_left_out": {"no_address": 212, "not_recorded": 2, "slower": 1}
     },
     "sonic06": {
       "estimated": false,
@@ -725,7 +734,7 @@
         {"name": "wcscpy", "address": "0x826E44D0", "proven": false},
         {"name": "zlib 1.2.3 inflate_fast", "address": "0x826DD850", "proven": false}
       ],
-      "ready_left_out": {"no_address": 157, "not_recorded": 5}
+      "ready_left_out": {"no_address": 168, "not_recorded": 5}
     }
   }
 }

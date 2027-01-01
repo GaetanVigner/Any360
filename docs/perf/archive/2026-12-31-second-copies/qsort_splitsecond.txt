@@ -1,0 +1,3 @@
+splitsecond skipper 980C6E60: 6000 sorts, 2728781 comparator calls; 0 with other calls, 0 with other bytes, 0 calls with another frame; control: 578 of 578 caught
+splitsecond splitsecond1 888BE490: 6000 sorts, 2728781 comparator calls; 0 with other calls, 0 with other bytes, 0 calls with another frame; control: 578 of 578 caught
+xdk_crt_qsort_tests: 24013 checks, 0 failing

@@ -420,6 +420,17 @@ void Entry(PPCContext& ctx, uint8_t* base) {
       second(call, base);
       CHECK(call.r3.u32 == 0);
     }
+    // 520 (XamUserGetDeviceContext) is found only with input on any360::sys: it leads to wheel force feedback.
+    for (const bool input : {false, true}) {
+      EnableSystemGroup(SysGroup::kInput, input);
+      call.r3.u64 = xam;
+      call.r4.u64 = 520;
+      call.r5.u64 = out;
+      __imp__XexGetProcedureAddress(call, base);
+      CHECK((call.r3.u32 == 0) == input);
+      CHECK((Load32(base, out) != 0) == input);
+    }
+    EnableSystemGroup(SysGroup::kInput, false);
     call.lr = kEntry;
     call.r3.u64 = xam;
     call.r4.u64 = 765;  // XamReadTileToTextureEx, absent

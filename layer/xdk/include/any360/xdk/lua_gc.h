@@ -9,6 +9,9 @@
 //   uint32_t Realloc(uint32_t L, uint32_t block, uint32_t old_size, uint32_t size);      (luaM_realloc_)
 //   void ResizeCalls(uint32_t L, uint32_t size); void ResizeStack(uint32_t L, uint32_t size);
 //   void FreeUpvalue / FreePrototype / FreeThread / FreeClosure / FreeTable(uint32_t L, uint32_t object);
+//
+// The memory is a Memory, or any type with `base`, `Host(at)` and `Host(at, size)`: every access of more than
+// lua::kHeader bytes from a pointer's start names its size, so that a copy of the memory can be made as it is reached.
 #pragma once
 
 #include <xmmintrin.h>
@@ -34,14 +37,15 @@ constexpr uint32_t kHash = 0, kStrings = 4, kHashSize = 8, kCurrentWhite = 20, k
                    kStepMultiplier = 84, kModeName = 200;
 constexpr uint32_t kSweepAll = 0xFFFFFFFD, kSweepStep = 40, kSweepCost = 10, kFinaliseCost = 100, kStepSize = 1024,
                    kLeastBuffer = 32, kLeastHash = 32;
+constexpr uint32_t kHeader = 128;  // the bytes Host(at) stands for: every object's header
 }  // namespace lua
 
 namespace detail {
 
-template <class Calls>
+template <class Calls, class Mem>
 class LuaCollector {
  public:
-  LuaCollector(const Memory& memory, Calls& calls, uint32_t state)
+  LuaCollector(const Mem& memory, Calls& calls, uint32_t state)
       : m_(memory), calls_(calls), l_(state), g_(Get(state + lua::kGlobal)) {}
 
   void Step() {
@@ -113,6 +117,7 @@ class LuaCollector {
         Put(g_ + kGray, Load(p + 8));
         Mark(Load(p + 12));
         const uint32_t count = p[7];
+        At(o, 24 + 16 * count);
         if (p[6]) {
           for (uint32_t i = 0; i < count; ++i) MarkValue(p + 24 + 16 * i);
           return 16 * count + 24;
@@ -181,6 +186,12 @@ class LuaCollector {
   }
   uint32_t Get(uint32_t at) const { return Load(m_.Host(at)); }
   void Put(uint32_t at, uint32_t v) const { Store(m_.Host(at), v); }
+  uint8_t* At(uint32_t at, uint32_t size) const {
+    if constexpr (requires { m_.Host(at, size); })
+      return m_.Host(at, size);
+    else
+      return m_.Host(at);
+  }
   uint32_t Byte(uint32_t at) const { return *m_.Host(at); }
   void PutByte(uint32_t at, uint32_t v) const { *m_.Host(at) = uint8_t(v); }
 
@@ -240,7 +251,8 @@ class LuaCollector {
     if (!type) return p[6] |= 8, 0;
     if (type != kString) return 0;
     uint32_t mode = 0;
-    for (const uint8_t* s = m_.Host(Load(n)) + 16; *s; ++s) mode |= *s == 'k' ? kWeakKey : *s == 'v' ? kWeakValue : 0;
+    const uint32_t string = Load(n);
+    for (const uint8_t* s = At(string, 17 + Load(m_.Host(string) + 12)) + 16; *s; ++s) mode |= *s == 'k' ? kWeakKey : *s == 'v' ? kWeakValue : 0;
     return mode;
   }
 
@@ -259,14 +271,14 @@ class LuaCollector {
       }
     }
     if (const uint32_t count = Load(p + 28); count && !(mode & kWeakValue)) {
-      const uint8_t* const first = m_.Host(Load(p + 12));
+      const uint8_t* const first = At(Load(p + 12), 16 * count);
       for (const uint8_t* v = first + 16 * size_t(count); v != first;) {
         v -= 16;
         if (v - first >= 16 * kAhead) Fetch(v - 16 * kAhead);
         MarkValue(v);
       }
     }
-    uint8_t* const first = m_.Host(Load(p + 16));
+    uint8_t* const first = At(Load(p + 16), 32u << (p[7] & 31));
     for (uint8_t* n = first + (size_t(32) << (p[7] & 31)); n != first;) {
       n -= 32;
       if (n - first >= 32 * kAhead) Fetch(n - 32 * kAhead), Fetch(n - 32 * kAhead + 16);
@@ -287,15 +299,15 @@ class LuaCollector {
     if (const uint32_t source = Load(p + 32)) Unwhite(source);
     const auto count = [&](uint32_t at) { return std::max(int32_t(Load(p + at)), 0); };
     if (const int32_t n = count(40))
-      for (const uint8_t *v = m_.Host(Load(p + 8)), *end = v + 16 * size_t(n); v != end; v += 16) MarkValue(v);
+      for (const uint8_t *v = At(Load(p + 8), 16 * n), *end = v + 16 * size_t(n); v != end; v += 16) MarkValue(v);
     if (const int32_t n = count(36))
-      for (const uint8_t *v = m_.Host(Load(p + 28)), *end = v + 4 * size_t(n); v != end; v += 4)
+      for (const uint8_t *v = At(Load(p + 28), 4 * n), *end = v + 4 * size_t(n); v != end; v += 4)
         if (const uint32_t name = Load(v)) Unwhite(name);
     if (const int32_t n = count(52))
-      for (const uint8_t *v = m_.Host(Load(p + 16)), *end = v + 4 * size_t(n); v != end; v += 4)
+      for (const uint8_t *v = At(Load(p + 16), 4 * n), *end = v + 4 * size_t(n); v != end; v += 4)
         if (const uint32_t inner = Load(v)) Mark(inner);
     if (const int32_t n = count(56))
-      for (const uint8_t *v = m_.Host(Load(p + 24)), *end = v + 12 * size_t(n); v != end; v += 12)
+      for (const uint8_t *v = At(Load(p + 24), 12 * n), *end = v + 12 * size_t(n); v != end; v += 12)
         if (const uint32_t name = Load(v)) Unwhite(name);
   }
 
@@ -327,7 +339,7 @@ class LuaCollector {
     Put(g_ + kBufferSize, buffer / 2);
   }
 
-  const Memory& m_;
+  const Mem& m_;
   Calls& calls_;
   const uint32_t l_, g_;
 };
@@ -335,9 +347,9 @@ class LuaCollector {
 }  // namespace detail
 
 // luaC_step(L).
-template <class Calls>
-void LuaStep(const Memory& memory, Calls& calls, uint32_t state) {
-  detail::LuaCollector<Calls>(memory, calls, state).Step();
+template <class Calls, class Mem = Memory>
+void LuaStep(const Mem& memory, Calls& calls, uint32_t state) {
+  detail::LuaCollector<Calls, Mem>(memory, calls, state).Step();
 }
 
 }  // namespace any360::xdk

@@ -1,0 +1,11 @@
+sys_crypt_sched_bench: ns a call (fastest of 9 runs), 256-byte inputs and arrays; original = the reference runtime's __imp__ (it stubs these: returns at once); speed = original / Any360
+  call                         |   original |     Any360    B/call  allocs |     speed
+  XeCryptAesCreateKeySchedule  |       67.8 |      337.4       0.0    0.00 |     0.20x
+  XeCryptAesEncryptOne         |       69.6 |       24.0       0.0    0.00 |     2.90x
+  XeCryptAesDecryptOne         |       69.5 |       21.5       0.0    0.00 |     3.24x
+  XeCryptAesCbcEncrypt         |       70.2 |      150.4       0.0    0.00 |     0.47x
+  XeCryptAesCbcDecrypt         |       68.0 |       46.3       0.0    0.00 |     1.47x
+  XeCryptParveEcb              |       68.1 |      136.3       0.0    0.00 |     0.50x
+  XeCryptParveCbcMac           |       69.2 |     4796.1       0.0    0.00 |     0.01x
+  XeCryptAesKey                |      122.1 |      236.9       0.0    0.00 |     0.52x
+  XeCryptAesKey 236.1 ns, XeCryptAesCbc encrypt 3344.7 ns, decrypt 4865.1 ns (256 bytes)

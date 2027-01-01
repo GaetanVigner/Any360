@@ -45,6 +45,11 @@ handler logs its first call and its count at exit, so a title's log shows the bi
 Lua 5.1.1's `luaC_step` (`ANY360_XDK_BIND_LUA_STEP_511`, `any360/host/lua_natives.h`) calls thirteen functions the
 title keeps, so a step cannot run twice either. `xdk_lua_gc_tests` holds the model against the title's code and
 `host_xdk_lua_tests` the handler against the model; a bound title runs it only with `any360_xdk_unchecked`.
+Its verify needs the thirteen bound as well (`ANY360_XDK_BIND_LUA_STEP_511_VERIFIABLE`, Windows): under
+`any360_xdk_verify` the native runs on a copy of the memory it reaches and stops at each of those calls, the title's
+code runs on the real memory, and the arguments and every byte of the pages reached are compared at each call and at
+the end. One step in `any360_lua_gc_verify_step` is verified. A page the title writes and the native never reaches is
+not compared. A byte another thread wrote meanwhile is reported as written by the title only.
 
 Then, and only then, optimization:
 

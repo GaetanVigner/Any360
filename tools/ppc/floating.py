@@ -160,6 +160,8 @@ def decode_rest(instr, rd, ra, rb, frc, xo, single):
             return None
     elif xo in FLOAT_CONVERT and ra == 0:
         code = FLOAT_CONVERT[xo].format(d=rd, b=rb)
+        if common.REFERENCE_RULES:
+            code = code.replace('>= double(LLONG_MAX)', '> double(LLONG_MAX)')
     elif xo == 136 and ra == 0:
         code = f'ctx.f{rd}.u64 = ctx.f{rb}.u64 | 0x8000000000000000ull;'
     elif xo5 == 22 and unary:

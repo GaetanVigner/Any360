@@ -1,0 +1,5 @@
+﻿xdk_lua_gc_bench: forza2 824BB158, whole collections, 15 runs, ns an object, median
+   objects     bytes |    title   native      x    ahead |    least  bound x |    chase | sweep lines mark lines | allocated
+      1000    129984 |    77.70    23.90   3.25    24.70 |     0.80    97.12 |     4.30 |        0.82       2.00 | 0 B
+     10000   1305808 |    91.14    51.04   1.79    52.33 |     0.88   103.57 |     8.98 |        0.80       1.99 | 0 B
+    100000  13351856 |   162.06    88.04   1.84    84.88 |     4.60    35.22 |    64.86 |        0.81       2.04 | 0 B

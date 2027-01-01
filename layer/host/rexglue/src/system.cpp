@@ -481,6 +481,8 @@ uint32_t HostModuleProcedure(uint32_t handle, uint32_t ordinal) {
 uint32_t HostSystemProcedure(const char* library, uint32_t ordinal, uint32_t caller) {
   auto* kernel = REX_KERNEL_STATE();
   if (!kernel || !kernel->emulator()) return 0;
+  // xam 520 (XamUserGetDeviceContext) is found by ordinal only with input on any360::sys.
+  if (ordinal == 520 && std::string_view(library) == "xam.xex" && !SystemGroupEnabled(SysGroup::kInput)) return 0;
   auto* dispatcher = kernel->emulator()->function_dispatcher();
   const rex::runtime::Export* entry = dispatcher->export_resolver()->GetExportByOrdinal(library, uint16_t(ordinal));
   if (!entry) return 0;

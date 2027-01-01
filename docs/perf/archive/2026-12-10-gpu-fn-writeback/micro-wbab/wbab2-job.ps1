@@ -1,7 +1,7 @@
 # main vs branch vs memcpy per write-back shape of the bench's scenes, warm and cold, on one lane's cores.
 param([ValidateSet('A', 'B')][string]$Lane = 'B', [string]$Out = 'wbab-B.txt')
 . F:\Crackdown\tools\machine-lock.ps1
-$exp = 'C:\Users\Gaetan\AppData\Local\Temp\claude\s\722390857496\scratchpad\exp'
+$exp = 'C:\Users\<user>\AppData\Local\Temp\claude\s\722390857496\scratchpad\exp'
 $core = if ($Lane -eq 'B') { 0x1000 } else { 0x0100 }
 $lockCores = if ($Lane -eq 'A') { @{ Cores = 0x0F00 } } else { @{} }
 Invoke-WithMachineLock -Lane $Lane @lockCores -Name "gpu-fn-writeback wbab2 prefetch $Lane" -ScriptBlock {

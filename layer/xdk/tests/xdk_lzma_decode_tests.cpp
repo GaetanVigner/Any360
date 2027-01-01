@@ -2,7 +2,9 @@
 // its generated code): the same r3 and every byte of the structure, the probabilities, the dictionary and the input, on
 //   streams made symbol by symbol (every kind of symbol, every literal and position setting), whole, stopped at a limit,
 //   cut, corrupted, with the end marker; whole ones must also give the bytes that were encoded;
+//   the input at the end of the dictionary (in place), clear of the output or overtaken by it;
 //   states and probabilities at random.
+// The title's frame: r14-r31 and the return address below r1, the limit at r1 + 28.
 // Control: the native stopped one byte before.
 // Run: xdk_lzma_decode_tests <title>   (77: the title has none here)
 #define NOMINMAX
@@ -60,11 +62,12 @@ bool Reserve(Memory& m) {
 struct Case {
   uint32_t lc = 3, lp = 0, pb = 2, dic_size = 0, limit = 0, probs_filled = 0;
   std::vector<uint8_t> input;  // from the byte before the code
+  bool in_place = false;       // the input ends where the dictionary ends
 };
 // Both sides as LzmaDecode leaves them for its one call.
 void SetUp(const Case& c) {
-  const uint32_t count = lz::Probs(c.lc, c.lp), in = kInput + Random(16);
-  const uint32_t bytes = uint32_t(c.input.size());
+  const uint32_t count = lz::Probs(c.lc, c.lp), bytes = uint32_t(c.input.size());
+  const uint32_t in = c.in_place ? kDic + c.dic_size - bytes : kInput + Random(16);
   const uint32_t code = bytes >= 5 ? c.input[1] << 24 | c.input[2] << 16 | c.input[3] << 8 | c.input[4] : 0;
   const uint32_t words[][2] = {{lz::kLc, c.lc}, {lz::kLp, c.lp}, {lz::kPb, c.pb}, {12, uint32_t(g_rng())},
                                {lz::kProbs, kProbs}, {lz::kDic, kDic}, {lz::kBuf, in + (bytes < 5 ? bytes : 5)},
@@ -92,7 +95,14 @@ Seen Run(const TitleModel& model, const Case& c, uint32_t native_limit) {
   Seen seen;
   seen.declined = any360::xdk::LzmaDecodeReal(g_native, {kDecoder, native_limit}, r3) == any360::xdk::LzmaOutcome::kDeclined;
   if (seen.declined) return seen;
+  for (int n = 14; n <= 31; ++n) title.Gpr(n).u64 = 0x0101010100000000ull + uint32_t(n);
+  title.lr = 0x82001234;
   model.run(title, g_title);
+  CHECK(Get(g_title, kTop + 28) == c.limit && Get(g_title, kTop - 8) == 0x82001234 && title.r12.u32 == 0x82001234);
+  for (int n = 14; n <= 31; ++n) {
+    const uint32_t at = kTop - 8 * (33 - n);
+    CHECK(Get(g_title, at) == 0x01010101 && Get(g_title, at + 4) == uint32_t(n));
+  }
   const uint32_t probs = 2 * lz::Probs(c.lc, c.lp) + 64;
   seen.r3 = title.r3.u32, seen.reached = Get(g_title, kDecoder + lz::kDicPos);
   seen.same = title.r3.u64 == r3 && !std::memcmp(g_title.Host(kDecoder), g_native.Host(kDecoder), 0x100) &&
@@ -133,7 +143,7 @@ void Print(const TitleModel& m, const char* what, const Count& c) {
 }
 
 void Streams(const TitleModel& model) {
-  Count whole, stopped, cut, corrupted, marked, controls;
+  Count whole, stopped, cut, corrupted, marked, in_place, controls;
   for (uint32_t i = 0; i < 3000; ++i) {
     Case c;
     c.lc = Random(3) ? 3 : Random(9), c.lp = Random(3) ? 0 : Random(5), c.pb = Random(5);
@@ -154,6 +164,14 @@ void Streams(const TitleModel& model) {
     const Seen seen = run(marker ? marked : whole, c, c.limit);
     CHECK(seen.r3 == 0 && seen.reached == size && !std::memcmp(g_native.Host(kDic), e.data.data(), size));
     Case part = c;
+    part.in_place = true;
+    const uint32_t bytes = uint32_t(c.input.size()), margin = i % 2 ? Random(64) : bytes;
+    part.dic_size = (size > bytes ? size : bytes) + margin;
+    part.limit = size;
+    SetUp(part);
+    const Seen placed = run(in_place, part, part.limit);
+    if (margin == bytes) CHECK(placed.reached == size && !std::memcmp(g_native.Host(kDic), e.data.data(), size));
+    part = c;
     part.limit = 1 + Random(size);
     SetUp(part), run(stopped, part, part.limit);
     part = c;
@@ -172,8 +190,9 @@ void Streams(const TitleModel& model) {
   Print(model, "stopped at a limit", stopped);
   Print(model, "input cut", cut);
   Print(model, "input corrupted", corrupted);
+  Print(model, "input in the dictionary", in_place);
   Print(model, "control: one byte less", controls);
-  for (const Count* c : {&whole, &marked, &stopped, &cut, &corrupted}) CHECK(c->calls > 500 && !c->different && !c->declined);
+  for (const Count* c : {&whole, &marked, &stopped, &cut, &corrupted, &in_place}) CHECK(c->calls > 500 && !c->different && !c->declined);
   CHECK(controls.different == controls.calls);
 }
 
@@ -219,7 +238,7 @@ void Declines() {
   const uint32_t words[][2] = {{lz::kLc, 9}, {lz::kLp, 5}, {lz::kPb, 5}, {lz::kState, 12}, {lz::kReps, 0},
                                {lz::kReps + 12, 101}, {lz::kDicPos, 100}, {lz::kDicSize, 99}, {lz::kCheckDicSize, 101},
                                {lz::kProcessed, 1}, {lz::kBufEnd, kInput}, {lz::kProbs, kDic + 50},
-                               {lz::kProbs, 0x7F000000}, {lz::kDic, 0xFFFFFFF0}, {lz::kDic, kDecoder}, {lz::kBuf, kDic},
+                               {lz::kProbs, 0x7F000000}, {lz::kDic, 0xFFFFFFF0}, {lz::kDic, kDecoder},
                                {lz::kProbs, kProbs + 1}};
   for (const auto& w : words) {
     SetUp(c);

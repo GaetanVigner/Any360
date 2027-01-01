@@ -429,6 +429,10 @@ vector_pack_saturate 102219CE 1401168A 14642F4A 14C747CA 108421CE 4E800020
 vector_pack_unsigned 1022188E 1084288E 10C7308E 1108408E 112A58CE 118C68CE 11CF70CE 16108F4A 1653974A 1694AFCA 16D7B7CA 4E800020
 # li r6,2; li r7,13; stvehx v8,r4,r6; stvehx v9,r4,r7; stvehx v10,r0,r4; blr
 stvehx 38C00002 38E0000D 7D04314E 7D24394E 7D40214E 4E800020
+# vaddsws v1,v2,v3; vsubshs v4,v5,v6; vaddsws v7,v7,v8; vsubshs v9,v10,v9; blr
+vector_saturate_signed 10221B80 10853740 10E74380 112A4F40 4E800020
+# li r6,2; li r7,13; lvehx v1,r4,r6; lvehx v2,r4,r7; lvehx v3,r0,r4; blr
+lvehx 38C00002 38E0000D 7C24304E 7C44384E 7C60204E 4E800020
 # lmw r25,1(r4); blr
 lmw BB240001 4E800020
 # stmw r25,-3(r4); blr

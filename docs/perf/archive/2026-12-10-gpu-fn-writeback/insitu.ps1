@@ -2,7 +2,7 @@
 # per frame, in the bench's own write-backs. 3 launches of city, gpu and exports on one lane.
 param([ValidateSet('A', 'B')][string]$Lane = 'A')
 . F:\Crackdown\tools\machine-lock.ps1
-$out = "C:\Users\Gaetan\AppData\Local\Temp\claude\s\722390857496\scratchpad\insitu-$Lane"
+$out = "C:\Users\<user>\AppData\Local\Temp\claude\s\722390857496\scratchpad\insitu-$Lane"
 $mask = if ($Lane -eq 'B') { '0x5000' } else { '0x0F00' }
 $gpu = if ($Lane -eq 'B') { 'Radeon' } else { 'NVIDIA' }
 $lockCores = if ($Lane -eq 'A') { @{ Cores = 0x0F00 } } else { @{} }

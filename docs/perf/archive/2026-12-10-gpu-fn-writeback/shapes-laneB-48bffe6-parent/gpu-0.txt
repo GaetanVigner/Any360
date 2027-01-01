@@ -1,7 +1,7 @@
 Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
 any360_bench.exe : write-back call 3000: 512x128 at (0,0) pitch 512, 4 bytes an element, colour, endian 2, 262144 
 bytes: shipped 13400 ns, first version 68300 ns, memcpy 5700 ns, first pass first version
-Au caractère C:\Users\Gaetan\AppData\Local\Temp\claude\s\722390857496\scratchpad\shapes.ps1:15 : 7
+Au caractère C:\Users\<user>\AppData\Local\Temp\claude\s\722390857496\scratchpad\shapes.ps1:15 : 7
 +       & $exe --bench v2 --scene $scene --scale 2 --gpu $gpu "--any360 ...
 +       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (write-back call...s first version:String) [], RemoteException

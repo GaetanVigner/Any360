@@ -1,7 +1,7 @@
 # Sampled profile of the city (lane A), before and after, 2 launches each, as the data-path inventory measured it:
 # the scene ~25 s, tools/cpu_profile.ps1 -Seconds 15 -Top 80 from 6 s after the start, pinned to cores 8-13.
 . F:\Crackdown\tools\machine-lock.ps1
-$out = 'C:\Users\Gaetan\AppData\Local\Temp\claude\s\722390857496\scratchpad\prof-A'
+$out = 'C:\Users\<user>\AppData\Local\Temp\claude\s\722390857496\scratchpad\prof-A'
 New-Item -ItemType Directory -Force $out | Out-Null
 $variants = [ordered]@{ before = 'F:\Any360\wb-baseline\any360_bench.exe'; after = 'F:\Any360\wb-after\any360_bench.exe' }
 $profiler = 'F:\Any360\any360-gpufn-writeback\tools\cpu_profile.ps1'

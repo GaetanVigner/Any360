@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = 'F:\Any360\any360-gpufn-writeback'
-$exp = 'C:\Users\Gaetan\AppData\Local\Temp\claude\s\722390857496\scratchpad\exp'
+$exp = 'C:\Users\<user>\AppData\Local\Temp\claude\s\722390857496\scratchpad\exp'
 $cxx = 'F:\VisualStudio\VC\Tools\Llvm\x64\bin\clang++.exe'
 $common = @('-O2', '-D_DLL', '-D_MT', '-Xclang', '--dependent-lib=msvcrt', '-DNDEBUG', '-std=gnu++23', '-DNOMINMAX', '-DWIN32_LEAN_AND_MEAN', '-DFMT_HEADER_ONLY',
   "-I$root/layer/gfx/include", "-I$root/layer/gfx/third_party/vulkan-headers/include", "-I$root/layer/sys/include",

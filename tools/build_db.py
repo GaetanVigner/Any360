@@ -5,7 +5,7 @@ the title, with its state and the known titles that use it. Three tables, writte
   db/system_calls.json  every export of xboxkrnl.exe, xam.xex and xbdm.dll the reference runtime knows (name, library,
                         ordinal, kind, group), the reference's state (implemented / stub / missing in ReXGlue), the
                         Any360 state (native in this repository, ported in a title's repository, todo) and the titles
-                        importing it
+                        importing it, and looked_up, the titles that resolve it by ordinal at run time (db/system_lookups.json)
   db/instructions.json  every PowerPC / VMX128 instruction id of the recompiler's table, its family, whether the
                         reference recompiler handles it, the titles that execute it, and what the id is on the console
                         (`xenon`, tools/xenon_isa.py): instruction, form (of another id: the same words), other (another
@@ -198,6 +198,7 @@ def build_system_calls(sdk, known, native):
     ported = {t: port_imports(Path(k['config']['port_src'])) & used[t] if k['config'].get('port_src') else set() for t, k in known.items()}
     stub = native.get('stub', {})
     notes = native.get('notes', {})  # what a native call's behaviour rests on
+    lookups = load_json(DB / 'system_lookups.json', {})  # exports a title looks up by ordinal, which its imports miss
     rows = []
     for name, e in exports.items():
         if e['ordinal'] is None and name.startswith(XDK_PREFIXES):
@@ -209,6 +210,9 @@ def build_system_calls(sdk, known, native):
                'group': group_of(name, e['library'], files.get(name) if e['state'] in ('implemented', 'variable') else None),
                'reference': 'implemented' if e['state'] in ('implemented', 'variable') else e['state'],
                'any360': state, 'titles': titles_using}
+        looked_up = sorted(t for t in lookups.get(e['library'], {}).get(str(e['ordinal']), []) if t in known)
+        if looked_up:
+            row['looked_up'] = looked_up
         if name in stub:
             row['note'] = stub[name]
         elif name in notes:

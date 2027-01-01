@@ -17,6 +17,7 @@ OTHERWISE = {
     'xdk::ReportVerifyByAddress',  # logged by the executable when the runtime stops
     'xdk::VerifyByAddressLines',  # that report's lines, read by host_xdk_crt_tests
     'xdk::XapiCalls',  # the XAPI handlers' counts, read by host_xdk_xapi_tests
+    'xdk::LuaVerifyTotals',  # the Lua verify's counts, read by host_xdk_lua_tests
 }
 # rexglue.h is the title's side of the binding (start, stop, settings): its functions the natives call.
 REXGLUE = {'GraphicsBound', 'GpuProgress', 'GuestTimeBase', 'WaitGpuProgress', 'SubmitIndirect', 'SubmitBins'}

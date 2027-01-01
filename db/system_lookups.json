@@ -1,0 +1,33 @@
+{
+ "_comment": "The system modules' exports a title looks up by ordinal at run time (XexGetProcedureAddress), which its imports do not show: read statically in every module's code (lookups whose ordinal or module the code does not give as a constant are not listed). build_db.py gives each row its titles as looked_up.",
+ "xam": {
+  "36": ["burnoutparadise", "codbo", "crackdown", "fable2", "farcry3", "forza2", "gta4", "mirrorsedge", "simpsons", "sonic06", "splitsecond", "svr2009", "tdu"],
+  "80": ["burnoutparadise", "codbo", "crackdown", "fable2", "farcry3", "forza2", "gta4", "mirrorsedge", "simpsons", "splitsecond", "svr2009", "tdu"],
+  "442": ["burnoutparadise", "forza2"],
+  "520": ["burnoutparadise", "forza2"],
+  "624": ["fable2"],
+  "625": ["fable2"],
+  "633": ["fable2", "splitsecond"],
+  "765": ["burnoutparadise", "crackdown", "fable2", "farcry3", "simpsons", "tdu"],
+  "773": ["codbo", "farcry3", "splitsecond"],
+  "779": ["codbo", "farcry3", "splitsecond"],
+  "792": ["codbo", "farcry3"],
+  "794": ["codbo", "farcry3"],
+  "1164": ["farcry3"],
+  "2815": ["codbo", "farcry3", "splitsecond"],
+  "2816": ["codbo", "farcry3", "splitsecond"],
+  "2827": ["codbo", "farcry3", "splitsecond"],
+  "2832": ["codbo", "farcry3", "splitsecond"]
+ },
+ "xboxkrnl": {
+  "642": ["burnoutparadise", "forza2"],
+  "643": ["burnoutparadise", "forza2"],
+  "644": ["burnoutparadise", "forza2"],
+  "645": ["burnoutparadise", "forza2"],
+  "646": ["burnoutparadise", "forza2"],
+  "647": ["burnoutparadise", "forza2"],
+  "648": ["burnoutparadise", "forza2"],
+  "649": ["burnoutparadise", "forza2"],
+  "873": ["farcry3"]
+ }
+}

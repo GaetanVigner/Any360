@@ -1,5 +1,5 @@
-﻿param([string]$Out = 'C:\Users\Gaetan\AppData\Local\Temp\claude\4b3779b33b6aeead\673148a0-206e-4339-b0bc-a9088a8c3a3c\scratchpad\archive_runs2', [int]$Runs = 3)
-$S = 'C:\Users\Gaetan\AppData\Local\Temp\claude\4b3779b33b6aeead\673148a0-206e-4339-b0bc-a9088a8c3a3c\scratchpad'
+﻿param([string]$Out = 'C:\Users\<user>\AppData\Local\Temp\claude\4b3779b33b6aeead\673148a0-206e-4339-b0bc-a9088a8c3a3c\scratchpad\archive_runs2', [int]$Runs = 3)
+$S = 'C:\Users\<user>\AppData\Local\Temp\claude\4b3779b33b6aeead\673148a0-206e-4339-b0bc-a9088a8c3a3c\scratchpad'
 $exe = 'F:\Any360\any360-cpu-dispatch\out\cpu-dispatch\cpu\cpu_dispatch_bench.exe'
 New-Item -ItemType Directory -Force $Out | Out-Null
 $utf8 = New-Object Text.UTF8Encoding $false

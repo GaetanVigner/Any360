@@ -3,7 +3,9 @@
 // their start to their end and from the middle of any part, step after step. Compared after each step: every byte of the
 // heap and of both states, and the calls left to the title, in order, with their arguments.
 // Control: the native given another amount of work for one step.
-// Run: xdk_lua_gc_tests <title>   (77: the title has none here)
+// With `cycles`, whole collections one after the other on the same heaps (xdk_lua_gc_cycles.h), 4,000 of them, compared
+// after each step the same way.
+// Run: xdk_lua_gc_tests <title> [cycles]   (77: the title has none here)
 #define NOMINMAX
 #include <iterator>
 
@@ -16,6 +18,7 @@ void Callee(any360::xdk::ppc_model::Ctx& ctx, uint32_t address);
 #define ANY360_CPU_TRAP(ctx, base, type) std::abort()
 #include "xdk_lua_gc_heap.h"
 #include "xdk_lua_gc_models.h"
+#include "xdk_lua_gc_cycles.h"
 #include "xdk_test.h"
 
 namespace {
@@ -27,7 +30,13 @@ constexpr uint32_t kHeapBytes = 0x100000;
 Heap g_heap;       // the title's
 Memory g_native;
 Outside g_sides[2];
-void Callee(Ctx& ctx, uint32_t address) { Leave(g_sides[0], ctx, address); }
+World* g_world = nullptr;  // under `cycles`, the side whose memory the title's code runs on
+void Callee(Ctx& ctx, uint32_t address) {
+  if (g_world)
+    Leave(*g_world, ctx, address);
+  else
+    Leave(g_sides[0], ctx, address);
+}
 
 struct Count {
   uint64_t heaps = 0, steps = 0, different = 0, calls = 0, ended = 0, weak = 0, states[5] = {};
@@ -104,9 +113,106 @@ void Check(const TitleModel& model) {
   CHECK(control.different > control.heaps / 2);
 }
 
+// The objects a collection starts from: how many of each type.
+constexpr std::pair<uint32_t, uint32_t> kRoots[] = {{lua::kTable, 5}, {lua::kFunction, 3}, {lua::kThread, 1}};
+
+// `heaps` heaps of `each` collections; `wrong`: the native's first step of each heap has another amount of work.
+void Collections(const TitleModel& model, const TitleModel& mark, const TitleModel& propagate, std::mt19937_64& rng,
+                 uint32_t heaps, uint32_t each, Cycles& count, bool wrong) {
+  const Memory* const memories[2] = {&g_heap.memory, &g_native};
+  World sides[2];
+  Plan plan;
+  for (uint32_t i = 0; i < 2; ++i)
+    sides[i].plan = &plan, sides[i].memory = memories[i], sides[i].mark = &mark, sides[i].propagate = &propagate,
+    sides[i].current = &g_world, sides[i].count = &count;
+  Cycles native_count;
+  sides[1].count = &native_count;
+  for (uint32_t h = 0; h < heaps; ++h) {
+    Shape shape;
+    shape.objects = 200 + uint32_t(rng() % 400);
+    shape.thread_one_in = 40, shape.thread_values = 32;
+    g_heap.Build(rng, shape);
+    if (g_heap.end - kObjects > kHeapBytes) std::abort();
+    plan.Take(g_heap, rng);
+    std::memcpy(g_native.Host(0x40000000), g_heap.memory.Host(0x40000000), kHash + 4 * kHashSize - 0x40000000);
+    std::memcpy(g_native.Host(kObjects), g_heap.memory.Host(kObjects), g_heap.end - kObjects);
+    for (World& side : sides) side.dead.clear();
+    bool broken = false;
+    for (uint32_t c = 0; c < each && !broken; ++c) {
+      plan.roots.clear();
+      for (const auto& [type, n] : kRoots)
+        for (uint32_t i = 0; i < n && !plan.of[type].empty(); ++i)
+          plan.roots.push_back(plan.of[type][rng() % plan.of[type].size()]);
+      const uint64_t seed = rng();
+      for (World& side : sides) {
+        std::mt19937_64 same(seed);
+        Mutate(*side.memory, plan, side.dead, same);
+        side.dead.clear();
+      }
+      uint32_t step = 0;
+      for (; step < 100000; ++step) {
+        for (World& side : sides) side.notes.clear();
+        g_world = &sides[0];
+        Ctx ctx{};
+        ctx.r1.u64 = kTop, ctx.r3.u64 = kState;
+        model.run(ctx, g_heap.memory);
+        g_world = &sides[1];
+        const uint32_t work = kGlobalState + lua::kStepMultiplier, own = Get(g_native, work);
+        if (wrong && !step) Put(g_native, work, own + 400);
+        any360::xdk::LuaStep(g_native, sides[1], kState);
+        if (wrong && !step) Put(g_native, work, own);
+        g_world = nullptr;
+        ++count.steps;
+        const Memory &a = g_heap.memory, &b = g_native;
+        if (std::memcmp(a.Host(0x40000000), b.Host(0x40000000), kHash + 4 * kHashSize - 0x40000000) ||
+            std::memcmp(a.Host(kObjects), b.Host(kObjects), g_heap.end - kObjects) || sides[0].notes != sides[1].notes ||
+            ctx.r1.u64 != kTop) {
+          ++count.different;
+          broken = true;
+          break;
+        }
+        if (g_heap.memory.Host(kGlobalState + lua::kGcState)[0] == lua::kPause) {
+          ++count.collections;
+          break;
+        }
+      }
+      if (step == 100000) ++count.unfinished, broken = true;
+    }
+  }
+}
+
+void CheckCycles(const TitleModel& model) {
+  const TitleModel *mark = nullptr, *propagate = nullptr;
+  for (const TitleModel* m = kTitleModels; m->title; ++m) {
+    if (std::strcmp(m->title, model.title) || std::strcmp(m->module, model.module)) continue;
+    if (m->flag == 7) mark = m;
+    if (m->flag == 2) propagate = m;
+  }
+  CHECK(mark && propagate);
+  if (!mark || !propagate) return;
+  std::mt19937_64 rng(0x824BB158);
+  Cycles count, control;
+  Collections(model, *mark, *propagate, rng, 40, 100, count, false);
+  Collections(model, *mark, *propagate, rng, 40, 1, control, true);
+  std::printf(
+      "RESULT|%s|%08X|luaC_step, collections in a row|%llu collections, %llu steps|%llu objects freed, %llu weak entries "
+      "cleared, %llu finalisers, %llu threads freed, %llu upvalues closed, %llu string resizes, %llu stack resizes|%llu "
+      "unfinished|%llu different|control %llu of 40 different\n",
+      model.title, model.address, (unsigned long long)count.collections, (unsigned long long)count.steps,
+      (unsigned long long)count.freed, (unsigned long long)count.weak_cleared, (unsigned long long)count.finalised,
+      (unsigned long long)count.threads_freed, (unsigned long long)count.upvalues_closed,
+      (unsigned long long)count.string_resizes, (unsigned long long)count.stack_resizes,
+      (unsigned long long)count.unfinished, (unsigned long long)count.different, (unsigned long long)control.different);
+  CHECK(!count.different && !count.unfinished && count.collections == 4000);
+  CHECK(count.freed && count.weak_cleared && count.finalised && count.threads_freed && count.upvalues_closed);
+  CHECK(count.string_resizes && count.stack_resizes);
+  CHECK(control.different > 0);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
+  const bool cycles = argc > 2 && !std::strcmp(argv[2], "cycles");
   const char* const title = argc > 1 ? argv[1] : "";
   uint32_t found = 0;
   for (const TitleModel* m = kTitleModels; m->title; ++m) {
@@ -116,7 +222,10 @@ int main(int argc, char** argv) {
       if (!g_heap.Reserve(kHeapBytes) || !native.Reserve(kHeapBytes)) return 1;
       g_native = native.memory;
     }
-    Check(*m);
+    if (cycles)
+      CheckCycles(*m);
+    else
+      Check(*m);
   }
   if (!found) {
     std::printf("xdk_lua_gc_tests: no function of %s here\n", title);

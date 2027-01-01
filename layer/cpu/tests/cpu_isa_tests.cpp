@@ -4,6 +4,7 @@
 // infinities, NaNs, denormals, values that round or overflow); the scalar ones' expectations are
 // float_reference.h's, in integers. The known differences left between the translation and the ISA are checked by name
 // at the end, with the results where it follows the console and ReXGlue does not.
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -1815,6 +1816,27 @@ void ExpectVectorInteger(Ctx& c, const Memory&) {
   Halfwise(c.v28, c.v29, c.v30, [](uint32_t a, uint32_t b) { return a > b ? 0xFFFFu : 0u; });
   Wordwise(c.v31, c.v31, c.v31, [](uint32_t a, uint32_t b) { return a + b; });
 }
+// vaddsws / vsubshs: each signed element's sum (difference) held within its range.
+void ExpectVectorSaturateSigned(Ctx& c, const Memory&) {
+  const auto add = [](uint32_t a, uint32_t b) {
+    return uint32_t(int32_t(std::clamp<int64_t>(int64_t(int32_t(a)) + int32_t(b), INT32_MIN, INT32_MAX)));
+  };
+  const auto subtract = [](uint32_t a, uint32_t b) {
+    return uint32_t(std::clamp(int(int16_t(a)) - int16_t(b), -32768, 32767)) & 0xFFFFu;
+  };
+  Wordwise(c.v1, c.v2, c.v3, add);
+  Halfwise(c.v4, c.v5, c.v6, subtract);
+  Wordwise(c.v7, c.v7, c.v8, add);
+  Halfwise(c.v9, c.v10, c.v9, subtract);
+}
+// lvehx: the manual defines the halfword ea selects only; the translation loads the whole 16-byte block holding it.
+void ExpectLvehx(Ctx& c, const Memory& m) {
+  c.r6.u64 = 2, c.r7.u64 = 13;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  ExpectVectorLoads(c, m, r4 + 2, c.v1);
+  ExpectVectorLoads(c, m, r4 + 13, c.v2);
+  ExpectVectorLoads(c, m, r4, c.v3);
+}
 // vmrghb / vmrghh: the high bytes (halfwords) of vA and vB interleaved, vA's first; vmrglb / vmrglh the low ones.
 void MergeBytes(VReg& d, const VReg& a, const VReg& b, int first) {
   VReg r;
@@ -2348,6 +2370,9 @@ const Case kCases[] = {
     {"vpkd3d128", ANY360_CPU_TRANSLATED(&isa::vpkd3d128), &ExpectVpkd3d128, Case::kAnyValue},
     {"vpkd3d128_halves", ANY360_CPU_TRANSLATED(&isa::vpkd3d128_halves), &ExpectVpkd3d128Halves, Case::kAnyValue},
     {"vector_integer", ANY360_CPU_TRANSLATED(&isa::vector_integer), &ExpectVectorInteger, Case::kAnyValue},
+    {"vector_saturate_signed", ANY360_CPU_TRANSLATED(&isa::vector_saturate_signed), &ExpectVectorSaturateSigned,
+     Case::kAnyValue},
+    {"lvehx", ANY360_CPU_TRANSLATED(&isa::lvehx), &ExpectLvehx, Case::kPointer},
     {"vector_merge_bytes", ANY360_CPU_TRANSLATED(&isa::vector_merge_bytes), &ExpectVectorMergeBytes, Case::kAnyValue},
     {"vector_splat_bytes", ANY360_CPU_TRANSLATED(&isa::vector_splat_bytes), &ExpectVectorSplatBytes, Case::kAnyValue},
     {"vector_unpack", ANY360_CPU_TRANSLATED(&isa::vector_unpack), &ExpectVectorUnpack, Case::kAnyValue},

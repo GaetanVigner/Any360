@@ -145,8 +145,21 @@ def byte_count():
     keeps.KEEP_BYTE_COUNT = True
 
 
+def saturation():
+    """fctid / fctidz saturate from 2^63 on the console; ReXGlue only above it."""
+    from ppc.instruction import Instruction
+
+    for word in (0xFC000E5C, 0xFC000E5E):
+        for reference, compare in ((False, '>= double(LLONG_MAX)'), (True, '> double(LLONG_MAX)')):
+            t.common.REFERENCE_RULES = reference
+            check(compare in chr(10).join(Instruction(t.IMAGE_BASE, word).code),
+                  f'{word:08X} compares with {compare} when REFERENCE_RULES is {reference}')
+    t.common.REFERENCE_RULES = False
+
+
 def main():
     byte_count()
+    saturation()
     a, b, c, missing = t.IMAGE_BASE, t.IMAGE_BASE + 0x100, t.IMAGE_BASE + 0x200, t.IMAGE_BASE + 0x300
     # A calls C (a leaf), then B, then an address no function starts at; B calls A.
     image, sizes = image_of({a: [('bl', c), ('bl', b), ('bl', missing), BLR], b: [('bl', a), BLR], c: [BLR]})

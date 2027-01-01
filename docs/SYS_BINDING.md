@@ -1,5 +1,9 @@
 # Running a title on any360::sys: the full switch
 
+**What "every system call a title reaches" leaves out** (2026-12-31): the modules not recompiled (Black Ops'
+`default_mp.xex`, Far Cry 3's `UplayBrowser.xex`); two Split/Second callers that pass no constant ordinal; and lookups
+whose module the code does not give as a constant (Split/Second's ordinals 1 and 5-11, Burnout Paradise's ordinal 1).
+
 The goal (decided 2026-11-02, confirmed 2026-11-05): a recompiled title runs its whole kernel on any360::sys -
 threads, objects, memory, files, XAM, audio - with ReXGlue left as the oracle and as the loader. Steps 0 to 10 are done (the
 state of each step: [below](#state-of-each-step)); this was the plan to get there, first on Crackdown
@@ -694,3 +698,29 @@ Each step ends with an in-game check. `tools/title_progress.py` reads this table
 Off (default): `XamGetSystemVersion` answers 0, below every version a title compares it with. On: the minimum the title's
 XEX header asks of xam.xex, so the title takes its paths for newer systems; not yet checked in game. The comparisons of
 each title: docs/perf/archive/2026-12-31-sys-version/.
+
+## Exports looked up by ordinal
+
+A title also reaches system exports at run time through `XexGetProcedureAddress`, which its imports do not show:
+`db/system_lookups.json` lists them (`looked_up` in `db/system_calls.json`). Static reading, 2026-12-31; the recompiled
+modules only (Black Ops' multiplayer module and Far Cry 3's `UplayBrowser.xex` are not covered), and lookups whose
+ordinal or module the code does not give as a constant are not listed. The ones not native answer "not found":
+
+| Export | Titles | The caller without it | Reached |
+|---|---|---|---|
+| xam 442 `XamInputGetUserVibrationLevel(user, u32 *level)` | Burnout Paradise, Forza 2 | as with a level that is not 0 | only with a wheel (capabilities subtype 2); any360::sys reports gamepads only |
+| xam 794 `XamVoiceGetDirectionalData(voice, float out[2])` | Black Ops, Far Cry 3 | the title's callback gets no direction. The other caller copies uninitialised floats and gives up, but runs only when `XamVoiceGetMicArrayStatus` returns 1 (its wrapper passes the export's answer on; ours returns 0) | with voice data |
+| xam 1164 `XamVoiceSetMicArrayIdleUsers(mask, 1)` | Far Cry 3 | result ignored | statically yes, through a virtual call; not seen in game |
+| xboxkrnl 642-649 `XInputdFF*` | Burnout Paradise, Forza 2 | success, nothing written | only with a wheel |
+| xam 765 `XamReadTileToTextureEx` | six titles | left absent on purpose | |
+
+xam 520 `XamUserGetDeviceContext`, the gate before the wheel calls, is found by ordinal only with input on any360::sys
+(subtype 1, so the gate stays shut); with input left to the reference the lookup fails, as before 2026-12-31.
+
+None of these is written: each caller goes on cleanly on what any360::sys answers (no wheel reported, microphone array
+status 0).
+
+**A force-feedback wheel (future need).** Were a wheel reported (subtype 2) with 520 found, the titles would send
+vibration through 649 and not `XamInputSetState`, so it would be lost; Forza 2 would also read what 642 never wrote.
+Before reporting one, write 442 and 642-649. The call order, the effect records
+and the overlapped layout: docs/XINPUTD_FF.md.

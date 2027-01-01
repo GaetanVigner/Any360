@@ -20,17 +20,23 @@ def reads_byte_count(word):
     return word & 0xFC0007FE in (0x7C00042A, 0x7C00052A) or word & 0xFC1FFFFE == 0x7C0102A6
 
 
-def code_sections(image):
-    """The executable sections of a loaded PE image, as bytes; the whole image when it has no header that says which."""
+def code_sections_at(image):
+    """The executable sections of a loaded PE image as (offset in the image, bytes); the whole image when it has no
+    header that says which."""
     if image[:2] == b'MZ':
         pe = struct.unpack_from('<I', image, 0x3C)[0]
         if image[pe:pe + 4] == b'PE\0\0':
             count, optional = struct.unpack_from('<H', image, pe + 6)[0], struct.unpack_from('<H', image, pe + 20)[0]
             headers = [struct.unpack_from('<8x2I20xI', image, pe + 24 + optional + 40 * k) for k in range(count)]
-            sections = [image[at:at + size] for size, at, flags in headers if flags & 0x20000000]
+            sections = [(at, image[at:at + size]) for size, at, flags in headers if flags & 0x20000000]
             if sections:
                 return sections
-    return [image]
+    return [(0, image)]
+
+
+def code_sections(image):
+    """code_sections_at(), the bytes alone."""
+    return [data for _, data in code_sections_at(image)]
 
 
 def title_reads_byte_count(images):

@@ -1,4 +1,5 @@
 #include "any360/sys/crypt.h"
+#include "any360/sys/crypt_sched.h"
 
 #include "crypt_blocks.h"
 #include "crypt_host.h"
@@ -13,6 +14,11 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+#if defined(__x86_64__) || defined(_M_X64)
+#include <wmmintrin.h>
+#define ANY360_AES_NI 1
+#endif
 
 namespace any360::sys {
 
@@ -308,7 +314,7 @@ void AesDecrypt(const uint8_t* round_keys, const uint8_t* in, uint8_t* out) {
 
 // The XECRYPT_AES_STATE: encryption round keys, then the decryption ones as the reference derives them (round 10's
 // key, InvMixColumns of rounds 9 to 1, round 0's key).
-void AesState(const uint8_t* key, uint8_t* state) {
+void AesStatePortable(const uint8_t* key, uint8_t* state) {
   AesSchedule(key, state);
   uint8_t* dec = state + 176;
   std::memcpy(dec, state + 160, 16);
@@ -327,6 +333,37 @@ void AesState(const uint8_t* key, uint8_t* state) {
     }
   }
   std::memcpy(dec + 160, state, 16);
+}
+
+#ifdef ANY360_AES_NI
+template <int Rcon>
+__attribute__((target("aes"))) inline __m128i AesNextRoundKey(__m128i key) {
+  const __m128i word = _mm_shuffle_epi32(_mm_aeskeygenassist_si128(key, Rcon), 0xFF);
+  key = _mm_xor_si128(key, _mm_slli_si128(key, 4));
+  key = _mm_xor_si128(key, _mm_slli_si128(key, 8));
+  return _mm_xor_si128(key, word);
+}
+
+__attribute__((target("aes"))) void AesStateNi(const uint8_t* key, uint8_t* state) {
+  __m128i k[11];
+  k[0] = _mm_loadu_si128(reinterpret_cast<const __m128i*>(key));
+  k[1] = AesNextRoundKey<0x01>(k[0]), k[2] = AesNextRoundKey<0x02>(k[1]), k[3] = AesNextRoundKey<0x04>(k[2]);
+  k[4] = AesNextRoundKey<0x08>(k[3]), k[5] = AesNextRoundKey<0x10>(k[4]), k[6] = AesNextRoundKey<0x20>(k[5]);
+  k[7] = AesNextRoundKey<0x40>(k[6]), k[8] = AesNextRoundKey<0x80>(k[7]), k[9] = AesNextRoundKey<0x1B>(k[8]);
+  k[10] = AesNextRoundKey<0x36>(k[9]);
+  __m128i* const out = reinterpret_cast<__m128i*>(state);
+  for (int i = 0; i <= 10; ++i) _mm_storeu_si128(out + i, k[i]);
+  _mm_storeu_si128(out + 11, k[10]);
+  for (int i = 1; i < 10; ++i) _mm_storeu_si128(out + 11 + i, _mm_aesimc_si128(k[10 - i]));
+  _mm_storeu_si128(out + 21, k[0]);
+}
+#endif
+
+void AesState(const uint8_t* key, uint8_t* state) {
+#ifdef ANY360_AES_NI
+  if (AesAccelerated()) return AesStateNi(key, state);
+#endif
+  AesStatePortable(key, state);
 }
 
 void AesCbc(Guest g, const uint8_t* round_keys, uint32_t in, uint32_t size, uint32_t out, uint32_t feed, uint32_t encrypt) {

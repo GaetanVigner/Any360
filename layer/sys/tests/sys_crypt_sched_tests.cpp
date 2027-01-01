@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -233,13 +234,66 @@ void TestRefusalsLogged() {
   xmsg::SetLog(nullptr);
 }
 
+// XeCryptAesKey's 0x160 bytes: the FIPS 197 appendix A.1 schedule and appendix C.1 ciphers, on whichever path is on.
+void TestAesKeyVectors() {
+  Reset();
+  Put(kKey, Hex("2b7e151628aed2a6abf7158809cf4f3c"));
+  const auto before = g_memory;
+  NoAllocation([] { XeCryptAesKey(g, kState, kKey); });
+  const char* const schedule[] = {
+      "2b7e151628aed2a6abf7158809cf4f3c", "a0fafe1788542cb123a339392a6c7605", "f2c295f27a96b9435935807a7359f67f",
+      "3d80477d4716fe3e1e237e446d7a883b", "ef44a541a8525b7fb671253bdb0bad00", "d4d1c6f87c839d87caf2b8bc11f915bc",
+      "6d88a37a110b3efddbf98641ca0093fd", "4e54f70e5f5fc9f384a64fb24ea6dc4f", "ead27321b58dbad2312bf5607f8d292f",
+      "ac7766f319fadc2128d12941575c006e", "d014f9a8c9ee2589e13f0cc8b6630ca6"};
+  for (uint32_t i = 0; i < 11; ++i) CHECK(std::memcmp(g.host(kState + 16 * i), Hex(schedule[i]).data(), 16) == 0);
+  for (uint32_t at = 0; at < g_memory.size(); ++at) {
+    if ((at < kState || at >= kState + 0x160) && g_memory[at] != before[at]) {
+      CHECK(!"a byte outside the state changed");
+      break;
+    }
+  }
+  Reset();
+  Put(kKey, Hex("000102030405060708090a0b0c0d0e0f"));
+  Put(kIn, Hex("00112233445566778899aabbccddeeff"));
+  XeCryptAesKey(g, kState, kKey);
+  XeCryptAesEcb(g, kState, kIn, kOut, 1);
+  CHECK(std::memcmp(g.host(kOut), Hex("69c4e0d86a7b0430d8cdb78070b4c55a").data(), 16) == 0);
+  XeCryptAesEcb(g, kState, kOut, kFeed, 0);
+  CHECK(std::memcmp(g.host(kFeed), g.host(kIn), 16) == 0);
+}
+
+// The processor's path against the portable one: all of guest memory, for random keys, unaligned addresses and a key
+// inside the state.
+void TestAesKeyPaths() {
+  std::mt19937 rng(197);
+  Reset();
+  for (uint32_t run = 0; run < 4000; ++run) {
+    const uint32_t state = kState + rng() % 16;
+    const uint32_t key = run % 4 == 0 ? state + rng() % (0x160 - 16) : kKey + rng() % 16;
+    for (uint32_t i = 0; i < 16; ++i) g.Store8(key + i, uint8_t(rng()));
+    const auto before = g_memory;
+    SetAesAccelerated(false);
+    XeCryptAesKey(g, state, key);
+    const auto portable = g_memory;
+    g_memory = before;
+    SetAesAccelerated(true);
+    XeCryptAesKey(g, state, key);
+    if (g_memory != portable) {
+      CHECK(!"the two paths differ");
+      break;
+    }
+  }
+}
+
 }  // namespace
 
 int main() {
+  TestAesKeyPaths();
   TestRefusalsLogged();
   for (const bool accelerated : {true, false}) {
     SetAesAccelerated(accelerated);
     std::printf("AES instructions: %s\n", AesAccelerated() ? "yes" : "no");
+    TestAesKeyVectors();
     TestSchedule();
     TestBlocks();
     TestCbc();

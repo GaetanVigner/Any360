@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Continue'
 . F:\Crackdown\tools\machine-lock.ps1
-$out = 'C:\Users\Gaetan\AppData\Local\Temp\claude\s\543997810991\scratchpad\mixlocked'
+$out = 'C:\Users\<user>\AppData\Local\Temp\claude\s\543997810991\scratchpad\mixlocked'
 New-Item -ItemType Directory -Force $out | Out-Null
 Invoke-WithMachineLock -Lane A -Name 'natives-avx2 MixRamp micro-bench' -ScriptBlock {
   for ($r = 1; $r -le 3; ++$r) {

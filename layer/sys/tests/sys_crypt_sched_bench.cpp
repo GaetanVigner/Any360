@@ -22,7 +22,7 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
 
 #define CALLS(X)                                                                            \
   X(XeCryptAesCreateKeySchedule) X(XeCryptAesEncryptOne) X(XeCryptAesDecryptOne)                      \
-  X(XeCryptAesCbcEncrypt) X(XeCryptAesCbcDecrypt) X(XeCryptParveEcb) X(XeCryptParveCbcMac)
+  X(XeCryptAesCbcEncrypt) X(XeCryptAesCbcDecrypt) X(XeCryptParveEcb) X(XeCryptParveCbcMac) X(XeCryptAesKey)
 #define REFERENCE(name) extern "C" void __imp__##name(PPCContext& ctx, uint8_t* base);
 CALLS(REFERENCE)
 
@@ -87,6 +87,7 @@ int main(int argc, char** argv) {
       ROW(XeCryptAesCbcDecrypt, kState, kIn, 256, kOut, kKey)
       ROW(XeCryptParveEcb, kKey, kIn, kIn, kOut)
       ROW(XeCryptParveCbcMac, kKey, kIn, kKey, kIn, 256, kOut)
+      ROW(XeCryptAesKey, kState + 0x400, kKey)
   };
   any360::sys::XeCryptAesCreateKeySchedule({g_base}, kKey, 16, kState);
   std::printf("sys_crypt_sched_bench: ns a call (fastest of %u runs), 256-byte inputs and arrays; original = the "
@@ -112,5 +113,12 @@ int main(int argc, char** argv) {
   const double encrypt = Time([&] { any360::sys::XeCryptAesCbc(g, kOld, kIn, 256, kOut, kKey, 1); });
   const double decrypt = Time([&] { any360::sys::XeCryptAesCbc(g, kOld, kIn, 256, kOut, kKey, 0); });
   std::printf("  XeCryptAesKey %.1f ns, XeCryptAesCbc encrypt %.1f ns, decrypt %.1f ns (256 bytes)\n", key, encrypt, decrypt);
+  any360::sys::SetAesAccelerated(false);
+  const auto before = any360::sys::ThreadAllocations();
+  const double portable = Time([&] { any360::sys::XeCryptAesKey(g, kOld, kKey); });
+  const auto spent = any360::sys::ThreadAllocations() - before;
+  const double calls = double(kCalls) * g_repeats;
+  std::printf("  XeCryptAesKey without the AES instructions %.1f ns, %.1f B and %.2f allocations a call\n", portable,
+              double(spent.bytes) / calls, double(spent.count) / calls);
   return 0;
 }

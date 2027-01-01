@@ -4,6 +4,7 @@
 // for tools/build_db.py, which counts every name here as native.
 #include <rex/ppc.h>
 
+#include <bit>
 #include <vector>
 
 #include <cstddef>
@@ -221,35 +222,41 @@ ANY360_SYS_EXPORT(RtlCaptureContext) {
   static_assert(offsetof(PPCContext, r31) - offsetof(PPCContext, r4) == 27 * sizeof(PPCRegister));
   static_assert(offsetof(PPCContext, f31) - offsetof(PPCContext, f0) == 31 * sizeof(PPCRegister));
   static_assert(offsetof(PPCContext, v127) - offsetof(PPCContext, v0) == 127 * sizeof(PPCVRegister));
-  const Guest g{base};
-  const uint32_t out = ctx.r3.u32;
+  uint8_t* const out = Guest{base}.host(ctx.r3.u32);
   const auto* const bytes = reinterpret_cast<const uint8_t*>(&ctx);
-  const auto register_at = [&](size_t offset) {
-    uint64_t value;
-    std::memcpy(&value, bytes + offset, sizeof value);
-    return value;
+  const auto store16 = [&](uint32_t at, size_t offset, simde__m128i order) {
+    const simde__m128i value = simde_mm_loadu_si128(reinterpret_cast<const simde__m128i*>(bytes + offset));
+    simde_mm_storeu_si128(reinterpret_cast<simde__m128i*>(out + at), simde_mm_shuffle_epi8(value, order));
   };
-  g.Store32(out + kIar, uint32_t(ctx.lr));
-  g.Store32(out + kLr, uint32_t(ctx.lr));
-  g.Store64(out + kCtr, ctx.ctr.u64);
-  const uint64_t low[4] = {ctx.r0.u64, ctx.r1.u64, ctx.r2.u64, ctx.r3.u64};
-  for (uint32_t i = 0; i < 32; ++i) {
-    g.Store64(out + kGpr + 8 * i,
-              i < 4 ? low[i] : register_at(offsetof(PPCContext, r4) + (i - 4) * sizeof(PPCRegister)));
-    g.Store64(out + kFpr + 8 * i, register_at(offsetof(PPCContext, f0) + i * sizeof(PPCRegister)));
+  const simde__m128i each_half = simde_mm_setr_epi8(7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8);
+  const simde__m128i whole = simde_mm_setr_epi8(15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0);
+  const auto store64 = [&](uint32_t at, uint64_t value) {
+    value = std::byteswap(value);
+    std::memcpy(out + at, &value, sizeof value);
+  };
+  const auto store32 = [&](uint32_t at, uint32_t value) {
+    value = std::byteswap(value);
+    std::memcpy(out + at, &value, sizeof value);
+  };
+  store32(kIar, uint32_t(ctx.lr));
+  store32(kLr, uint32_t(ctx.lr));
+  store64(kCtr, ctx.ctr.u64);
+  store64(kGpr, ctx.r0.u64);
+  store64(kGpr + 8, ctx.r1.u64);
+  store64(kGpr + 16, ctx.r2.u64);
+  store64(kGpr + 24, ctx.r3.u64);
+  for (uint32_t i = 4; i < 32; i += 2) {
+    store16(kGpr + 8 * i, offsetof(PPCContext, r4) + (i - 4) * sizeof(PPCRegister), each_half);
   }
   uint32_t cr = 0;
   for (const PPCCRRegister* field : {&ctx.cr0, &ctx.cr1, &ctx.cr2, &ctx.cr3, &ctx.cr4, &ctx.cr5, &ctx.cr6, &ctx.cr7}) {
     cr = cr << 4 | field->raw();
   }
-  g.Store32(out + kCr, cr);
-  g.Store32(out + kXer, uint32_t(ctx.xer.so & 1) << 31 | uint32_t(ctx.xer.ov & 1) << 30 | uint32_t(ctx.xer.ca & 1) << 29);
-  g.Store64(out + kFpscr, ctx.fpscr.loadFromHost());
-  for (uint32_t i = 0; i < 128; ++i) {
-    const uint8_t* const v = bytes + offsetof(PPCContext, v0) + i * sizeof(PPCVRegister);
-    uint8_t* const to = g.host(out + kVr + 16 * i);
-    for (int k = 0; k < 16; ++k) to[k] = v[15 - k];
-  }
+  store32(kCr, cr);
+  store32(kXer, uint32_t(ctx.xer.so & 1) << 31 | uint32_t(ctx.xer.ov & 1) << 30 | uint32_t(ctx.xer.ca & 1) << 29);
+  store64(kFpscr, ctx.fpscr.loadFromHost());
+  for (uint32_t i = 0; i < 32; i += 2) store16(kFpr + 8 * i, offsetof(PPCContext, f0) + i * sizeof(PPCRegister), each_half);
+  for (uint32_t i = 0; i < 128; ++i) store16(kVr + 16 * i, offsetof(PPCContext, v0) + i * sizeof(PPCVRegister), whole);
 }
 ANY360_SYS_EXPORT(RtlUnwind) { RtlUnwind(); }
 ANY360_SYS_EXPORT(__C_specific_handler) { __C_specific_handler(); }

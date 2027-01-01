@@ -1,0 +1,83 @@
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NetDll_XHttpStartup                  |       68.4 |        3.1       0.0    0.00 |     22.1x
+  NetDll_XHttpOpen                     |       68.2 |        2.9       0.0    0.00 |     23.6x
+  NetDll_XHttpShutdown                 |       70.2 |        2.9       0.0    0.00 |     24.3x
+  NetDll_XHttpCloseHandle              |       69.9 |        2.9       0.0    0.00 |     24.3x
+  NetDll_XHttpConnect                  |       68.6 |        2.9       0.0    0.00 |     23.8x
+  NetDll_XHttpSetStatusCallback        |       68.2 |        2.9       0.0    0.00 |     23.6x
+  NetDll_XHttpOpenRequest              |       68.7 |        2.9       0.0    0.00 |     23.9x
+  NetDll_XHttpSendRequest              |       68.5 |        2.8       0.0    0.00 |     24.1x
+  NetDll_XHttpReceiveResponse          |       67.0 |        3.1       0.0    0.00 |     21.7x
+  NetDll_XHttpQueryHeaders             |       69.8 |        2.9       0.0    0.00 |     24.3x
+  NetDll_XHttpReadData                 |       70.2 |        2.9       0.0    0.00 |     24.4x
+  NetDll_XHttpWriteData                |       70.1 |        2.9       0.0    0.00 |     24.4x
+  NetDll_XHttpSetOption                |       70.1 |        2.9       0.0    0.00 |     24.4x
+  NetDll_XHttpDoWork                   |       69.2 |        2.9       0.0    0.00 |     24.1x
+  NetDll_XHttpCrackUrl (Far Cry 3's call) |       69.8 |       55.6       0.0    0.00 |      1.3x
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 2700000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  XamBackgroundDownloadItemGetStatus   |       69.9 |        1.9       0.0    0.00 |     37.7x
+  XamBackgroundDownloadItemGetHistoryStatus |       69.9 |        1.8       0.0    0.00 |     37.9x
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 360000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NtYieldExecution                     |      181.8 |      190.4       0.0    0.00 |      1.0x
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 180000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  ExRegisterTitleTerminateNotification (added, taken off) |        0.0 |       20.2       0.0    0.00 |      0.0x
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 180000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  RtlCaptureContext                    |       45.5 |      348.9       0.0    0.00 |      0.1x
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 180000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  IoCompleteRequest                    |       67.4 |       13.2       0.0    0.00 |      5.1x
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 180000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NetDll_XNetSetSystemLinkPort         |        2.5 |        2.0       0.0    0.00 |      1.2x
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 180000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NetDll_WSASendTo (64 bytes, + WSARecvFrom, both done at once) |        0.0 |     6961.8      16.0    2.00 |      0.0x
+  floor: an empty function through the same loop 1.45 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 16.00 B in 2.0000 allocations over 18000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  XeKeysConsolePrivateKeySign          |        5.2 |      560.9       0.0    0.00 |      0.0x
+  XeKeysConsoleSignatureVerification   |        4.9 |      558.4       0.0    0.00 |      0.0x
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 360000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  XUsbcam, no camera chosen:
+  XUsbcamGetState                      |          - |        3.1       0.0    0.00 |
+  XUsbcamReadFrame                     |          - |        6.1       0.0    0.00 |
+  XUsbcamSetConfig                     |          - |        5.8       0.0    0.00 |
+  XUsbcam, a host camera chosen (NV12 640x480 set: 0):
+  XUsbcamGetState (camera chosen)      |          - |        3.1       0.0    0.00 |
+  XUsbcamSetConfig (1 byte, no routine) |          - |       91.0      80.0    2.00 |
+  BGRA 640x480 -> NV12 640x480         |          - |     679335       2.3    0.04 |
+  YUY2 640x480 -> NV12 640x480         |          - |     226015       0.0    0.00 |
+  BGRA 1280x720 -> NV12 640x480        |          - |     686185       0.0    0.00 |
+  host: std::memcpy of one NV12 640x480 frame 7365 ns (fastest of 9)
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 16.00 B in 0.4000 allocations over 900000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  MmAllocatePhysicalMemoryEx 8 KB +Free |          - |      432.9       0.0    0.00 |
+  MmAllocatePhysicalMemoryEx 4 MB +Free |          - |    69995.0       0.0    0.00 |
+  host: std::memset of 4 MB already touched 53700 ns (78.1 GB/s, fastest of 90)
+  floor: an empty function through the same loop 1.45 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 19800 timed calls

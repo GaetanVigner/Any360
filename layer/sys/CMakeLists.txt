@@ -263,6 +263,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_ppc_model_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_ppc_model_index.py)
   # The perf index's limit labels: stub originals, slower rows, stated differences, the limit factor (tools/perf_index.py).
   add_test(NAME tools_perf_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_perf_index.py)
+  add_test(NAME tools_archive_profile_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_archive_profile.py)
+  add_test(NAME tools_system_lookups_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_system_lookups.py)
   add_test(NAME tools_engines_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_engines.py)
   # The D3D layout mapper on each title: a fresh run keeps every committed field and value (tools/d3d_layout_map.py).
   add_test(NAME tools_d3d_layout_map_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_layout_map.py)
@@ -398,6 +400,10 @@ set(ANY360_REFERENCE_SDK "" CACHE PATH "ReXGlue SDK install used as the referenc
 if(ANY360_REFERENCE_SDK)
     add_library(any360_sys_ppc STATIC ppc/exports.cpp)
     target_link_libraries(any360_sys_ppc PUBLIC any360_sys)
+    # SSE4.1, as the titles' recompiled code is.
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
+        target_compile_options(any360_sys_ppc PRIVATE -msse4.1)
+    endif()
     target_include_directories(any360_sys_ppc SYSTEM PUBLIC "${ANY360_REFERENCE_SDK}/include")
     target_compile_definitions(any360_sys_ppc PUBLIC SPDLOG_COMPILED_LIB SPDLOG_FMT_EXTERNAL $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 
@@ -592,5 +598,19 @@ if(ANY360_REFERENCE_SDK)
         endforeach()
     else()
         target_link_libraries(sys_kernel_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+
+    # The calls a title waits in, with real guest threads: wake latency and processor time (a benchmark, not a test;
+    # sys_wait_bench [sections] [affinity]).
+    if(WIN32)
+        add_executable(sys_wait_bench tests/sys_wait_bench.cpp)
+        target_include_directories(sys_wait_bench PRIVATE tests)
+        target_compile_options(sys_wait_bench PRIVATE -Wall -Wextra)
+        target_link_libraries(sys_wait_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+        foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+            add_custom_command(TARGET sys_wait_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                               "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:sys_wait_bench>")
+        endforeach()
     endif()
 endif()

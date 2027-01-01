@@ -123,16 +123,58 @@ inline void sub_82000100(Ctx& ctx, const Memory& base) {
         self.assertEqual(set(cpu_e2e.shards(order, 1).values()), {0})
 
 
+def leaf_constants(text, **limit):
+    return cpu_e2e.tree_facts([(0x82000000, text.splitlines())], **limit)[0x82000000][0]
+
+
 class Constants(unittest.TestCase):
+    def test_a_tree_counts_each_function_once(self):
+        compare = '  ctx.cr0.compare<int32_t>(ctx.r3.s32, {}, ctx.xer);'
+        order = [(0x82000010, [compare.format(9), '  ANY360_CPU_GLOBAL_LOCK_STATE();']),
+                 (0x82000000, [compare.format(5), compare.format(5), '  sub_82000010(ctx, base);', '  sub_82000010(ctx, base);',
+                               '  sub_82000000(ctx, base);', '  sub_82FFFFF0(ctx, base);', compare.format(9)]),
+                 (0x82000020, [compare.format(7)])]
+        facts = cpu_e2e.tree_facts(order)
+        self.assertEqual(facts, {0x82000010: ([9], True), 0x82000000: ([5, 9], True), 0x82000020: ([7], False)})
+
     def test_compares_masks_and_bounds(self):
-        found = cpu_e2e.constants(HEADER + '  if (ctx.r4.s32 == -1 || ctx.r4.u32 < 7u) ANY360_CPU_TRAP(ctx, base, 0);\n'
+        found = leaf_constants(HEADER + '  if (ctx.r4.s32 == -1 || ctx.r4.u32 < 7u) ANY360_CPU_TRAP(ctx, base, 0);\n'
                                   '  ctx.r5.u64 = ctx.r6.u64 & 48;\n'
                                   '  ctx.cr7.compare<uint32_t>(ctx.r3.u32, 61, ctx.xer);\n')
         self.assertEqual(found, [61, 7, 48, 0xFFFF00, 0xFFFFFFFE])
 
     def test_limit(self):
         text = ''.join(f'ctx.cr0.compare<int32_t>(ctx.r3.s32, {k}, ctx.xer);\n' for k in range(2, 100))
-        self.assertEqual(len(cpu_e2e.constants(text, limit=10)), 10)
+        self.assertEqual(len(leaf_constants(text, limit=10)), 10)
+
+
+class SupportedByModel(unittest.TestCase):
+    PATTERN = cpu_e2e.re.compile('BAD')
+
+    def check(self, bodies, address):
+        facts = lambda a: cpu_e2e.support_facts(bodies, a, [self.PATTERN])
+        return cpu_e2e.supported_by_model(facts, address, self.PATTERN)
+
+    def test_a_call_cycle_answers_the_same_from_either_end(self):
+        bodies = {'82000000': 'sub_82000100(ctx, base);\nsub_82000200(ctx, base);',
+                  '82000100': 'sub_82000000(ctx, base);', '82000200': 'BAD'}
+        self.assertFalse(self.check(bodies, '82000000'))
+        self.assertFalse(self.check(bodies, '82000100'))
+        bodies['82000200'] = 'ok'
+        self.assertTrue(self.check(bodies, '82000100'))
+
+    def test_a_missing_callee_and_a_match_in_a_comment(self):
+        self.assertFalse(self.check({'82000000': 'sub_82000100(ctx, base);'}, '82000000'))
+        self.assertTrue(self.check({'82000000': '  // BAD\nok'}, '82000000'))
+
+
+class TreeTranslates(unittest.TestCase):
+    def test_a_cycle_with_a_callee_that_does_not_translate(self):
+        facts = {0x10: (frozenset(), (0x20,)), 0x20: (frozenset(), (0x10, 0x30)), 0x30: None}
+        self.assertFalse(cpu_e2e.tree_translates(facts.get, 0x10))
+        self.assertFalse(cpu_e2e.tree_translates(facts.get, 0x20))
+        facts[0x30] = (frozenset(), ())
+        self.assertTrue(cpu_e2e.tree_translates(facts.get, 0x10))
 
 
 if __name__ == '__main__':

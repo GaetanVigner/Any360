@@ -125,6 +125,19 @@ def main():
         check(('Slots (a pad, back)', 'a call') in got, f'a comma within parentheses stays in the name: {sorted(got)}')
         check(got.get(("A title's prompt function", "bound to Any360's glyphs"), {}).get('versus', 0) is None, 'no original')
 
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'xam_abi_bench_run1.txt'
+        path.write_text('  XamEnumerate     |          - |       6.43       0.0    0.00 |         -\n'
+                        '  XUsbcamReadFrame |          - |        4.6       0.0    0.00 |\n'
+                        '  XamGetLanguage   |       70.0 |        2.0       0.0    0.00 |     35.0x\n'
+                        '  BGRA 640x480 -> NV12 640x480 |          - |     500000       0.0    0.00 |\n'
+                        '  NoSpeed          |       70.0 |        2.0       0.0    0.00 |\n', encoding='utf-8')
+        got = dict(perf_index.abi_rows(path))
+        check(sorted(n for n, _ in got) == ['XUsbcamReadFrame', 'XamEnumerate', 'XamGetLanguage'], f'ABI rows: {sorted(got)}')
+        alone = got.get(('XamEnumerate', 'through the ABI'), {})
+        check(alone.get('ns') == 6.43 and alone.get('versus') is None and alone.get('versus_ns') is None,
+              f'a row without an original: {alone}')
+
     print(f'tools/test_perf_index.py: {"all checks passed" if not FAILURES else f"{len(FAILURES)} failing"}')
     return 1 if FAILURES else 0
 

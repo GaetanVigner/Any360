@@ -1,0 +1,430 @@
+host_d3d_limit_bench: tdu's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (tdu), 105 rows, device at 40010000; core 0.00 GHz (dependent adds); median of 9 alternating runs of 2^20 calls, in rounds of up to 64
+blend color source (TDU)
+blend color source (TDU)                     82665978 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665978|blend color source (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+blend color operation (TDU)
+blend color operation (TDU)                  826658E8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826658E8|blend color operation (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+blend color destination (TDU)
+blend color destination (TDU)                82665A08 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665A08|blend color destination (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+blend alpha source (TDU)
+blend alpha source (TDU)                     82665B08 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665B08|blend alpha source (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+blend alpha operation (TDU)
+blend alpha operation (TDU)                  82665A98 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665A98|blend alpha operation (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+blend alpha destination (TDU)
+blend alpha destination (TDU)                82665B78 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665B78|blend alpha destination (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+blend enable (TDU)
+blend enable (TDU)                           82665858 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665858|blend enable (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+separate alpha blend (TDU)
+separate alpha blend (TDU)                   82665BE8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665BE8|separate alpha blend (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+SetTexture (TDU)
+SetTexture (TDU)                             82673358 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82673358|SetTexture (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 12 words it declines without, 0 wrong; writes not listed: 0
+ViewportEnable (TDU)
+ViewportEnable (TDU)                         82666A50 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666A50|ViewportEnable (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 5 words it declines without, 0 wrong; writes not listed: 0
+DepthBias (TDU)
+DepthBias (TDU)                              82666310 256 calls,   0 declined,   0 past the model, 0 different, 10 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666310|DepthBias (TDU)|246|0|proven
+                                                      unread fields: 12 calls, 8 words it declines without, 0 wrong; writes not listed: 0
+SetRenderState_CullMode (TDU)
+SetRenderState_CullMode (TDU)                82665740 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665740|SetRenderState_CullMode (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+SetRenderState_AlphaFunc (TDU)
+SetRenderState_AlphaFunc (TDU)               82665CE8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665CE8|SetRenderState_AlphaFunc (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+SetRenderState_BlendFactor (TDU)
+SetRenderState_BlendFactor (TDU)             82665D18 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665D18|SetRenderState_BlendFactor (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 5 words it declines without, 0 wrong; writes not listed: 0
+SetRenderState_ZWriteEnable (TDU)
+SetRenderState_ZWriteEnable (TDU)            82665E78 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665E78|SetRenderState_ZWriteEnable (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+SetRenderState_SlopeScaleDepthBias (TDU)
+SetRenderState_SlopeScaleDepthBias (TDU)     82666248 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666248|SetRenderState_SlopeScaleDepthBias (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 9 words it declines without, 0 wrong; writes not listed: 0
+SetIndices (TDU)
+SetIndices (TDU)                             8266C1F0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|8266C1F0|SetIndices (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+SetClipPlane (TDU)
+SetClipPlane (TDU)                           82668368 256 calls,  20 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82668368|SetClipPlane (TDU)|236|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+GetRenderState_CullMode (TDU)
+GetRenderState_CullMode (TDU)                82665760 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82665760|GetRenderState_CullMode (TDU)|256|0|not bound
+GetRenderState_AlphaTestEnable (TDU)
+GetRenderState_AlphaTestEnable (TDU)         826657D0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826657D0|GetRenderState_AlphaTestEnable (TDU)|256|0|not bound
+GetRenderState_AlphaFunc (TDU)
+GetRenderState_AlphaFunc (TDU)               82665D08 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82665D08|GetRenderState_AlphaFunc (TDU)|256|0|not bound
+GetRenderState_ZWriteEnable (TDU)
+GetRenderState_ZWriteEnable (TDU)            82665E98 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82665E98|GetRenderState_ZWriteEnable (TDU)|256|0|not bound
+GetRenderState_BlendFactor (TDU)
+GetRenderState_BlendFactor (TDU)             82665DB0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665DB0|GetRenderState_BlendFactor (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+SetSamplerState anisotropy (TDU)
+SetSamplerState anisotropy (TDU)             82667590 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667590|SetSamplerState anisotropy (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 6 words it declines without, 0 wrong; writes not listed: 0
+SetSamplerState LOD flag 1 (TDU)
+SetSamplerState LOD flag 1 (TDU)             82667280 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667280|SetSamplerState LOD flag 1 (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 5 words it declines without, 0 wrong; writes not listed: 0
+SetSamplerState LOD flag 0 (TDU)
+SetSamplerState LOD flag 0 (TDU)             82667408 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667408|SetSamplerState LOD flag 0 (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 5 words it declines without, 0 wrong; writes not listed: 0
+D3DResource GetType (TDU)
+D3DResource GetType (TDU)                    826786D0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826786D0|D3DResource GetType (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+Format block (TDU)
+Format block (TDU)                           82670E48 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82670E48|Format block (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+Texture dimensions (TDU)
+Texture dimensions (TDU)                     82670A80 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82670A80|Texture dimensions (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+Texture level bytes (TDU)
+Texture level bytes (TDU)                    826710D0 231 calls,   0 declined,  25 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826710D0|Texture level bytes (TDU)|231|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+Field_SetRenderState_PrimitiveResetEnable (TDU)
+Field_SetRenderState_PrimitiveResetEnable (TDU) 82666F40 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666F40|Field_SetRenderState_PrimitiveResetEnable (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetRenderState_FillMode (TDU)
+Field_SetRenderState_FillMode (TDU)          82665770 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665770|Field_SetRenderState_FillMode (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetRenderState_MultiSampleAntiAlias (TDU)
+Field_SetRenderState_MultiSampleAntiAlias (TDU) 826663B8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826663B8|Field_SetRenderState_MultiSampleAntiAlias (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_GetRenderState_PrimitiveResetEnable (TDU)
+Field_GetRenderState_PrimitiveResetEnable (TDU) 82666F60 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82666F60|Field_GetRenderState_PrimitiveResetEnable (TDU)|256|0|not bound
+Field_GetRenderState_FillMode (TDU)
+Field_GetRenderState_FillMode (TDU)          82665790 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82665790|Field_GetRenderState_FillMode (TDU)|256|0|not bound
+Field_GetRenderState_MultiSampleAntiAlias (TDU)
+Field_GetRenderState_MultiSampleAntiAlias (TDU) 826663D8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826663D8|Field_GetRenderState_MultiSampleAntiAlias (TDU)|256|0|not bound
+Field_SetRenderState_PrimitiveResetIndex (TDU)
+Field_SetRenderState_PrimitiveResetIndex (TDU) 82666F70 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666F70|Field_SetRenderState_PrimitiveResetIndex (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_GetRenderState_PrimitiveResetIndex (TDU)
+Field_GetRenderState_PrimitiveResetIndex (TDU) 82666F88 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82666F88|Field_GetRenderState_PrimitiveResetIndex (TDU)|256|0|not bound
+Field_SetRenderState_StencilFunc (TDU)
+Field_SetRenderState_StencilFunc (TDU)       82665F70 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665F70|Field_SetRenderState_StencilFunc (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetRenderState_StencilPass (TDU)
+Field_SetRenderState_StencilPass (TDU)       82666020 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666020|Field_SetRenderState_StencilPass (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetRenderState_CCW_StencilFunc (TDU)
+Field_SetRenderState_CCW_StencilFunc (TDU)   82666050 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666050|Field_SetRenderState_CCW_StencilFunc (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetRenderState_CCW_StencilPass (TDU)
+Field_SetRenderState_CCW_StencilPass (TDU)   82666100 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666100|Field_SetRenderState_CCW_StencilPass (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_GetRenderState_ZFunc (TDU)
+Field_GetRenderState_ZFunc (TDU)             82665ED8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82665ED8|Field_GetRenderState_ZFunc (TDU)|256|0|not bound
+Field_GetRenderState_TwoSidedStencilMode (TDU)
+Field_GetRenderState_TwoSidedStencilMode (TDU) 82665F60 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82665F60|Field_GetRenderState_TwoSidedStencilMode (TDU)|256|0|not bound
+Field_GetRenderState_StencilFunc (TDU)
+Field_GetRenderState_StencilFunc (TDU)       82665F90 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82665F90|Field_GetRenderState_StencilFunc (TDU)|256|0|not bound
+Field_GetRenderState_StencilFail (TDU)
+Field_GetRenderState_StencilFail (TDU)       82665FD0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82665FD0|Field_GetRenderState_StencilFail (TDU)|256|0|not bound
+Field_GetRenderState_StencilPass (TDU)
+Field_GetRenderState_StencilPass (TDU)       82666040 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82666040|Field_GetRenderState_StencilPass (TDU)|256|0|not bound
+Field_GetRenderState_StencilZFail (TDU)
+Field_GetRenderState_StencilZFail (TDU)      82666010 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82666010|Field_GetRenderState_StencilZFail (TDU)|256|0|not bound
+Field_GetRenderState_CCW_StencilFunc (TDU)
+Field_GetRenderState_CCW_StencilFunc (TDU)   82666070 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82666070|Field_GetRenderState_CCW_StencilFunc (TDU)|256|0|not bound
+Field_GetRenderState_CCW_StencilFail (TDU)
+Field_GetRenderState_CCW_StencilFail (TDU)   826660B0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826660B0|Field_GetRenderState_CCW_StencilFail (TDU)|256|0|not bound
+Field_GetRenderState_CCW_StencilPass (TDU)
+Field_GetRenderState_CCW_StencilPass (TDU)   82666120 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82666120|Field_GetRenderState_CCW_StencilPass (TDU)|256|0|not bound
+Field_GetRenderState_CCW_StencilZFail (TDU)
+Field_GetRenderState_CCW_StencilZFail (TDU)  826660F0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826660F0|Field_GetRenderState_CCW_StencilZFail (TDU)|256|0|not bound
+Field_SetRenderState_AlphaToMaskEnable (TDU)
+Field_SetRenderState_AlphaToMaskEnable (TDU) 82666F90 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666F90|Field_SetRenderState_AlphaToMaskEnable (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetRenderState_AlphaToMaskOffsets (TDU)
+Field_SetRenderState_AlphaToMaskOffsets (TDU) 82666FC0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82666FC0|Field_SetRenderState_AlphaToMaskOffsets (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_GetRenderState_AlphaToMaskEnable (TDU)
+Field_GetRenderState_AlphaToMaskEnable (TDU) 82666FB0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82666FB0|Field_GetRenderState_AlphaToMaskEnable (TDU)|256|0|not bound
+Field_D3D_SetHiZControlBit3 (TDU)
+Field_D3D_SetHiZControlBit3 (TDU)            826670B0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826670B0|Field_D3D_SetHiZControlBit3 (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_D3D_SetHiZControlBit2 (TDU)
+Field_D3D_SetHiZControlBit2 (TDU)            826670E0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826670E0|Field_D3D_SetHiZControlBit2 (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_D3D_SetHiZControlBit5 (TDU)
+Field_D3D_SetHiZControlBit5 (TDU)            82667110 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667110|Field_D3D_SetHiZControlBit5 (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_D3D_SetHiZControlByte1 (TDU)
+Field_D3D_SetHiZControlByte1 (TDU)           82667140 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667140|Field_D3D_SetHiZControlByte1 (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_D3D_GetHiZControlBit3 (TDU)
+Field_D3D_GetHiZControlBit3 (TDU)            826670D0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826670D0|Field_D3D_GetHiZControlBit3 (TDU)|256|0|not bound
+Field_D3D_GetHiZControlBit2 (TDU)
+Field_D3D_GetHiZControlBit2 (TDU)            82667100 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82667100|Field_D3D_GetHiZControlBit2 (TDU)|256|0|not bound
+Field_D3D_GetHiZControlBit5 (TDU)
+Field_D3D_GetHiZControlBit5 (TDU)            82667130 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82667130|Field_D3D_GetHiZControlBit5 (TDU)|256|0|not bound
+Field_SetSamplerState_AddressU (TDU)
+Field_SetSamplerState_AddressU (TDU)         826678C0 256 calls,  11 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826678C0|Field_SetSamplerState_AddressU (TDU)|245|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_AddressU (TDU) 82686808
+Field_SetSamplerState_AddressU (TDU) 82686808 82686808 256 calls,  17 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82686808|Field_SetSamplerState_AddressU (TDU) 82686808|239|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_AddressV (TDU)
+Field_SetSamplerState_AddressV (TDU)         82667910 256 calls,  12 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667910|Field_SetSamplerState_AddressV (TDU)|244|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_AddressV (TDU) 82686840
+Field_SetSamplerState_AddressV (TDU) 82686840 82686840 256 calls,  23 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82686840|Field_SetSamplerState_AddressV (TDU) 82686840|233|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_AddressW (TDU)
+Field_SetSamplerState_AddressW (TDU)         82667960 256 calls,  13 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667960|Field_SetSamplerState_AddressW (TDU)|243|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_AddressW (TDU) 82686878
+Field_SetSamplerState_AddressW (TDU) 82686878 82686878 256 calls,  16 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82686878|Field_SetSamplerState_AddressW (TDU) 82686878|240|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_MipFilter (TDU)
+Field_SetSamplerState_MipFilter (TDU)        826674A0 256 calls,  10 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826674A0|Field_SetSamplerState_MipFilter (TDU)|246|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_MipFilter (TDU) 826868B0
+Field_SetSamplerState_MipFilter (TDU) 826868B0 826868B0 256 calls,  14 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826868B0|Field_SetSamplerState_MipFilter (TDU) 826868B0|242|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_HGradientExpAdjust (TDU)
+Field_SetSamplerState_HGradientExpAdjust (TDU) 82667A08 256 calls,  13 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667A08|Field_SetSamplerState_HGradientExpAdjust (TDU)|243|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_HGradientExpAdjust (TDU) 82686968
+Field_SetSamplerState_HGradientExpAdjust (TDU) 82686968 82686968 256 calls,  19 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82686968|Field_SetSamplerState_HGradientExpAdjust (TDU) 82686968|237|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_VGradientExpAdjust (TDU)
+Field_SetSamplerState_VGradientExpAdjust (TDU) 82667A60 256 calls,  13 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667A60|Field_SetSamplerState_VGradientExpAdjust (TDU)|243|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_VGradientExpAdjust (TDU) 826869A0
+Field_SetSamplerState_VGradientExpAdjust (TDU) 826869A0 826869A0 256 calls,  17 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826869A0|Field_SetSamplerState_VGradientExpAdjust (TDU) 826869A0|239|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_D3D_SetSamplerForceBorderWToMax (TDU)
+Field_D3D_SetSamplerForceBorderWToMax (TDU)  82667AB8 256 calls,  15 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667AB8|Field_D3D_SetSamplerForceBorderWToMax (TDU)|241|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_D3D_SetSamplerForceBorderWToMax (TDU) 826869D8
+Field_D3D_SetSamplerForceBorderWToMax (TDU) 826869D8 826869D8 256 calls,  25 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826869D8|Field_D3D_SetSamplerForceBorderWToMax (TDU) 826869D8|231|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_TrilinearThreshold (TDU)
+Field_SetSamplerState_TrilinearThreshold (TDU) 826679B0 256 calls,  12 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826679B0|Field_SetSamplerState_TrilinearThreshold (TDU)|244|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_TrilinearThreshold (TDU) 82686930
+Field_SetSamplerState_TrilinearThreshold (TDU) 82686930 82686930 256 calls,  19 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82686930|Field_SetSamplerState_TrilinearThreshold (TDU) 82686930|237|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_SetSamplerState_BorderColor (TDU)
+Field_SetSamplerState_BorderColor (TDU)      82667850 256 calls,  12 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667850|Field_SetSamplerState_BorderColor (TDU)|244|0|proven
+                                                      unread fields: 12 calls, 4 words it declines without, 0 wrong; writes not listed: 0
+Field_GetSamplerState_AddressU (TDU)
+Field_GetSamplerState_AddressU (TDU)         826678F8 256 calls,  20 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826678F8|Field_GetSamplerState_AddressU (TDU)|236|0|not bound
+Field_GetSamplerState_AddressV (TDU)
+Field_GetSamplerState_AddressV (TDU)         82667948 256 calls,  17 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82667948|Field_GetSamplerState_AddressV (TDU)|239|0|not bound
+Field_GetSamplerState_AddressW (TDU)
+Field_GetSamplerState_AddressW (TDU)         82667998 256 calls,  21 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82667998|Field_GetSamplerState_AddressW (TDU)|235|0|not bound
+Field_GetSamplerState_MipFilter (TDU)
+Field_GetSamplerState_MipFilter (TDU)        826674E0 256 calls,  12 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826674E0|Field_GetSamplerState_MipFilter (TDU)|244|0|not bound
+Field_GetSamplerState_BorderColor (TDU)
+Field_GetSamplerState_BorderColor (TDU)      826678A0 256 calls,  19 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826678A0|Field_GetSamplerState_BorderColor (TDU)|237|0|not bound
+Field_GetRenderState_Wrap1 (TDU)
+Field_GetRenderState_Wrap1 (TDU)             82666990 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|82666990|Field_GetRenderState_Wrap1 (TDU)|256|0|not bound
+Field_GetRenderState_Wrap2 (TDU)
+Field_GetRenderState_Wrap2 (TDU)             826669A0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826669A0|Field_GetRenderState_Wrap2 (TDU)|256|0|not bound
+Field_GetRenderState_Wrap3 (TDU)
+Field_GetRenderState_Wrap3 (TDU)             826669B0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826669B0|Field_GetRenderState_Wrap3 (TDU)|256|0|not bound
+Field_GetRenderState_Wrap5 (TDU)
+Field_GetRenderState_Wrap5 (TDU)             826669D0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826669D0|Field_GetRenderState_Wrap5 (TDU)|256|0|not bound
+Field_GetRenderState_Wrap7 (TDU)
+Field_GetRenderState_Wrap7 (TDU)             826669F0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+RESULT|tdu|826669F0|Field_GetRenderState_Wrap7 (TDU)|256|0|not bound
+SetStreamSource (TDU)
+SetStreamSource (TDU)                        82667EA0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667EA0|SetStreamSource (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 15 words it declines without, 0 wrong; writes not listed: 0
+sampler min filter (TDU)
+sampler min filter (TDU)                     82667190 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667190|sampler min filter (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 7 words it declines without, 0 wrong; writes not listed: 0
+sampler mag filter (TDU)
+sampler mag filter (TDU)                     82667318 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82667318|sampler mag filter (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 7 words it declines without, 0 wrong; writes not listed: 0
+SetVertexDeclaration (TDU)
+SetVertexDeclaration (TDU)                   82668050 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82668050|SetVertexDeclaration (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 6 words it declines without, 0 wrong; writes not listed: 0
+D3DResource AddRef (TDU)
+                                                      4 threads, the title's code and the native on the same resources: every count right
+D3DResource AddRef (TDU)                     82679150 256 calls,  14 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82679150|D3DResource AddRef (TDU)|242|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+D3DResource Release (TDU)
+                                                      4 threads, the title's code and the native on the same resources: every count right
+D3DResource Release (TDU)                    826791C8 256 calls,  16 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826791C8|D3DResource Release (TDU)|240|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+D3DVertexBuffer Unlock (TDU)
+                                                      4 threads, the title's code and the native on the same resources: every count right
+D3DVertexBuffer Unlock (TDU)                 82679470 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82679470|D3DVertexBuffer Unlock (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+D3DResource Unlock (TDU)
+                                                      4 threads, the title's code and the native on the same resources: every count right
+D3DResource Unlock (TDU)                     82678F30 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82678F30|D3DResource Unlock (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+FlushCpuCacheRange (TDU)
+FlushCpuCacheRange (TDU)                     8268F160 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|8268F160|FlushCpuCacheRange (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 0 words it declines without, 0 wrong; writes not listed: 0
+RingAlloc (TDU)
+RingAlloc (TDU)                              826809C8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|826809C8|RingAlloc (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 3 words it declines without, 0 wrong; writes not listed: 0
+GpuBeginShaderConstantF4 (TDU)
+GpuBeginShaderConstantF4 (TDU)               8266B6D0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|8266B6D0|GpuBeginShaderConstantF4 (TDU)|256|0|proven
+                                                      unread fields: 12 calls, 6 words it declines without, 0 wrong; writes not listed: 0
+WindowScissorPackets (TDU)
+WindowScissorPackets (TDU)                   82665460 256 calls,  24 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82665460|WindowScissorPackets (TDU)|232|0|proven
+                                                      path not tiled                                     71 calls
+                                                      path no tile                                       32 calls
+                                                      path tiles                                        129 calls
+                                                      path 15 tiles                                      21 calls
+                                                      path the whole rect too                            41 calls
+                                                      unread fields: 12 calls, 15 words it declines without, 0 wrong; writes not listed: 0
+D3DResource LockCpu (TDU)
+D3DResource LockCpu (TDU)                    82678CF8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82678CF8|D3DResource LockCpu (TDU)|256|0|proven
+                                                      path no fence                                      81 calls
+                                                      path the read fence                               109 calls
+                                                      path the write fence                               66 calls
+                                                      path the parent's fence                            46 calls
+                                                      path no flush asked                               101 calls
+                                                      path another thread: the range merged              81 calls
+                                                      path the device's thread, room left                43 calls
+                                                      path the device's thread, room made                31 calls
+                                                      path the lines of the base                         83 calls
+                                                      path the lines of the mips                         17 calls
+                                                      path no lines kept                                 57 calls
+                                                      path a cached resource, no lines                   99 calls
+                                                      path the GPU's view                                62 calls
+                                                      unread fields: 12 calls, 6 words it declines without, 0 wrong; writes not listed: 0
+RingMakeSpace (TDU)
+RingMakeSpace (TDU)                          82680758 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82680758|RingMakeSpace (TDU)|256|0|proven
+                                                      path tiled recording                               69 calls
+                                                      path command buffer recorded                       61 calls
+                                                      path nothing pending                               39 calls
+                                                      path no block for the pending segment              23 calls
+                                                      path segment submitted                             77 calls
+                                                      path wait switch off                               48 calls
+                                                      path waited before                                 43 calls
+                                                      path waits on the fence before the last            89 calls
+                                                      path the fence is 0                                15 calls
+                                                      unread fields: 12 calls, 21 words it declines without, 0 wrong; writes not listed: 0
+BlockUntilIdle (TDU)
+BlockUntilIdle (TDU)                         82680AF8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+RESULT|tdu|82680AF8|BlockUntilIdle (TDU)|256|0|proven
+                                                      path room made                                    127 calls
+                                                      path room left                                    129 calls
+                                                      path segments pending                             123 calls
+                                                      path none pending                                 133 calls
+                                                      segments that end one by one: the title's code waits for the last, the native waits for the last
+                                                      unread fields: 12 calls, 21 words it declines without, 0 wrong; writes not listed: 0
+AddCallsToPrimaryBuffer (TDU)
+AddCallsToPrimaryBuffer (TDU)                8267FAD0 227 calls,  21 declined,  29 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven but for the ring
+RESULT|tdu|8267FAD0|AddCallsToPrimaryBuffer (TDU)|206|0|proven but for the ring
+                                                      path in the ring's middle                         127 calls
+                                                      path the ring's end inside the packet              33 calls
+                                                      path at the ring's start                           46 calls
+                                                      unread fields: 12 calls, 21 words it declines without, 0 wrong; writes not listed: 0
+
+host_d3d_limit_bench: 73 rows proven (native calls taken, 0 different), 32 not, 0 failures

@@ -1,0 +1,112 @@
+Profile: 55.0 s sampled every 2 ms, 212261 samples, 142877 ms of processor time (2.60 cores), 19153 ms of it under title functions; threads caught waiting in the kernel for 981092 ms more (not counted); 4052762 cycles a ms; the threads used 143844 ms in all and were caught running for 118958 ms
+
+Threads by the processor time they used, and the time they were caught running (before the scaling):
+   50772    42799.2 ms     8914.7 ms
+   38580    31617.8 ms    33830.9 ms
+   36268    19153.5 ms    18619.0 ms
+   18752     7514.2 ms    17087.4 ms
+   27700     7333.6 ms     6163.9 ms
+   25352     4042.0 ms     4805.4 ms
+   32184     3290.0 ms     2601.9 ms
+   46588     3254.5 ms     3430.1 ms
+    5124     2304.8 ms     5163.7 ms
+   41996     1995.1 ms     2175.8 ms
+   30888     1795.9 ms     1885.8 ms
+   18864     1743.3 ms     1913.0 ms
+   32944     1518.9 ms     1047.5 ms
+   36728     1447.9 ms      278.8 ms
+   31392     1441.4 ms     1057.7 ms
+    5104     1346.0 ms      996.8 ms
+   16508     1309.8 ms     1108.4 ms
+   26704     1126.4 ms      358.7 ms
+   41044     1095.4 ms     1851.4 ms
+   43204      984.2 ms     2105.5 ms
+   43200      773.8 ms      133.2 ms
+   45784      709.8 ms      228.0 ms
+   29220      641.4 ms      261.8 ms
+   46732      616.5 ms       70.4 ms
+
+Title functions by their own time (with the host code they call), then with what they call:
+  rank  address    own ms  own %  self ms   total ms  symbol
+     1  92003A60  19153.5  13.41  17862.6    19153.5  __imp__sub_92003A60
+
+Host code title functions call (bindings' handlers, natives, kernel exports), and its top caller:
+     1     624.5 ms  under 92003A60  any360::host::rexglue::WaitGpuProgress
+     2     151.0 ms  under 92003A60  any360_NtWaitForSingleObjectEx
+     3     106.5 ms  under 92003A60  any360::host::rexglue::GraphicsBound
+     4     103.4 ms  under 92003A60  any360_NtReleaseSemaphore
+     5     102.2 ms  under 92003A60  any360_XamInputGetState
+     6      86.6 ms  under 92003A60  any360::host::rexglue::xdk::CountD3dWait
+     7      51.8 ms  under 92003A60  any360::host::rexglue::`anonymous namespace'::MemoryWritten
+     8      19.3 ms  under 92003A60  any360_KeTlsGetValue
+     9      12.0 ms  under 92003A60  any360_NtReleaseMutant
+    10       6.3 ms  under 92003A60  any360::host::rexglue::d3d_draw::DrawRecords
+    11       5.8 ms  under 92003A60  _imp__NtReleaseMutant
+    12       5.6 ms  under 92003A60  any360_RtlTryEnterCriticalSection
+    13       3.2 ms  under 92003A60  any360_NtClearEvent
+    14       3.2 ms  under 92003A60  any360_XNotifyGetNext
+    15       3.2 ms  under 92003A60  _imp__NtWaitForSingleObjectEx
+    16       3.1 ms  under 92003A60  any360::host::rexglue::xdk::D3dWait
+    17       3.1 ms  under 92003A60  any360::host::rexglue::GuestTimeBase
+
+Host functions by the time they were the innermost frame (the kernel's left out):
+     1   41460.7 ms  29.02 %  ReXModule_GetImageInfo
+     2   15469.1 ms  10.83 %  vkGetInstanceProcAddr
+     3    8487.3 ms   5.94 %  _NLG_Return2
+     4    6561.5 ms   4.59 %  RtlDelayExecution
+     5    5737.3 ms   4.02 %  RtlSleepConditionVariableSRW
+     6    3956.5 ms   2.77 %  RtlAcquireSRWLockExclusive
+     7    3740.1 ms   2.62 %  any360::gfx::CommandProcessor::Queued
+     8    3739.2 ms   2.62 %  any360::gfx::CommandProcessor::ExecutePacket
+     9    2708.6 ms   1.90 %  RtlReleaseSRWLockExclusive
+    10    2549.5 ms   1.78 %  any360::gfx::vk::VulkanRenderer::Draw
+    11    2516.4 ms   1.76 %  any360::gfx::CommandProcessor::Test
+    12    2462.1 ms   1.72 %  DrvPresentBuffers
+    13    2155.7 ms   1.51 %  any360::gfx::CommandProcessor::ExecuteType0
+    14    2153.6 ms   1.51 %  any360::gfx::CommandProcessor::LoadShader
+    15    1999.7 ms   1.40 %  any360::gfx::vk::VulkanRenderer::FinishMemExportLogs
+    16    1597.8 ms   1.12 %  any360::gfx::CommandProcessor::Wait
+    17    1545.5 ms   1.08 %  any360::gfx::vk::WriteBackTiled
+    18    1545.4 ms   1.08 %  rex::memory::PhysicalHeap::EnableAccessCallbacks
+    19    1400.0 ms   0.98 %  Mtx_lock
+    20    1381.5 ms   0.97 %  std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx::CommandProcessor::LoadedShader,std::_Uhash_compare<unsigned long long,any360::gfx::WordHash,std::equal_to<unsigned long long> >,std::allocator<std::pair<const unsigned long long,any360::gfx::CommandProcessor::LoadedShader> >,0> >::_Try_emplace<const unsigned long long &>
+    21    1319.2 ms   0.92 %  SwitchToThread
+    22    1246.5 ms   0.87 %  RtlSizeHeap
+    23    1203.5 ms   0.84 %  any360::gfx::CommandProcessor::WriteConstantWords
+    24    1080.3 ms   0.76 %  any360::gfx::AsyncRenderer::Draw
+    25    1020.7 ms   0.71 %  any360::gfx::CommandProcessor::ExecuteType3
+    26     978.4 ms   0.68 %  std::_Hash<std::_Umap_traits<unsigned long long,std::unique_ptr<any360::gfx::Shader,std::default_delete<any360::gfx::Shader> >,std::_Uhash_compare<unsigned long long,any360::gfx::WordHash,std::equal_to<unsigned long long> >,std::allocator<std::pair<const unsigned long long,std::unique_ptr<any360::gfx::Shader,std::default_delete<any360::gfx::Shader> > > >,0> >::_Try_emplace<const unsigned long long &>
+    27     927.3 ms   0.65 %  GetCurrentThreadId
+    28     830.5 ms   0.58 %  any360::gfx::AsyncRenderer::CollectRuns
+    29     788.4 ms   0.55 %  vk_icdNegotiateLoaderICDInterfaceVersion
+    30     669.9 ms   0.47 %  any360::gfx::vk::VulkanRenderer::Flush
+    31     630.2 ms   0.44 %  any360::gfx::vk::VulkanRenderer::MarkWritten
+    32     555.4 ms   0.39 %  memmove
+    33     484.4 ms   0.34 %  RtlQueryPerformanceCounter
+    34     466.1 ms   0.33 %  destroyFinalizer
+    35     437.0 ms   0.31 %  any360::gfx::vk::VulkanRenderer::RecordJob
+    36     416.4 ms   0.29 %  any360::gfx::vk::`anonymous namespace'::HashMemoryAvx2
+    37     409.3 ms   0.29 %  RtlFreeHeap
+    38     391.5 ms   0.27 %  fma
+    39     389.3 ms   0.27 %  RtlQueryFeatureConfiguration
+    40     373.9 ms   0.26 %  any360::gfx::vk::`anonymous namespace'::ConvertGroups<1,0,1>
+    41     305.7 ms   0.21 %  std::map<std::array<unsigned int,5>,std::unique_ptr<any360::gfx::vk::TextureCache::Texture,std::default_delete<any360::gfx::vk::TextureCache::Texture> >,std::less<std::array<unsigned int,5> >,std::allocator<std::pair<const std::array<unsigned int,5>,std::unique_ptr<any360::gfx::vk::TextureCache::Texture,std::default_delete<any360::gfx::vk::TextureCache::Texture> > > > >::_Try_emplace<const std::array<unsigned int,5> &>
+    42     270.0 ms   0.19 %  any360::gfx::CommandProcessor::ExecuteRecord
+    43     265.4 ms   0.19 %  any360::gfx::CommandProcessor::Draw
+    44     264.4 ms   0.19 %  vkEnumerateInstanceLayerProperties
+    45     261.9 ms   0.18 %  any360::gfx::vk::VulkanRenderer::Submit
+    46     260.4 ms   0.18 %  any360::gfx::`anonymous namespace'::SwapWordsSsse3
+    47     256.0 ms   0.18 %  any360::gfx::vk::`anonymous namespace'::Place::<lambda_0>::operator()
+    48     252.0 ms   0.18 %  KiUserExceptionDispatcher
+    49     245.3 ms   0.17 %  any360::gfx::vk::VulkanRenderer::MemExported
+    50     244.0 ms   0.17 %  any360::sys::ObjectManager::WaitRegistration::Sleep
+    51     241.1 ms   0.17 %  any360::gfx::vk::VulkanRenderer::MemExportRanges
+    52     235.9 ms   0.17 %  any360::gfx::vk::VulkanRenderer::ClearColourOverDepth
+    53     229.5 ms   0.16 %  any360::gfx::vk::`anonymous namespace'::UntileRowT<1,8>
+    54     211.3 ms   0.15 %  std::map<std::array<unsigned int,10>,VkSampler_T *,std::less<std::array<unsigned int,10> >,std::allocator<std::pair<const std::array<unsigned int,10>,VkSampler_T *> > >::_Try_emplace<const std::array<unsigned int,10> &>
+    55     210.0 ms   0.15 %  any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator()
+    56     208.7 ms   0.15 %  any360::gfx::vk::VulkanRenderer::RecordLoop
+    57     207.0 ms   0.14 %  any360::gfx::CommandProcessor::Show
+    58     206.2 ms   0.14 %  any360::gfx::AsyncRenderer::Stable
+    59     195.0 ms   0.14 %  any360::gfx::CommandProcessor::RunIndirect
+    60     190.7 ms   0.13 %  std::_Hash<std::_Umap_traits<std::array<unsigned int,8>,any360::gfx::vk::TextureCache::FastView,std::_Uhash_compare<std::array<unsigned int,8>,any360::gfx::vk::TextureCache::FastKeyHash,std::equal_to<std::array<unsigned int,8> > >,std::allocator<std::pair<const std::array<unsigned int,8>,any360::gfx::vk::TextureCache::FastView> >,0> >::find

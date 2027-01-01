@@ -8,7 +8,9 @@ title's address space: `count` of them, every k-th in address order; then, of an
 code calls each of the runtime's hooks (the global lock, the time base, a trap, an import), which every k-th rarely
 picks; then `vector` more among those with vector instructions: one for each vector mnemonic they hold, the rest
 spread over them; and every function the title binds (titles/<title>/cpu_bind.txt, tools/ppc_bind.py) that both tools
-take. A function whose recompilation, or a callee's, has statements of an older recompiler that give
+take; and every function with a reservation instruction (titles/<title>/cpu_reservation.txt,
+tools/cpu_reservation_list.py) that both tools take, all of them bound in the bound set, which also takes the
+listed functions left out only for a callee's older statements. A function whose recompilation, or a callee's, has statements of an older recompiler that give
 other results than the current one (OLDER_RECOMPILER) is left out, and so is one whose recompilation runs the C
 runtime's setjmp or longjmp as guest code (a title whose recompilation was not told their addresses), which the
 translation turns into the host's. Stops when an instruction
@@ -24,6 +26,7 @@ Nothing of the title is kept in the repository: the headers are made in the buil
   python -I tools/cpu_e2e.py --title <title> --count <n> [--vector <n>] --out <folder>
 """
 import argparse
+import functools
 import json
 import re
 import subprocess
@@ -47,19 +50,51 @@ OLDER_RECOMPILER = re.compile(r'simde_mm_add_ps\(simde_mm_mul_ps\(|simde_mm_sub_
                               r'simde_mm_div_ps\(simde_mm_set1_ps\(1\), simde_mm_sqrt_ps\(|> 65504\.0f\)')
 
 
-def supported_by_model(found, address, seen=None, pattern=None):
+def support_facts(found, address, patterns):
+    """Which of patterns (None: what the model does not take) a function's code holds, and the functions it calls;
+    None for a function the recompiled code lacks."""
+    body = found.get(address)
+    if body is None:
+        return None
+    code = [line for line in body.splitlines() if not line.strip().startswith('//')]
+    held = frozenset(p for p in patterns if any(p.search(line) if p else ppc_model.unsupported(line) for line in code))
+    return held, tuple(c for c in re.findall(r'\bsub_([0-9A-F]{8})\(ctx, base\)', body) if c != address)
+
+
+def supported_by_model(facts, address, pattern=None, seen=None):
     seen = set() if seen is None else seen
     if address in seen:
         return True
     seen.add(address)
-    body = found.get(address)
-    if body is None:
+    fact = facts(address)
+    if fact is None or pattern in fact[0]:
         return False
-    for line in body.splitlines():
-        if not line.strip().startswith('//') and (pattern.search(line) if pattern else ppc_model.unsupported(line)):
-            return False
-    return all(supported_by_model(found, c, seen, pattern) for c in re.findall(r'\bsub_([0-9A-F]{8})\(ctx, base\)', body)
-               if c != address)
+    return all(supported_by_model(facts, c, pattern, seen) for c in fact[1])
+
+
+def translated_alone(image, sizes, address, libraries):
+    # The aimed hooks a function's own translation holds and the functions it calls; None when it does not translate.
+    order = []
+    try:
+        ppc_translate.translate_tree(image, sizes, address, set(), order, False, libraries, bound=set())
+    except ppc_translate.Unsupported:
+        return None
+    own = '\n'.join(order[-1][1])
+    return (frozenset(h for h in AIMED_HOOKS if h in own),
+            tuple(a for a in (int(c, 16) for c in EXTERNAL.findall(own)) if a != address))
+
+
+def tree_translates(alone, address):
+    seen, pending = set(), [address]
+    while pending:
+        current = pending.pop()
+        if current not in seen:
+            seen.add(current)
+            fact = alone(current)
+            if fact is None:
+                return False
+            pending.extend(fact[1])
+    return True
 
 
 MNEMONIC = re.compile(r'^\s*// ([a-z][a-z0-9_.]*[+-]?)(?: |$)', re.M)
@@ -225,18 +260,44 @@ CONSTANT = re.compile(r'compare<u?int(?:32|64)_t>\([^,]+, (-?\d+), ctx\.xer\)|& 
                       r'|[=<>] (-?\d+)(?:u|ll|ull)?[ )]')
 
 
-def constants(text, limit=48):
-    """The values the code compares against or masks with (compare immediates, rlwinm / andi. masks, trap bounds), as
-    32-bit words, most frequent first; 0, 1 and all ones left out (made-up data has them already)."""
+def constant_counts(text):
+    """How often the code compares against or masks with each value (compare immediates, rlwinm / andi. masks, trap
+    bounds), as 32-bit words; 0, 1 and all ones left out (made-up data has them already)."""
     counts = {}
     for m in CONSTANT.finditer(text):
         value = int(next(g for g in m.groups() if g is not None), 0) & 0xFFFFFFFF
         if value not in (0, 1, 0xFFFFFFFF):
             counts[value] = counts.get(value, 0) + 1
-    return [v for v, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))][:limit]
+    return counts
 
 
-def coverage_tables(order, blocks, trees):
+TREE_CALL = re.compile(r'\bsub_([0-9A-F]{8})\(')
+
+
+def tree_facts(order, limit=48):
+    """Of each translated function's tree (it and what it calls): the most frequent constants first, and whether the code
+    reads the global lock's state. From each body once: the trees themselves together outgrow memory."""
+    counts, reads, calls = {}, {}, {}
+    for a, body in order:
+        text = '\n'.join(body)
+        counts[a], reads[a] = constant_counts(text), 'ANY360_CPU_GLOBAL_LOCK_STATE' in text
+        calls[a] = {int(c, 16) for c in TREE_CALL.findall(text)}
+    facts = {}
+    for a, _ in order:
+        seen, pending, total = set(), [a], {}
+        while pending:
+            current = pending.pop()
+            if current in seen or current not in calls:
+                continue
+            seen.add(current)
+            pending.extend(calls[current])
+            for v, n in counts[current].items():
+                total[v] = total.get(v, 0) + n
+        facts[a] = ([v for v, _ in sorted(total.items(), key=lambda kv: (-kv[1], kv[0]))][:limit], any(reads[f] for f in seen))
+    return facts
+
+
+def coverage_tables(order, blocks, facts):
     """The stepped table's coverage part: every translated function (roots and callees) with both versions and its
     copy with block marks (cpu_e2e_blocks.h), its blocks (kBlocks: their statements' lines in cpu_e2e_translated.h) and
     the constants its tree compares against (kConstants), from which a test draws states aimed at the blocks the
@@ -251,9 +312,8 @@ def coverage_tables(order, blocks, trees):
     rows, values = [], []
     for a, _ in order:
         name = f'sub_{a:08X}'
-        tree_text = '\n'.join('\n'.join(body) for _, body in trees[a])
-        found = constants(tree_text)
-        free = 'true' if 'ANY360_CPU_GLOBAL_LOCK_STATE' in tree_text else 'false'
+        found, reads_lock = facts[a]
+        free = 'true' if reads_lock else 'false'
         rows.append(f'    {{0x{a:08X}u, {first.get(name, 0)}u, {count.get(name, 0)}u, {len(values)}u, {len(found)}u, '
                     f'ANY360_CPU_TRANSLATED(&translated::e2e::{name}), &reference::cpu_e2e::{name}, '
                     f'ANY360_CPU_TRANSLATED(&translated::e2e_blocks::{name}), {free}}}')
@@ -304,18 +364,16 @@ def main():
     candidates, aimed, older, guest_jumps, takeable = [], {hook: [] for hook in AIMED_HOOKS}, 0, 0, set()
     jumps = sorted(f'{a:08X}' for a in sizes if ppc_translate.find_jump(image, a))
     jump_calls = re.compile(r'\bsub_(%s)\(ctx, base\)' % '|'.join(jumps)) if jumps else None
+    patterns = [p for p in (None, OLDER_RECOMPILER, jump_calls) if p is not jump_calls or jump_calls]
+    facts = functools.lru_cache(maxsize=None)(lambda address: support_facts(found, address, patterns))
+    alone = functools.lru_cache(maxsize=None)(lambda address: translated_alone(image, sizes, address, libraries))
     for address in sorted(sizes):
-        order = []
-        try:
-            ppc_translate.translate_tree(image, sizes, address, set(), order, False, libraries)
-        except ppc_translate.Unsupported:
+        if not supported_by_model(facts, f'{address:08X}') or not tree_translates(alone, address):
             continue
-        if not supported_by_model(found, f'{address:08X}'):
-            continue
-        if not supported_by_model(found, f'{address:08X}', pattern=OLDER_RECOMPILER):
+        if not supported_by_model(facts, f'{address:08X}', OLDER_RECOMPILER):
             older += 1
             continue
-        if jump_calls and not supported_by_model(found, f'{address:08X}', pattern=jump_calls):
+        if jump_calls and not supported_by_model(facts, f'{address:08X}', jump_calls):
             guest_jumps += 1
             continue
         uncovered = {m for m in MNEMONIC.findall(found[f'{address:08X}']) if not ppc_translate.COVERED.fullmatch(m)}
@@ -325,9 +383,8 @@ def main():
         if sizes[address] >= args.min:
             candidates.append(address)
         takeable.add(address)
-        own = '\n'.join(order[-1][1])
         for hook, found_in in aimed.items():
-            if hook in own and len(found_in) < args.aim:
+            if hook in alone(address)[0] and len(found_in) < args.aim:
                 found_in.append(address)
     step = max(1, len(candidates) // args.count)
     roots = candidates[::step][:args.count]
@@ -342,6 +399,23 @@ def main():
             if a not in takeable:
                 print(f'cpu_e2e: sub_{a:08X} of {bound_list.name} left out: not a function both tools take')
         roots += title_bound
+    reserving_list = ROOT / 'titles' / args.title / 'cpu_reservation.txt'
+    reserving, appended, bind_only = [], [], []
+    if reserving_list.exists():
+        listed = [int(line.split('#', 1)[0].strip(), 16) for line in reserving_list.read_text(encoding='utf-8').splitlines()
+                  if line.split('#', 1)[0].strip()]
+        reserving = [a for a in listed if a in takeable]
+        appended = [a for a in reserving if a not in roots]
+        roots += appended
+        # A function left out for a callee's older statements can still be bound: a callee outside the bind list runs
+        # the reference's on both sides.
+        bind_only = [a for a in listed if a not in takeable and supported_by_model(facts, f'{a:08X}')
+                     and tree_translates(alone, a)
+                     and supported_by_model(lambda name: facts(name) if name == f'{a:08X}' else (frozenset(), ()),
+                                            f'{a:08X}', OLDER_RECOMPILER)]
+        print(f'cpu_e2e: {len(reserving)} of the {len(listed)} functions of {reserving_list.name} taken, '
+              f'{len(bind_only)} more in the bound set only; left out: '
+              + ' '.join(f'{a:08X}' for a in listed if a not in takeable and a not in bind_only))
     picked = set(roots)
     vector_mnemonics = {a: {i.mnemonic for i in ppc_translate.decode_at(image, ppc_translate.discover(image, sizes, a)) if i.mnemonic}
                         for a in candidates if a not in picked}
@@ -356,12 +430,9 @@ def main():
     vector_roots = sorted(extra + rest[::step_vector][:args.vector - len(extra)])
     roots += vector_roots
 
-    done, order, trees = set(), [], {}
+    done, order = set(), []
     for root in roots:
         ppc_translate.translate_tree(image, sizes, root, done, order, False, libraries)
-    for a, _ in order:
-        trees[a] = []
-        ppc_translate.translate_tree(image, sizes, a, set(), trees[a], False, libraries)
     bodies = [(f'sub_{a:08X}', body) for a, body in order]
     shard_of = shards(order, args.shards)
     vector = sum(1 for a, _ in order for i in ppc_translate.decode_at(image, ppc_translate.discover(image, sizes, a)) if i.mnemonic)
@@ -379,7 +450,7 @@ def main():
             blocks = compared_lines(blocks)
         translated.write_text(text, encoding='utf-8')
         subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), pipeline['generated'],
-                        f'cpu_e2e{suffix}', str(reference)] + [f'{r:08X}' for r in roots], check=True,
+                        f'cpu_e2e{suffix}', str(reference)] + [f'{r:08X}' for r in roots + bind_only], check=True,
                        stdout=subprocess.DEVNULL)
         reference_text = reference.read_text(encoding='utf-8')
         reference.write_text(sharded(with_steps(reference_text) if stepped else reference_text, shard_of, args.shards),
@@ -392,7 +463,7 @@ def main():
                     sys.exit(f'cpu_e2e: {needle} differs between the two versions of {", ".join(differ[:5])}')
         rows = ',\n'.join(f'    {{0x{r:08X}u, {sizes[r]}u, ANY360_CPU_TRANSLATED(&translated::e2e{suffix}::sub_{r:08X}), '
                           f'&reference::cpu_e2e{suffix}::sub_{r:08X}}}' for r in roots)
-        coverage = coverage_tables(order, blocks, trees) if stepped else ''
+        coverage = coverage_tables(order, blocks, tree_facts(order)) if stepped else ''
         (args.out / f'cpu_e2e{suffix}_table.h').write_text(f'''// Generated by tools/cpu_e2e.py from {args.title}: the functions both versions take{"" if stepped else ", without steps"}.
 #pragma once
 
@@ -425,7 +496,7 @@ inline constexpr Pair kPairs[] = {{
 {coverage}
 }}  // namespace any360::cpu::e2e{suffix}
 ''', encoding='utf-8')
-    bind_list = set(roots[::2])
+    bind_list = set(roots[::2]) | set(reserving) | set(bind_only)
     (args.out / 'cpu_e2e_bind_list.txt').write_text(''.join(f'{r:08X}\n' for r in sorted(bind_list)), encoding='utf-8')
     bound_order = []
     bound_done = set()
@@ -471,9 +542,9 @@ inline constexpr Pair kPairs[] = {{
     print(f'cpu_e2e: {args.title}: {len(candidates)} functions both tools take ({older} more left out: their '
           f'recompilation comes from an older recompiler; {guest_jumps}: it runs setjmp / longjmp as guest code), '
           f'{len(roots)} picked '
-          f'({len(roots) - min(args.count, len(candidates[::step])) - len(vector_roots) - len(title_bound)} for the runtime hooks: '
+          f'({len(roots) - min(args.count, len(candidates[::step])) - len(vector_roots) - len(title_bound) - len(appended)} for the runtime hooks: '
           f'{", ".join(f"{h[11:].lower()} {len(a)}" for h, a in aimed.items())}; {len(vector_roots)} of the '
-          f'{len(with_vector)} others with vector instructions; {len(title_bound)} the title binds), '
+          f'{len(with_vector)} others with vector instructions; {len(title_bound)} the title binds, {len(appended)} more that reserve), '
           f'{len(bodies)} translated with their callees')
 
 

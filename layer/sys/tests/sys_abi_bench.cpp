@@ -12,6 +12,8 @@
 //                                     docs/perf/archive/<date>-<step>/)
 #include <rex/ppc.h>
 
+#include <tmmintrin.h>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -384,6 +386,44 @@ Arguments Args(std::initializer_list<uint64_t> regs, std::initializer_list<uint6
   i = 0;
   for (uint64_t v : stack) a.stack[i++] = v;
   return a;
+}
+
+// The 0x228 - 8 + 0x800 bytes RtlCaptureContext writes, copied as they are and with each 8 bytes swapped.
+constexpr uint32_t kCaptured = 2592;
+
+void CapturedCopy(PPCContext&, uint8_t* base) { std::memcpy(base + 0x400F1000, base + 0x400F2000, kCaptured); }
+
+__attribute__((target("ssse3"))) void CapturedSwap(PPCContext&, uint8_t* base) {
+  const __m128i order = _mm_setr_epi8(7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8);
+  for (uint32_t i = 0; i < kCaptured; i += 16) {
+    const __m128i value = _mm_loadu_si128(reinterpret_cast<const __m128i*>(base + 0x400F2000 + i));
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(base + 0x400F1000 + i), _mm_shuffle_epi8(value, order));
+  }
+}
+
+// The bytes of a 0xA40-byte CONTEXT and 16 on each side that a call changes, whatever they held before.
+void PrintWritten(const char* who, Function f) {
+  constexpr uint32_t kContext = 0x400F0000, kSize = 0xA40;
+  std::vector<bool> written(kSize + 32);
+  for (const uint8_t fill : {uint8_t(0xEE), uint8_t(0x11)}) {
+    std::memset(g_base + kContext - 16, fill, kSize + 32);
+    PPCContext ctx{};
+    ctx.fpscr.InitHost();
+    ctx.r3.u64 = kContext;
+    f(ctx, g_base);
+    for (uint32_t i = 0; i < written.size(); ++i) written[i] = written[i] || g_base[kContext - 16 + i] != fill;
+  }
+  uint32_t total = 0;
+  std::printf("  RtlCaptureContext, bytes written by %s:", who);
+  for (uint32_t i = 0; i < written.size(); ++i) {
+    if (!written[i]) continue;
+    uint32_t end = i;
+    while (end < written.size() && written[end]) ++end;
+    std::printf(" [+0x%X, +0x%X)", i - 16, end - 16);
+    total += end - i;
+    i = end;
+  }
+  std::printf(" %u bytes\n", total);
 }
 
 }  // namespace
@@ -931,6 +971,15 @@ int main(int argc, char** argv) {
       }
     }
   }
+  if (!g_only || std::strstr("RtlCaptureContext", g_only)) {
+    PrintWritten("the original", __imp__RtlCaptureContext);
+    PrintWritten("Any360", Native("RtlCaptureContext"));
+    for (const auto& [name, f] : {std::pair{"memcpy", &CapturedCopy}, std::pair{"byte-swapped 16 at a time", &CapturedSwap}}) {
+      const Measure host = Time(f, Arguments{}, 20000, false);
+      std::printf("  host: %u bytes, %s: %.1f ns a call, %.1f B and %.2f allocations\n", kCaptured, name, host.ns,
+                  host.bytes, host.allocations);
+    }
+  }
   // A thread asking about itself, which only a scheduler thread can: timed from inside one.
   if (!g_only || std::strstr("KeQueryBasePriorityThread (own thread)", g_only)) {
     static std::atomic<bool> done;
@@ -1051,9 +1100,9 @@ int main(int argc, char** argv) {
     Native("XUsbcamSetCaptureMode")(ctx, g_base);
     std::printf("  XUsbcam, a host camera chosen (NV12 640x480 set: %llu):\n", (unsigned long long)ctx.r3.u64);
     g_base[value] = 1;
-    for (const auto& [name, args] : {std::pair{"XUsbcamGetState", Args({})},
+    for (const auto& [name, args] : {std::pair{"XUsbcamGetState (camera chosen)", Args({})},
                                      std::pair{"XUsbcamSetConfig (1 byte, no routine)", Args({handle, 2, 5, value, 1, 0, 0})}}) {
-      const Measure ours = Time(Native(std::strncmp(name, "XUsbcamSetConfig", 16) ? name : "XUsbcamSetConfig"), args, 20000, true);
+      const Measure ours = Time(Native(std::string(name, std::strcspn(name, " ")).c_str()), args, 20000, true);
       std::printf("  %-36s | %10s | %10.1f %9.1f %7.2f |\n", name, "-", ours.ns, ours.bytes, ours.allocations);
     }
     struct Source {

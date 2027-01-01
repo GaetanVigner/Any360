@@ -272,6 +272,11 @@ ReXGlue as expected only when a reference written apart from both (`float_refere
 - `mffs` keeps only RN (`mtfsf 255` of 0xF9, then `mffs`: 1; the ISA 0xF9).
 - `stwcx.` / `stdcx.` store whenever the word holds the value in `ctx.reserved`, reservation or not (no `lwarx` before
   it, or one to another address); the ISA stores only while the reservation holds.
+- A section run without the global lock keeps that rule: between its `lwarx` and `stwcx.` another core can change
+  the word and put the old value back, and the store then succeeds where the console's fails (ABA). It matters only
+  where the word's value is not the whole state the update depends on, such as the head of a lock-free list whose
+  next pointer was read between the two and whose node was popped and pushed back; a lock, a counter or a
+  reference count is unaffected. The bound form is off by default (no title's build binds a reservation list).
 - `vrefp`: 1 / x rounded once; the ISA's is an estimate within 1/4096 (`vrsqrtefp` is the hardware's estimate table:
   within 1.96e-4 of 1 / sqrt(x) over a million inputs, above it for most).
 
@@ -338,7 +343,7 @@ lowered).
   `@<address> <words>` of the cases file is data (a jump table) the translator reads and the test writes into guest
   memory (`kCaseData` in the generated header): the `bctr` cases expect the ISA's jump to the address read from the
   table, against the translation's `switch` on the index.
-- `cpu_e2e_tests` (Mirror's Edge) and `cpu_e2e_tests_crackdown`: the end-to-end sets (the titles of
+- `cpu_e2e_tests` (Mirror's Edge), `cpu_e2e_tests_crackdown` and `cpu_e2e_tests_codbo`: the end-to-end sets (the titles of
   `ANY360_CPU_E2E_TITLES`): 300 of the functions both versions take, spread over the image, up to 16 more for each
   runtime hook, of the functions whose own code calls it, and 100 more among those with vector instructions (one for
   each vector mnemonic they hold, the rest spread), each run from 64 register states on two guest spaces that start
@@ -346,7 +351,14 @@ lowered).
   must match. Runs on made-up
   data are bounded: both versions pass `ANY360_CPU_STEP()` at each function entry and label and `ANY360_CPU_ENTER()` at
   each entry, and a run that passes 16,384 steps or nests 256 calls stops there, in both at the same point. Built only
-  where the title's files are (`titles/<title>/pipeline.json`: `image`, `generated`; `docs/data/functions-<title>.json`).
+  where the title's files are (`titles/<title>/pipeline.json`: `image`, `generated`, `xex`); a title without them
+  shows as a disabled test (`Not Run`). A checkout without `docs/data/functions-<title>.json` (not kept in the
+  repository) makes it at configure time (`tools/inventory.py`).
+  Two labels. `e2e_landing`, at every landing: `cpu_e2e_tests` runs the 64 states of every pair and, for a title
+  with a `cpu_reservation.txt`, the aimed states of the functions it lists (`list=<file>`); `cpu_e2e_tests_rex`
+  the same; `cpu_bind_tests`. `e2e_full`, when `tools/ppc` or `layer/cpu` changes: `cpu_e2e_tests_part_<k>`, the
+  plain states and one part in 12 of the aimed ones (`part=<k>/12`; 32 for Crackdown, `part=<k>/32`), and `cpu_e2e_tests_parts`, which checks that
+  the parts add up to every function left (`tools/cpu_e2e_parts.py`). Each entry has a 300 s limit.
   The tests and the bench build with SSE4.1, as the titles' recompiled code does.
 - Its coverage: a copy of the translated header (`cpu_e2e_blocks.h`, run first on each state; the compared header has no marks, which moved float conversions around the flush-mode changes) marks each block of its functions with `ANY360_CPU_BLOCK(n)` (the entry, each
   label, and the statement after each call or branch that may leave; a block after an unconditional branch with no
@@ -355,8 +367,8 @@ lowered).
   versions called directly: about half of r3-r31 (r13 apart) and 5 words in 16 of every page drawn from the constants
   its tree compares against or masks with (compare immediates, `rlwinm` / `andi.` masks, trap bounds; `cpu_e2e.py`
   writes them in the table), as the value, one more, one less, some of its bits, or replicated into every byte or
-  halfword of the word for byte and halfword loads. Mirror's Edge: 5,945 blocks, 64.1% reached by the pairs' states,
-  80.5% with the aimed ones; Crackdown 7,311 blocks, 63.7% then 80.6% (2026-12-01). `cpu_e2e_tests 64 plain` runs the pairs' states only, `blocks=<file>` writes
+  halfword of the word for byte and halfword loads. Mirror's Edge: 112,514 blocks in 4,874 translated functions,
+  14.8% reached by the pairs' states (2026-12-31). `cpu_e2e_tests 64 plain` runs the pairs' states only, `blocks=<file>` writes
   each block's lines and state (the mutation campaigns draw from the reached lines).
   `tools/test_cpu_e2e.py` tests the markers and the constants, `cpu_isa_tests` the aimed draws. A `__builtin_trap()`
   (a jump table's out-of-range index or null entry) is `ANY360_CPU_UNREACHABLE()` in the stepped headers: the run
@@ -409,6 +421,12 @@ launch (docs/perf/archive/2026-12-01-cpu-binding-1/, NOTES.md there for what the
   the list to the reference) against the reference; the e2e set includes every function a title's list binds;
   `cpu_bind_compile` compiles that list as a bind file against Mirror's Edge's own generated header and the runtime's
   headers.
+- Reservation list: the interlocked functions of a title change over together, so `titles/<title>/cpu_reservation.txt`
+  holds every function with a `lwarx` / `ldarx` / `stwcx.` / `stdcx.` (`tools/cpu_reservation_list.py --title <title>
+  --out <file>`). The e2e set takes those both tools translate and binds them, and `cpu_reservation_compile` compiles
+  the whole list as a bind file. CoD: Black Ops: 391 functions, all bound and compiled; all run bound against the
+  recompiled code; 338 also run whole, 53 cannot (a callee holds statements of an older recompiler). No title's build
+  binds the list.
 
 ## Done
 

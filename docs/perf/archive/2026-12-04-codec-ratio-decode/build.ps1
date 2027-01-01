@@ -6,7 +6,7 @@ $root = 'F:\Any360\any360-stack-top'
 $build = "$root\out\bench-p"
 $obj = "$here\obj"
 New-Item -ItemType Directory -Force $obj | Out-Null
-$l = 'C:\Users\Gaetan\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c9c5ca-f78f-4fc7-aaf7-9da93c7ac7b0\scratchpad\lz4-download\src\lz4-1.10.0\lib'
+$l = 'C:\Users\<user>\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c9c5ca-f78f-4fc7-aaf7-9da93c7ac7b0\scratchpad\lz4-download\src\lz4-1.10.0\lib'
 $sources = @(Get-ChildItem "$z\common\*.c", "$z\compress\*.c", "$z\decompress\*.c") + @(Get-Item "$l\lz4.c", "$l\lz4hc.c")
 foreach ($c in $sources) {
   $o = Join-Path $obj ($c.Directory.Name + '_' + $c.BaseName + '.o')

@@ -134,5 +134,12 @@ try {
     Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+foreach ($case in @(
+        @{ Labels = @('parallel'); Disabled = $false; Out = $false }, @{ Labels = @('e2e_landing', 'parallel'); Disabled = $false; Out = $false },
+        @{ Labels = @('e2e_full', 'parallel'); Disabled = $false; Out = $true }, @{ Labels = @('e2e_landing', 'e2e_full'); Disabled = $false; Out = $false },
+        @{ Labels = @('e2e_landing', 'e2e_full'); Disabled = $true; Out = $true })) {
+    if ([bool](Get-SuiteLeftOut $case.Labels $case.Disabled) -ne $case.Out) { $fail += "left out: $($case.Labels -join ','), disabled $($case.Disabled)" }
+}
+
 if ($fail.Count) { $fail | ForEach-Object { "suite_coverage_tests: $_" } | Out-Host; exit 1 }
-'suite_coverage_tests: 26 checks passed' | Out-Host
+'suite_coverage_tests: 31 checks passed' | Out-Host

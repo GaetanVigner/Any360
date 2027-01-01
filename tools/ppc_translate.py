@@ -95,6 +95,7 @@ COVERED_MNEMONICS = (
     'vmrghb', 'vmrghh', 'vmrglb', 'vmrglh', 'vspltb', 'vsplth', 'vupkhsb', 'vupkhsb128', 'vupkhsh', 'vupklsb',
     'vupklsb128', 'vupklsh', 'vsr', 'vrfin', 'vrfin128', 'vrfiz', 'vrfiz128', 'vrfip', 'vrfip128', 'vrfim', 'vrfim128',
     'vexptefp', 'vexptefp128', 'vlogefp', 'vlogefp128', 'vpkswss', 'vpkswss128', 'vpkuhus', 'vpkuhus128', 'vpkuwus', 'vpkuwus128', 'stvehx',
+    'vaddsws', 'vsubshs', 'lvehx',
     'lmw', 'stmw', 'lswi', 'lswx', 'stswi', 'stswx', 'mtfsb0', 'mtfsb1', 'mtfsfi', 'mcrfs', 'mfvscr', 'mtvscr')
 COVERED = re.compile(r'(%s)[+-]?\.?' % '|'.join(COVERED_MNEMONICS))
 

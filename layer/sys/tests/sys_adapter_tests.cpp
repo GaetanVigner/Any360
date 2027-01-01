@@ -18,6 +18,7 @@
 #include <initializer_list>
 #include <memory>
 #include <mutex>
+#include <random>
 #include <string>
 #include <thread>
 #include <utility>
@@ -1582,6 +1583,52 @@ void CapturedContext() {
   CHECK(same);
 }
 
+// Every byte of the CONTEXT and around it for random registers, the output at an aligned and at unaligned addresses.
+void CapturedContextRandom() {
+  constexpr uint32_t kSize = 0xA40;
+  auto context = std::make_unique<PPCContext>();
+  PPCContext& ctx = *context;
+  std::mt19937_64 rng(360);
+  PPCRegister* const gpr[] = {&ctx.r0,  &ctx.r1,  &ctx.r2,  &ctx.r3,  &ctx.r4,  &ctx.r5,  &ctx.r6,  &ctx.r7,
+                              &ctx.r8,  &ctx.r9,  &ctx.r10, &ctx.r11, &ctx.r12, &ctx.r13, &ctx.r14, &ctx.r15,
+                              &ctx.r16, &ctx.r17, &ctx.r18, &ctx.r19, &ctx.r20, &ctx.r21, &ctx.r22, &ctx.r23,
+                              &ctx.r24, &ctx.r25, &ctx.r26, &ctx.r27, &ctx.r28, &ctx.r29, &ctx.r30, &ctx.r31};
+  PPCRegister* const fpr = &ctx.f0;
+  PPCVRegister* const vr = &ctx.v0;
+  PPCCRRegister* const cr[] = {&ctx.cr0, &ctx.cr1, &ctx.cr2, &ctx.cr3, &ctx.cr4, &ctx.cr5, &ctx.cr6, &ctx.cr7};
+  for (uint32_t run = 0; run < 64; ++run) {
+    ctx.fpscr.InitHost();
+    for (PPCRegister* r : gpr) r->u64 = rng();
+    for (uint32_t i = 0; i < 32; ++i) fpr[i].u64 = rng();
+    for (uint32_t i = 0; i < 128; ++i) {
+      for (uint32_t k = 0; k < 16; ++k) vr[i].u8[k] = uint8_t(rng());
+    }
+    for (PPCCRRegister* field : cr) field->set_raw(uint32_t(rng()) & 15);
+    ctx.xer.so = rng() & 1, ctx.xer.ov = rng() & 1, ctx.xer.ca = rng() & 1;
+    ctx.ctr.u64 = rng();
+    ctx.lr = rng();
+    const uint32_t out = kData + 0x2000 + run % 16;
+    ctx.r3.u64 = out;
+    std::vector<uint8_t> expected(kSize + 32, 0xEE);
+    const auto put = [&](uint32_t at, uint64_t value, uint32_t size) {
+      for (uint32_t k = 0; k < size; ++k) expected[16 + at + k] = uint8_t(value >> (8 * (size - 1 - k)));
+    };
+    put(0x08, uint32_t(ctx.lr), 4), put(0x0C, uint32_t(ctx.lr), 4), put(0x10, ctx.ctr.u64, 8);
+    uint32_t condition = 0;
+    for (uint32_t i = 0; i < 8; ++i) condition |= cr[i]->raw() << (28 - 4 * i);
+    put(0x118, condition, 4);
+    put(0x11C, uint32_t(ctx.xer.so) << 31 | uint32_t(ctx.xer.ov) << 30 | uint32_t(ctx.xer.ca) << 29, 4);
+    for (uint32_t i = 0; i < 32; ++i) put(0x18 + 8 * i, gpr[i]->u64, 8), put(0x128 + 8 * i, fpr[i].u64, 8);
+    for (uint32_t i = 0; i < 128; ++i) {
+      for (uint32_t k = 0; k < 16; ++k) expected[16 + 0x240 + 16 * i + k] = vr[i].u8[15 - k];
+    }
+    put(0x120, ctx.fpscr.loadFromHost(), 8);
+    std::memset(g_base + out - 16, 0xEE, kSize + 32);
+    Export("RtlCaptureContext")(ctx, g_base);
+    CHECK(std::memcmp(g_base + out - 16, expected.data(), expected.size()) == 0);
+  }
+}
+
 // IoCompleteRequest: the packet is left as it was, one log line a run.
 void CompletedRequest() {
   std::vector<std::string> lines;
@@ -1633,6 +1680,7 @@ int main() {
   ReselectedSockets();
   StreamAndDatagramEvents();
   CapturedContext();
+  CapturedContextRandom();
   CompletedRequest();
   TitleEnd();
   Threads().SetDispatcher(nullptr, nullptr);

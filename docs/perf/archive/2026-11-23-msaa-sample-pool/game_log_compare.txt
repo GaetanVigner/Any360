@@ -1,4 +1,4 @@
-﻿C:\Users\Gaetan\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c6a873-79da-469c-8481-aa670dbcd3f5\scratchpad\wait_A2\mirrorsedge_203.log
+﻿C:\Users\<user>\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c6a873-79da-469c-8481-aa670dbcd3f5\scratchpad\wait_A2\mirrorsedge_203.log
   FPS diag off: median 62.00 (min 61.60, max 62.00, n 6)
   median ms: median 16.12 (min 16.06, max 16.15, n 6)
   10% low FPS: median 57.05 (min 55.40, max 58.40, n 6)
@@ -11,7 +11,7 @@
   buffers/frame: median 0.00 (min 0.00, max 0.90, n 6)
   images/frame: median 2.00 (min 1.69, max 2.23, n 6)
   MB created/frame: median 319.75 (min 270.05, max 354.23, n 6)
-C:\Users\Gaetan\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c6a873-79da-469c-8481-aa670dbcd3f5\scratchpad\wait_B\mirrorsedge_204.log
+C:\Users\<user>\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c6a873-79da-469c-8481-aa670dbcd3f5\scratchpad\wait_B\mirrorsedge_204.log
   FPS diag off: median 62.00 (min 61.90, max 62.10, n 3)
   median ms: median 16.16 (min 16.11, max 16.16, n 3)
   10% low FPS: median 58.40 (min 55.10, max 58.50, n 3)
@@ -24,7 +24,7 @@ C:\Users\Gaetan\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c6a873-79da-469c-84
   buffers/frame: median 0.00 (min 0.00, max 0.72, n 3)
   images/frame: median 2.01 (min 1.55, max 2.05, n 3)
   MB created/frame: median 320.47 (min 246.37, max 320.58, n 3)
-C:\Users\Gaetan\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c6a873-79da-469c-8481-aa670dbcd3f5\scratchpad\pool_game\mirrorsedge_205.log
+C:\Users\<user>\AppData\Local\Temp\claude\4b3779b33b6aeead\f8c6a873-79da-469c-8481-aa670dbcd3f5\scratchpad\pool_game\mirrorsedge_205.log
   FPS diag off: median 61.90 (min 61.80, max 61.90, n 3)
   median ms: median 16.11 (min 16.11, max 16.11, n 3)
   10% low FPS: median 58.30 (min 57.70, max 59.10, n 3)

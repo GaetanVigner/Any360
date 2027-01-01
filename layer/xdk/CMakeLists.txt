@@ -291,6 +291,10 @@ any360_xdk_title_tests(crt_qsort bench)
 any360_xdk_title_tests(xapi_kernel bench)
 any360_xdk_title_tests(lzma_decode bench)
 any360_xdk_title_tests(lua_gc bench)
+if(TARGET xdk_lua_gc_tests)
+  add_test(NAME xdk_lua_gc_cycles_tests_forza2 COMMAND xdk_lua_gc_tests forza2 cycles)
+  set_tests_properties(xdk_lua_gc_cycles_tests_forza2 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+endif()
 
 # Every C runtime, XAPI and XAudio fill address a title binds against the title's own recompiled function
 # (xdk_own_code_tests_<title>): the rows and the models are tools/own_code_checks.py's, from what tools/xdk_crt.py

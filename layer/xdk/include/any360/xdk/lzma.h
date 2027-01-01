@@ -5,8 +5,10 @@
 // - every field at the position reached or at the end marker;
 // - only the dictionary's position and the count of bytes when the input ends inside a symbol;
 // - nothing for bad data.
+// The input may lie in the dictionary (decompression in place): bytes are read and written in the function's order.
 // It declines (nothing written) a state the SDK's own functions do not make: positions, repeats or literal bits out of
-// their ranges, memory that is not plain, the dictionary, the probabilities and the structure sharing bytes.
+// their ranges, memory that is not plain, the probabilities sharing bytes with the dictionary, the structure or the
+// input, the structure sharing bytes with the dictionary.
 //
 // Long calls work on a copy of the probabilities in the host's byte order, on the stack; short ones in place.
 #pragma once
@@ -396,8 +398,7 @@ inline LzmaOutcome LzmaDecodeReal(const Memory& memory, const LzmaDecodeCall& ca
       (!s.check_dic_size && uint64_t(s.processed) + (s.limit - s.dic_pos) > s.dic_size) || in > in_end || (probs & 1) ||
       !IsPlainMemory(probs, 2 * count) || !IsPlainMemory(dic, s.dic_size) || !IsPlainMemory(in, in_end - in) ||
       !LzmaApart(probs, 2 * count, dic, s.dic_size) || !LzmaApart(probs, 2 * count, call.decoder, lzma::kSize) ||
-      !LzmaApart(dic, s.dic_size, call.decoder, lzma::kSize) || !LzmaApart(probs, 2 * count, in, in_end - in) ||
-      !LzmaApart(dic, s.dic_size, in, in_end - in))
+      !LzmaApart(dic, s.dic_size, call.decoder, lzma::kSize) || !LzmaApart(probs, 2 * count, in, in_end - in))
     return LzmaOutcome::kDeclined;
   s.dic = memory.Host(dic);
   LzmaRange<LzmaGuestProbs> r{

@@ -3,7 +3,7 @@
 param([ValidateSet('A', 'B')][string]$Lane = 'A', [int]$Runs = 5)
 $ErrorActionPreference = 'Continue'
 . F:\Crackdown\tools\machine-lock.ps1
-$out = "C:\Users\Gaetan\AppData\Local\Temp\claude\s\722390857496\scratchpad\full-$Lane"
+$out = "C:\Users\<user>\AppData\Local\Temp\claude\s\722390857496\scratchpad\full-$Lane"
 New-Item -ItemType Directory -Force $out | Out-Null
 $mask = if ($Lane -eq 'B') { '0x5000' } else { '0x0F00' }
 $gpu = if ($Lane -eq 'B') { 'Radeon' } else { 'NVIDIA' }

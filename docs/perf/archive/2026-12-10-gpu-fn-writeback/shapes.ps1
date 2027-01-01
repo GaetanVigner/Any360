@@ -2,7 +2,7 @@
 # write-back for calls 3000-3099). gpu, exports, city; 2 launches each; on one lane.
 param([ValidateSet('A', 'B')][string]$Lane = 'B')
 . F:\Crackdown\tools\machine-lock.ps1
-$out = "C:\Users\Gaetan\AppData\Local\Temp\claude\s\722390857496\scratchpad\shapes-$Lane"
+$out = "C:\Users\<user>\AppData\Local\Temp\claude\s\722390857496\scratchpad\shapes-$Lane"
 $exe = 'F:\Any360\wb-shapes\any360_bench.exe'
 $mask = if ($Lane -eq 'B') { '0x5000' } else { '0x0F00' }
 $gpu = if ($Lane -eq 'B') { 'Radeon' } else { 'NVIDIA' }

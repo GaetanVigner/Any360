@@ -37,12 +37,19 @@ inline void Put(const Memory& m, uint32_t at, uint32_t v) {
 struct Shape {
   uint32_t objects = 200, most_nodes = 4, most_array = 12;  // nodes: the log2
   bool collecting = false;  // a collection already under way: any marks, any list
+  uint32_t thread_one_in = 200;  // the objects that are threads
+  uint32_t thread_values = 1;    // of the values drawn as a thread, one in this many holds one, the others a table
 };
 
 struct Heap {
   Memory memory;
   uint32_t end = kObjects;  // the guest bytes used
   std::vector<uint32_t> of[11];  // the objects by type
+  struct Placed {
+    uint32_t type, at, size;
+  };
+  std::vector<Placed> placed;  // every object, in the order it was drawn
+  uint32_t mode_strings = 0;   // "__mode", which the four modes follow by 32 bytes
 
   bool Reserve(uint32_t bytes) {
     memory.base = static_cast<uint8_t*>(VirtualAlloc(nullptr, 0x100000000ull, MEM_RESERVE, PAGE_NOACCESS));
@@ -68,7 +75,7 @@ struct Heap {
     std::vector<Object> objects(shape.objects);
     for (Object& o : objects) {
       o = {kMix[random(16)], 0, 0, random(5), random(5), random(5), random(4)};
-      if (random(200) == 0) o.type = lua::kThread;
+      if (random(shape.thread_one_in) == 0) o.type = lua::kThread;
       switch (o.type) {
         case lua::kString: o.size = 17 + (o.a = random(40)); break;
         case lua::kTable: o.a = random(3) ? 0 : random(shape.most_array), o.b = random(shape.most_nodes + 1), o.size = 32 + 16 * o.a + (32u << o.b); break;
@@ -88,7 +95,8 @@ struct Heap {
       return of[type].empty() ? 0 : of[type][random(uint32_t(of[type].size()))];
     };
     const auto value = [&](uint32_t at) {
-      const uint32_t type = random(4) ? random(10) : lua::kTable;
+      uint32_t type = random(4) ? random(10) : lua::kTable;
+      if (type == lua::kThread && shape.thread_values > 1 && random(shape.thread_values)) type = lua::kTable;
       const bool object = type >= lua::kString && type <= lua::kThread;
       const uint32_t o = object ? pick(type) : 0;
       Put(m, at, object ? o : uint32_t(rng())), Put(m, at + 4, uint32_t(rng())), Put(m, at + 8, object && !o ? 0 : type > 8 ? 1 : type);
@@ -98,6 +106,9 @@ struct Heap {
     const uint32_t mode_name = end, modes[] = {end + 32, end + 64, end + 96, end + 128};
     end += 160;
     static constexpr const char* kModes[] = {"k", "v", "vk", "none"};
+    mode_strings = mode_name;
+    placed.clear();
+    for (const Object& o : objects) placed.push_back({o.type, o.at, o.size});
     for (uint32_t i = 0; i < 5; ++i) {
       m.Host(mode_name + 32 * i)[4] = lua::kString, m.Host(mode_name + 32 * i)[5] = 0x20;
       std::strcpy(reinterpret_cast<char*>(m.Host(mode_name + 32 * i + 16)), i ? kModes[i - 1] : "__mode");
@@ -292,8 +303,8 @@ struct Outside {
 };
 
 // The title's functions the step calls, by their address in Forza Motorsport 2.
-template <class Ctx>
-void Leave(Outside& outside, Ctx& ctx, uint32_t address) {
+template <class Side, class Ctx>
+void Leave(Side& outside, Ctx& ctx, uint32_t address) {
   using O = Outside;
   static constexpr struct {
     uint32_t address;

@@ -61,7 +61,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ARCHIVE = ROOT / 'docs' / 'perf' / 'archive'
 NUMBER = r'([0-9.]+)'
-ABI_ROW = re.compile(rf'^  (.+?)\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+{NUMBER}\s+{NUMBER}\s+\|\s+{NUMBER}x\s*$')
+# A row with `-` for the original has no original: no speed column, or `-` in it.
+ABI_ROW = re.compile(rf'^  (.+?)\s+\|\s+(?:{NUMBER}|(-))\s+\|\s+{NUMBER}\s+{NUMBER}\s+{NUMBER}\s+\|'
+                     rf'(?(2)\s+{NUMBER}x|(?:\s+-)?)\s*$')
 HOST_ROW = re.compile(rf'^  (.+?)\s+([0-9]+) \|\s+{NUMBER}\s+{NUMBER}\s+{NUMBER}\s+\|'
                       rf'(?:\s+{NUMBER}\s+{NUMBER}\s+{NUMBER}\s+\|\s+{NUMBER}x|\s+-\s+-\s+-\s+\|)\s*$')
 
@@ -73,10 +75,11 @@ def number(text):
 def abi_rows(path):
     for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
         m = ABI_ROW.match(line)
-        if m and not m.group(1).startswith('('):
-            name, original, ns, size, allocs, _ = m.groups()
+        if m and not m.group(1).startswith('(') and '->' not in m.group(1):
+            name, original, _, ns, size, allocs, _ = m.groups()
             yield (name.strip(), 'through the ABI'), {'ns': float(ns), 'bytes': float(size), 'allocs': float(allocs),
-                                                      'versus': 'original', 'versus_ns': float(original)}
+                                                      'versus': 'original' if original else None,
+                                                      'versus_ns': number(original)}
 
 
 BOUND_ROW = re.compile(rf'^  (.+?)\s+\|\s+(abi|direct)\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+\|\s+'

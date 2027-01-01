@@ -5,7 +5,7 @@ import json
 import re
 import sys
 
-S = r'C:/Users/Gaetan/AppData/Local/Temp/claude/4b3779b33b6aeead/c1219ef0-d3b6-41af-9cc5-9e73d9171756/scratchpad/'
+S = r'C:/Users/<user>/AppData/Local/Temp/claude/4b3779b33b6aeead/c1219ef0-d3b6-41af-9cc5-9e73d9171756/scratchpad/'
 root = sys.argv[1]
 body = {}
 for f in glob.glob(root + '/generated/default/crackdown_recomp.*.cpp'):

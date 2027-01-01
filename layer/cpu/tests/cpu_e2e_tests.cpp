@@ -13,14 +13,18 @@
 // whose own blocks are not all reached runs aimed states, its versions called directly: registers and memory drawn
 // from the constants its tree compares against (cpu_e2e.py), up to the same bounds.
 //
-//   cpu_e2e_tests [states a pair] [trace] [plain] [blocks=<file>]
-//     plain: the plain states only; blocks=<file>: every block (id, function, its statements' lines in
-//     cpu_e2e_translated.h, state)
+//   cpu_e2e_tests [states a pair] [trace] [plain] [part=<k>/<n>] [list=<file>] [counts=<file>] [blocks=<file>]
+//     plain: the plain states only; part: the aimed states of one part in n of the functions that left blocks after
+//     the plain states; list: only those of the functions the file lists (hex addresses, # comments); counts: the
+//     number of functions that left blocks and of those this run aimed at (tools/cpu_e2e_parts.py adds the parts up);
+//     blocks=<file>: every block (id, function, its statements' lines in cpu_e2e_translated.h, state)
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "cpu_e2e_steps.h"
 #ifdef ANY360_CPU_TEST_REX
@@ -81,16 +85,45 @@ bool LeavesBlocks(const e2e::FunctionBlocks& f) {
   return false;
 }
 
+std::set<uint32_t> Listed(const char* path) {
+  std::set<uint32_t> listed;
+  if (FILE* in = std::fopen(path, "r")) {
+    char line[256];
+    while (std::fgets(line, sizeof line, in)) {
+      char* end = nullptr;
+      const uint32_t address = uint32_t(std::strtoul(line, &end, 16));
+      if (end != line) listed.insert(address);
+    }
+    std::fclose(in);
+  }
+  return listed;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   const uint32_t states = argc > 1 ? uint32_t(std::stoul(argv[1])) : 64;
   bool trace = false, plain = false;
   const char* blocks_file = nullptr;
+  const char* list_file = nullptr;
+  const char* counts_file = nullptr;
+  uint32_t part = 0, parts = 1;
   for (int a = 2; a < argc; ++a) {
     if (std::strcmp(argv[a], "trace") == 0) trace = true;
     if (std::strcmp(argv[a], "plain") == 0) plain = true;
     if (std::strncmp(argv[a], "blocks=", 7) == 0) blocks_file = argv[a] + 7;
+    if (std::strncmp(argv[a], "list=", 5) == 0) list_file = argv[a] + 5;
+    if (std::strncmp(argv[a], "counts=", 7) == 0) counts_file = argv[a] + 7;
+    if (std::strncmp(argv[a], "part=", 5) == 0) std::sscanf(argv[a] + 5, "%u/%u", &part, &parts);
+  }
+  if (parts == 0 || part >= parts) {
+    std::printf("cpu_e2e_tests: part=%u/%u is not one of the parts\n", part, parts);
+    return 2;
+  }
+  const std::set<uint32_t> listed = list_file ? Listed(list_file) : std::set<uint32_t>{};
+  if (list_file && listed.empty()) {
+    std::printf("cpu_e2e_tests: %s lists no function\n", list_file);
+    return 2;
   }
   Space translated_space(11), reference_space(11);
   const Memory translated_memory{translated_space.base()}, reference_memory{reference_space.base()};
@@ -148,9 +181,14 @@ int main(int argc, char** argv) {
   }
   const Reach before = Measure();
 
+  std::vector<const e2e::FunctionBlocks*> left;
+  for (const e2e::FunctionBlocks& f : e2e::kFunctions) {
+    if (LeavesBlocks(f)) left.push_back(&f);
+  }
   if (!plain) {
-    for (const e2e::FunctionBlocks& f : e2e::kFunctions) {
-      if (!LeavesBlocks(f)) continue;
+    for (size_t i = part; i < left.size(); i += parts) {
+      const e2e::FunctionBlocks& f = *left[i];
+      if (list_file && !listed.count(f.address)) continue;
       const uint32_t* values = f.constants ? &e2e::kConstants[f.first_constant] : nullptr;
       translated_space.Aim(values, f.constants);
       reference_space.Aim(values, f.constants);
@@ -175,6 +213,13 @@ int main(int argc, char** argv) {
         std::fprintf(out, "%zu sub_%08X %u %u %s\n", b, e2e::kFunctions[block.function].address, block.first_line,
                      block.last_line, block.dead ? "dead" : g_blocks[b] ? "reached" : "unreached");
       }
+      std::fclose(out);
+    }
+  }
+
+  if (counts_file) {
+    if (FILE* out = std::fopen(counts_file, "w")) {
+      std::fprintf(out, "left %zu aimed %llu\n", left.size(), (unsigned long long)counts.aimed_functions);
       std::fclose(out);
     }
   }

@@ -5,18 +5,30 @@
   set where it is registered (cmake/any360_test_class.cmake), and every part's report is held against that list.
 #>
 
-# The CTest tests of a build directory: name and the file name of the program they run.
+# Why the suite leaves a registered test out, or nothing: the end-to-end parts run when layer/cpu or the translator changes
+# (docs/CPU.md, label e2e_full; an entry that is e2e_landing too stays), a disabled test lacks a title's files here.
+function Get-SuiteLeftOut([string[]]$Labels, [bool]$Disabled) {
+    if ($Disabled) { return 'disabled: files missing on this machine' }
+    if ($Labels -contains 'e2e_full' -and $Labels -notcontains 'e2e_landing') { return 'e2e_full: run apart' }
+}
+
+# The CTest tests of a build directory: name and the file name of the program they run; the ones left out are printed.
 function Get-SuiteRegisteredTests([string]$Ctest, [string]$BuildDir) {
     $json = (& $Ctest --test-dir $BuildDir --show-only=json-v1) -join "`n"
     if ($LASTEXITCODE) { throw "ctest --show-only failed ($LASTEXITCODE)" }
     $list = @()
+    $left = @{}
     foreach ($test in @(($json | ConvertFrom-Json).tests)) {
         $program = if ($test.command) { [IO.Path]::GetFileNameWithoutExtension([string]$test.command[0]) } else { '' }
         $labels = @($test.properties | Where-Object { $_.name -eq 'LABELS' } | ForEach-Object { $_.value })
+        $disabled = [bool]@($test.properties | Where-Object { $_.name -eq 'DISABLED' -and $_.value }).Count
+        $why = Get-SuiteLeftOut $labels $disabled
+        if ($why) { $left[$why] = @($left[$why] | Where-Object { $_ }) + [string]$test.name; continue }
         # The program and the ones a script is given (cmake -DEXE=<program>).
         $files = @($test.command | Where-Object { $_ -match '^(?:-D\w+=)?(.+\.exe)$' } | ForEach-Object { $_ -replace '^-D\w+=', '' })
         $list += [pscustomobject]@{ Name = [string]$test.name; Program = $program; Labels = $labels; Files = $files }
     }
+    foreach ($why in $left.Keys) { "left out ($why): $($left[$why].Count) tests, $($left[$why] -join ', ')" | Out-Host }
     return $list
 }
 
