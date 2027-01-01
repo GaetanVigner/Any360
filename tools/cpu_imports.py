@@ -21,7 +21,7 @@ def main():
     calls = json.loads((ROOT / 'db' / 'system_calls.json').read_text(encoding='utf-8'))
     exported = set(re.findall(r'ANY360_SYS_ENTRY\((\w+)\)', (ROOT / 'layer/sys/ppc/exports.cpp').read_text(encoding='utf-8')))
     native = [c for c in calls if c['kind'] == 'function' and c['library'] in ('xboxkrnl', 'xam') and c['ordinal'] is not None
-              and c['any360'] == 'native']
+              and c['any360'] in ('native', 'uncertain')]
     missing = sorted({c['name'] for c in native} - exported)
     if missing:
         raise SystemExit(f'cpu_imports: db calls native what exports.cpp does not list: {missing[:5]}')

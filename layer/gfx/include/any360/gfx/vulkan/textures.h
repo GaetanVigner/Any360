@@ -16,6 +16,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -363,7 +364,10 @@ class TextureCache {
     Image image;  // the view member is unused: views are per swizzle
     uint64_t content_hash = 0;
     uint64_t validated = 0;       // the epoch its content was last hashed in
-    uint32_t begin = 0, end = 0;  // the guest memory its levels span
+    // The guest memory its levels lie in: one span, or two when the mips are far from the base level (WatchedSpans; the
+    // second is empty otherwise).
+    uint32_t begin = 0, end = 0, begin2 = 0, end2 = 0;
+    bool Over(uint64_t from, uint64_t to) const { return (begin < to && from < end) || (begin2 < to && from < end2); }
     uint64_t gpu_generation = 0;  // the GPU source generation it was copied from (0: from memory)
     std::vector<uint64_t> source_generations;  // for diagnostics: each source's generation at the last copy
     // Each depth resolve (by base) whose texels this image holds as resolved: the generation stored (by a copy, or
@@ -379,13 +383,18 @@ class TextureCache {
     std::map<uint32_t, FusedMark> fused_written;  // and where in the image (the row of its top, the layer)
     uint64_t used = 0;            // the epoch (frame) it was last used in
     std::map<uint32_t, VkImageView> views;  // by host swizzle, bit 16: signed
-    uint32_t index_slot = UINT32_MAX;  // its place in span_index_
+    uint32_t index_slot = UINT32_MAX, index_slot2 = UINT32_MAX;  // its spans' places in span_index_ and span_index2_
     const std::array<uint32_t, 5>* key = nullptr;  // its key in textures_ (set with its span)
   };
-  // The span a texture's levels cover, set and indexed.
-  void SetSpan(const std::array<uint32_t, 5>& key, Texture& texture, uint32_t begin, uint32_t end);
-  // Calls `visit(texture)` for each texture with begin < `end` and `begin` < its end (as span_lookup_ says), until it
-  // returns true; returns whether it did.
+  using Spans = std::array<std::pair<uint32_t, uint32_t>, 2>;
+  // The memory watched and indexed for a texture whose levels lie in `ranges` (disjoint): ranges at most kSpanGap apart
+  // are one span (one fault when the title rewrites the texture), and past two spans the closest are joined.
+  static Spans WatchedSpans(std::span<const std::pair<uint32_t, uint32_t>> ranges);
+  static constexpr uint32_t kSpanGap = 0x10000;
+  // The spans a texture's levels cover, set and indexed.
+  void SetSpans(const std::array<uint32_t, 5>& key, Texture& texture, const Spans& spans);
+  // Calls `visit(texture)` for each texture with a span over [begin, end) (as span_lookup_ says), until it returns true;
+  // returns whether it did. A texture with both spans there may be visited twice.
   template <typename F>
   bool ForEachOver(uint64_t begin, uint64_t end, F&& visit) const;
 
@@ -393,7 +402,8 @@ class TextureCache {
   const uint8_t* physical_;
   uint32_t mirror_bytes_;
   std::map<std::array<uint32_t, 5>, std::unique_ptr<Texture>> textures_;
-  SpanIndex<Texture, &Texture::index_slot> span_index_;  // the textures of textures_ whose span is set
+  SpanIndex<Texture, &Texture::index_slot> span_index_;    // the textures of textures_ whose spans are set
+  SpanIndex<Texture, &Texture::index_slot2> span_index2_;  // those with a second span, by it
   SpanLookup span_lookup_ = SpanLookup::kIndex;
   // MemoryChanged with several ranges looks each range up while textures >= ranges x this, else walks the textures once.
   static constexpr size_t kRangesPerTextureLookup = 16;

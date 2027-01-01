@@ -462,7 +462,7 @@ def flush_rows(path):
                     'versus': "the title's code", 'versus_ns': statistics.median(title for title, _ in states)}
 
 
-SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows), ('host_d3d_limit_bench_run*.txt', d3d_rows),
+SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_memory_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows), ('host_d3d_limit_bench_run*.txt', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows), ('xdk_xaudio_mix_bench_run*.txt', crt_limit_rows),
            ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows), ('cpu_instruction_bench_run*.txt', instruction_rows),

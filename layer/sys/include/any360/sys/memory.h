@@ -116,7 +116,8 @@ class MemoryManager {
   Heap* ByPageSize(bool physical, uint32_t page_size);
   bool AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t size, uint32_t alignment, uint8_t state,
                   uint32_t protect, bool top_down, uint32_t& address);
-  bool AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint8_t state, uint32_t protect);
+  // With `zero`, committing also zeroes, through it, every run of pages of the range that was not committed.
+  bool AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint8_t state, uint32_t protect, const Guest* zero);
   // The pages [start, start + pages) of `heap` claimed from the shared owner (true without one).
   bool Claim(Heap& heap, uint32_t start, uint32_t pages, uint32_t protect);
   bool Release(Heap& heap, uint32_t address, uint32_t* size);

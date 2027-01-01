@@ -1,0 +1,5 @@
+View, watched, 16 textures: 10.00 ns a call (first frame view included: 16 uploads); Parse 4.28 ns (0)
+View, watched, 64 textures: 9.48 ns a call (first frame view included: 64 uploads); Parse 4.20 ns (0)
+View, unwatched (hashed once a frame), 16 textures: 12.64 ns a call (first frame view included: 16 uploads); Parse 4.28 ns (0)
+View, unwatched (hashed once a frame), 64 textures: 23.00 ns a call (first frame view included: 64 uploads); Parse 4.24 ns (0)
+256x256 k_8_8_8_8 rewritten a frame: View 92.9 us (hash 5.9, load 13.5, staging 0.1; the rest the copy submitted and waited for), 301 uploads

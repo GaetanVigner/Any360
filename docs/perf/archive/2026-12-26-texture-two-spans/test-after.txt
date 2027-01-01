@@ -1,0 +1,4 @@
+texture index check: 16 lookups, 0 mismatches
+gfx_texture_watch_tests: a 64 KB texture rewritten a page at a time, used 8 times a frame: kick-ordered 1.00 uploads and 59.7 us a frame, applied at once 8.02 uploads and 579.8 us a frame
+gfx_texture_watch_tests: passed on NVIDIA GeForce RTX 5070 Ti
+exit 0 

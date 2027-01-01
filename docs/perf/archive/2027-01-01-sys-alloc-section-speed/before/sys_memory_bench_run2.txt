@@ -1,0 +1,174 @@
+sys_memory_bench: medians of single calls through the PowerPC ABI; the reference's host allocations are not seen by the meter (its heap is in its DLL)
+  call                                                             |    original |      Any360    B/call  allocs |     speed
+  NtAllocateVirtualMemory 64 KB fresh                              |     18310.2 |     11890.3       0.0    0.00 |     1.54x
+      the runtime's claim 2022.7 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, no zero                     |      3539.8 |       830.0       0.0    0.00 |     4.26x
+      the runtime's claim 590.2 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, 64 KB pages                 |     18720.4 |     11730.3       0.0    0.00 |     1.60x
+      the runtime's claim 2305.6 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, reserve only                |      4640.1 |      1020.0       0.0    0.00 |     4.55x
+      the runtime's claim 721.3 ns of it
+  NtAllocateVirtualMemory 1 MB fresh                               |    289956.0 |    192374.2       0.0    0.00 |     1.51x
+      the runtime's claim 46309.1 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, no zero                      |     12070.3 |      3880.1       0.0    0.00 |     3.11x
+      the runtime's claim 2851.3 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, 64 KB pages                  |    340067.3 |    187814.1       0.0    0.00 |     1.81x
+      the runtime's claim 20754.8 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, reserve only                 |     13140.3 |      6700.1       0.0    0.00 |     1.96x
+      the runtime's claim 5050.7 ns of it
+  NtAllocateVirtualMemory 16 MB fresh                              |   5161946.7 |   3186778.8       0.0    0.00 |     1.62x
+      the runtime's claim 194609.2 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, no zero                     |     69891.5 |     48631.1       0.0    0.00 |     1.44x
+      the runtime's claim 35860.8 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, 64 KB pages                 |   5433727.3 |   3401493.5       0.0    0.00 |     1.60x
+      the runtime's claim 321021.9 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, reserve only                |     24930.5 |     64701.4       0.0    0.00 |     0.39x
+      the runtime's claim 51821.1 ns of it
+  NtAllocateVirtualMemory 4 KB fresh, commit at a base             |      1610.0 |       570.0       4.0    1.00 |     2.82x
+      the runtime's claim 0.0 ns of it
+  MmAllocatePhysicalMemoryEx 4 KB fresh                            |       990.0 |      2190.0       0.0    0.00 |     0.45x
+      the runtime's claim 1053.1 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, commit at a base            |     17430.1 |      9650.2     228.0    8.00 |     1.81x
+      the runtime's claim 0.0 ns of it
+  MmAllocatePhysicalMemoryEx 64 KB fresh                           |      2580.1 |     18210.4       0.0    0.00 |     0.14x
+      the runtime's claim 1619.2 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, commit at a base             |    292146.1 |    152453.3    3808.0   15.00 |     1.92x
+      the runtime's claim 0.0 ns of it
+  MmAllocatePhysicalMemoryEx 1 MB fresh                            |      9440.0 |    228264.9       0.0    0.00 |     0.04x
+      the runtime's claim 31336.9 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, commit at a base            |   5280844.0 |   3012775.1   64963.0   22.00 |     1.75x
+      the runtime's claim 0.0 ns of it
+  MmAllocatePhysicalMemoryEx 16 MB fresh                           |     87491.9 |   4007766.5       0.0    0.00 |     0.02x
+      the runtime's claim 71586.5 ns of it
+  NtAllocateVirtualMemory 64 KB fresh + write                      |     46661.0 |     14900.3       0.0    0.00 |     3.13x
+      the runtime's claim 2114.2 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, no zero + write             |     45890.8 |     11670.3       0.0    0.00 |     3.93x
+      the runtime's claim 1884.4 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, 64 KB pages + write         |     16430.4 |     11290.2       0.0    0.00 |     1.46x
+      the runtime's claim 1922.6 ns of it
+  NtAllocateVirtualMemory 1 MB fresh + write                       |    378668.2 |    239485.2       0.0    0.00 |     1.58x
+      the runtime's claim 29830.6 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, no zero + write              |    272235.6 |    142753.1       0.0    0.00 |     1.91x
+      the runtime's claim 15682.8 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, 64 KB pages + write          |    325607.0 |    195804.2       0.0    0.00 |     1.66x
+      the runtime's claim 23003.0 ns of it
+  NtAllocateVirtualMemory 16 MB fresh + write                      |   5376136.1 |   3979655.9       0.0    0.00 |     1.35x
+      the runtime's claim 312021.7 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, no zero + write             |   3815452.4 |   2541944.9       0.0    0.00 |     1.50x
+      the runtime's claim 159548.4 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, 64 KB pages + write         |   5282747.6 |   3180528.7       0.0    0.00 |     1.66x
+      the runtime's claim 257075.6 ns of it
+  NtAllocateVirtualMemory 4 KB fresh, commit at a base + write     |      1620.0 |       589.8       4.0    1.00 |     2.75x
+      the runtime's claim 0.0 ns of it
+  MmAllocatePhysicalMemoryEx 4 KB fresh + write                    |      9510.2 |      4730.3       0.0    0.00 |     2.01x
+      the runtime's claim 1063.1 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, commit at a base + write    |     17470.4 |      9890.0     228.0    8.00 |     1.77x
+      the runtime's claim 0.0 ns of it
+  MmAllocatePhysicalMemoryEx 64 KB fresh + write                   |     22560.5 |     18300.2       0.0    0.00 |     1.23x
+      the runtime's claim 2199.1 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, commit at a base + write     |    298236.4 |    150153.2    3808.0   15.00 |     1.99x
+      the runtime's claim 0.0 ns of it
+  MmAllocatePhysicalMemoryEx 1 MB fresh + write                    |    230515.0 |    208454.5       0.0    0.00 |     1.11x
+      the runtime's claim 23054.2 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, commit at a base + write    |   5288384.2 |   3228219.7   64963.0   22.00 |     1.64x
+      the runtime's claim 0.0 ns of it
+  MmAllocatePhysicalMemoryEx 16 MB fresh + write                   |   4080588.1 |   2722428.8       0.0    0.00 |     1.50x
+      the runtime's claim 240880.2 ns of it
+  NtAllocateVirtualMemory 64 KB recycled                           |     60781.3 |     12390.3       0.0    0.00 |     4.91x
+      the runtime's claim 1750.2 ns of it
+  NtFreeVirtualMemory 64 KB recycled                               |        70.0 |        60.0       0.0    0.00 |     1.17x
+      the runtime's release 29.5 ns of it
+  NtAllocateVirtualMemory 64 KB recycled + write                   |     60761.3 |     12710.3       0.0    0.00 |     4.78x
+  NtAllocateVirtualMemory 64 KB recycled, no zero                  |     52381.1 |      4150.1       0.0    0.00 |    12.62x
+      the runtime's claim 754.3 ns of it
+  NtFreeVirtualMemory 64 KB recycled, no zero                      |        60.0 |        50.0       0.0    0.00 |     1.20x
+      the runtime's release 21.6 ns of it
+  NtAllocateVirtualMemory 64 KB recycled, no zero + write          |     60341.3 |     12090.3       0.0    0.00 |     4.99x
+  NtAllocateVirtualMemory 64 KB recycled, 64 KB pages              |     10130.2 |      9190.2       0.0    0.00 |     1.10x
+      the runtime's claim 1331.5 ns of it
+  NtFreeVirtualMemory 64 KB recycled, 64 KB pages                  |        30.0 |        40.0       0.0    0.00 |     0.75x
+      the runtime's release 22.2 ns of it
+  NtAllocateVirtualMemory 64 KB recycled, 64 KB pages + write      |     10090.2 |      9180.2       0.0    0.00 |     1.10x
+  NtAllocateVirtualMemory 64 KB recycled, reserve only             |     51311.1 |      4190.1       0.0    0.00 |    12.25x
+      the runtime's claim 796.7 ns of it
+  NtFreeVirtualMemory 64 KB recycled, reserve only                 |        60.0 |        50.0       0.0    0.00 |     1.20x
+      the runtime's release 24.4 ns of it
+  NtAllocateVirtualMemory 1 MB recycled                            |    218014.7 |    169133.7       0.0    0.00 |     1.29x
+      the runtime's claim 7763.5 ns of it
+  NtFreeVirtualMemory 1 MB recycled                                |       280.0 |       530.0       0.0    0.00 |     0.53x
+      the runtime's release 244.9 ns of it
+  NtAllocateVirtualMemory 1 MB recycled + write                    |    220124.8 |    169593.7       0.0    0.00 |     1.30x
+  NtAllocateVirtualMemory 1 MB recycled, no zero                   |     57871.2 |      9330.0       0.0    0.00 |     6.20x
+      the runtime's claim 5548.3 ns of it
+  NtFreeVirtualMemory 1 MB recycled, no zero                       |       180.0 |       350.0       0.0    0.00 |     0.51x
+      the runtime's release 131.3 ns of it
+  NtAllocateVirtualMemory 1 MB recycled, no zero + write           |    175553.8 |    126322.7       0.0    0.00 |     1.39x
+  NtAllocateVirtualMemory 1 MB recycled, 64 KB pages               |    167363.6 |    168583.6       0.0    0.00 |     0.99x
+      the runtime's claim 7704.0 ns of it
+  NtFreeVirtualMemory 1 MB recycled, 64 KB pages                   |       150.0 |       230.0       0.0    0.00 |     0.65x
+      the runtime's release 114.3 ns of it
+  NtAllocateVirtualMemory 1 MB recycled, 64 KB pages + write       |    167143.6 |    167373.6       0.0    0.00 |     1.00x
+  NtAllocateVirtualMemory 1 MB recycled, reserve only              |     51571.1 |      9300.2       0.0    0.00 |     5.55x
+      the runtime's claim 7277.5 ns of it
+  NtFreeVirtualMemory 1 MB recycled, reserve only                  |       180.0 |       349.8       0.0    0.00 |     0.51x
+      the runtime's release 130.4 ns of it
+  NtAllocateVirtualMemory 16 MB recycled                           |   2916233.0 |   2861041.8       0.0    0.00 |     1.02x
+      the runtime's claim 119595.1 ns of it
+  NtFreeVirtualMemory 16 MB recycled                               |      1989.8 |      4319.9       0.0    0.00 |     0.46x
+      the runtime's release 2061.3 ns of it
+  NtAllocateVirtualMemory 16 MB recycled + write                   |   2788213.8 |   2754129.5       0.0    0.00 |     1.01x
+  NtAllocateVirtualMemory 16 MB recycled, no zero                  |    145053.1 |     94472.0       0.0    0.00 |     1.54x
+      the runtime's claim 85236.4 ns of it
+  NtFreeVirtualMemory 16 MB recycled, no zero                      |      1780.0 |      4080.1       0.0    0.00 |     0.44x
+      the runtime's release 1847.5 ns of it
+  NtAllocateVirtualMemory 16 MB recycled, no zero + write          |   2258348.8 |   1974942.6       0.0    0.00 |     1.14x
+  NtAllocateVirtualMemory 16 MB recycled, 64 KB pages              |   2735269.1 |   2842781.4       0.0    0.00 |     0.96x
+      the runtime's claim 117399.2 ns of it
+  NtFreeVirtualMemory 16 MB recycled, 64 KB pages                  |       340.0 |       580.0       0.0    0.00 |     0.59x
+      the runtime's release 322.1 ns of it
+  NtAllocateVirtualMemory 16 MB recycled, 64 KB pages + write      |   2854701.6 |   2781280.1       0.0    0.00 |     1.03x
+  NtAllocateVirtualMemory 16 MB recycled, reserve only             |     55631.2 |     94352.0       0.0    0.00 |     0.59x
+      the runtime's claim 84939.3 ns of it
+  NtFreeVirtualMemory 16 MB recycled, reserve only                 |      1789.8 |      4049.8       0.0    0.00 |     0.44x
+      the runtime's release 1750.5 ns of it
+  NtAllocateVirtualMemory 4 KB recycled, commit at a base          |      1119.8 |        79.8       4.0    1.00 |    14.04x
+      the runtime's claim 0.0 ns of it
+  NtFreeVirtualMemory 4 KB recycled, commit at a base              |        20.0 |        10.0       0.0    0.00 |     2.00x
+      the runtime's release 0.0 ns of it
+  NtAllocateVirtualMemory 4 KB recycled, commit at a base + write  |      1120.3 |        80.0       4.0    1.00 |    14.00x
+  MmAllocatePhysicalMemoryEx 4 KB recycled                         |     15950.3 |      6610.1       0.0    0.00 |     2.41x
+      the runtime's claim 983.9 ns of it
+  MmFreePhysicalMemory 4 KB recycled                               |        80.0 |        80.2       0.0    0.00 |     1.00x
+      the runtime's release 70.3 ns of it
+  MmAllocatePhysicalMemoryEx 4 KB recycled + write                 |     15960.3 |      6620.4       0.0    0.00 |     2.41x
+  NtAllocateVirtualMemory 64 KB recycled, commit at a base         |      8890.2 |       750.0     228.0    8.00 |    11.85x
+      the runtime's claim 0.0 ns of it
+  NtFreeVirtualMemory 64 KB recycled, commit at a base             |        30.0 |        20.0       0.0    0.00 |     1.50x
+      the runtime's release 0.1 ns of it
+  NtAllocateVirtualMemory 64 KB recycled, commit at a base + write |      8980.0 |       769.8     228.0    8.00 |    11.67x
+  MmAllocatePhysicalMemoryEx 64 KB recycled                        |     16210.4 |     20680.4       0.0    0.00 |     0.78x
+      the runtime's claim 2431.3 ns of it
+  MmFreePhysicalMemory 64 KB recycled                              |        90.0 |       130.0       0.0    0.00 |     0.69x
+      the runtime's release 98.7 ns of it
+  MmAllocatePhysicalMemoryEx 64 KB recycled + write                |     23850.5 |     20700.4       0.0    0.00 |     1.15x
+  NtAllocateVirtualMemory 1 MB recycled, commit at a base          |    164923.6 |     10780.2    3808.0   15.00 |    15.30x
+      the runtime's claim 0.0 ns of it
+  NtFreeVirtualMemory 1 MB recycled, commit at a base              |       250.0 |       159.8       0.0    0.00 |     1.56x
+      the runtime's release 1.6 ns of it
+  NtAllocateVirtualMemory 1 MB recycled, commit at a base + write  |    165063.6 |     12030.3    3808.0   15.00 |    13.72x
+  MmAllocatePhysicalMemoryEx 1 MB recycled                         |     20330.4 |    160193.5       0.0    0.00 |     0.13x
+      the runtime's claim 9978.4 ns of it
+  MmFreePhysicalMemory 1 MB recycled                               |       300.0 |       550.0       0.0    0.00 |     0.55x
+      the runtime's release 371.6 ns of it
+  MmAllocatePhysicalMemoryEx 1 MB recycled + write                 |    139893.0 |    162373.5       0.0    0.00 |     0.86x
+  NtAllocateVirtualMemory 16 MB recycled, commit at a base         |   2699048.3 |    155843.4   64963.0   22.00 |    17.32x
+      the runtime's claim 0.0 ns of it
+  NtFreeVirtualMemory 16 MB recycled, commit at a base             |      1520.0 |      1490.0       0.0    0.00 |     1.02x
+      the runtime's release 86.7 ns of it
+  NtAllocateVirtualMemory 16 MB recycled, commit at a base + write |   2782430.1 |    181933.9   64963.0   22.00 |    15.29x
+  MmAllocatePhysicalMemoryEx 16 MB recycled                        |     86841.9 |   2747979.3       0.0    0.00 |     0.03x
+      the runtime's claim 164443.1 ns of it
+  MmFreePhysicalMemory 16 MB recycled                              |      3580.1 |      6139.9       0.0    0.00 |     0.58x
+      the runtime's release 3772.2 ns of it
+  MmAllocatePhysicalMemoryEx 16 MB recycled + write                |   2037394.0 |   2648002.7       0.0    0.00 |     0.77x
+sys_memory_bench: done, 0 failed calls

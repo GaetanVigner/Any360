@@ -20,7 +20,7 @@
    "kind": "middleware"
   },
   {
-   "start": "0x82455618",
+   "start": "0x824530D0",
    "end": "0x82456EC0",
    "name": "zlib 1.2.3 (inflate, for the title's file packs)",
    "kind": "middleware"
@@ -33,7 +33,7 @@
   },
   {
    "start": "0x8246CA60",
-   "end": "0x8246F328",
+   "end": "0x8246F874",
    "name": "zlib 1.2.3",
    "kind": "library"
   },

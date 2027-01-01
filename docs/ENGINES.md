@@ -11,16 +11,17 @@ What each title is built on, and how many of its functions have a name. A name s
 | RAGE | engine | gta4 (dev_north_gta / dev_north_gta_pc_mtl) | 0 | 0 |
 | RenderWare 4 / Criterion | engine | burnoutparadise | 0 | 0 |
 | Unreal Engine 3 | engine | mirrorsedge (Takedown branch / Takedown branch) | 1503 | 0 |
-| Bink | middleware | codbo; crackdown; fable2; farcry3 (? / 1.99L); forza2; gta4 (? / 1.9r); mirrorsedge (? / 1.9a); splitsecond (? / 1.9e); svr2009; tdu | 1 | 6 |
+| Bink | middleware | codbo; crackdown; fable2; farcry3 (? / 1.99L); forza2; gta4 (? / 1.9r); mirrorsedge (? / 1.9a); splitsecond (? / 1.9e); svr2009; tdu | 1 | 24 |
 | Bullet | middleware | gta4 | 0 | 0 |
 | DirtySDK | middleware | burnoutparadise; mirrorsedge | 0 | 0 |
 | FaceFX | middleware | mirrorsedge | 0 | 0 |
-| FMOD Ex | middleware | splitsecond (4.28.00 / 4.28.9) | 0 | 691 |
-| Havok Physics | middleware | farcry3 (2010.2.0-r1 / 2010.2.0-r1); splitsecond (5.5.0 / 5.5.0-r1) | 0 | 99 |
+| FMOD Ex | middleware | forza2; splitsecond (4.28.00 / 4.28.9); svr2009 (4.12 / ?) | 0 | 691 |
+| Havok Physics | middleware | crackdown; fable2 (5.1.0 / ?); farcry3 (2010.2.0-r1 / 2010.2.0-r1); simpsons; sonic06; splitsecond (5.5.0 / 5.5.0-r1); tdu | 2048 | 131 |
 | NaturalMotion Euphoria | middleware | gta4 | 0 | 0 |
-| PhysX | middleware | mirrorsedge (2.8.0_FC7 / 2.8.0.7) | 0 | 0 |
+| PhysX | middleware | mirrorsedge (2.8.0_FC7 / 2.8.0.7) | 611 | 482 |
 | Quazal (Net-Z / Rendez-Vous) | middleware | farcry3; splitsecond | 0 | 0 |
 | Scaleform GFx | middleware | splitsecond | 0 | 0 |
 | SpeedTree | middleware | mirrorsedge | 0 | 0 |
+| libpng | library | crackdown (1.0.5 / ?); fable2; farcry3 (1.2.15 / ?); forza2; mirrorsedge (1.0.5 / ?); simpsons; sonic06; splitsecond (1.2.35 / ?); svr2009 (1.2 / ?) | 102 | 144 |
 | Lua | library | burnoutparadise (5.1 and 5.1.3 / 5.1); farcry3 (5.1 / 5.1) | 0 | 0 |
-| zlib | library | burnoutparadise (1.1.3 / 1.2.5.f-ea); farcry3 (1.2.3 and 1.2.5 / 1.2.3 and 1.2.5); gta4 (1.2.3 / 1.2.3); mirrorsedge (1.2.3 and 1.1.4 / 1.2.3); splitsecond (1.2.3 / 1.2.3) | 0 | 0 |
+| zlib | library | burnoutparadise (1.1.3 / 1.2.5.f-ea); codbo (1.2.3 / ?); crackdown (1.1.4 and 1.2.3 / ?); fable2 (1.2.3 / ?); farcry3 (1.2.3 and 1.2.5 / 1.2.3 and 1.2.5); forza2 (1.2.3 / ?); gta4 (1.2.3 / 1.2.3); mirrorsedge (1.2.3 and 1.1.4 / 1.2.3); sonic06 (1.2.3 / ?); splitsecond (1.2.3 / 1.2.3); svr2009 (1.2.3 / ?); tdu (1.2.3 / ?) | 21 | 56 |

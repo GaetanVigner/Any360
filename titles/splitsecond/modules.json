@@ -3,14 +3,8 @@
  "modules": [
   {
    "start": "0x8886DB70",
-   "end": "0x88883290",
-   "name": "libpng 1.2.35",
-   "kind": "library"
-  },
-  {
-   "start": "0x888854E0",
    "end": "0x8888CF68",
-   "name": "zlib 1.2.3",
+   "name": "libpng 1.2.35 and zlib 1.2.3",
    "kind": "library"
   },
   {
@@ -57,12 +51,6 @@
   },
   {
    "start": "0x88C71300",
-   "end": "0x88C8F1C0",
-   "name": "Havok Physics 5.5.0",
-   "kind": "middleware"
-  },
-  {
-   "start": "0x88C90870",
    "end": "0x88CD0F98",
    "name": "Havok Physics 5.5.0",
    "kind": "middleware"
@@ -99,7 +87,7 @@
   },
   {
    "start": "0x88D9D330",
-   "end": "0x88D9FBC8",
+   "end": "0x88DA0104",
    "name": "zlib 1.2.3",
    "kind": "library"
   },
@@ -155,6 +143,12 @@
    "start": "0x9804B698",
    "end": "0x98067BB8",
    "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x98087330",
+   "end": "0x9808B5D0",
+   "name": "zlib 1.1.x",
    "kind": "library"
   },
   {

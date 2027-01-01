@@ -1746,3 +1746,15 @@ That Far Cry 3's wrong lights come from this is a hypothesis: no run or capture 
 Tests: `gfx_cp_tests` (order, the three ways to write the register, the cases that hold nothing, the log) and
 `gfx_render_tests` (k_32_FLOAT, written back before too, k_16_16_FLOAT and k_16_16: the texels are in guest memory at the
 interrupt and at the fence with the batch held 200 ms; without the setting they are not at the interrupt).
+
+### k_1_REVERSE: not decoded, no source for its texel layout (2027-01-01)
+
+Sourced: 1 bit a texel (the format table of Forza Motorsport 2's D3D runtime: the byte at 1 + 2 * format, as for k_1).
+No source found gives the order of the texels in a byte or word, the tiled layout of texels under a byte, or the
+values 0 and 1 are sampled as.
+
+The 1,502 uses in `db/gpu_usage.json` (Forza Motorsport 2, 0.1.938, menu and race captures) are unexplained.
+`gfx_replay --features` counts a format for every texture binding a shader declares without reading the fetch
+constant's type, so a slot left unset (all zeros; the renderer binds an empty texture) reads as format 0: a possible
+cause, not shown. Forza Motorsport 2's race capture of 2026-12-25 replays with no format 0 binding (the file ends in a
+truncated chunk); the captures the count was made from were not found.

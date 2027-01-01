@@ -39,7 +39,7 @@ NOT_NATIVE_INSTRUCTION = {'handled': 'reference', 'missing': 'missing'}
 TRANSLATED = 'translated, tested and benched (not run in a title)'
 UNKNOWN_CASE = 'translated, tested and benched; an undefined case unknown'
 DECODED = ', decoded by the translator'
-CALL = re.compile(r'\bsub_([0-9A-F]{8})\(')
+CALL = re.compile(r'sub_(?<!\wsub_)([0-9A-F]{8})\(')  # \bsub_..., but starting with text: 10x faster to search
 TEXTURE = re.compile(r'^feature: (?:ps|vs) texture format (\d+) .* x(\d+)$')
 RESOLVE_FORMAT = re.compile(r'^feature: resolve source \d+ msaa \d+ dest format (\d+) .* x(\d+)$')
 VERTEX = re.compile(r'^feature: vertex format (\d+) x(\d+)$')
@@ -192,7 +192,7 @@ def areas():
         if s['any360'] == 'native':
             continue
         uses = sum(s['sites'].values()) if s['sites'] else 0
-        state = 'stub' if s['any360'] == 'stub' else 'reference' if s['reference'] == 'implemented' else s['reference']
+        state = s['any360'] if s['any360'] in ('stub', 'uncertain') else 'reference' if s['reference'] == 'implemented' else s['reference']
         units.append({'id': s['name'], 'family': s['group'], 'state': state, 'uses': uses,
                       'source': 'static call sites' if uses else 'imported by no known title',
                       'titles': s['sites'] or {}, 'evidence': sort.get(s['name'], '')})

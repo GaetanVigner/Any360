@@ -66,7 +66,7 @@ def main():
     rows = json.loads(args.db.read_text(encoding='utf-8'))
     tags = xenia_tags(args.xenia)
     commit = xenia_commit(args.xenia)
-    stubs = sorted((r for r in rows if r['any360'] != 'native' and r['kind'] == 'function'),
+    stubs = sorted((r for r in rows if r['any360'] not in ('native', 'uncertain') and r['kind'] == 'function'),
                    key=lambda r: (r['library'], r['group'], r['name']))
     sorted_rows = [{'name': r['name'], 'library': r['library'], 'group': r['group'], 'bucket': bucket(r, tags),
                     'xenia': tags.get(r['name'], [])} for r in stubs]

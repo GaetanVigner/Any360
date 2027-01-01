@@ -8,6 +8,12 @@
    "kind": "library"
   },
   {
+   "start": "0x827F7CE8",
+   "end": "0x827F9AB0",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
    "start": "0x827FFBB8",
    "end": "0x827FFF58",
    "name": "zlib 1.2.3",

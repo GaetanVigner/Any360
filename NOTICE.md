@@ -20,7 +20,8 @@ Each folder carries its own NOTICE.md with its license and what was changed:
 - `layer/sys/third_party/ffmpeg`: FFmpeg's XMA decoding, **LGPL-2.1 or later** (`COPYING.LGPLv2.1`), not BSD;
 - `layer/gfx/third_party/xenos_shader`: the Xenos microcode to SPIR-V translator from the ReXGlue SDK (Xenia's, BSD 3-Clause);
 - `layer/gfx/third_party/fsr1`: AMD FidelityFX Super Resolution 1 (MIT);
-- `layer/gfx/third_party/glslang`, `fmt`, `vulkan-headers`: see their NOTICE.md.
+- `layer/gfx/third_party/glslang`, `fmt`, `vulkan-headers`: see their NOTICE.md;
+- `layer/xdk/third_party/simde`: SIMD Everywhere, SSE and AVX intrinsics on AArch64 (MIT); not used by an x86-64 build.
 
 ## The Crackdown and The Simpsons Game ports
 

@@ -1,0 +1,25 @@
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:144: f.Use() && f.cache.uploads() == 1 && f.armed.size() == 2
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:155: f.Use() && f.cache.uploads() == 2 && f.armed.size() == 4
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:158: f.Use() && f.cache.uploads() == 3 && f.armed.size() == 6
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:161: f.Use() && f.armed.size() == 8
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:163: f.Use() && f.armed.size() == 8
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:165: f.Use() && f.armed.size() == 10
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:192: f.Use() && f.cache.uploads() == uploads + 1 && f.armed.size() == armed + 2
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:144: f.Use() && f.cache.uploads() == 1 && f.armed.size() == 2
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:155: f.Use() && f.cache.uploads() == 2 && f.armed.size() == 4
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:158: f.Use() && f.cache.uploads() == 3 && f.armed.size() == 6
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:161: f.Use() && f.armed.size() == 8
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:163: f.Use() && f.armed.size() == 8
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:165: f.Use() && f.armed.size() == 10
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:192: f.Use() && f.cache.uploads() == uploads + 1 && f.armed.size() == armed + 2
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:144: f.Use() && f.cache.uploads() == 1 && f.armed.size() == 2
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:155: f.Use() && f.cache.uploads() == 2 && f.armed.size() == 4
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:158: f.Use() && f.cache.uploads() == 3 && f.armed.size() == 6
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:161: f.Use() && f.armed.size() == 8
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:163: f.Use() && f.armed.size() == 8
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:165: f.Use() && f.armed.size() == 10
+F:/FarCry3/any360-ranges/layer/gfx/tests/gfx_texture_watch_tests.cpp:192: f.Use() && f.cache.uploads() == uploads + 1 && f.armed.size() == armed + 2
+texture index check: 8 lookups, 0 mismatches
+gfx_texture_watch_tests: a 64 KB texture rewritten a page at a time, used 8 times a frame: kick-ordered 1.00 uploads and 80.4 us a frame, applied at once 8.02 uploads and 539.2 us a frame
+gfx_texture_watch_tests: 21 failure(s)
+exit 1 

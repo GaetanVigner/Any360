@@ -1926,6 +1926,71 @@ void MemoryTests() {
     gm.Store32(io + 4, 0);
     CHECK(Memory().FreeVirtual(gm, io, io + 4, kMemRelease, 0) == 0);
   }
+  // A commit at a fixed base over several runs of pages: every run it commits reads as zeros, byte for byte, the pages
+  // already committed keep theirs, MEM_NOZERO keeps them all, and no call allocates host memory. A run the shared owner
+  // refuses releases the runs claimed before it and zeroes nothing.
+  {
+    static std::vector<uint32_t> claimed, released;
+    static uint32_t refused = 0;
+    claimed.clear(), released.clear(), refused = 0;
+    claimed.reserve(16), released.reserve(16);
+    MemoryManager::SharedOwner owner;
+    owner.claim = [](uint32_t address, uint32_t size, uint32_t, void*) {
+      if (refused >= address && refused < address + size) return false;
+      claimed.push_back(address);
+      return true;
+    };
+    owner.release = [](uint32_t address, void*) { released.push_back(address); };
+    auto call = [&](uint32_t address, uint32_t size, uint32_t type, uint32_t& allocations) {
+      gm.Store32(io, address);
+      gm.Store32(io + 4, size);
+      const AllocCounts before = ThreadAllocations();
+      const uint32_t status = Memory().AllocateVirtual(gm, io, io + 4, type, kPageReadWrite, 0);
+      allocations = uint32_t((ThreadAllocations() - before).count);
+      return status;
+    };
+    auto all = [&](uint32_t address, uint32_t size, uint8_t value) {
+      return std::all_of(memory.begin() + address, memory.begin() + address + size, [&](uint8_t b) { return b == value; });
+    };
+    uint32_t allocations = 0;
+    std::memset(memory.data(), 0xAA, 0x3F000);
+    CHECK(call(0, 0x11000, kMemCommit, allocations) == 0 && allocations == 0 && gm.Load32(io + 4) == 0x20000);
+    const uint32_t whole = gm.Load32(io);
+    CHECK(all(whole, 0x20000, 0) && all(whole + 0x20000, 0x1000, 0xAA));
+    gm.Store32(io + 4, 0);
+    CHECK(Memory().FreeVirtual(gm, io, io + 4, kMemRelease, 0) == 0);
+    CHECK(call(0, 0x10000, kMemReserve, allocations) == 0);
+    const uint32_t region = gm.Load32(io);
+    CHECK(call(region + 0x2000, 0x1000, kMemCommit, allocations) == 0);
+    CHECK(call(region + 0x5000, 0x2000, kMemCommit, allocations) == 0);
+    std::memset(memory.data() + region, 0xAA, 0x10000);
+    std::memset(memory.data() + region + 0x2000, 0x22, 0x1000);
+    std::memset(memory.data() + region + 0x5000, 0x55, 0x2000);
+    CHECK(call(region, 0x9000, kMemCommit, allocations) == 0 && allocations == 0);
+    CHECK(gm.Load32(io) == region && gm.Load32(io + 4) == 0x9000);
+    CHECK(all(region, 0x2000, 0) && all(region + 0x3000, 0x2000, 0) && all(region + 0x7000, 0x2000, 0));
+    CHECK(all(region + 0x2000, 0x1000, 0x22) && all(region + 0x5000, 0x2000, 0x55) && all(region + 0x9000, 0x7000, 0xAA));
+    RegionInfo info;
+    CHECK(Memory().QueryRegion(region, info) && info.state == kMemCommit && info.region_size == 0x9000);
+    std::memset(memory.data() + region, 0xAA, 0x10000);
+    CHECK(call(region + 0x9000, 0x2000, kMemCommit | kMemNoZero, allocations) == 0 && allocations == 0);
+    CHECK(all(region, 0x10000, 0xAA));
+    // Past the reservation: free pages, claimed from the shared owner.
+    Memory().SetSharedOwner(owner);
+    const uint32_t past = region + 0x10000;
+    std::memset(memory.data() + past, 0xAA, 0x8000);
+    CHECK(call(past + 0x2000, 0x1000, kMemCommit, allocations) == 0);
+    std::memset(memory.data() + past + 0x2000, 0x22, 0x1000);
+    claimed.clear();
+    refused = past + 0x4000;
+    CHECK(call(past, 0x6000, kMemCommit, allocations) == kStatusNoMemory && allocations == 0);
+    CHECK(claimed.size() == 1 && claimed[0] == past && released == claimed);
+    CHECK(all(past, 0x2000, 0xAA) && all(past + 0x3000, 0x5000, 0xAA) && Memory().QueryProtect(past) == 0);
+    refused = 0, claimed.clear(), released.clear();
+    CHECK(call(past, 0x3000, kMemCommit, allocations) == 0 && allocations == 0 && claimed.size() == 1 && released.empty());
+    CHECK(all(past, 0x2000, 0) && all(past + 0x2000, 0x1000, 0x22) && all(past + 0x3000, 0x5000, 0xAA));
+    Memory().SetSharedOwner({});
+  }
   // Parameter checks, exhaustion, top-down placement.
   gm.Store32(io, 0);
   gm.Store32(io + 4, 0);

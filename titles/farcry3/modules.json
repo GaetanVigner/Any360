@@ -26,6 +26,12 @@
    "kind": "library"
   },
   {
+   "start": "0x836517D0",
+   "end": "0x836522E0",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
    "start": "0x83653CD0",
    "end": "0x8367A458",
    "name": "XDK D3D runtime",
@@ -63,7 +69,7 @@
   },
   {
    "start": "0x83C31680",
-   "end": "0x83C39630",
+   "end": "0x83C39B80",
    "name": "zlib 1.2.5",
    "kind": "library"
   },

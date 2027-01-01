@@ -36,6 +36,7 @@ import cpu_tested  # noqa: E402
 import xenon_isa  # noqa: E402
 import gpu_units  # noqa: E402  (tools/gpu_units.py: the GPU units and their states)
 import inventory  # noqa: E402  (tools/inventory.py: a title's generated folders)
+import system_call_proofs  # noqa: E402
 
 DB = ROOT / 'db'
 TITLES = ROOT / 'titles'
@@ -198,6 +199,7 @@ def build_system_calls(sdk, known, native):
     ported = {t: port_imports(Path(k['config']['port_src'])) & used[t] if k['config'].get('port_src') else set() for t, k in known.items()}
     stub = native.get('stub', {})
     notes = native.get('notes', {})  # what a native call's behaviour rests on
+    proofs = system_call_proofs.load()
     lookups = load_json(DB / 'system_lookups.json', {})  # exports a title looks up by ordinal, which its imports miss
     rows = []
     for name, e in exports.items():
@@ -217,6 +219,11 @@ def build_system_calls(sdk, known, native):
             row['note'] = stub[name]
         elif name in notes:
             row['note'] = notes[name]
+        if state == 'native':
+            row['proof'] = system_call_proofs.proof(proofs.get(name))
+            if row['proof'] == 'uncertain':  # answered, its contract a guess: not counted as native
+                row['any360'] = 'uncertain'
+                row['note'] = proofs[name]['unknown']
         rows.append(row)
     # Imports of a known title the reference does not know at all.
     for t in known:
@@ -418,6 +425,7 @@ def main():
         'date': date.today().isoformat(), 'reference': {'sdk': 'ReXGlue', 'version': coverage.sdk_version(sdk)},
         'titles': {t: title_summary(t, k, calls, sites, unnamed) for t, k in known.items()},
         'system_calls': {'total': len(calls), 'used': sum(1 for r in calls if r['titles']), 'any360': count(calls, 'any360'),
+                         'proof': dict(Counter(r['proof'] for r in calls if 'proof' in r)),
                          'reference': count(calls, 'reference'), 'libraries': dict(Counter(r['library'] for r in calls))},
         'instructions': {'total': len(instructions), 'used': sum(1 for r in instructions if r['titles']),
                          'any360': count(instructions, 'any360'), 'reference': count(instructions, 'reference')},

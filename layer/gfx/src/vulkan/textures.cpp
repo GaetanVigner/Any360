@@ -1111,7 +1111,7 @@ void TextureCache::Evict(uint64_t frames, std::vector<Image>& images, std::vecto
     }
     for (auto& [swizzle, view] : t.views) views.push_back(view);
     images.push_back(t.image);
-    span_index_.Remove(&t);
+    span_index_.Remove(&t), span_index2_.Remove(&t);
     patch_jobs_.erase(it->first);  // a patched image still being composed for it: dropped
     patch_memory_hashes_.erase(it->first);
     it = textures_.erase(it);
@@ -1219,7 +1219,6 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   // The levels, and a hash of the guest memory each spans (a level's slices at its stride, the packed tail's tile).
   uint32_t first_level, last_level;
   t.Levels(first_level, last_level);
-  uint32_t span_begin = UINT32_MAX, span_end = 0;
   // The memory the levels read, in disjoint ranges: the base level and the mip levels apart (the memory between them
   // is not the texture's: a resolve there is no write into it).
   std::array<std::pair<uint32_t, uint32_t>, 16> range_list;
@@ -1228,8 +1227,6 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
     const Placement p = Place(t, *info, level);
     const uint64_t bytes = p.extent_bytes;
     if (!p.address || p.address + bytes > mirror_bytes_) return error = "texture outside the mirrored memory", VK_NULL_HANDLE;
-    span_begin = std::min(span_begin, p.address);
-    span_end = std::max(span_end, uint32_t(p.address + bytes));
     const uint32_t begin = p.address, end = uint32_t(p.address + bytes);
     bool merged = false;
     for (uint32_t i = 0; i < range_count && !merged; ++i) {
@@ -1242,6 +1239,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
     if (!merged && range_count < range_list.size()) range_list[range_count++] = {begin, end};
   }
   const std::span<const std::pair<uint32_t, uint32_t>> ranges(range_list.data(), range_count);
+  const Spans spans = WatchedSpans(ranges);
   const uint32_t levels = last_level + 1;
 
   // A patched texture (texture_patches.h): its own host image, the guest's content enlarged with the regions over it.
@@ -1499,7 +1497,11 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
     if (before_read_) {
       for (const auto& [begin, end] : ranges) before_read_(begin, end);
     }
-    if (watch_) watch_(span_begin, span_end);  // armed before reading: a write from now on is reported
+    if (watch_) {  // armed before reading: a write from now on is reported
+      for (const auto& [begin, end] : spans) {
+        if (begin < end) watch_(begin, end);
+      }
+    }
     hash = 0xCBF29CE484222325ull;
     const auto hash_start = std::chrono::steady_clock::now();
     for (uint32_t level = first_level; level <= last_level; ++level) {
@@ -1552,7 +1554,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   }
 
   slot->validated = epoch_;
-  SetSpan(slot_entry->first, *slot, span_begin, span_end);
+  SetSpans(slot_entry->first, *slot, spans);
   if (source) {
     if (slot->gpu_generation != source_generation) {
       Image& image = slot->image;
@@ -1940,7 +1942,7 @@ VkImageView TextureCache::PatchedView(const uint32_t fetch[6], const TextureFetc
     slot->image.height = height;
   }
   slot->validated = epoch_;
-  SetSpan(slot_entry->first, *slot, span_begin, span_end);
+  SetSpans(slot_entry->first, *slot, {{{span_begin, span_end}}});
   // The host image is composed on a thread of its own (enlarging, the regions, the mips: milliseconds a page), so the
   // draws never wait for it: until it is ready, the previous image stays (and the views are not remembered, so the
   // next draws ask again). Only a page never shown before waits for its first image.
@@ -2103,23 +2105,51 @@ VkSampler TextureCache::Sampler(const uint32_t fetch[6], uint32_t mag, uint32_t 
   return sampler;
 }
 
-void TextureCache::SetSpan(const std::array<uint32_t, 5>& key, Texture& texture, uint32_t begin, uint32_t end) {
-  texture.begin = begin, texture.end = end;
+TextureCache::Spans TextureCache::WatchedSpans(std::span<const std::pair<uint32_t, uint32_t>> ranges) {
+  std::array<std::pair<uint32_t, uint32_t>, 16> sorted;
+  size_t count = std::min(ranges.size(), sorted.size());
+  if (!count) return {};
+  std::copy_n(ranges.begin(), count, sorted.begin());
+  std::sort(sorted.begin(), sorted.begin() + ptrdiff_t(count));
+  while (count > 1) {
+    size_t closest = 1;
+    const auto gap = [&](size_t i) { return sorted[i].first > sorted[i - 1].second ? sorted[i].first - sorted[i - 1].second : 0u; };
+    for (size_t i = 2; i < count; ++i) {
+      if (gap(i) < gap(closest)) closest = i;
+    }
+    if (count <= 2 && gap(closest) > kSpanGap) break;
+    sorted[closest - 1].second = std::max(sorted[closest - 1].second, sorted[closest].second);
+    std::copy(sorted.begin() + ptrdiff_t(closest) + 1, sorted.begin() + ptrdiff_t(count), sorted.begin() + ptrdiff_t(closest));
+    --count;
+  }
+  return {sorted[0], count > 1 ? sorted[1] : std::pair<uint32_t, uint32_t>{}};
+}
+
+void TextureCache::SetSpans(const std::array<uint32_t, 5>& key, Texture& texture, const Spans& spans) {
+  texture.begin = spans[0].first, texture.end = spans[0].second;
+  texture.begin2 = spans[1].first, texture.end2 = spans[1].second;
   texture.key = &key;
-  span_index_.Set(&texture, begin, end);
+  span_index_.Set(&texture, texture.begin, texture.end);
+  if (texture.begin2 < texture.end2) {
+    span_index2_.Set(&texture, texture.begin2, texture.end2);
+  } else {
+    span_index2_.Remove(&texture);
+  }
 }
 
 template <typename F>
 bool TextureCache::ForEachOver(uint64_t begin, uint64_t end, F&& visit) const {
-  if (span_lookup_ == SpanLookup::kIndex) return span_index_.Visit(begin, end, visit);
+  if (span_lookup_ == SpanLookup::kIndex) return span_index_.Visit(begin, end, visit) || span_index2_.Visit(begin, end, visit);
   if (span_lookup_ == SpanLookup::kCheck) {
     check_walk_.clear(), check_index_.clear();
     for (const auto& [key, t] : textures_) {
-      if (t && t->begin < end && begin < t->end) check_walk_.push_back(t.get());
+      if (t && t->Over(begin, end)) check_walk_.push_back(t.get());
     }
-    span_index_.Visit(begin, end, [&](Texture* t) { return check_index_.push_back(t), false; });
+    const auto found = [&](Texture* t) { return check_index_.push_back(t), false; };
+    span_index_.Visit(begin, end, found), span_index2_.Visit(begin, end, found);
     std::sort(check_walk_.begin(), check_walk_.end());
     std::sort(check_index_.begin(), check_index_.end());
+    check_index_.erase(std::unique(check_index_.begin(), check_index_.end()), check_index_.end());
     ++index_checks_;
     if (check_walk_ != check_index_ && ++index_mismatches_ <= 16) {
       std::fprintf(stderr, "texture index check: [0x%llX, 0x%llX): the walk found %zu textures, the index %zu\n",
@@ -2128,7 +2158,7 @@ bool TextureCache::ForEachOver(uint64_t begin, uint64_t end, F&& visit) const {
   }
   for (const auto& [key, t] : textures_) {
     // (A texture being created right now has no entry yet, or an empty one: View reads memory after this.)
-    if (t && t->begin < end && begin < t->end && visit(t.get())) return true;
+    if (t && t->Over(begin, end) && visit(t.get())) return true;
   }
   return false;
 }
@@ -2628,16 +2658,20 @@ void TextureCache::MemoryChanged(std::vector<std::pair<uint32_t, uint32_t>>& ran
   bool changed = false;
   if (!reversed && span_lookup_ == SpanLookup::kIndex && ranges.size() * kRangesPerTextureLookup <= textures_.size()) {
     for (const auto& [b, e] : ranges) {
-      span_index_.Visit(b, e, [&](Texture* texture) { return texture->validated = 0, changed = true, false; });
+      const auto written = [&](Texture* texture) { return texture->validated = 0, changed = true, false; };
+      span_index_.Visit(b, e, written), span_index2_.Visit(b, e, written);
     }
     if (changed) ++version_;
     return;
   }
-  // The first range ending after the texture's start (the merged ranges' ends are sorted too).
-  const auto over = [&](const Texture& texture) {
-    const auto it = std::upper_bound(ranges.begin(), ranges.end(), texture.begin,
+  // The first range ending after a span's start (the merged ranges' ends are sorted too).
+  const auto over_span = [&](uint32_t begin, uint32_t end) {
+    const auto it = std::upper_bound(ranges.begin(), ranges.end(), begin,
                                      [](uint32_t at, const std::pair<uint32_t, uint32_t>& r) { return at < r.second; });
-    return it != ranges.end() && it->first < texture.end;
+    return it != ranges.end() && it->first < end;
+  };
+  const auto over = [&](const Texture& texture) {
+    return over_span(texture.begin, texture.end) || (texture.begin2 < texture.end2 && over_span(texture.begin2, texture.end2));
   };
   if (span_lookup_ == SpanLookup::kCheck && !reversed) {
     check_walk_.clear(), check_index_.clear();
@@ -2645,7 +2679,8 @@ void TextureCache::MemoryChanged(std::vector<std::pair<uint32_t, uint32_t>>& ran
       if (texture && over(*texture)) check_walk_.push_back(texture.get());
     }
     for (const auto& [b, e] : ranges) {
-      span_index_.Visit(b, e, [&](Texture* texture) { return check_index_.push_back(texture), false; });
+      const auto found = [&](Texture* texture) { return check_index_.push_back(texture), false; };
+      span_index_.Visit(b, e, found), span_index2_.Visit(b, e, found);
     }
     std::sort(check_walk_.begin(), check_walk_.end());
     std::sort(check_index_.begin(), check_index_.end());

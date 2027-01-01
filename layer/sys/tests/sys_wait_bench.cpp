@@ -15,6 +15,9 @@
 //   pair1    1 pair of `wake`, off and on in turn 8 times, each turn beside the host primitives of `prim`: the condition
 //            variable (off), the event beside the armed timer (on) and the event alone
 //   idle     waiters on events nobody signals
+//   section  2, 4 and 8 threads on one critical section: held long enough that a waiter sleeps (latency from the owner's
+//            call to RtlLeaveCriticalSection to the waiter's RtlEnterCriticalSection returning), and held briefly;
+//            processor time inside the two calls, and Any360's host allocations inside them
 //   limiter  a zero-delay loop to a 16.1 ms deadline after 5 ms of work
 //   poll     a zero-delay loop on a flag another thread sets 0.1-12 ms after it was consumed, with nothing or 0.5 ms of
 //            work between two waits
@@ -60,7 +63,8 @@
 #define WAIT_CALLS(X)                                                                                          \
   X(NtCreateEvent) X(NtSetEvent) X(NtPulseEvent) X(NtWaitForSingleObjectEx) X(KeWaitForMultipleObjects)        \
   X(ObReferenceObjectByHandle) X(KeDelayExecutionThread) X(NtYieldExecution) X(KeWaitForSingleObject)          \
-  X(NtCreateSemaphore) X(NtReleaseSemaphore) X(NtClose) X(NtQueueApcThread)
+  X(NtCreateSemaphore) X(NtReleaseSemaphore) X(NtClose) X(NtQueueApcThread)                                    \
+  X(RtlInitializeCriticalSection) X(RtlEnterCriticalSection) X(RtlLeaveCriticalSection)
 
 #define REFERENCE(name) extern "C" void __imp__##name(PPCContext& ctx, uint8_t* base);
 WAIT_CALLS(REFERENCE)
@@ -701,6 +705,107 @@ void Primitives() {
   }
 }
 
+// --- a critical section between threads ---
+
+void Busy(nanoseconds length) {
+  const auto end = Clock::now() + length;
+  while (Clock::now() < end) {
+  }
+}
+
+struct Taker {
+  Spread latency, enter;
+  uint64_t takes = 0, waited = 0, enter_cycles = 0, leave_cycles = 0;
+  AllocCounts allocations{};
+};
+
+void Section(const Calls& calls, PPCContext& main, uint8_t* base, int count, nanoseconds held, nanoseconds between) {
+  constexpr auto kLength = milliseconds(1000);
+  const uint32_t section = Block();
+  Call(calls.RtlInitializeCriticalSection, main, base, section);
+  std::vector<std::unique_ptr<Taker>> takers;
+  std::vector<Job*> jobs;
+  std::atomic<int64_t> released{0};
+  std::atomic<int> ready{0};
+  for (int i = 0; i < count; ++i) {
+    takers.push_back(std::make_unique<Taker>());
+    takers.back()->latency.values.reserve(1 << 20);
+    takers.back()->enter.values.reserve(1 << 20);
+  }
+  for (int i = 0; i < count; ++i) {
+    Taker* taker = takers[i].get();
+    jobs.push_back(Start([=, &calls, &released, &ready](PPCContext& ctx, uint8_t* memory) {
+      std::minstd_rand draw(i + 1);
+      ++ready;
+      while (ready.load() < count) {
+      }
+      const auto end = Clock::now() + kLength;
+      while (Clock::now() < end) {
+        const AllocCounts before = ThreadAllocations();
+        const int64_t asked = Now();
+        uint64_t c = Cycles();
+        Call(calls.RtlEnterCriticalSection, ctx, memory, section);
+        taker->enter_cycles += Cycles() - c;
+        const int64_t taken = Now();
+        const int64_t left = released.load();
+        AllocCounts spent = ThreadAllocations() - before;
+        ++taker->takes;
+        if (left > asked) {
+          ++taker->waited;
+          if (taker->latency.values.size() < taker->latency.values.capacity()) {
+            taker->latency.values.push_back(double(taken - left) / 1e3);
+          }
+        }
+        if (taker->enter.values.size() < taker->enter.values.capacity()) taker->enter.values.push_back(double(taken - asked) / 1e3);
+        Busy(held);
+        const AllocCounts before_leave = ThreadAllocations();
+        released.store(Now());
+        c = Cycles();
+        Call(calls.RtlLeaveCriticalSection, ctx, memory, section);
+        taker->leave_cycles += Cycles() - c;
+        const AllocCounts leaving = ThreadAllocations() - before_leave;
+        taker->allocations.count += spent.count + leaving.count, taker->allocations.bytes += spent.bytes + leaving.bytes;
+        Busy(between / 2 + nanoseconds(draw() % uint32_t(between.count())));
+      }
+    }));
+  }
+  Join(jobs);
+  Spread latency, enter;
+  uint64_t takes = 0, waited = 0, enter_cycles = 0, leave_cycles = 0, allocations = 0, bytes = 0, least = ~0ull, most = 0;
+  for (const auto& t : takers) {
+    latency.values.insert(latency.values.end(), t->latency.values.begin(), t->latency.values.end());
+    enter.values.insert(enter.values.end(), t->enter.values.begin(), t->enter.values.end());
+    takes += t->takes, waited += t->waited, enter_cycles += t->enter_cycles, leave_cycles += t->leave_cycles;
+    allocations += t->allocations.count, bytes += t->allocations.bytes;
+    least = std::min(least, t->takes), most = std::max(most, t->takes);
+  }
+  std::printf("section | held %6.1f us, %5.1f us between | %-9s | %d threads | wake latency median %7.1f us, p99 %8.1f us | "
+              "Enter median %8.1f us | processor a take: Enter %6.2f us, Leave %5.2f us | %7.0f takes/s, %3.0f%% waited, "
+              "least served %3.0f%% of the most",
+              held.count() / 1e3, between.count() / 1e3, calls.name, count, latency.At(0.5), latency.At(0.99), enter.At(0.5),
+              CpuNs(enter_cycles) / double(takes) / 1e3, CpuNs(leave_cycles) / double(takes) / 1e3,
+              double(takes) / std::chrono::duration<double>(kLength).count(), 100.0 * double(waited) / double(takes),
+              most ? 100.0 * double(least) / double(most) : 0.0);
+  if (calls.any360) std::printf(" | %.2f allocations, %.1f B a take", double(allocations) / double(takes), double(bytes) / double(takes));
+  std::printf("\n");
+}
+
+void Sections(PPCContext& ctx, uint8_t* base) {
+  uint64_t floor = ~0ull;
+  for (int i = 0; i < 1000; ++i) {
+    const uint64_t c = Cycles();
+    floor = std::min(floor, Cycles() - c);
+  }
+  std::printf("section | two cycle counts back to back: %.0f ns, inside every processor time below\n", CpuNs(floor));
+  for (const auto& [held, between] : {std::pair{nanoseconds(200000), nanoseconds(50000)},
+                                      std::pair{nanoseconds(20000), nanoseconds(20000)},
+                                      std::pair{nanoseconds(300), nanoseconds(3000)}}) {
+    for (const int count : {2, 4, 8}) {
+      for (const Calls* calls : {&g_reference, &g_native}) Section(*calls, ctx, base, count, held, between);
+    }
+  }
+}
+
 // --- waiters nothing wakes ---
 
 void Idle(const Calls& calls, PPCContext& main, uint8_t* base, int count, int look_ms) {
@@ -955,6 +1060,7 @@ void Entry(PPCContext& ctx, uint8_t* base) {
       sys::SetHiresSleep(false);
     }
   }
+  if (Wanted("section")) Sections(ctx, base);
   if (Wanted("idle")) {
     for (const int count : {1, 8}) {
       Idle(g_reference, ctx, base, count, 0);

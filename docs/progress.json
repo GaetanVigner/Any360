@@ -10,6 +10,10 @@
   "native": 945,
   "ported": 0,
   "runnable": 945,
+  "uncertain": 0,
+  "proof": {
+   "unrecorded": 943
+  },
   "by_state": {
    "native": 945,
    "stub": 1992,

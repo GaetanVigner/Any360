@@ -206,7 +206,7 @@ try {
         # The cards asked for are there, and the tests' default card is among them.
         foreach ($gpu in @(@(if ($defaultCard) { '' }) + $Gpus | Select-Object -Unique)) {
             $card_args = @(); if ($gpu) { $card_args += $gpu }
-            $said = @(& (Join-Path $BuildDir 'gfx/gfx_vulkan_tests.exe') @card_args 2>&1 | ForEach-Object { "$_" })
+            $said = @(& { $ErrorActionPreference = 'Continue'; & (Join-Path $BuildDir 'gfx/gfx_vulkan_tests.exe') @card_args 2>&1 | ForEach-Object { "$_" } })
             $device = "$($said -match '^gfx_vulkan_tests: .*Vulkan \d' | Select-Object -First 1)"
             if ($LASTEXITCODE -or -not $device) { $said | Out-Host; throw "no Vulkan device for '$gpu'" }
             if ($gpu -and $device.IndexOf($gpu, [StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "'$gpu' is not the card the tests take: $device" }
@@ -350,7 +350,8 @@ try {
                     # rather than showing as a race now and then.
                     if ($test -in @('gfx_render_tests', 'gfx_submit_tests')) { $env:VK_LAYER_VALIDATE_SYNC = '1'; $env:VK_LAYER_SYNCVAL_SHADER_ACCESSES_HEURISTIC = '1' }
                     try {
-                        $out = & (Join-Path $BuildDir "gfx/$test.exe") @test_args 2>&1 | ForEach-Object { "$_" }
+                        # 'Continue' inside: under 'Stop', Windows PowerShell 5.1 takes a program's first stderr line for an error.
+                        $out = & { $ErrorActionPreference = 'Continue'; & (Join-Path $BuildDir "gfx/$test.exe") @test_args 2>&1 | ForEach-Object { "$_" } }
                     } finally {
                         Remove-Item Env:VK_LAYER_VALIDATE_SYNC, Env:VK_LAYER_SYNCVAL_SHADER_ACCESSES_HEURISTIC -ErrorAction SilentlyContinue
                     }
@@ -365,7 +366,7 @@ try {
                 $env:ANY360_DEPTH_D32S8 = '1'
                 try {
                     $test_args = @(); if ($gpu) { $test_args += $gpu }
-                    $out = & (Join-Path $BuildDir 'gfx/gfx_render_tests.exe') @test_args 2>&1 | ForEach-Object { "$_" }
+                    $out = & { $ErrorActionPreference = 'Continue'; & (Join-Path $BuildDir 'gfx/gfx_render_tests.exe') @test_args 2>&1 | ForEach-Object { "$_" } }
                     if ($LASTEXITCODE) { $out | Out-Host; throw "gfx_render_tests with D32S8 depth failed under validation on '$gpu' ($LASTEXITCODE)" }
                     $errors = @($out | Select-String -SimpleMatch 'Validation Error')
                     "gfx_render_tests with D32S8 depth: validation layer on $(if ($gpu) { $gpu } else { 'the default GPU' }), $($errors.Count) validation messages" | Out-Host
@@ -376,7 +377,7 @@ try {
                 if (Test-Path $bench) {
                     foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4', 'xma', 'stream', 'jobs', 'hdr', 'hdr --hdr-format 16', 'records', 'city --memexport', 'exports --bench v2', 'exports-stream --bench v2 --warmup 2 --frames 8', 'gpu --bench v2')) {
                         $bench_args = @('--frames', '120', '--sync-pipelines', '--timeout', '240', '--scene') + ($scene -split ' '); if ($gpu) { $bench_args = @($gpu) + $bench_args }
-                        $out = & $bench @bench_args 2>&1 | ForEach-Object { "$_" }
+                        $out = & { $ErrorActionPreference = 'Continue'; & $bench @bench_args 2>&1 | ForEach-Object { "$_" } }
                         if ($LASTEXITCODE) { $out | Out-Host; throw "any360_bench $scene failed under validation on '$gpu' ($LASTEXITCODE)" }
                         $errors = @($out | Select-String -SimpleMatch 'Validation Error')
                         "any360_bench $($scene): validation layer on $(if ($gpu) { $gpu } else { 'the default GPU' }), $($errors.Count) validation messages" | Out-Host

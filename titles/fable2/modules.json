@@ -254,31 +254,13 @@
    "kind": "library"
   },
   {
-   "start": "0x82D2C978",
+   "start": "0x82D2C8B0",
    "end": "0x82D4E3A8",
    "name": "libpng and zlib",
    "kind": "library"
   },
   {
    "start": "0x82D4E3D0",
-   "end": "0x82D7E7F8",
-   "name": "Havok Physics 5.1.0",
-   "kind": "middleware"
-  },
-  {
-   "start": "0x82D7F908",
-   "end": "0x82D963B8",
-   "name": "Havok Physics 5.1.0",
-   "kind": "middleware"
-  },
-  {
-   "start": "0x82D98178",
-   "end": "0x82DAE898",
-   "name": "Havok Physics 5.1.0",
-   "kind": "middleware"
-  },
-  {
-   "start": "0x82DAFCA0",
    "end": "0x82E630B0",
    "name": "Havok Physics 5.1.0",
    "kind": "middleware"

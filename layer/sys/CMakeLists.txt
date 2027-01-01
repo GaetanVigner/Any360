@@ -284,6 +284,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_perf_index_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_perf_index.py)
   add_test(NAME tools_archive_profile_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_archive_profile.py)
   add_test(NAME tools_system_lookups_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_system_lookups.py)
+  # What each system call's implementation rests on (db/system_call_proofs, tools/system_call_proofs.py).
+  add_test(NAME tools_system_call_proofs_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_system_call_proofs.py)
   add_test(NAME tools_engines_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_engines.py)
   # The D3D layout mapper on each title: a fresh run keeps every committed field and value (tools/d3d_layout_map.py).
   add_test(NAME tools_d3d_layout_map_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_layout_map.py)
@@ -617,6 +619,22 @@ if(ANY360_REFERENCE_SDK)
         endforeach()
     else()
         target_link_libraries(sys_kernel_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+
+    # Virtual and physical allocations timed against the reference with its kernel running, the address space shared with
+    # it as a title's host does (a benchmark, not a test; sys_memory_bench [rows]).
+    add_executable(sys_memory_bench tests/sys_memory_bench.cpp)
+    target_include_directories(sys_memory_bench PRIVATE tests)
+    target_compile_options(sys_memory_bench PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_memory_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+        foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+            add_custom_command(TARGET sys_memory_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                               "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:sys_memory_bench>")
+        endforeach()
+    else()
+        target_link_libraries(sys_memory_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
     endif()
 
     # The calls a title waits in, with real guest threads: wake latency and processor time (a benchmark, not a test;

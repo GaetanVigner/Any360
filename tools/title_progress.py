@@ -127,7 +127,7 @@ def defaults(texts):
 def call_state(call, group, bound, bindable, on, gfx):
     """The state of one import (CALL_STATES). call: its row of db/system_calls.json; bound: the port binds it; bindable:
     one of Any360's bindings has it; on, gfx: defaults()."""
-    if call.get('any360') == 'native':
+    if call.get('any360') in ('native', 'uncertain'):
         if not bound:
             return 'ready' if bindable else 'unbound'
         return 'any360' if group in on or (group == 'video' and gfx) else 'opt-in'

@@ -8,6 +8,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20,6 +21,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -47,6 +49,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -88,6 +91,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -128,6 +132,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -168,6 +173,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -206,6 +212,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -244,6 +251,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -284,6 +292,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -320,6 +329,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -354,6 +364,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -386,6 +397,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -420,6 +432,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -460,6 +473,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -498,6 +512,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":1,
 "crackdown":1,
@@ -534,6 +549,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -572,6 +588,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -608,6 +625,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "fable2":1,
@@ -634,6 +652,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -664,6 +683,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -697,6 +717,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "forza2":1,
@@ -729,6 +750,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -764,6 +786,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "fable2":1,
@@ -800,6 +823,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -831,6 +855,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "forza2":1,
 "nfsmw":1,
@@ -861,6 +886,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -894,6 +920,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "farcry3":1,
@@ -927,6 +954,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -966,6 +994,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -997,6 +1026,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "nfsmw":1,
@@ -1023,6 +1053,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -1053,6 +1084,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -1080,6 +1112,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "mirrorsedge":1,
@@ -1106,6 +1139,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -1135,6 +1169,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -1167,6 +1202,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -1195,6 +1231,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1,
 "nfsmw":1,
@@ -1227,6 +1264,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -1253,6 +1291,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1291,6 +1330,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "fable2":1,
@@ -1326,6 +1366,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1359,6 +1400,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -1392,6 +1434,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -1426,6 +1469,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -1463,6 +1507,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1501,6 +1546,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1529,6 +1575,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -1554,6 +1601,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -1579,6 +1627,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -1603,6 +1652,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -1633,6 +1683,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "fable2":1,
@@ -1662,6 +1713,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "fable2":1,
@@ -1693,6 +1745,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1730,6 +1783,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1764,6 +1818,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -1794,6 +1849,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -1829,6 +1885,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1868,6 +1925,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1901,6 +1959,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1935,6 +1994,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -1975,6 +2035,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -2006,6 +2067,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "nfsmw":1,
@@ -2035,6 +2097,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -2063,6 +2126,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -2083,6 +2147,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -2103,6 +2168,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -2154,6 +2220,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -2205,6 +2272,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "splitsecond":1
@@ -2458,6 +2526,7 @@
 "nfsmw",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -3024,6 +3093,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3040,6 +3110,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3056,6 +3127,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3072,6 +3144,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3088,6 +3161,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3104,6 +3178,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3120,6 +3195,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3148,6 +3224,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3164,6 +3241,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3180,6 +3258,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3196,6 +3275,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3212,6 +3292,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3240,6 +3321,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3256,6 +3338,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3308,6 +3391,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -3641,6 +3725,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -3672,6 +3757,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":8,
 "codbo":3,
@@ -3855,6 +3941,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":2,
@@ -3897,6 +3984,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -3938,6 +4026,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -3964,6 +4053,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4033,6 +4123,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -4140,6 +4231,7 @@
 "titles":[
 "gta4"
 ],
+"proof":"unrecorded",
 "sites":{
 "gta4":1
 },
@@ -4156,6 +4248,7 @@
 "titles":[
 "gta4"
 ],
+"proof":"unrecorded",
 "sites":{
 "gta4":1
 },
@@ -4182,6 +4275,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4208,6 +4302,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -4255,6 +4350,7 @@
 "sonic06",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":15,
@@ -4283,6 +4379,7 @@
 "sonic06",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "forza2":1,
@@ -4311,6 +4408,7 @@
 "sonic06",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":5,
 "codbo":1,
@@ -4347,6 +4445,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":2,
@@ -4374,6 +4473,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4445,6 +4545,7 @@
 "splitsecond",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -4489,6 +4590,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -4531,6 +4633,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -4640,6 +4743,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4688,6 +4792,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4832,6 +4937,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4844,6 +4950,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4856,6 +4963,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4868,6 +4976,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4880,6 +4989,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -4980,6 +5090,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":2,
 "simpsons":2,
@@ -4998,6 +5109,7 @@
 "titles":[
 "codbo"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1
 },
@@ -5014,6 +5126,7 @@
 "titles":[
 "codbo"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1
 },
@@ -5064,6 +5177,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5100,6 +5214,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5136,6 +5251,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5184,6 +5300,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5196,6 +5313,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5208,6 +5326,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5234,6 +5353,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":18,
 "codbo":14,
@@ -5260,6 +5380,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5286,6 +5407,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":20,
 "codbo":17,
@@ -5411,6 +5533,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":16,
 "codbo":13,
@@ -5441,6 +5564,7 @@
 "fable2",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "splitsecond":1
@@ -5460,6 +5584,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":11,
 "simpsons":7,
@@ -5491,6 +5616,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":40,
 "codbo":21,
@@ -5532,6 +5658,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -5585,6 +5712,7 @@
 "fable2",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "splitsecond":1
@@ -5615,6 +5743,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -5678,6 +5807,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5782,6 +5912,7 @@
 "burnoutparadise",
 "forza2"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -5824,6 +5955,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":4,
@@ -5850,6 +5982,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5862,6 +5995,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5900,6 +6034,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -5926,6 +6061,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -5953,6 +6089,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":10,
 "codbo":4,
@@ -5980,6 +6117,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6006,6 +6144,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -6046,6 +6185,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -6096,6 +6236,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6117,6 +6258,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":2,
@@ -6147,6 +6289,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":2,
@@ -6183,6 +6326,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":8,
 "codbo":3,
@@ -6220,6 +6364,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -6242,6 +6387,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6254,6 +6400,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6278,6 +6425,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6314,6 +6462,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6326,6 +6475,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6350,6 +6500,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6396,6 +6547,7 @@
 "splitsecond",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -6430,6 +6582,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6442,6 +6595,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6478,6 +6632,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6514,6 +6669,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6526,6 +6682,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6538,6 +6695,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6562,6 +6720,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6574,6 +6733,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6598,6 +6758,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6610,6 +6771,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6634,6 +6796,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -6887,6 +7050,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":3,
@@ -6926,6 +7090,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":3,
@@ -6967,6 +7132,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -7042,6 +7208,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7054,6 +7221,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7066,6 +7234,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7081,6 +7250,7 @@
 "nfsmw",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -7111,6 +7281,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -7153,6 +7324,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -7190,6 +7362,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -7227,6 +7400,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -7258,6 +7432,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -7286,6 +7461,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -7314,6 +7490,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -7337,6 +7514,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -7361,6 +7539,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "nfsmw":1,
@@ -7389,6 +7568,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "forza2":1,
@@ -7417,6 +7597,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1,
 "nfsmw":1,
@@ -7459,6 +7640,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -7489,6 +7671,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "nfsmw":1,
@@ -7513,6 +7696,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "forza2":1,
@@ -7536,6 +7720,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":2,
 "simpsons":2,
@@ -7552,6 +7737,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7568,6 +7754,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -7620,6 +7807,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7632,6 +7820,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7647,6 +7836,7 @@
 "looked_up":[
 "fable2"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7662,6 +7852,7 @@
 "looked_up":[
 "fable2"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7674,6 +7865,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7686,6 +7878,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7722,6 +7915,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7734,6 +7928,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7762,6 +7957,7 @@
 "fable2",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -7861,6 +8057,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -7915,6 +8112,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":8,
@@ -7942,6 +8140,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8014,6 +8213,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8041,6 +8241,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -8083,6 +8284,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":53,
 "codbo":5,
@@ -8116,6 +8318,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "gta4":1,
@@ -8134,6 +8337,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8146,6 +8350,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8170,6 +8375,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8182,6 +8388,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8218,6 +8425,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8434,6 +8642,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8446,6 +8655,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8506,6 +8716,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8518,6 +8729,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8614,6 +8826,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8701,6 +8914,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -8728,6 +8942,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8744,6 +8959,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -8771,6 +8987,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -8800,6 +9017,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "mirrorsedge":1,
@@ -8829,6 +9047,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -8856,6 +9075,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -8876,6 +9096,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -8892,6 +9113,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -8911,6 +9133,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "mirrorsedge":1,
@@ -8939,6 +9162,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "gta4":1,
@@ -8971,6 +9195,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -8999,6 +9224,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "mirrorsedge":1,
 "nfsmw":1,
@@ -9038,6 +9264,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "fable2":1,
@@ -9075,6 +9302,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -9107,6 +9335,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "mirrorsedge":1,
 "nfsmw":1,
@@ -9131,6 +9360,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "mirrorsedge":1,
 "nfsmw":1,
@@ -9157,6 +9387,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "mirrorsedge":1,
@@ -9176,6 +9407,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -9262,6 +9494,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -9288,6 +9521,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -9337,6 +9571,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -9401,6 +9636,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -9552,6 +9788,7 @@
 "codbo",
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -9568,6 +9805,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -9616,6 +9854,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -9651,6 +9890,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -9674,6 +9914,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -9691,6 +9932,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "mirrorsedge":1,
 "nfsmw":1,
@@ -9732,6 +9974,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -9764,6 +10007,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":2,
@@ -9784,6 +10028,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -9806,6 +10051,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1,
 "forza2":2,
@@ -9876,6 +10122,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -9997,6 +10244,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -10070,6 +10318,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -10095,6 +10344,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -10121,6 +10371,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -10161,6 +10412,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -10201,6 +10453,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -10241,6 +10494,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -10327,6 +10581,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -10353,6 +10608,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -10393,6 +10649,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":22,
 "codbo":10,
@@ -10423,6 +10680,7 @@
 "codbo",
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -10463,6 +10721,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -10475,6 +10734,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -10487,6 +10747,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -10511,6 +10772,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -11171,6 +11433,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12395,6 +12658,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12479,6 +12743,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12491,6 +12756,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12563,6 +12829,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12589,6 +12856,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -12629,6 +12897,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":2,
@@ -12670,6 +12939,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":3,
 "codbo":3,
@@ -12697,6 +12967,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12709,6 +12980,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12721,6 +12993,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12748,6 +13021,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":9,
 "codbo":1,
@@ -12775,6 +13049,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -12823,6 +13098,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13075,6 +13351,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13099,6 +13376,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13111,6 +13389,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13123,6 +13402,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13135,6 +13415,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13183,6 +13464,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13471,6 +13753,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13495,6 +13778,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13519,6 +13803,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13567,6 +13852,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13579,6 +13865,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13591,6 +13878,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13603,6 +13891,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13615,6 +13904,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13628,6 +13918,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13666,6 +13957,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13678,6 +13970,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13690,6 +13983,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13702,6 +13996,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13715,6 +14010,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13727,6 +14023,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13740,6 +14037,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13753,6 +14051,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13766,6 +14065,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13778,6 +14078,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13790,6 +14091,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13802,6 +14104,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13814,6 +14117,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13851,6 +14155,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13864,6 +14169,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13877,6 +14183,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13903,6 +14210,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13915,6 +14223,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13928,6 +14237,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13941,6 +14251,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13966,6 +14277,7 @@
 "any360":"native",
 "titles":[],
 "note":"ReactOS sdk/lib/rtl/random.c; no console source",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13978,6 +14290,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -13990,6 +14303,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14002,6 +14316,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14039,6 +14354,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14063,6 +14379,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14075,6 +14392,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14087,6 +14405,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14111,6 +14430,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14124,6 +14444,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14137,6 +14458,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14150,6 +14472,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14175,6 +14498,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14188,6 +14512,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14200,6 +14525,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14212,6 +14538,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14224,6 +14551,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14236,6 +14564,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14248,6 +14577,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14272,6 +14602,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14284,6 +14615,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14296,6 +14628,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14308,6 +14641,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14320,6 +14654,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14405,6 +14740,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14418,6 +14754,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14431,6 +14768,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14444,6 +14782,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14456,6 +14795,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14469,6 +14809,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14482,6 +14823,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14495,6 +14837,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14508,6 +14851,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14521,6 +14865,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14534,6 +14879,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14547,6 +14893,7 @@
 "any360":"native",
 "titles":[],
 "note":"desktop Win32 contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14559,6 +14906,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14648,6 +14996,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14708,6 +15057,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14720,6 +15070,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14792,6 +15143,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14828,6 +15180,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -14864,6 +15217,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -15181,6 +15535,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":3
 },
@@ -15267,6 +15622,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -15303,6 +15659,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -15315,6 +15672,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -15399,6 +15757,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -15531,6 +15890,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -15543,6 +15903,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -15555,6 +15916,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -15605,6 +15967,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -15621,6 +15984,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -16213,6 +16577,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -16323,6 +16688,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16335,6 +16701,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16539,6 +16906,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16587,6 +16955,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16683,6 +17052,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16719,6 +17089,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16731,6 +17102,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16743,6 +17115,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16935,6 +17308,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -16947,6 +17321,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17439,6 +17814,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17451,6 +17827,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17463,6 +17840,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17475,6 +17853,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17487,6 +17866,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17499,6 +17879,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17511,6 +17892,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17523,6 +17905,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17535,6 +17918,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17547,6 +17931,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17559,6 +17944,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17739,6 +18125,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17751,6 +18138,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17859,6 +18247,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17871,6 +18260,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17883,6 +18273,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17895,6 +18286,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17919,6 +18311,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17931,6 +18324,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17955,6 +18349,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17967,6 +18362,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17979,6 +18375,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -17991,6 +18388,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18003,6 +18401,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18015,6 +18414,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18027,6 +18427,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18039,6 +18440,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18051,6 +18453,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18063,6 +18466,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18075,6 +18479,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18087,6 +18492,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18099,6 +18505,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18111,6 +18518,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18123,6 +18531,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18135,6 +18544,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18147,6 +18557,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18159,6 +18570,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18171,6 +18583,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18183,6 +18596,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18207,6 +18621,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18219,6 +18634,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18231,6 +18647,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18243,6 +18660,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18255,6 +18673,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18267,6 +18686,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18279,6 +18699,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18291,6 +18712,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18387,6 +18809,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18627,6 +19050,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18639,6 +19063,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18675,6 +19100,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18855,6 +19281,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -18867,6 +19294,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19239,6 +19667,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19275,6 +19704,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19323,6 +19753,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19335,6 +19766,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19347,6 +19779,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19383,6 +19816,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19395,6 +19829,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19503,6 +19938,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19551,6 +19987,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19563,6 +20000,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19695,6 +20133,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19743,6 +20182,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19755,6 +20195,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -19767,6 +20208,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20475,6 +20917,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20499,6 +20942,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20823,6 +21267,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20835,6 +21280,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20871,6 +21317,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20883,6 +21330,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20907,6 +21355,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20919,6 +21368,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20943,6 +21393,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -20991,6 +21442,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21003,6 +21455,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21015,6 +21468,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21027,6 +21481,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21051,6 +21506,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21063,6 +21519,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21147,6 +21604,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21159,6 +21617,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21207,6 +21666,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21231,6 +21691,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21279,6 +21740,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21315,6 +21777,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21411,6 +21874,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21435,6 +21899,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21447,6 +21912,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -21495,6 +21961,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -22575,6 +23042,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -22587,6 +23055,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -22599,6 +23068,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -22611,6 +23081,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -22623,6 +23094,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -22781,6 +23253,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -22809,6 +23282,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -23039,6 +23513,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -23545,6 +24020,7 @@
 "titles":[
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "svr2009":1
 },
@@ -23792,6 +24268,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -23809,6 +24286,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -23946,6 +24424,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -24011,6 +24490,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -24131,6 +24611,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -24359,6 +24840,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -24503,6 +24985,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -28666,6 +29149,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":24,
 "codbo":1,
@@ -28719,6 +29203,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":3,
 "codbo":5,
@@ -28784,6 +29269,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -28800,6 +29286,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12
 },
@@ -28821,6 +29308,7 @@
 "nfsmw",
 "simpsons"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -28846,6 +29334,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "nfsmw":1,
@@ -28872,6 +29361,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -28892,6 +29382,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -28919,6 +29410,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":2,
@@ -28946,6 +29438,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -28971,6 +29464,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":18,
 "codbo":5,
@@ -29011,6 +29505,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":29,
 "codbo":15,
@@ -29040,6 +29535,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -29054,6 +29550,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29104,6 +29601,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":18,
 "codbo":12,
@@ -29132,6 +29630,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14
 },
@@ -29146,6 +29645,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29158,6 +29658,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29185,6 +29686,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -29224,6 +29726,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29236,6 +29739,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29288,6 +29792,7 @@
 "simpsons",
 "sonic06"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -29312,6 +29817,7 @@
 "sonic06",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "forza2":1,
@@ -29332,6 +29838,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29356,6 +29863,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29419,6 +29927,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -29446,6 +29955,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29473,6 +29983,7 @@
 "forza2",
 "mirrorsedge"
 ],
+"proof":"unrecorded",
 "sites":{
 "forza2":3,
 "mirrorsedge":6
@@ -29491,6 +30002,7 @@
 "forza2",
 "mirrorsedge"
 ],
+"proof":"unrecorded",
 "sites":{
 "forza2":5,
 "mirrorsedge":10
@@ -29506,6 +30018,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29598,6 +30111,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -29626,6 +30140,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":22,
 "codbo":11,
@@ -29646,6 +30161,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29666,6 +30182,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -29706,6 +30223,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -29726,6 +30244,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29745,6 +30264,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -29773,6 +30293,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -29794,6 +30315,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29806,6 +30328,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29850,6 +30373,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -29906,6 +30430,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -29946,6 +30471,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -30002,6 +30528,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -30041,6 +30568,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":176,
 "codbo":1,
@@ -30131,6 +30659,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":7,
@@ -30173,6 +30702,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":9,
 "codbo":4,
@@ -30201,6 +30731,7 @@
 "any360":"native",
 "titles":[],
 "note":"nxdk prototype, Microsoft Learn KeCancelTimer",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -30261,6 +30792,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -30288,6 +30820,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -30350,6 +30883,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -30400,6 +30934,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12,
 "codbo":8,
@@ -30514,6 +31049,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":15,
 "codbo":50,
@@ -30604,6 +31140,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -30646,6 +31183,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -30676,6 +31214,7 @@
 "burnoutparadise",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "splitsecond":1
@@ -30707,6 +31246,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -30723,6 +31263,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -30748,6 +31289,7 @@
 "any360":"native",
 "titles":[],
 "note":"nxdk xboxkrnl.h (original Xbox) prototype, ReactOS ke/mutex.c, Microsoft Learn KeInitializeMutex",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -30783,6 +31325,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -30806,6 +31349,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -30869,6 +31413,7 @@
 "burnoutparadise",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "splitsecond":1
@@ -30887,6 +31432,7 @@
 "codbo",
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":2
@@ -30929,6 +31475,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12,
 "codbo":8,
@@ -30971,6 +31518,7 @@
 "nfsmw",
 "simpsons"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1
@@ -31006,6 +31554,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -31026,6 +31575,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -31053,6 +31603,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":10,
 "codbo":4,
@@ -31095,6 +31646,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":16,
 "codbo":7,
@@ -31134,6 +31686,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":174,
 "crackdown":86,
@@ -31171,6 +31724,7 @@
 "any360":"native",
 "titles":[],
 "note":"nxdk xboxkrnl.h (original Xbox) prototype, ReactOS ke/mutex.c, Microsoft Learn KeReleaseMutex",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -31194,6 +31748,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "crackdown":2,
@@ -31232,6 +31787,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":220,
 "codbo":1,
@@ -31307,6 +31863,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -31334,6 +31891,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":8,
 "codbo":4,
@@ -31363,6 +31921,7 @@
 "titles":[
 "crackdown"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1
 },
@@ -31400,6 +31959,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -31449,6 +32009,7 @@
 "titles":[
 "crackdown"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1
 },
@@ -31490,6 +32051,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -31544,6 +32106,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":8,
 "codbo":3,
@@ -31573,6 +32136,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":2
 },
@@ -31590,6 +32154,7 @@
 "farcry3",
 "forza2"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":2,
 "forza2":2
@@ -31611,6 +32176,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "gta4":1,
@@ -31644,6 +32210,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":32,
 "codbo":15,
@@ -31731,6 +32298,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -31792,6 +32360,7 @@
 "any360":"native",
 "titles":[],
 "note":"nxdk prototype, Microsoft Learn KeStallExecutionProcessor",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -31804,6 +32373,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -31852,6 +32422,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -31870,6 +32441,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "gta4":1,
@@ -31903,6 +32475,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":2,
@@ -31945,6 +32518,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":24,
 "codbo":9,
@@ -31987,6 +32561,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":28,
 "codbo":13,
@@ -32014,6 +32589,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -32038,6 +32614,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":218,
 "crackdown":108,
@@ -32077,6 +32654,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":30,
 "codbo":14,
@@ -32116,6 +32694,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -32128,6 +32707,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -32140,6 +32720,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -32156,6 +32737,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -32187,6 +32769,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":7,
 "codbo":4,
@@ -32217,6 +32800,7 @@
 "farcry3",
 "forza2"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "forza2":1
@@ -32235,6 +32819,7 @@
 "farcry3",
 "forza2"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "forza2":1
@@ -32265,6 +32850,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":10,
 "codbo":5,
@@ -32307,6 +32893,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12,
 "codbo":16,
@@ -32334,6 +32921,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -32374,6 +32962,7 @@
 "farcry3",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -32417,6 +33006,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -32454,6 +33044,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "farcry3":1,
@@ -32485,6 +33076,7 @@
 "simpsons",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -32516,6 +33108,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -32601,6 +33194,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":26,
 "codbo":13,
@@ -32642,6 +33236,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -32682,6 +33277,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -32723,6 +33319,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":35,
 "codbo":27,
@@ -32777,6 +33374,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":5,
 "codbo":4,
@@ -32819,6 +33417,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":8,
 "codbo":6,
@@ -32849,6 +33448,7 @@
 "nfsmw",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -32878,6 +33478,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -32918,6 +33519,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -32970,6 +33572,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -33019,6 +33622,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":3,
@@ -33056,6 +33660,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -33098,6 +33703,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -33140,6 +33746,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":23,
 "codbo":10,
@@ -33206,6 +33813,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":9,
@@ -33233,6 +33841,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -33250,6 +33859,7 @@
 "nfsmw",
 "simpsons"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "farcry3":1,
@@ -33274,6 +33884,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -33298,6 +33909,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "nfsmw":1,
@@ -33330,6 +33942,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":2,
 "forza2":2,
@@ -33360,6 +33973,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -33386,6 +34000,7 @@
 "splitsecond",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -33427,6 +34042,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":4,
@@ -33455,6 +34071,7 @@
 "any360":"native",
 "titles":[],
 "note":"nxdk xboxkrnl.h prototype and IO_COMPLETION_BASIC_INFORMATION",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -33468,6 +34085,7 @@
 "any360":"native",
 "titles":[],
 "note":"original Xbox layout (nxdk xboxkrnl.h); error codes inferred from ObReferenceObjectByHandle",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -33481,6 +34099,7 @@
 "any360":"native",
 "titles":[],
 "note":"original Xbox layout (nxdk xboxkrnl.h); error codes inferred from ObReferenceObjectByHandle",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -33493,6 +34112,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -33506,6 +34126,7 @@
 "any360":"native",
 "titles":[],
 "note":"nxdk prototype and structure, ReactOS ex/timer.c",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -33533,6 +34154,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -33575,6 +34197,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":8,
 "codbo":6,
@@ -33617,6 +34240,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -33653,6 +34277,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "tdu":2
 },
@@ -33681,6 +34306,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -33721,6 +34347,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -33750,6 +34377,7 @@
 "nfsmw",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -33780,6 +34408,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -33822,6 +34451,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -33864,6 +34494,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12,
 "codbo":14,
@@ -33894,6 +34525,7 @@
 "nfsmw",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -33935,6 +34567,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -33966,6 +34599,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "forza2":1,
 "nfsmw":1,
@@ -33995,6 +34629,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -34034,6 +34669,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":10,
 "codbo":10,
@@ -34075,6 +34711,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -34116,6 +34753,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":16,
 "codbo":13,
@@ -34146,6 +34784,7 @@
 "farcry3",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "tdu":2
@@ -34170,6 +34809,7 @@
 "simpsons",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -34191,6 +34831,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34216,6 +34857,7 @@
 "splitsecond",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -34254,6 +34896,7 @@
 "splitsecond",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":8,
 "codbo":4,
@@ -34294,6 +34937,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":56,
 "codbo":19,
@@ -34321,6 +34965,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34365,6 +35010,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -34385,6 +35031,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34402,6 +35049,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "nfsmw":1,
@@ -34435,6 +35083,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":3,
 "simpsons":3,
@@ -34456,6 +35105,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "nfsmw":1,
@@ -34482,6 +35132,7 @@
 "splitsecond",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":1,
@@ -34518,6 +35169,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":4,
@@ -34545,6 +35197,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34557,6 +35210,7 @@
 "reference":"missing",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34582,6 +35236,7 @@
 "any360":"native",
 "titles":[],
 "note":"Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34595,6 +35250,7 @@
 "any360":"native",
 "titles":[],
 "note":"Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34608,6 +35264,7 @@
 "any360":"native",
 "titles":[],
 "note":"Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34621,6 +35278,7 @@
 "any360":"native",
 "titles":[],
 "note":"Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34659,6 +35317,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -34689,6 +35348,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -34720,6 +35380,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":7,
@@ -34747,6 +35408,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34767,6 +35429,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":11,
@@ -34824,6 +35487,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34836,6 +35500,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34849,6 +35514,7 @@
 "any360":"native",
 "titles":[],
 "note":"Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34861,6 +35527,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -34888,6 +35555,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":651,
 "codbo":143,
@@ -34930,6 +35598,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -34967,6 +35636,7 @@
 "sonic06",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -34989,6 +35659,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35013,6 +35684,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35040,6 +35712,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":5,
@@ -35082,6 +35755,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":41,
 "codbo":33,
@@ -35120,6 +35794,7 @@
 "sonic06",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -35158,6 +35833,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":117,
 "codbo":14,
@@ -35197,6 +35873,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":2,
@@ -35236,6 +35913,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":977,
 "codbo":163,
@@ -35275,6 +35953,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35302,6 +35981,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -35330,6 +36010,7 @@
 "any360":"native",
 "titles":[],
 "note":"Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35357,6 +36038,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":11,
@@ -35399,6 +36081,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -35438,6 +36121,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35451,6 +36135,7 @@
 "any360":"native",
 "titles":[],
 "note":"Microsoft CRT contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35470,6 +36155,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12,
 "codbo":10,
@@ -35504,6 +36190,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":7,
@@ -35532,6 +36219,7 @@
 "any360":"native",
 "titles":[],
 "note":"Microsoft CRT contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35547,6 +36235,7 @@
 "crackdown",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":5,
 "splitsecond":5
@@ -35565,6 +36254,7 @@
 "crackdown",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":8,
 "splitsecond":8
@@ -35595,6 +36285,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12,
 "codbo":6,
@@ -35637,6 +36328,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12,
 "codbo":5,
@@ -35679,6 +36371,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -35716,6 +36409,7 @@
 "sonic06",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -35753,6 +36447,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -35781,6 +36476,7 @@
 "any360":"native",
 "titles":[],
 "note":"Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35832,6 +36528,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -35879,6 +36576,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -35899,6 +36597,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35924,6 +36623,7 @@
 "any360":"native",
 "titles":[],
 "note":"Microsoft CRT contract (Microsoft Learn); no console source, assumed the same",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -35951,6 +36651,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":1,
@@ -35983,6 +36684,7 @@
 "nfsmw",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1,
 "forza2":1,
@@ -36003,6 +36705,7 @@
 "crackdown",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1,
 "splitsecond":1
@@ -36018,6 +36721,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36035,6 +36739,7 @@
 "forza2",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":2,
 "fable2":2,
@@ -36067,6 +36772,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":10,
 "codbo":1,
@@ -36109,6 +36815,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":1,
@@ -36150,6 +36857,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":80,
 "codbo":2,
@@ -36192,6 +36900,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":40,
 "codbo":5,
@@ -36219,6 +36928,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36231,6 +36941,7 @@
 "reference":"missing",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36243,6 +36954,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36257,6 +36969,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -36273,6 +36986,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -36287,6 +37001,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36335,6 +37050,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36347,6 +37063,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36359,6 +37076,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36371,6 +37089,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36383,6 +37102,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36407,6 +37127,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36422,6 +37143,7 @@
 "crackdown",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1,
 "splitsecond":1
@@ -36461,6 +37183,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36473,6 +37196,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36487,6 +37211,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -36503,6 +37228,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -36519,6 +37245,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -36533,6 +37260,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36545,6 +37273,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36559,6 +37288,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":21
 },
@@ -36573,6 +37303,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36585,6 +37316,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36609,6 +37341,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36621,6 +37354,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36633,6 +37367,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36645,6 +37380,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36657,6 +37393,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36669,6 +37406,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36681,6 +37419,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36693,6 +37432,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36705,6 +37445,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36743,6 +37484,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36755,6 +37497,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36767,6 +37510,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36779,6 +37523,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36791,6 +37536,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36805,6 +37551,7 @@
 "titles":[
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "svr2009":1
 },
@@ -36821,6 +37568,7 @@
 "titles":[
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "svr2009":1
 },
@@ -36837,6 +37585,7 @@
 "titles":[
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "svr2009":1
 },
@@ -36851,6 +37600,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36864,6 +37614,7 @@
 "any360":"native",
 "titles":[],
 "note":"layout and behaviour from one source lineage (ExCrypt); no console document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36877,6 +37628,7 @@
 "any360":"native",
 "titles":[],
 "note":"layout and behaviour from one source lineage (ExCrypt); no console document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36891,6 +37643,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":3
 },
@@ -36907,6 +37660,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -36923,6 +37677,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -36937,6 +37692,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -36952,6 +37708,7 @@
 "crackdown",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1,
 "splitsecond":1
@@ -36972,6 +37729,7 @@
 "nfsmw",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "forza2":1,
@@ -36994,6 +37752,7 @@
 "nfsmw",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "forza2":1,
@@ -37016,6 +37775,7 @@
 "nfsmw",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "fable2":1,
 "forza2":1,
@@ -37044,6 +37804,7 @@
 "splitsecond",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":7,
@@ -37067,6 +37828,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37094,6 +37856,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":9,
 "codbo":7,
@@ -37135,6 +37898,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":4,
@@ -37169,6 +37933,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1,
 "fable2":1,
@@ -37203,6 +37968,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":8,
 "codbo":10,
@@ -37229,6 +37995,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37250,6 +38017,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":3,
 "codbo":1,
@@ -37271,6 +38039,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37287,6 +38056,7 @@
 "farcry3",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -37372,6 +38142,7 @@
 "splitsecond",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -37396,6 +38167,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "simpsons":1,
 "tdu":1
@@ -37450,6 +38222,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37486,6 +38259,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37498,6 +38272,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37558,6 +38333,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37570,6 +38346,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37582,6 +38359,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37609,6 +38387,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -37636,6 +38415,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37648,6 +38428,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37675,6 +38456,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -37702,6 +38484,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37729,6 +38512,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -37756,6 +38540,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37768,6 +38553,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37795,6 +38581,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -37837,6 +38624,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -37864,6 +38652,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37878,6 +38667,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":6
 },
@@ -37907,6 +38697,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -37934,6 +38725,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37946,6 +38738,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37958,6 +38751,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37970,6 +38764,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -37997,6 +38792,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -38039,6 +38835,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -38066,6 +38863,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38093,6 +38891,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -38135,6 +38934,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -38177,6 +38977,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":3,
 "codbo":2,
@@ -38208,6 +39009,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -38239,6 +39041,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -38281,6 +39084,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":3,
@@ -38308,6 +39112,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38320,6 +39125,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38332,6 +39138,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38344,6 +39151,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38356,6 +39164,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38368,6 +39177,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38380,6 +39190,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38392,6 +39203,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38419,6 +39231,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -38448,6 +39261,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":2
 },
@@ -38477,6 +39291,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -38504,6 +39319,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38516,6 +39332,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38532,6 +39349,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -38563,6 +39381,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6,
 "codbo":3,
@@ -38590,6 +39409,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38602,6 +39422,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38629,6 +39450,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -38656,6 +39478,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38668,6 +39491,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38695,6 +39519,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -38722,6 +39547,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38842,6 +39668,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38854,6 +39681,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38926,6 +39754,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -38965,6 +39794,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -39007,6 +39837,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":1,
@@ -39049,6 +39880,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -39100,6 +39932,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "crackdown":1,
@@ -39139,6 +39972,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -39218,6 +40052,7 @@
 "simpsons",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -39254,6 +40089,7 @@
 "simpsons",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":14,
 "codbo":1,
@@ -39588,6 +40424,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -39602,6 +40439,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -39616,6 +40454,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":6
 },
@@ -39632,6 +40471,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -39648,6 +40488,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -39662,6 +40503,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -39674,6 +40516,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -39686,6 +40529,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -39700,6 +40544,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -39716,6 +40561,7 @@
 "titles":[
 "burnoutparadise"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2
 },
@@ -39745,6 +40591,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -39779,6 +40626,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -39813,6 +40661,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -39847,6 +40696,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":12,
 "farcry3":5,
@@ -39873,6 +40723,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":10,
 "farcry3":3,
@@ -39899,6 +40750,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -39925,6 +40777,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -39951,6 +40804,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -39977,6 +40831,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "farcry3":2,
@@ -40003,6 +40858,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -40029,6 +40885,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -40055,6 +40912,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "farcry3":1,
@@ -40081,6 +40939,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "farcry3":1,
@@ -40107,6 +40966,7 @@
 "simpsons",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "farcry3":1,
@@ -40130,6 +40990,7 @@
 "nfsmw",
 "simpsons"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "nfsmw":2,
@@ -40150,6 +41011,7 @@
 "nfsmw",
 "simpsons"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "nfsmw":2,
@@ -40166,6 +41028,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":true
 },
@@ -40180,6 +41043,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":2
 },
@@ -40196,6 +41060,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":2
 },
@@ -40215,6 +41080,7 @@
 "nfsmw",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "forza2":1,
@@ -40235,6 +41101,7 @@
 "forza2",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "forza2":1,
 "svr2009":1
@@ -40348,6 +41215,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -40390,6 +41258,7 @@
 "nfsmw",
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":1,
 "nfsmw":1,
@@ -40418,6 +41287,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40430,6 +41300,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40459,6 +41330,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40519,6 +41391,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40531,6 +41404,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40555,6 +41429,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40624,6 +41499,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -40654,6 +41530,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -40697,6 +41574,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":2,
 "forza2":2
@@ -40722,6 +41600,7 @@
 "mirrorsedge",
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "crackdown":5,
 "forza2":5
@@ -40752,6 +41631,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -40851,6 +41731,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40863,6 +41744,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40875,6 +41757,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40887,6 +41770,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40899,6 +41783,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -40925,6 +41810,7 @@
 "titles":[
 "nfsmw"
 ],
+"proof":"unrecorded",
 "sites":{
 "nfsmw":1
 },
@@ -40954,6 +41840,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":4,
 "codbo":2,
@@ -40996,6 +41883,7 @@
 "svr2009",
 "tdu"
 ],
+"proof":"unrecorded",
 "sites":{
 "burnoutparadise":2,
 "codbo":1,
@@ -41071,6 +41959,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41083,6 +41972,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41095,6 +41985,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41107,6 +41998,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41119,6 +42011,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41217,6 +42110,7 @@
 "titles":[
 "svr2009"
 ],
+"proof":"unrecorded",
 "sites":{
 "svr2009":5
 },
@@ -41255,6 +42149,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41431,6 +42326,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41443,6 +42339,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41695,6 +42592,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41707,6 +42605,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41743,6 +42642,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41767,6 +42667,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41863,6 +42764,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -41901,6 +42803,7 @@
 "titles":[
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "splitsecond":3
 },
@@ -41987,6 +42890,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42035,6 +42939,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42299,6 +43204,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42347,6 +43253,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42359,6 +43266,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42383,6 +43291,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42395,6 +43304,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42407,6 +43317,7 @@
 "reference":"missing",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42419,6 +43330,7 @@
 "reference":"missing",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42431,6 +43343,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42443,6 +43356,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42481,6 +43395,7 @@
 "titles":[
 "splitsecond"
 ],
+"proof":"unrecorded",
 "sites":{
 "splitsecond":4
 },
@@ -42495,6 +43410,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42663,6 +43579,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -42675,6 +43592,7 @@
 "reference":"missing",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43047,6 +43965,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43059,6 +43978,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43071,6 +43991,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43083,6 +44004,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43095,6 +44017,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43107,6 +44030,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43143,6 +44067,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43215,6 +44140,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43227,6 +44153,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43275,6 +44202,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43287,6 +44215,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43299,6 +44228,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -43781,6 +44711,7 @@
 "titles":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{
 "farcry3":1
 },
@@ -44096,6 +45027,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44120,6 +45052,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44132,6 +45065,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44147,6 +45081,7 @@
 "looked_up":[
 "farcry3"
 ],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44159,6 +45094,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44339,6 +45275,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44579,6 +45516,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[],
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44592,6 +45530,7 @@
 "any360":"native",
 "titles":[],
 "note":"layout and behaviour from one source lineage (ExCrypt); no console document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44605,6 +45544,7 @@
 "any360":"native",
 "titles":[],
 "note":"layout and behaviour from one source lineage (ExCrypt); no console document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44618,6 +45558,7 @@
 "any360":"native",
 "titles":[],
 "note":"layout and behaviour from one source lineage (ExCrypt); no console document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44631,6 +45572,7 @@
 "any360":"native",
 "titles":[],
 "note":"layout and behaviour from one source lineage (ExCrypt); no console document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },
@@ -44644,6 +45586,7 @@
 "any360":"native",
 "titles":[],
 "note":"layout and behaviour from one source lineage (ExCrypt); no console document",
+"proof":"unrecorded",
 "sites":{},
 "gfx_audio":false
 },

@@ -1,8 +1,10 @@
 // The texture cache under a host's CPU write watch (TextureCache::QueueCpuWrite, CpuWriteMark, CpuWritesVisible): a
 // texture the CPU rewrites a page at a time, while draws of earlier kicks still sample it, is read and uploaded once
 // per kick that follows the writes, never mid-rewrite; a write made after the watch is armed again is never lost;
-// writes the GPU side reports (QueueMemoryChanged) and a host that never marks kicks keep applying at once. Ends
-// with the cost of a streamed texture's frame, kick-ordered against applied at once. Skipped without a Vulkan device.
+// writes the GPU side reports (QueueMemoryChanged) and a host that never marks kicks keep applying at once. A
+// texture whose mips lie far from its base level (Far Cry 3 keeps them in two pools, some 200 MB apart) is watched over
+// its levels only: a write between them marks nothing. Ends with the cost of a streamed texture's frame, kick-ordered
+// against applied at once. Skipped without a Vulkan device.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -27,7 +29,7 @@ int g_failures = 0;
     }                                                             \
   } while (0)
 
-constexpr uint32_t kMemory = 0x100000, kBase = 0x10000, kSize = 128, kPage = 0x1000;
+constexpr uint32_t kMemory = 0x400000, kBase = 0x10000, kSize = 128, kPage = 0x1000;
 constexpr uint32_t kBytes = kSize * kSize * 4, kPages = kBytes / kPage;  // 64 KB: 16 pages
 
 // A linear 128x128 k_8_8_8_8 2D texture at kBase, swizzle xyzw.
@@ -130,6 +132,75 @@ int main(int argc, char** argv) {
     f.cache.QueueCpuWrite(kBase + kBytes, kBase + kBytes + kPage);
     f.Kick();
     CHECK(f.Use() && f.cache.uploads() == 5 && f.armed.size() == 6);
+  }
+  for (const auto lookup : {vk::TextureCache::SpanLookup::kIndex, vk::TextureCache::SpanLookup::kLinear, vk::TextureCache::SpanLookup::kCheck}) {
+    // The mips of a tiled 128x128 texture 2 MB past its base level: two spans armed, over its levels and nothing between.
+    constexpr uint32_t kMips = 0x210000;
+    Fixture f(device, memory);
+    f.cache.SetSpanLookup(lookup);
+    f.fetch[0] |= 1u << 31;
+    f.fetch[4] = 2u << 6;                 // levels 0 to 2
+    f.fetch[5] = 1u << 9 | kMips;
+    CHECK(f.Use() && f.cache.uploads() == 1 && f.armed.size() == 2);
+    if (f.armed.size() == 2) {
+      CHECK(f.armed[0].first == kBase && f.armed[0].second == kBase + kBytes);
+      CHECK(f.armed[1].first == kMips && f.armed[1].second > kMips && f.armed[1].second <= kMips + kBytes);
+    }
+    // Between the two: not the texture's.
+    std::memset(memory + 0x100000, 0x55, kPage);
+    f.cache.QueueCpuWrite(0x100000, 0x101000);
+    CHECK(f.Use() && f.cache.uploads() == 1 && f.armed.size() == 2);
+    // The base level, then a mip level: read again, both spans armed again.
+    f.Write(2, uint8_t(0x60 + int(lookup)));
+    CHECK(f.Use() && f.cache.uploads() == 2 && f.armed.size() == 4);
+    std::memset(memory + kMips, 0x70 + int(lookup), kPage);
+    f.cache.QueueCpuWrite(kMips, kMips + kPage);
+    CHECK(f.Use() && f.cache.uploads() == 3 && f.armed.size() == 6);
+    // One write over all of it, and several at once.
+    f.cache.QueueCpuWrite(0, kMemory);
+    CHECK(f.Use() && f.armed.size() == 8);
+    for (uint32_t page = 0x100000; page < 0x140000; page += 2 * kPage) f.cache.QueueCpuWrite(page, page + kPage);
+    CHECK(f.Use() && f.armed.size() == 8);
+    f.cache.QueueCpuWrite(kMips, kMips + kPage);
+    CHECK(f.Use() && f.armed.size() == 10);
+    // The first and the last byte of each span, changed one at a time: each is read again and arms both spans again.
+    if (f.armed.size() == 10) {
+      const auto base = f.armed[8], mips = f.armed[9];
+      for (const uint32_t at : {base.first, base.second - 1, mips.first, mips.second - 1}) {
+        const uint32_t uploads = f.cache.uploads();
+        const size_t armed = f.armed.size();
+        memory[at] ^= 0xFF;
+        f.cache.QueueCpuWrite(at, at + 1);
+        CHECK(f.Use() && f.cache.uploads() == uploads + 1 && f.armed.size() == armed + 2);
+        // Just outside the span: not the texture's.
+        const uint32_t outside = at == base.first || at == mips.first ? at - 1 : at + 1;
+        f.cache.QueueCpuWrite(outside, outside + 1);
+        CHECK(f.Use() && f.cache.uploads() == uploads + 1 && f.armed.size() == armed + 2);
+      }
+    }
+    // Evicted: out of the index by both spans (kCheck compares it with the walk), and made again at its next use.
+    {
+      f.cache.NewFrame();
+      std::vector<vk::Image> images;
+      std::vector<VkImageView> views;
+      f.cache.Evict(0, images, views);
+      CHECK(images.size() == 1 && f.cache.texture_count() == 0);
+      f.cache.MemoryChanged(kBase, kBase + 1);
+      f.cache.MemoryChanged(kMips, kMips + 1);
+      const uint32_t uploads = f.cache.uploads();
+      const size_t armed = f.armed.size();
+      CHECK(f.Use() && f.cache.uploads() == uploads + 1 && f.armed.size() == armed + 2);
+      for (VkImageView view : views) device.fn().vkDestroyImageView(device.device(), view, nullptr);
+      for (vk::Image& image : images) vk::DestroyImage(device, image);
+    }
+    // The mips right after the base level, or in the page after it: one span, one fault a rewrite.
+    f.armed.clear();
+    f.fetch[5] = 1u << 9 | (kBase + kBytes);
+    CHECK(f.Use() && f.armed.size() == 1 && f.armed[0].first == kBase && f.armed[0].second > kBase + kBytes);
+    f.armed.clear();
+    f.fetch[5] = 1u << 9 | (kBase + kBytes + kPage);
+    CHECK(f.Use() && f.armed.size() == 1);
+    CHECK(f.cache.index_mismatches() == 0);
   }
   {
     // A host that never marks kicks: every reported write applies before the next use, as before.

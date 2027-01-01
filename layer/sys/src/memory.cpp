@@ -113,6 +113,15 @@ bool AnyBit(const std::vector<uint64_t>& bits, uint64_t first, uint64_t count) {
   return false;
 }
 
+// NtAllocateVirtualMemory's zeroing of whole pages: one memset call a 4 KB page (the barrier keeps the compiler from
+// making them one).
+void ZeroByPage(uint8_t* p, size_t size) {
+  for (size_t at = 0; at < size; at += 0x1000) {
+    std::memset(p + at, 0, 0x1000);
+    asm volatile("" : : : "memory");
+  }
+}
+
 // Whole pages zeroed; from 1 MB with stores that bypass the caches. Every non-temporal store to guest memory ends with
 // sfence before returning: the translated sync (tools/ppc/memory.py) does not order it.
 void ZeroPages(uint8_t* p, uint32_t size) {
@@ -301,7 +310,8 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
   return false;
 }
 
-bool MemoryManager::AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint8_t state, uint32_t protect) {
+bool MemoryManager::AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint8_t state, uint32_t protect,
+                               const Guest* zero) {
   const uint32_t start = (address - heap.spec.base) >> heap.shift, pages = size >> heap.shift;
   if (start + pages > heap.pages.size() || pages == 0) return false;
   // Reserving needs free pages; committing needs free or reserved ones (committed pages stay as they are).
@@ -309,7 +319,6 @@ bool MemoryManager::AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint
     if (state == kReserved && heap.pages[p].state != kFree) return false;
   }
   // The runs of free pages are new here: claimed from the shared owner, all or none.
-  std::vector<std::pair<uint32_t, uint32_t>> claimed;
   for (uint32_t p = start; p < start + pages;) {
     if (heap.pages[p].state != kFree) {
       ++p;
@@ -318,13 +327,24 @@ bool MemoryManager::AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint
     uint32_t q = p;
     while (q < start + pages && heap.pages[q].state == kFree) ++q;
     if (!Claim(heap, p, q - p, protect)) {
-      for (const auto& [first, count] : claimed) {
+      // The runs claimed above, all or none: those still free below `p`.
+      for (uint32_t first = start; first < p; ++first) {
+        if (heap.pages[first].state != kFree) continue;
         if (owner_.release) owner_.release(heap.spec.base + (first << heap.shift), owner_.user);
+        while (first + 1 < p && heap.pages[first + 1].state == kFree) ++first;
       }
       return false;
     }
-    claimed.push_back({p, q - p});
     p = q;
+  }
+  if (zero && state == kCommitted) {
+    for (uint32_t p = start; p < start + pages; ++p) {
+      if (heap.pages[p].state == kCommitted) continue;
+      uint32_t q = p + 1;
+      while (q < start + pages && heap.pages[q].state != kCommitted) ++q;
+      ZeroByPage(zero->host(heap.spec.base + (p << heap.shift)), size_t(q - p) << heap.shift);
+      p = q;
+    }
   }
   for (uint32_t p = start; p < start + pages; ++p) {
     Page& page = heap.pages[p];
@@ -441,29 +461,17 @@ uint32_t MemoryManager::AllocateVirtual(Guest g, uint32_t base_ptr, uint32_t siz
   const uint8_t state = (allocation_type & kMemCommit) ? kCommitted : kReserved;
   const uint32_t kept = Normalize(protect);
   uint32_t address = 0;
-  // The pages this call commits: only they read as zeros afterwards. A page already committed keeps its contents
+  const bool zeroed = (allocation_type & kMemCommit) && !(allocation_type & kMemNoZero);
+  // At a base, only the pages this call commits read as zeros afterwards: a page already committed keeps its contents
   // (a heap committing a range over its committed part must not lose its blocks).
-  std::vector<uint32_t> newly_committed;
   if (adjusted_base) {
-    if (allocation_type & kMemCommit) {
-      const uint32_t first = (adjusted_base - heap->spec.base) >> heap->shift, count = size >> heap->shift;
-      for (uint32_t p = first; p < first + count && p < heap->pages.size(); ++p) {
-        if (heap->pages[p].state != kCommitted) newly_committed.push_back(p);
-      }
-    }
-    if (!AllocFixed(*heap, adjusted_base, size, state, kept)) return kStatusNoMemory;
+    if (!AllocFixed(*heap, adjusted_base, size, state, kept, zeroed ? &g : nullptr)) return kStatusNoMemory;
     address = adjusted_base;
   } else if (!AllocRange(*heap, heap->spec.base, heap->spec.base + heap->spec.size - 1, size, page_size, state, kept,
                          (allocation_type & kMemTopDown) != 0, address)) {
     return kStatusNoMemory;
   }
-  if ((allocation_type & kMemCommit) && !(allocation_type & kMemNoZero)) {
-    if (!adjusted_base) {
-      std::memset(g.host(address), 0, size);
-    } else {
-      for (uint32_t p : newly_committed) std::memset(g.host(heap->spec.base + (p << heap->shift)), 0, 1u << heap->shift);
-    }
-  }
+  if (zeroed && !adjusted_base) ZeroByPage(g.host(address), size);
   g.Store32(base_ptr, address);
   g.Store32(size_ptr, size);
   return kStatusSuccess;

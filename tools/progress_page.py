@@ -26,7 +26,7 @@ REPOS = {'crackdown': 'https://github.com/GaetanVigner/CrackdownRewrite',
 
 BG, TEXT, MUTED = '#0d1117', '#c9d1d9', '#8b949e'
 # Any360 states first (what this repository provides), then the reference runtime's states (what runs today).
-CALL_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('reference', '#8957e5'), ('stub', '#d29922'), ('missing', '#f85149')]
+CALL_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('uncertain', '#1f6f78'), ('reference', '#8957e5'), ('stub', '#d29922'), ('missing', '#f85149')]
 INSTRUCTION_STATES = [('native', '#2ea043'), ('translated', '#39c5cf'),
                       ('translated_unknown', '#1f6f78'), ('reference', '#8957e5'), ('not_xenon', '#6e7681'),
                       ('missing', '#f85149')]
@@ -51,7 +51,7 @@ def load_json(path, default=None):
 
 def call_state(row):
     """The one state a system call is drawn with: Any360's when it has one, else the reference's."""
-    if row['any360'] in ('native', 'ported', 'stub'):
+    if row['any360'] in ('native', 'ported', 'uncertain', 'stub'):
         return row['any360']
     return 'reference' if row['reference'] == 'implemented' else row['reference']
 
@@ -191,6 +191,7 @@ def overview_svg(calls, instructions, xdk, gpu, href_base):
     out += treemap(0, y, width, map_h, 'System calls native', sorted(by_group.items()), CALL_STATES, ['native', 'ported'],
                    f'{href_base}#calls', f'· {pct(runnable, len(calls))} run on the reference runtime · one square per export')
     out += legend(0, y + map_h + 6, [('native (Any360)', '#2ea043'), ('ported (in a title)', '#2f81f7'),
+                                     ('written, contract uncertain (not counted)', '#1f6f78'),
                                      ('reference (ReXGlue)', '#8957e5'), ('stub', '#d29922'), ('missing', '#f85149')])
     y += map_h + gap
     out += treemap(0, y, width, 160, 'CPU instructions native', sorted(by_family.items()), INSTRUCTION_STATES, ['native'],
@@ -293,6 +294,8 @@ def main():
         'system_calls': {'total': len(calls), 'used_by_titles': sum(1 for r in calls if r['titles']),
                          'native': sum(1 for r in calls if r['state'] == 'native'), 'ported': sum(1 for r in calls if r['state'] == 'ported'),
                          'runnable': sum(1 for r in calls if r['state'] in ('native', 'ported', 'reference')),
+                         'uncertain': sum(1 for r in calls if r['state'] == 'uncertain'),
+                         'proof': dict(Counter(r['proof'] for r in calls if 'proof' in r)),
                          'by_state': dict(Counter(r['state'] for r in calls)), 'by_library': dict(Counter(r['library'] for r in calls))},
         'instructions': {'total': len(instructions), 'used_by_titles': sum(1 for r in instructions if r['titles']),
                          'native': sum(1 for r in instructions if r['state'] == 'native'),
@@ -334,7 +337,7 @@ def main():
     page_data = {
         'date': today, 'summary': summary, 'components': comps, 'patches': {k: v['areas'] for k, v in patches.items()},
         'calls': [{**{k: r[k] for k in ('name', 'library', 'ordinal', 'group', 'reference', 'any360', 'state', 'titles')},
-                   'sites': sum(r.get('sites', {}).values()), 'gfx': r.get('gfx_audio', False), 'note': r.get('note', '')} for r in calls],
+                   'sites': sum(r.get('sites', {}).values()), 'gfx': r.get('gfx_audio', False), 'proof': r.get('proof', ''), 'note': r.get('note', '')} for r in calls],
         'instructions': [{k: r[k] for k in ('id', 'mnemonic', 'family', 'reference', 'any360', 'state', 'used', 'titles')} for r in instructions],
         'xdk': xdk, 'gpu': gpu, 'repos': REPOS,
         'usable': [{k: n[k] for k in USABLE} for n in load_json(DB / 'natives.json', {'natives': []})['natives']],
@@ -380,7 +383,7 @@ label.t{color:var(--muted);font-size:12.5px;cursor:pointer}.muted{color:var(--mu
 <section class="panel active" id="panel-overview">
 <div class="cards" id="overview-cards"></div>
 <div class="map">__OVERVIEW__</div>
-<p>One square per entry of the database, grouped by library and area; hover a block for its numbers, click it for the table. <b>Native</b> is implemented in this repository (<code>any360::sys</code>, <code>any360::gfx</code>, the decompilation rules) and verified against the reference; <b>ported</b> exists as native code in a known title's repository and is to be moved here; <b>reference</b> runs today only through ReXGlue's implementation; <b>stub</b> and <b>missing</b> do not run anywhere yet. The percentages count native and ported.</p>
+<p>One square per entry of the database, grouped by library and area; hover a block for its numbers, click it for the table. <b>Native</b> is implemented in this repository (<code>any360::sys</code>, <code>any360::gfx</code>, the decompilation rules) and verified against the reference; <b>ported</b> exists as native code in a known title's repository and is to be moved here; <b>reference</b> runs today only through ReXGlue's implementation; <b>stub</b> and <b>missing</b> do not run anywhere yet; <b>uncertain</b> is written here but part of its contract is a guess. The percentages count native and ported.</p>
 </section>
 
 <section class="panel" id="panel-calls">
@@ -444,7 +447,7 @@ __HISTORY__
 <script type="application/json" id="data">__DATA__</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
-const CS = {native:'#2ea043',translated:'#39c5cf',translated_unknown:'#1f6f78',not_xenon:'#6e7681',ported:'#2f81f7',reference:'#8957e5',stub:'#d29922',missing:'#f85149',todo:'#f85149',nosource:'#6e7681',title_code:'#4d6b55',proven:'#2ea043',to_review:'#7a9a3a',proven_before_change:'#b0803a',to_prove:'#d29922'};
+const CS = {native:'#2ea043',uncertain:'#1f6f78',translated:'#39c5cf',translated_unknown:'#1f6f78',not_xenon:'#6e7681',ported:'#2f81f7',reference:'#8957e5',stub:'#d29922',missing:'#f85149',todo:'#f85149',nosource:'#6e7681',title_code:'#4d6b55',proven:'#2ea043',to_review:'#7a9a3a',proven_before_change:'#b0803a',to_prove:'#d29922'};
 const SC = {done:'#2ea043','in progress':'#d29922',planned:'#6e7681','game-specific':'#8957e5'};
 const $ = (s, r=document) => r.querySelector(s);
 const h = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -479,7 +482,7 @@ function chips(sel, items, onChange) {
 // Overview cards.
 const S = D.summary, sc = S.system_calls, si = S.instructions, sx = S.xdk, sg = S.gpu;
 $('#overview-cards').innerHTML = `
-  <div class="card"><b>${num(sc.native + sc.ported)} / ${num(sc.total)}</b><span>system calls native or ported (${pct(sc.native + sc.ported, sc.total)}); ${num(sc.runnable)} run on the reference</span></div>
+  <div class="card"><b>${num(sc.native + sc.ported)} / ${num(sc.total)}</b><span>system calls native or ported (${pct(sc.native + sc.ported, sc.total)}); ${num(sc.runnable)} run on the reference. Checked in a game: ${num(sc.proof.game || 0)}; by unit tests only: ${num(sc.proof.unit || 0)}; no record yet: ${num(sc.proof.unrecorded || 0)}. ${num(sc.uncertain)} more written with an uncertain contract (not counted)</span></div>
   <div class="card"><b>${num(sc.used_by_titles)}</b><span>system calls the ${Object.keys(S.titles).length} known titles import</span></div>
   ${(() => { const [n, t] = Object.entries(S.titles).sort((a, b) => (b[1].mvp_native / b[1].mvp_total) - (a[1].mvp_native / a[1].mvp_total))[0];
              return `<div class="card"><b>${t.mvp_native} / ${t.mvp_total}</b><span>MVP: system calls (graphics and audio aside) native for ${h(n)}, the closest title (${pct(t.mvp_native, t.mvp_total)})</span></div>`; })()}
@@ -491,11 +494,11 @@ $('#overview-cards').innerHTML = `
 // System calls.
 {
   const cols = [{k:'library',t:'Library'},{k:'name',t:'Export',f:v=>`<code>${h(v)}</code>`},{k:'ordinal',t:'Ordinal',n:1,f:v=>v==null?'':'0x'+v.toString(16).toUpperCase()},{k:'group',t:'Area'},
-                {k:'state',t:'State',f:v=>dot(CS[v], v)},{k:'reference',t:'Reference'},{k:'n',t:'Titles',n:1,f:(v,r)=>v ? `${v} <span class="muted">(${r.titles.join(', ')})</span>` : '<span class="muted">0</span>'},
+                {k:'state',t:'State',f:v=>dot(CS[v], v)},{k:'proof',t:'Checked by'},{k:'reference',t:'Reference'},{k:'n',t:'Titles',n:1,f:(v,r)=>v ? `${v} <span class="muted">(${r.titles.join(', ')})</span>` : '<span class="muted">0</span>'},
                 {k:'sites',t:'Call sites',n:1,f:v=>v ? num(v) : ''},{k:'priority',t:'Priority',n:1,f:v=>`<span class="muted">${num(v)}</span>`},{k:'mvp',t:'MVP',f:(v,r)=>r.gfx ? '<span class="muted">gfx / audio</span>' : (r.n ? 'yes' : '')},{k:'note',t:'Note',f:v=>v ? `<span class="muted">${h(v)}</span>` : ''}];
   const rows = D.calls.map(r => ({...r, n: r.titles.length, priority: r.titles.length * 100000 + r.sites}));
   let t = null;
-  const on = chips('#calls-chips', ['native','ported','reference','stub','missing'], apply);
+  const on = chips('#calls-chips', ['native','ported','uncertain','reference','stub','missing'], apply);
   function apply() {
     const q = $('#calls-q').value.trim().toLowerCase(), used = $('#calls-used').checked;
     const rs = rows.filter(r => on.has(r.state) && (!used || r.n) && (!q || (r.name + ' ' + r.group + ' ' + r.library).toLowerCase().includes(q)));
