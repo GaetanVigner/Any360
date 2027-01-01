@@ -1,0 +1,82 @@
+| call | original | before (min-max) | after (min-max) | original/before | original/after | runtime part after | allocations after |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| NtAllocateVirtualMemory 64 KB recycled | 8955 | 9100 (8970-11620) | 9610 (8750-11540) | 0.98x | 0.93x | 1373 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled | 40 | 60 (60-130) | 70 (50-100) | 0.67x | 0.57x | 32 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, batched | 29 | 49 (47-97) | 41 (38-73) | 0.60x | 0.72x | - | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled + write | 8880 | 9030 (8840-11570) | 9160 (8760-11580) | 0.98x | 0.97x | - | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, free after write | 65 | 100 (60-160) | 70 (60-110) | 0.65x | 0.93x | - | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, no zero | 915 | 800 (770-1390) | 780 (760-1490) | 1.14x | 1.17x | 730 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, no zero | 30 | 50 (50-100) | 40 (30-90) | 0.60x | 0.75x | 23 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, no zero, batched | 26 | 47 (45-95) | 38 (37-40) | 0.56x | 0.69x | - | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, no zero + write | 8535 | 8630 (8500-10600) | 8560 (8390-10720) | 0.99x | 1.00x | - | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, no zero, free after write | 50 | 80 (80-140) | 60 (60-110) | 0.62x | 0.83x | - | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, 64 KB pages | 8840 | 9100 (8740-11030) | 8780 (8760-11420) | 0.97x | 1.01x | 1362 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, 64 KB pages | 30 | 50 (50-90) | 50 (40-100) | 0.60x | 0.60x | 30 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, 64 KB pages, batched | 24 | 35 (34-55) | 34 (32-64) | 0.69x | 0.71x | - | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, 64 KB pages + write | 8805 | 9100 (8990-11130) | 8820 (8730-11370) | 0.97x | 1.00x | - | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, 64 KB pages, free after write | 55 | 70 (60-100) | 60 (50-100) | 0.79x | 0.92x | - | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, reserve only | 50 | 800 (780-810) | 770 (760-800) | 0.06x | 0.06x | 743 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, reserve only | 20 | 50 (50-50) | 40 (30-40) | 0.40x | 0.50x | 23 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, reserve only, batched | 27 | 81 (47-90) | 40 (36-68) | 0.33x | 0.68x | - | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled | 167754 | 133783 (129593-170684) | 133783 (128183-171134) | 1.25x | 1.25x | 8830 | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled | 260 | 520 (430-890) | 320 (290-580) | 0.50x | 0.81x | 256 | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled + write | 170644 | 135183 (130923-169214) | 132453 (130103-175204) | 1.26x | 1.29x | - | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, free after write | 320 | 560 (510-780) | 350 (330-690) | 0.57x | 0.91x | - | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, no zero | 5480 | 5880 (5830-12080) | 5830 (5810-6070) | 0.93x | 0.94x | 5565 | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, no zero | 130 | 290 (280-580) | 150 (150-150) | 0.45x | 0.87x | 130 | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, no zero + write | 144093 | 129343 (121593-155833) | 140073 (121473-162208) | 1.11x | 1.03x | - | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, no zero, free after write | 270 | 430 (340-850) | 320 (190-560) | 0.63x | 0.84x | - | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, 64 KB pages | 164818 | 135133 (130923-169414) | 130863 (126783-167414) | 1.22x | 1.26x | 7867 | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, 64 KB pages | 120 | 230 (180-390) | 190 (160-480) | 0.52x | 0.63x | 155 | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, 64 KB pages + write | 165734 | 134163 (130953-167874) | 129403 (128343-167504) | 1.24x | 1.28x | - | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, 64 KB pages, free after write | 165 | 290 (230-370) | 200 (180-360) | 0.57x | 0.82x | - | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, reserve only | 315 | 5890 (5790-10850) | 5750 (5610-8050) | 0.05x | 0.05x | 5654 | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, reserve only | 120 | 290 (280-520) | 150 (140-180) | 0.41x | 0.80x | 131 | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled | 2762114 | 2573495 (2060044-2853151) | 2130875 (2077635-2973574) | 1.07x | 1.30x | 126032 | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled | 2465 | 7510 (4320-8030) | 2190 (2090-3870) | 0.33x | 1.13x | 2158 | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled + write | 2644206 | 2240978 (2141726-3019755) | 2143686 (2097635-3077436) | 1.18x | 1.23x | - | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, free after write | 2085 | 4790 (4460-8480) | 2180 (2110-3940) | 0.44x | 0.96x | - | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, no zero | 82697 | 91602 (88642-177024) | 89482 (88332-187984) | 0.90x | 0.92x | 89222 | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, no zero | 1785 | 4120 (4020-6810) | 1920 (1850-3330) | 0.43x | 0.93x | 1850 | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, no zero + write | 2149540 | 2132246 (2115665-2488183) | 2138475 (2102795-2509072) | 1.01x | 1.01x | - | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, no zero, free after write | 1985 | 4490 (4280-8680) | 2120 (2010-4390) | 0.44x | 0.94x | - | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, 64 KB pages | 2637075 | 2200947 (2095315-2843831) | 2077704 (2057964-2688586) | 1.20x | 1.27x | 114158 | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, 64 KB pages | 340 | 1110 (610-1430) | 430 (410-1070) | 0.31x | 0.79x | 365 | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, 64 KB pages + write | 2714863 | 2192737 (2125615-2867351) | 2118545 (2114554-2775798) | 1.24x | 1.28x | - | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, 64 KB pages, free after write | 620 | 940 (660-1530) | 460 (410-1230) | 0.66x | 1.35x | - | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, reserve only | 4625 | 88852 (87552-184504) | 90992 (85982-128033) | 0.05x | 0.05x | 86293 | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, reserve only | 1755 | 4070 (3970-7700) | 1880 (1800-2750) | 0.43x | 0.93x | 1832 | 0.00 |
+| NtAllocateVirtualMemory 4 KB recycled, commit at a base | 1115 | 50 (50-60) | 50 (50-80) | 22.30x | 22.39x | 0 | 0.00 |
+| NtFreeVirtualMemory 4 KB recycled, commit at a base | 20 | 10 (10-20) | 10 (10-30) | 2.00x | 2.00x | 0 | 0.00 |
+| NtAllocateVirtualMemory 4 KB recycled, commit at a base + write | 1125 | 90 (50-100) | 50 (50-70) | 12.50x | 22.41x | - | 0.00 |
+| NtFreeVirtualMemory 4 KB recycled, commit at a base, free after write | 20 | 30 (10-30) | 10 (10-30) | 0.67x | 2.00x | - | 0.00 |
+| MmAllocatePhysicalMemoryEx 4 KB recycled | 910 | 1000 (980-1620) | 980 (970-1610) | 0.91x | 0.93x | 895 | 0.00 |
+| MmFreePhysicalMemory 4 KB recycled | 60 | 80 (80-170) | 80 (70-160) | 0.75x | 0.75x | 62 | 0.00 |
+| MmFreePhysicalMemory 4 KB recycled, batched | 52 | 71 (67-134) | 89 (65-111) | 0.74x | 0.59x | - | 0.00 |
+| MmAllocatePhysicalMemoryEx 4 KB recycled + write | 875 | 1020 (1000-1240) | 990 (980-1650) | 0.86x | 0.88x | - | 0.00 |
+| MmFreePhysicalMemory 4 KB recycled, free after write | 60 | 80 (80-100) | 80 (80-170) | 0.75x | 0.75x | - | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, commit at a base | 8955 | 570 (550-850) | 750 (550-900) | 15.71x | 11.94x | 0 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, commit at a base | 30 | 20 (20-40) | 40 (20-50) | 1.50x | 0.75x | 0 | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, commit at a base + write | 8840 | 600 (580-830) | 620 (540-890) | 14.73x | 14.26x | - | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, commit at a base, free after write | 60 | 40 (40-60) | 40 (40-50) | 1.50x | 1.50x | - | 0.00 |
+| MmAllocatePhysicalMemoryEx 64 KB recycled | 1315 | 9020 (8840-11210) | 9050 (8960-11030) | 0.15x | 0.15x | 1951 | 0.00 |
+| MmFreePhysicalMemory 64 KB recycled | 75 | 120 (120-210) | 110 (110-190) | 0.62x | 0.68x | 89 | 0.00 |
+| MmFreePhysicalMemory 64 KB recycled, batched | 67 | 102 (94-177) | 92 (83-180) | 0.65x | 0.73x | - | 0.00 |
+| MmAllocatePhysicalMemoryEx 64 KB recycled + write | 8490 | 9110 (8840-11590) | 10650 (8990-11990) | 0.93x | 0.80x | - | 0.00 |
+| MmFreePhysicalMemory 64 KB recycled, free after write | 90 | 140 (140-230) | 190 (120-220) | 0.64x | 0.47x | - | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, commit at a base | 163293 | 10290 (9310-14110) | 9500 (9140-14620) | 15.87x | 17.19x | 0 | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, commit at a base | 225 | 130 (110-210) | 110 (100-220) | 1.73x | 2.04x | 2 | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, commit at a base + write | 163013 | 11600 (10850-15130) | 10950 (10580-15130) | 14.05x | 14.89x | - | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, commit at a base, free after write | 240 | 210 (200-240) | 210 (190-230) | 1.14x | 1.14x | - | 0.00 |
+| MmAllocatePhysicalMemoryEx 1 MB recycled | 8155 | 155073 (152443-159473) | 156643 (152353-167243) | 0.05x | 0.05x | 10341 | 0.00 |
+| MmFreePhysicalMemory 1 MB recycled | 270 | 540 (520-540) | 390 (380-440) | 0.50x | 0.69x | 377 | 0.00 |
+| MmAllocatePhysicalMemoryEx 1 MB recycled + write | 125463 | 158503 (155033-205064) | 160483 (155063-200804) | 0.79x | 0.78x | - | 0.00 |
+| MmFreePhysicalMemory 1 MB recycled, free after write | 320 | 770 (580-1270) | 650 (360-920) | 0.42x | 0.49x | - | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, commit at a base | 2656147 | 158543 (154443-209104) | 157133 (146163-230395) | 16.75x | 16.90x | 0 | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, commit at a base | 1815 | 1350 (1320-2630) | 1400 (1350-2650) | 1.34x | 1.30x | 101 | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, commit at a base + write | 2681980 | 201224 (189054-250295) | 170434 (167944-240535) | 13.33x | 15.74x | - | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, commit at a base, free after write | 1540 | 1700 (1460-2780) | 1460 (1440-2530) | 0.91x | 1.05x | - | 0.00 |
+| MmAllocatePhysicalMemoryEx 16 MB recycled | 123163 | 2562505 (2464322-3097682) | 2519193 (2461073-3179498) | 0.05x | 0.05x | 163882 | 0.00 |
+| MmFreePhysicalMemory 16 MB recycled | 3615 | 6800 (6130-10520) | 4040 (3880-7360) | 0.53x | 0.89x | 4444 | 0.00 |
+| MmAllocatePhysicalMemoryEx 16 MB recycled + write | 2025648 | 2604076 (2507204-3116502) | 2579826 (2514723-3190819) | 0.78x | 0.79x | - | 0.00 |
+| MmFreePhysicalMemory 16 MB recycled, free after write | 3975 | 7110 (6220-10000) | 4290 (4140-7770) | 0.56x | 0.93x | - | 0.00 |

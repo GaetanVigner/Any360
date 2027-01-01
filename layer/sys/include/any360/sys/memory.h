@@ -108,8 +108,11 @@ class MemoryManager {
   struct Heap {
     HeapSpec spec;
     uint32_t shift = 0;
-    std::vector<Page> pages;
-    std::vector<uint64_t> taken;  // one bit a page: not free (pages[p].state != kFree)
+    std::vector<Page> pages;      // a free page's entry keeps what its last allocation wrote
+    std::vector<uint64_t> taken;  // one bit a page: not free
+    bool Taken(uint32_t page) const { return taken[page / 64] >> (page % 64) & 1; }
+    // The page's entry, all zeros (state free) when the page is not taken.
+    Page At(uint32_t page) const { return Taken(page) ? pages[page] : Page{}; }
   };
   const Heap* Find(uint32_t address) const;
   Heap* Find(uint32_t address) { return const_cast<Heap*>(const_cast<const MemoryManager*>(this)->Find(address)); }

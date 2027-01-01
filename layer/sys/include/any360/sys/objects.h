@@ -92,6 +92,22 @@ class ObjectManager {
   uint32_t SetTimer(Guest g, uint32_t timer, int64_t due_time, uint32_t period_ms);
   uint32_t CancelTimer(Guest g, uint32_t timer);
   void Poll(Guest g);
+  // `call` made once at `at`, under the dispatcher's lock, by whoever polls the objects then: a wait asleep from now on
+  // wakes for it, a wait taken without the lock goes to it once due (as for a timer, by the system time). One at a time:
+  // the next CallAt replaces it.
+  void CallAt(std::chrono::steady_clock::time_point at, void (*call)());
+  // The dispatcher's lock for state kept elsewhere that signals objects (XAM's listeners). Inside it no guest memory is
+  // written but through this class, and no object is allocated, opened, closed or referenced.
+  class Section {
+   public:
+    explicit Section(ObjectManager& manager);
+    ~Section();
+    Section(const Section&) = delete;
+    Section& operator=(const Section&) = delete;
+
+   private:
+    ObjectManager& manager_;
+  };
   void InitializeMutant(Guest g, uint32_t mutant, uint32_t owner_thread);
   uint32_t ReleaseMutant(Guest g, uint32_t mutant, uint32_t current_thread, uint32_t& status);
 
@@ -260,11 +276,16 @@ class ObjectManager {
   U32Map open_handles_{256};  // object -> its open handles (Release and Closed look here, not through the table)
   U32Map references_{64};     // object -> Ob references
   std::vector<uint32_t> timers_;  // armed timers (guest addresses)
-  // The earliest due time in `timers_` (kNoneDue: none armed), read without the lock: QuickWait leaves the timers to
-  // the lock when one is due, and Poll takes the lock only when one is armed.
+  // The earliest due time in `timers_` and of CallAt's call (system time; kNoneDue: neither), read without the lock:
+  // QuickWait leaves them to the lock when one is due, and Poll takes the lock only when there is one.
   static constexpr uint64_t kNoneDue = ~0ull;
   std::atomic<uint64_t> next_due_{kNoneDue};
   void FindNextDue(Guest g);  // under dispatcher_mutex_, after a change of `timers_` or of a due time
+  // CallAt's call and when it is due, by the steady clock and by the system time (kNoneDue: none). Under dispatcher_mutex_.
+  std::chrono::steady_clock::time_point call_at_{};
+  uint64_t call_due_ = kNoneDue;
+  void (*call_)() = nullptr;
+  bool CallDue() const;
   bool TimerDue() const;
   struct TimerApc {
     uint32_t thread, routine, context;

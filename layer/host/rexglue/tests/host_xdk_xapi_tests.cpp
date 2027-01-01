@@ -40,6 +40,8 @@ void Import(PPCContext& ctx, int call) {
   ctx.r3.u64 = g_status;
 }
 struct TestImports {
+  static void DbgBreakPoint(PPCContext& ctx, uint8_t*) { Import(ctx, 17); }
+  static void RtlMultiByteToUnicodeN(PPCContext& ctx, uint8_t*) { Import(ctx, 18); }
   static void KeDelayExecutionThread(PPCContext& ctx, uint8_t*) { Import(ctx, 0); }
   static void NtClearEvent(PPCContext& ctx, uint8_t*) { Import(ctx, 1); }
   static void NtClose(PPCContext& ctx, uint8_t*) { Import(ctx, 2); }
@@ -62,6 +64,7 @@ struct TestImports {
 void Original(PPCContext&, uint8_t*) { ++g_original_calls; }
 
 struct NullImports {
+  [[gnu::noinline]] static void DbgBreakPoint(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 0; }
   [[gnu::noinline]] static void KeDelayExecutionThread(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 0; }
   [[gnu::noinline]] static void NtClearEvent(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 0; }
   [[gnu::noinline]] static void NtClose(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = 0; }
@@ -110,6 +113,7 @@ constexpr Handler kHandlers[] = {
     HANDLER(XapiCreateEventA),
     HANDLER(XapiUserGetXuid),
     HANDLER(XapiUserCheckPrivilege),
+    HANDLER(XapiDebugBreak),
 };
 
 PPCContext Registers() {
@@ -186,6 +190,22 @@ int main(int argc, char** argv) {
     }
     CHECK(XapiCalls(handler.name) == counted);
   }
+  // MultiByteToWideChar, by the code page of the kernel: the call made once and counted, the title's code when the
+  // natives are off.
+  const auto convert = [](Mode mode) {
+    g_mode = mode;
+    Memory();
+    g_log.clear();
+    PPCContext ctx = Registers();
+    ctx.r3.u64 = 0, ctx.r5.u64 = kObject, ctx.r6.u64 = 4, ctx.r7.u64 = kObject + 0x100, ctx.r8.u64 = 8;
+    XapiMultiByteToWideCharWith<TestImports>(ctx, g_arena.data(), &Original, 0);
+    return ctx.r3.u64;
+  };
+  g_status = 0;
+  CHECK(convert(Mode::kNative) == 4 && g_log.size() == 4 && g_log[0] == 18 && g_original_calls == 0);
+  convert(Mode::kOriginal);
+  CHECK(g_log.empty() && g_original_calls == 1 && XapiCalls("XapiMultiByteToWideChar") == 1);
+  g_original_calls = 0;
   if (argc > 1 && !std::strcmp(argv[1], "--bench")) Bench();
   std::printf("host_xdk_xapi_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

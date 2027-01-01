@@ -79,14 +79,18 @@
   "RtlAppendUnicodeToString": "Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
   "RtlCreateUnicodeString": "Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
   "RtlMultiByteToUnicodeSize": "Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
-  "RtlUnicodeToMultiByteSize": "Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document"
+  "RtlUnicodeToMultiByteSize": "Windows NT contract (ReactOS, Microsoft Learn); no Xbox 360 document",
+  "XAudioGetDuckerHoldTime": "1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
+  "XAudioGetDuckerReleaseTime": "1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
+  "XAudioGetDuckerAttackTime": "1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
+  "XAudioGetDuckerThreshold": "1.0: hypothesis from Far Cry 3, which compares it with a block's mean square; the console value is unknown",
+  "XAudioGetDuckerLevel": "1.0 (a linear gain): hypothesis from Far Cry 3, which applies the inverse to its own buffer with a -48 dB floor; the console value is unknown",
+  "XamUserCreatePlayerEnumerator": "ERROR_FUNCTION_FAILED, nothing written: its arguments are not known (no title calls it directly; NFS links it); no code reaches its wrapper in NFS MW (static scan)",
+  "XeKeysQwNeRsaPrvCrypt": "STATUS_UNSUCCESSFUL, nothing written: the console's private keys are not on a host; NFS MW's one caller is not reached from any entry (static scan)",
+  "XeKeysAesCbc": "nothing done, r3 as it was: the console's keys are not on a host",
+  "XAudioSetSpeakerConfig": "nothing done, r3 as it was: what the console changes and returns is not known"
  },
  "stub": {
-    "XAudioGetDuckerHoldTime": "1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
-    "XAudioGetDuckerReleaseTime": "1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
-    "XAudioGetDuckerAttackTime": "1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
-    "XAudioGetDuckerThreshold": "1.0: hypothesis from Far Cry 3, which compares it with a block's mean square; the console value is unknown",
-    "XAudioGetDuckerLevel": "1.0 (a linear gain): hypothesis from Far Cry 3, which applies the inverse to its own buffer with a -48 dB floor; the console value is unknown",
   "IsBadReadPtr": "the title image and the memory manager's pages answer; an address outside them is left to the caller's r3; not checked against a console",
   "IsBadWritePtr": "the title image and the memory manager's pages answer; an address outside them is left to the caller's r3; not checked against a console",
   "MultiByteToWideChar": "the console's ANSI code page (CP_ACP) is not sourced: each byte is taken as its code unit",
@@ -100,10 +104,7 @@
   "XMemSet": "written as memset: no public source for its parameters or return was found",
   "RtlCompareUnicodeString": "sign follows NT; the value for an equal prefix is unknown: Wine answers a difference in characters, ReactOS in bytes",
   "NtDeleteFile": "signature after nxdk; no public source read confirms its DIRECTORY_NOT_EMPTY, CANNOT_DELETE and ACCESS_DENIED answers",
-  "XeCryptHmacMd5Final": "feeds 16 bytes of the inner digest to the outer hash (RFC 2104); ExCrypt feeds 20: unknown",
-  "NetDll_XNetSetOpt": "accepted, nothing stored: no title calls it directly and which options it keeps is unknown; in NFS MW, Simpsons and TDU no code reaches its wrapper (static scan)",
-  "XamUserCreatePlayerEnumerator": "ERROR_FUNCTION_FAILED, nothing written: its arguments are not known (no title calls it directly; NFS links it); no code reaches its wrapper in NFS MW (static scan)",
-  "XeKeysQwNeRsaPrvCrypt": "STATUS_UNSUCCESSFUL, nothing written: the console's private keys are not on a host; NFS MW's one caller is not reached from any entry (static scan)"
+  "XeCryptHmacMd5Final": "feeds 16 bytes of the inner digest to the outer hash (RFC 2104); ExCrypt feeds 20: unknown"
  },
  "xdk": [
   "memcpy",
@@ -113,6 +114,8 @@
   "XMemCpy",
   "XMemSet",
   "XMemDecompressStream",
+  "XMemDecompress",
+  "MultiByteToWideChar",
   "sin",
   "cos",
   "asin",

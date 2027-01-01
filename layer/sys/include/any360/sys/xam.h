@@ -655,9 +655,12 @@ class Xam {
   uint32_t LogonGetMachineId(Guest g, uint32_t id_ptr);
 
  private:
+  // Its object is a synchronization event: a notification signals it, a read leaves it signalled while others are
+  // queued and clears it with the last. A wait takes the signal, so one that reads nothing ends once a notification.
   struct Listener {
     uint32_t object;
     uint64_t mask;
+    Guest guest;
     std::vector<std::pair<uint32_t, uint32_t>> queue;
   };
   struct Enumerator {
@@ -715,7 +718,8 @@ class Xam {
   // The close hook: a listener's or enumerator's state goes with its last handle.
   bool OnClose(uint32_t object);  // whether a listener or an enumerator was the object
   int close_hook_ = -1;          // OnClose's index among the object manager's close hooks
-  std::vector<Listener> listeners_;
+  std::vector<Listener> listeners_;  // the listeners and what they queue: under the dispatcher's lock
+  std::atomic<uint32_t> queued_{0};  // the notifications all of them hold
   // XN_SYS_UI false not yet sent: the steady clock's time (ns) it is due at, 0 for none.
   std::atomic<int64_t> system_ui_close_at_{0};
   std::chrono::nanoseconds system_ui_close_delay_{std::chrono::milliseconds(100)};

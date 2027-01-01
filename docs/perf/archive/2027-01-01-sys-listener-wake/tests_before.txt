@@ -1,0 +1,54 @@
+layer/sys/tests/sys_listener_tests.cpp:149: waiters.Result(0) == kSuccess
+layer/sys/tests/sys_listener_tests.cpp:149: waiters.Result(0) == kSuccess
+layer/sys/tests/sys_listener_tests.cpp:149: waiters.Result(0) == kSuccess
+a wait before the notification                                 3 rounds, 3 failure(s), 3.0 s
+layer/sys/tests/sys_listener_tests.cpp:156: Signalled(listener)
+layer/sys/tests/sys_listener_tests.cpp:156: Signalled(listener)
+layer/sys/tests/sys_listener_tests.cpp:156: Signalled(listener)
+a wait after the notification                                  3 rounds, 3 failure(s), 0.0 s
+layer/sys/tests/sys_listener_tests.cpp:161: Signalled(XamState().NotifyCreateListener(g, kSystemArea, 2))
+layer/sys/tests/sys_listener_tests.cpp:161: Signalled(XamState().NotifyCreateListener(g, kSystemArea, 2))
+layer/sys/tests/sys_listener_tests.cpp:161: Signalled(XamState().NotifyCreateListener(g, kSystemArea, 2))
+a new listener of the system area holds the sign-in            3 rounds, 3 failure(s), 0.0 s
+layer/sys/tests/sys_listener_tests.cpp:172: Signalled(listener)
+layer/sys/tests/sys_listener_tests.cpp:174: Signalled(listener)
+layer/sys/tests/sys_listener_tests.cpp:176: Signalled(listener)
+reads: signalled until the last is taken                       1 rounds, 3 failure(s), 0.0 s
+layer/sys/tests/sys_listener_tests.cpp:187: Signalled(listener)
+layer/sys/tests/sys_listener_tests.cpp:191: Signalled(listener)
+layer/sys/tests/sys_listener_tests.cpp:187: Signalled(listener)
+layer/sys/tests/sys_listener_tests.cpp:191: Signalled(listener)
+a filter that finds nothing does not signal again              2 rounds, 4 failure(s), 0.0 s
+layer/sys/tests/sys_listener_tests.cpp:205: waiters.Result(1) == kSuccess
+layer/sys/tests/sys_listener_tests.cpp:210: waiters.Result(0) == kSuccess
+layer/sys/tests/sys_listener_tests.cpp:205: waiters.Result(1) == kSuccess
+layer/sys/tests/sys_listener_tests.cpp:210: waiters.Result(0) == kSuccess
+two listeners, one area each                                   2 rounds, 4 failure(s), 4.0 s
+layer/sys/tests/sys_listener_tests.cpp:218: waiters.Result(i) == kSuccess
+layer/sys/tests/sys_listener_tests.cpp:218: waiters.Result(i) == kSuccess
+layer/sys/tests/sys_listener_tests.cpp:218: waiters.Result(i) == kSuccess
+layer/sys/tests/sys_listener_tests.cpp:218: waiters.Result(i) == kSuccess
+two listeners of one area: both                                2 rounds, 4 failure(s), 2.0 s
+layer/sys/tests/sys_listener_tests.cpp:244: turns == posted
+layer/sys/tests/sys_listener_tests.cpp:244: turns == posted
+layer/sys/tests/sys_listener_tests.cpp:244: turns == posted
+a loop that never reads: one turn a notification               1 rounds, 3 failure(s), 1.2 s
+layer/sys/tests/sys_listener_tests.cpp:267: heard == 2 && open == 0
+layer/sys/tests/sys_listener_tests.cpp:267: heard == 2 && open == 0
+layer/sys/tests/sys_listener_tests.cpp:267: heard == 2 && open == 0
+a loop that reads one a wait: hears the UI open and close      3 rounds, 3 failure(s), 3.0 s
+layer/sys/tests/sys_listener_tests.cpp:285: closed(XamState().NotifyCreateListener(g, kSystemArea, 2), turns)
+layer/sys/tests/sys_listener_tests.cpp:285: closed(XamState().NotifyCreateListener(g, kSystemArea, 2), turns)
+layer/sys/tests/sys_listener_tests.cpp:285: closed(XamState().NotifyCreateListener(g, kSystemArea, 2), turns)
+the UI's close, a listener made after the message box          3 rounds, 3 failure(s), 3.0 s
+layer/sys/tests/sys_listener_tests.cpp:297: waiters.Result(0) == kSuccess && turns == 2
+layer/sys/tests/sys_listener_tests.cpp:297: waiters.Result(0) == kSuccess && turns == 2
+layer/sys/tests/sys_listener_tests.cpp:297: waiters.Result(0) == kSuccess && turns == 2
+the UI's close, waits asleep before it opens                   3 rounds, 3 failure(s), 3.0 s
+layer/sys/tests/sys_listener_tests.cpp:308: g.Load32(object + kHeaderSignalState) == 1
+layer/sys/tests/sys_listener_tests.cpp:309: Next(listener, 0, kNotifySystemUi, 1) && Next(listener, 0, kNotifySystemUi, 0)
+layer/sys/tests/sys_listener_tests.cpp:308: g.Load32(object + kHeaderSignalState) == 1
+layer/sys/tests/sys_listener_tests.cpp:309: Next(listener, 0, kNotifySystemUi, 1) && Next(listener, 0, kNotifySystemUi, 0)
+the UI's close, noticed by a wait on another area              2 rounds, 4 failure(s), 0.4 s
+a listener closed while waited on                              5 rounds, 0 failure(s), 1.6 s
+40 failure(s)

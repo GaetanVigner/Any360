@@ -1162,10 +1162,10 @@
  {
   "date": "2027-01-01",
   "system_calls": {
-   "native": 945,
+   "native": 943,
    "ported": 0,
-   "runnable": 945,
-   "total": 2947
+   "runnable": 943,
+   "total": 2957
   },
   "instructions": {
    "native": 0,
@@ -1175,7 +1175,7 @@
    "total": 1842
   },
   "xdk": {
-   "native": 274,
+   "native": 276,
    "ported": 0,
    "total": 343
   },
@@ -1190,7 +1190,7 @@
    "total": 80793,
    "ported": 1386,
    "100x": 5,
-   "limit": 474,
+   "limit": 109,
    "waiting": 44
   },
   "toolkit_done": 7

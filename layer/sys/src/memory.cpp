@@ -203,11 +203,15 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
   auto blocking = [&](uint32_t start) -> uint32_t {
     if (start + pages > heap.pages.size() || start + pages - 1 > last) return kOutside;
     uint32_t found = kFits;
-    for (uint32_t p = start; p < start + pages; ++p) {
-      if (heap.pages[p].state != kFree) {
-        found = p;
-        if (top_down) return p;  // the lowest
+    for (uint32_t at = start; at < start + pages;) {
+      const uint32_t low_bit = at % 64, n = std::min(64 - low_bit, start + pages - at);
+      uint64_t set = heap.taken[at / 64] >> low_bit;
+      if (n < 64) set &= (1ull << n) - 1;
+      if (set) {
+        if (top_down) return at + uint32_t(std::countr_zero(set));  // the lowest
+        found = at + 63 - uint32_t(std::countl_zero(set));
       }
+      at += n;
     }
     if (found != kFits) return found;  // the highest
     if (heap.spec.physical) {
@@ -316,22 +320,22 @@ bool MemoryManager::AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint
   if (start + pages > heap.pages.size() || pages == 0) return false;
   // Reserving needs free pages; committing needs free or reserved ones (committed pages stay as they are).
   for (uint32_t p = start; p < start + pages; ++p) {
-    if (state == kReserved && heap.pages[p].state != kFree) return false;
+    if (state == kReserved && heap.Taken(p)) return false;
   }
   // The runs of free pages are new here: claimed from the shared owner, all or none.
   for (uint32_t p = start; p < start + pages;) {
-    if (heap.pages[p].state != kFree) {
+    if (heap.Taken(p)) {
       ++p;
       continue;
     }
     uint32_t q = p;
-    while (q < start + pages && heap.pages[q].state == kFree) ++q;
+    while (q < start + pages && !heap.Taken(q)) ++q;
     if (!Claim(heap, p, q - p, protect)) {
       // The runs claimed above, all or none: those still free below `p`.
       for (uint32_t first = start; first < p; ++first) {
-        if (heap.pages[first].state != kFree) continue;
+        if (heap.Taken(first)) continue;
         if (owner_.release) owner_.release(heap.spec.base + (first << heap.shift), owner_.user);
-        while (first + 1 < p && heap.pages[first + 1].state == kFree) ++first;
+        while (first + 1 < p && !heap.Taken(first + 1)) ++first;
       }
       return false;
     }
@@ -339,16 +343,16 @@ bool MemoryManager::AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint
   }
   if (zero && state == kCommitted) {
     for (uint32_t p = start; p < start + pages; ++p) {
-      if (heap.pages[p].state == kCommitted) continue;
+      if (heap.At(p).state == kCommitted) continue;
       uint32_t q = p + 1;
-      while (q < start + pages && heap.pages[q].state != kCommitted) ++q;
+      while (q < start + pages && heap.At(q).state != kCommitted) ++q;
       ZeroByPage(zero->host(heap.spec.base + (p << heap.shift)), size_t(q - p) << heap.shift);
       p = q;
     }
   }
   for (uint32_t p = start; p < start + pages; ++p) {
     Page& page = heap.pages[p];
-    if (page.state == kFree) {
+    if (!heap.Taken(p)) {
       page = {start, pages, state, uint16_t(protect), uint16_t(protect)};
     } else if (state == kCommitted && page.state == kReserved) {
       page.state = kCommitted;
@@ -361,12 +365,11 @@ bool MemoryManager::AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint
 
 bool MemoryManager::Release(Heap& heap, uint32_t address, uint32_t* size) {
   const uint32_t start = (address - heap.spec.base) >> heap.shift;
-  if (start >= heap.pages.size() || heap.pages[start].state == kFree || heap.pages[start].region_start != start) return false;
+  if (start >= heap.pages.size() || !heap.Taken(start) || heap.pages[start].region_start != start) return false;
   if (heap.spec.base == 0 && start == 0) return false;
   const uint32_t pages = heap.pages[start].region_pages;
   if (size) *size = pages << heap.shift;
   if (heap.spec.physical) MarkPhysical(PhysicalAddress(address), pages << heap.shift, false);
-  for (uint32_t p = start; p < start + pages && p < heap.pages.size(); ++p) heap.pages[p] = {};
   MarkTaken(heap, start, pages, false);
   if (owner_.release) owner_.release(address, owner_.user);
   return true;
@@ -388,7 +391,7 @@ bool MemoryManager::Claim(Heap& heap, uint32_t start, uint32_t pages, uint32_t p
   // The other side holds part of the range; its binder marks what it holds. Should it mark nothing, the first page is
   // taken as the other side's, so a search moves on.
   bool unmarked = true;
-  for (uint32_t p = start; p < start + pages && unmarked; ++p) unmarked = heap.pages[p].state == kFree;
+  for (uint32_t p = start; p < start + pages && unmarked; ++p) unmarked = !heap.Taken(p);
   if (unmarked) MarkForeign(address, heap.spec.page_size);
   return false;
 }
@@ -405,7 +408,7 @@ void MemoryManager::MarkForeign(uint32_t address, uint32_t size) {
   const uint32_t start = (address - heap->spec.base) >> heap->shift;
   const uint32_t end = std::min<uint32_t>(uint32_t(heap->pages.size()), (address - heap->spec.base + size - 1) / heap->spec.page_size + 1);
   for (uint32_t p = start; p < end; ++p) {
-    if (heap->pages[p].state != kFree) continue;
+    if (heap->Taken(p)) continue;
     heap->pages[p] = {start, end - start, kCommitted, uint16_t(kPageReadWrite), uint16_t(kPageReadWrite)};
   }
   MarkTaken(*heap, start, end - start, true);
@@ -417,7 +420,7 @@ bool MemoryManager::QueryRegion(uint32_t address, RegionInfo& info) const {
   const Heap* heap = Find(address);
   if (!heap) return false;
   const uint32_t start = (address - heap->spec.base) >> heap->shift;
-  const Page& first = heap->pages[start];
+  const Page first = heap->At(start);
   info = {};
   info.base_address = address;
   if (first.state != kFree) {
@@ -427,13 +430,13 @@ bool MemoryManager::QueryRegion(uint32_t address, RegionInfo& info) const {
     info.state = first.state == kCommitted ? kMemCommit : kMemReserve;
     info.protect = first.protect;
     for (uint32_t p = start; p < first.region_start + first.region_pages && p < heap->pages.size(); ++p) {
-      const Page& page = heap->pages[p];
+      const Page page = heap->At(p);
       if (page.region_start != first.region_start || page.state != first.state || page.protect != first.protect) break;
       info.region_size += heap->spec.page_size;
     }
   } else {
     info.state = kMemFree;
-    for (uint32_t p = start; p < heap->pages.size() && heap->pages[p].state == kFree; ++p) info.region_size += heap->spec.page_size;
+    for (uint32_t p = start; p < heap->pages.size() && !heap->Taken(p); ++p) info.region_size += heap->spec.page_size;
   }
   return true;
 }
@@ -543,8 +546,7 @@ uint32_t MemoryManager::QueryProtect(uint32_t address) const {
   std::lock_guard lock(mutex_);
   const Heap* heap = Find(address);
   if (!heap) return 0;
-  const Page& page = heap->pages[(address - heap->spec.base) >> heap->shift];
-  return page.state == kFree ? 0 : page.protect;
+  return heap->At((address - heap->spec.base) >> heap->shift).protect;
 }
 
 void MemoryManager::SetProtect(uint32_t address, uint32_t size, uint32_t protect) {
@@ -555,7 +557,7 @@ void MemoryManager::SetProtect(uint32_t address, uint32_t size, uint32_t protect
   if (!heap) return;
   const uint32_t start = (address - heap->spec.base) >> heap->shift, pages = RoundUp(size, heap->spec.page_size) >> heap->shift;
   for (uint32_t p = start; p < start + pages && p < heap->pages.size(); ++p) {
-    if (heap->pages[p].state != kFree) heap->pages[p].protect = uint16_t(Normalize(protect));
+    if (heap->Taken(p)) heap->pages[p].protect = uint16_t(Normalize(protect));
   }
 }
 
@@ -574,7 +576,7 @@ uint32_t MemoryManager::ProtectVirtual(Guest g, uint32_t base_ptr, uint32_t size
   const uint32_t end = uint32_t((end_address - heap->spec.base + heap->spec.page_size - 1) >> heap->shift);
   if (end > heap->pages.size()) return kStatusNotCommitted;
   for (uint32_t p = start; p < end; ++p) {
-    if (heap->pages[p].state != kCommitted) return kStatusNotCommitted;
+    if (heap->At(p).state != kCommitted) return kStatusNotCommitted;
   }
   if (old_protect_ptr) g.Store32(old_protect_ptr, heap->pages[start].protect);
   for (uint32_t p = start; p < end; ++p) heap->pages[p].protect = uint16_t(Normalize(protect));
@@ -587,8 +589,7 @@ uint32_t MemoryManager::QueryAllocationSize(uint32_t address) const {
   std::lock_guard lock(mutex_);
   const Heap* heap = Find(address);
   if (!heap) return 0;
-  const Page& page = heap->pages[(address - heap->spec.base) >> heap->shift];
-  return page.state == kFree ? 0 : page.region_pages << heap->shift;
+  return heap->At((address - heap->spec.base) >> heap->shift).region_pages << heap->shift;
 }
 
 uint32_t MemoryManager::QueryStatistics(Guest g, uint32_t stats) const {
@@ -599,9 +600,7 @@ uint32_t MemoryManager::QueryStatistics(Guest g, uint32_t stats) const {
   for (uint64_t word : physical_pages_) used_physical_pages += uint32_t(std::popcount(word));
   for (const Heap& heap : heaps_) {
     if (heap.spec.physical) continue;
-    for (const Page& page : heap.pages) {
-      if (page.state != kFree) reserved_virtual_bytes += heap.spec.page_size;
-    }
+    for (uint64_t word : heap.taken) reserved_virtual_bytes += uint32_t(std::popcount(word)) * heap.spec.page_size;
   }
   std::memset(g.host(stats), 0, 104);
   g.Store32(stats + 0, 104);

@@ -1,0 +1,25 @@
+sys_wait_bench: timer resolution 1 ms requested, kept while minimized
+timer resolution 1.000 ms; processors allowed 0xF00 (4 of 16); thread cycles 4.197 a ns
+any360: wait looks 16 ms; reference: the runtime's __imp__
+fast    | floor: a call that does nothing                | Any360    |      3.1 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | floor: call, handle, one exchange              | Any360    |      4.0 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtWaitForSingleObjectEx, signalled             | original  |    253.7 ns a call | r3 00000000
+fast    | NtWaitForSingleObjectEx, semaphore             | original  |    252.2 ns a call | r3 00000000
+fast    | NtSetEvent + NtWaitForSingleObjectEx, auto     | original  |    491.7 ns a call | r3 00000000
+fast    | NtSetEvent, auto, already set                  | original  |    240.6 ns a call | r3 00000000
+fast    | KeWaitForSingleObject, signalled               | original  |    258.8 ns a call | r3 00000000
+fast    | NtCreateEvent + NtClose                        | original  |   3269.6 ns a call | r3 00000000
+fast    | NtWaitForSingleObjectEx, unsignalled, 0 time-out | original  |    429.0 ns a call | r3 00000102
+fast    | KeWaitForMultipleObjects, 4, signalled         | original  |    623.6 ns a call | r3 00000000
+fast    | KeWaitForMultipleObjects, 4, unsignalled, 0    | original  |    834.8 ns a call | r3 00000102
+fast    | NtWaitForSingleObjectEx, signalled             | Any360    |     10.4 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtWaitForSingleObjectEx, semaphore             | Any360    |     12.3 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtSetEvent + NtWaitForSingleObjectEx, auto     | Any360    |     29.9 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtSetEvent, auto, already set                  | Any360    |     17.1 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | KeWaitForSingleObject, signalled               | Any360    |      9.4 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtCreateEvent + NtClose                        | Any360    |     72.5 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtWaitForSingleObjectEx, signalled, logs on    | Any360    |     10.9 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | NtWaitForSingleObjectEx, unsignalled, 0 time-out | Any360    |     11.1 ns a call | r3 00000102 | 0.0 B, 0.00 allocations
+fast    | KeWaitForMultipleObjects, 4, signalled         | Any360    |     24.6 ns a call | r3 00000000 | 0.0 B, 0.00 allocations
+fast    | KeWaitForMultipleObjects, 4, unsignalled, 0    | Any360    |     30.0 ns a call | r3 00000102 | 0.0 B, 0.00 allocations
+sys_wait_bench: done

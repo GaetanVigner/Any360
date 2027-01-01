@@ -114,7 +114,9 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(NetDll_XHttpOpenRequest) X(NetDll_XHttpSendRequest) X(NetDll_XHttpReceiveResponse) X(NetDll_XHttpQueryHeaders)    \
   X(NetDll_XHttpReadData) X(NetDll_XHttpWriteData) X(NetDll_XHttpSetOption) X(NetDll_XHttpDoWork)                      \
   X(NetDll_XHttpCrackUrl) X(NtYieldExecution) X(XeCryptBnQwNeRsaPrvCrypt) X(XeCryptBnQwNeRsaKeyGen)                \
-  X(XeKeysQwNeRsaPrvCrypt)
+  X(XeKeysQwNeRsaPrvCrypt) X(XamUserCreatePlayerEnumerator) X(XAudioGetDuckerAttackTime) X(XAudioGetDuckerHoldTime) \
+  X(XAudioGetDuckerLevel) X(XAudioGetDuckerReleaseTime) X(XAudioGetDuckerThreshold) X(XeKeysAesCbc) X(XAudioSetSpeakerConfig) \
+  X(NetDll_XnpConfig)
 STEP12_CALLS(REFERENCE)
 
 namespace {
@@ -695,6 +697,14 @@ int main(int argc, char** argv) {
       {"XeCryptBnQwNeRsaPrvCrypt (1024 bits)", __imp__XeCryptBnQwNeRsaPrvCrypt, Args({kRsaIn, kRsaOut, kRsaPrv}), 2000, nullptr, 1},
       {"XeCryptBnQwNeRsaKeyGen (1024 bits)", __imp__XeCryptBnQwNeRsaKeyGen, Args({1024, 0x10001, kRsaGenPub, kRsaGenPrv}), 20, nullptr, 1},
       {"XeKeysQwNeRsaPrvCrypt (key 0x35)", __imp__XeKeysQwNeRsaPrvCrypt, Args({0x35, kRsaIn, kRsaOut}), 20000, nullptr, 0xC0000001},
+      {"XamUserCreatePlayerEnumerator", __imp__XamUserCreatePlayerEnumerator, Args({0, 0, 0, 0, kOut, kOut + 4}), 20000, nullptr, 0x65B},
+      {"XAudioGetDuckerAttackTime", __imp__XAudioGetDuckerAttackTime, Args({})},
+      {"XAudioGetDuckerHoldTime", __imp__XAudioGetDuckerHoldTime, Args({})},
+      {"XAudioGetDuckerLevel", __imp__XAudioGetDuckerLevel, Args({})},
+      {"XAudioGetDuckerReleaseTime", __imp__XAudioGetDuckerReleaseTime, Args({})},
+      {"XAudioGetDuckerThreshold", __imp__XAudioGetDuckerThreshold, Args({})},
+      {"XeKeysAesCbc (key 0x17, 480 B)", __imp__XeKeysAesCbc, Args({0x17, kIn, 480, kOut + 0x1000, kKey, 1}), 20000, nullptr, 0x17},
+      {"XAudioSetSpeakerConfig", __imp__XAudioSetSpeakerConfig, Args({0x80000000}), 20000, nullptr, 0x80000000},
       // The eighth batch.
       {"XTLGetLanguageV2", __imp__XTLGetLanguageV2, Args({})},
       {"XapipGetLocale", __imp__XapipGetLocale, Args({16, kOut + 0xD80})},
@@ -935,6 +945,7 @@ int main(int argc, char** argv) {
       {"NetDll_XNetSetSystemLinkPort", __imp__NetDll_XNetSetSystemLinkPort, Args({1, 1000}), 20000, nullptr, 0},
       {"NetDll_WSASendTo (64 bytes, + WSARecvFrom, both done at once)", nullptr, Args({}), 2000, OverlappedPair, 0},
       {"KeDelayExecutionThread (0, alertable)", nullptr, Args({1, 1, kDelayZero}), 20000, nullptr, 0},
+      {"NetDll_XnpConfig (ANY360_SYS_UNKNOWN)", __imp__NetDll_XnpConfig, Args({1, 0, 0, 0}), 20000, nullptr, 10045},
   };
   std::printf("sys_abi_bench: ns a call through the PowerPC ABI (fastest of %u runs), hashes and ciphers on %u bytes; "
               "original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by "

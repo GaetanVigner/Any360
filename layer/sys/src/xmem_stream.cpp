@@ -10,7 +10,75 @@ namespace {
 
 uint32_t Be16(const uint8_t* p) { return uint32_t(p[0]) << 8 | p[1]; }
 
+// Each chunk of a one-shot call's source: `each(data, compressed size, frame)`; false where the title's walk leaves
+// the chunks or `each` says so.
+template <class Each>
+bool WalkChunks(const uint8_t* source, uint32_t source_size, const Each& each) {
+  uint32_t left = source_size > 5 ? source_size - 5 : 0;
+  while (left) {
+    const bool last = source[0] == 0xFF;
+    const uint32_t header = last ? 5 : 2;
+    if (left < header) return false;
+    const uint32_t frame = last ? Be16(source + 1) : LzxDecoder::kFrameSize;
+    const uint32_t size = Be16(source + (last ? 3 : 0));
+    left -= header;
+    source += header;
+    if (size > left || !size || !frame || frame > LzxDecoder::kFrameSize) return false;
+    if (last) left = size;
+    if (!each(source, size, frame)) return false;
+    left -= size;
+    source += size;
+  }
+  return true;
+}
+
+struct WholeDecoders {
+  std::mutex mutex;
+  std::vector<std::unique_ptr<LzxDecoder>> spare;
+};
+
 }  // namespace
+
+bool XMemDecompressedSize(const uint8_t* source, uint32_t source_size, uint32_t& size) {
+  uint64_t total = 0;
+  const bool whole = WalkChunks(source, source_size, [&](const uint8_t*, uint32_t, uint32_t frame) {
+    total += frame;
+    return total <= 0xFFFFFFFFull;
+  });
+  size = whole ? uint32_t(total) : 0;
+  return whole;
+}
+
+bool XMemDecompressWhole(uint32_t window_size, uint8_t* destination, const uint8_t* source, uint32_t source_size) {
+  if (!std::has_single_bit(window_size)) return false;
+  const uint32_t bits = uint32_t(std::countr_zero(window_size));
+  if (bits < LzxDecoder::kMinWindowBits || bits > LzxDecoder::kMaxWindowBits) return false;
+  WholeDecoders& decoders = Instance<WholeDecoders>::Get();
+  std::unique_ptr<LzxDecoder> decoder;
+  {
+    std::lock_guard lock(decoders.mutex);
+    if (!decoders.spare.empty()) {
+      decoder = std::move(decoders.spare.back());
+      decoders.spare.pop_back();
+    }
+  }
+  if (!decoder) {
+    decoder = std::make_unique<LzxDecoder>();
+    decoder->set_odd_block_padding(false);
+  }
+  bool decoded = decoder->Init(bits);
+  if (decoded) {
+    decoder->Reset();
+    decoded = WalkChunks(source, source_size, [&](const uint8_t* data, uint32_t size, uint32_t frame) {
+      if (!decoder->Decompress(data, size, destination, frame)) return false;
+      destination += frame;
+      return true;
+    });
+  }
+  std::lock_guard lock(decoders.mutex);
+  decoders.spare.push_back(std::move(decoder));
+  return decoded;
+}
 
 XMemStream::XMemStream() : frame_(kFrameSize), chunk_(kChunkMax) { decoder_.set_odd_block_padding(false); }
 

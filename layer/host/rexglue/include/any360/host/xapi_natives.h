@@ -10,9 +10,11 @@
 
 #include "any360/xdk/xapi_heap.h"
 #include "any360/xdk/xapi_kernel.h"
+#include "any360/xdk/xapi_text.h"
 #include "image_local.h"
 #include "xdk_natives.h"
 
+extern "C" void __imp__DbgBreakPoint(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__KeDelayExecutionThread(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__NtClearEvent(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__NtClose(PPCContext& ctx, uint8_t* base);
@@ -24,6 +26,7 @@ extern "C" void __imp__NtSetEvent(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__NtWaitForSingleObjectEx(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__NtYieldExecution(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__RtlInitAnsiString(PPCContext& ctx, uint8_t* base);
+extern "C" void __imp__RtlMultiByteToUnicodeN(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__RtlNtStatusToDosError(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__XMsgCancelIORequest(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__XamGetSystemVersion(PPCContext& ctx, uint8_t* base);
@@ -35,6 +38,7 @@ ANY360_IMAGE_LOCAL_BEGIN
 namespace any360::host::rexglue::xdk {
 
 struct XapiImports {
+  static void DbgBreakPoint(PPCContext& ctx, uint8_t* base) { __imp__DbgBreakPoint(ctx, base); }
   static void KeDelayExecutionThread(PPCContext& ctx, uint8_t* base) { __imp__KeDelayExecutionThread(ctx, base); }
   static void NtClearEvent(PPCContext& ctx, uint8_t* base) { __imp__NtClearEvent(ctx, base); }
   static void NtClose(PPCContext& ctx, uint8_t* base) { __imp__NtClose(ctx, base); }
@@ -46,6 +50,7 @@ struct XapiImports {
   static void NtWaitForSingleObjectEx(PPCContext& ctx, uint8_t* base) { __imp__NtWaitForSingleObjectEx(ctx, base); }
   static void NtYieldExecution(PPCContext& ctx, uint8_t* base) { __imp__NtYieldExecution(ctx, base); }
   static void RtlInitAnsiString(PPCContext& ctx, uint8_t* base) { __imp__RtlInitAnsiString(ctx, base); }
+  static void RtlMultiByteToUnicodeN(PPCContext& ctx, uint8_t* base) { __imp__RtlMultiByteToUnicodeN(ctx, base); }
   static void RtlNtStatusToDosError(PPCContext& ctx, uint8_t* base) { __imp__RtlNtStatusToDosError(ctx, base); }
   static void XMsgCancelIORequest(PPCContext& ctx, uint8_t* base) { __imp__XMsgCancelIORequest(ctx, base); }
   static void XamGetSystemVersion(PPCContext& ctx, uint8_t* base) { __imp__XamGetSystemVersion(ctx, base); }
@@ -102,7 +107,18 @@ ANY360_XAPI_HANDLER(XapiSetLastNtError)
 ANY360_XAPI_HANDLER(XapiCreateEventA)
 ANY360_XAPI_HANDLER(XapiUserGetXuid)
 ANY360_XAPI_HANDLER(XapiUserCheckPrivilege)
+ANY360_XAPI_HANDLER(XapiDebugBreak)
 #undef ANY360_XAPI_HANDLER
+
+// MultiByteToWideChar (any360/xdk/xapi_text.h): `utf8_table` its converter's table in the title (tools/xapi_text.py).
+template <class K>
+void XapiMultiByteToWideCharWith(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t utf8_table) {
+  static constinit XapiCount count{"XapiMultiByteToWideChar"};
+  if (XapiRuns(ctx, base, original, count)) any360::xdk::XapiMultiByteToWideChar<K>(ctx, g_memory, base, utf8_table);
+}
+inline void XapiMultiByteToWideChar(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t utf8_table) {
+  XapiMultiByteToWideCharWith<XapiImports>(ctx, base, original, utf8_table);
+}
 
 // The handlers below have no verify and no measure mode: the native runs under every mode but the original's.
 struct GuestLookup {

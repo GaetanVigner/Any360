@@ -1,11 +1,13 @@
 #include "any360/sys/xam_messages.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <iterator>
 #include <mutex>
 #include <vector>
 
+#include "any360/sys/online_search.h"
 #include "any360/sys/sessions.h"
 
 namespace any360::sys::xmsg {
@@ -108,8 +110,8 @@ constexpr Message kXgi[] = {
     {0xB0018, Session<&Sessions::Modify>, "XSessionModify"},
     {0xB0019, Accept, "XSessionGetInvitationData"},
     {0xB001A, NoRegistrants, "XSessionArbitrationRegister"},
-    {0xB001B, Accept, "XSessionSearchByID"},
-    {0xB001C, Accept, "XSessionSearchEx"},
+    {0xB001B, online::EmptySearchById, "XSessionSearchByID"},
+    {0xB001C, online::EmptySearchEx, "XSessionSearchEx"},
     {0xB001D, Session<&Sessions::GetDetails>, "XSessionGetDetails"},
     {0xB001E, Session<&Sessions::MigrateHost>, "XSessionMigrateHost"},
     {0xB001F, Accept, "XSessionModifySkill"},
@@ -168,15 +170,33 @@ void Write(const Logged& l, const char* line) {
   }
 }
 
-void LogOnce(uint32_t app, uint32_t id, const char* what) {
+void LogOnce(uint32_t app, uint32_t id, const char* what, const char* tail) {
   Logged& l = Log();
   const uint64_t key = uint64_t(app) << 32 | id;
   std::lock_guard lock(l.mutex);
   if (std::find(l.keys.begin(), l.keys.end(), key) != l.keys.end()) return;
   l.keys.push_back(key);
-  char line[160];
-  std::snprintf(line, sizeof line, "xam: message 0x%08X to app 0x%02X: %s", id, app, what);
+  char line[200];
+  std::snprintf(line, sizeof line, "xam: message 0x%08X to app 0x%02X: %s%s", id, app, what, tail);
   Write(l, line);
+}
+
+// The keys already logged, read without the lock; a slot another key took only costs a look in the log.
+std::atomic<uint64_t> g_generation{1};
+std::atomic<uint64_t> g_seen[256];
+
+void LogFirst(uint32_t app, uint32_t id, const char* what, const char* tail = "") {
+  const uint64_t key = g_generation.load(std::memory_order_relaxed) << 40 | uint64_t(app & 0xFF) << 32 | id;
+  std::atomic<uint64_t>& slot = g_seen[(id ^ app) & 0xFF];
+  if (slot.load(std::memory_order_relaxed) == key) return;
+  LogOnce(app, id, what, tail);
+  slot.store(key, std::memory_order_relaxed);
+}
+
+// The XSession, XUser, XLive, XOnline, XFriends and XInvite rows whose console answer no source gives.
+bool Uncertain(uint32_t app, uint32_t id) {
+  if (app == kAppXgi) return id >= 0xB0010 && id <= 0xB0026 && id != 0xB0019;
+  return app == kAppLiveBase && id != 0x58037 && id != 0x58046;
 }
 
 }  // namespace
@@ -216,12 +236,15 @@ const Message* Find(uint32_t app, uint32_t id) {
 }
 
 uint32_t Dispatch(Guest g, uint32_t app, uint32_t id, uint32_t buffer, uint32_t length) {
-  if (const Message* row = Find(app, id)) return row->handler(g, buffer, length);
+  if (const Message* row = Find(app, id)) {
+    if (Uncertain(app, id)) LogFirst(app, id, row->name, ": no source for the console's answer, kept as before");
+    return row->handler(g, buffer, length);
+  }
   if (!KnownApp(app)) {
-    LogOnce(app, id, "no such app, E_NOTFOUND as the reference");
+    LogFirst(app, id, "no such app, E_NOTFOUND as the reference");
     return kHrNotFound;
   }
-  LogOnce(app, id, "not known, E_FAIL as the reference");
+  LogFirst(app, id, "not known, E_FAIL as the reference");
   return kHrFail;
 }
 
@@ -231,6 +254,7 @@ void SetLog(std::function<void(const std::string&)> log) {
   l.log = std::move(log);
   l.keys.clear();
   l.lines.clear();
+  g_generation.fetch_add(1, std::memory_order_relaxed);
 }
 
 }  // namespace any360::sys::xmsg

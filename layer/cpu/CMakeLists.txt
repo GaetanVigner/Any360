@@ -207,6 +207,7 @@ add_custom_command(
   OUTPUT ${CPU_IMPORTS_TABLE}
   COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/cpu_imports.py --out ${CPU_IMPORTS_TABLE}
   DEPENDS ${ANY360_ROOT}/tools/cpu_imports.py ${ANY360_ROOT}/db/system_calls.json ${ANY360_ROOT}/layer/sys/ppc/exports.cpp
+          ${ANY360_ROOT}/layer/sys/include/any360/sys/unknown_calls.inc
   VERBATIM)
 add_custom_target(any360_cpu_imports_table DEPENDS ${CPU_IMPORTS_TABLE})
 add_library(any360_cpu_bind INTERFACE)

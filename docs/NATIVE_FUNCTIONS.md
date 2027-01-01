@@ -78,8 +78,10 @@ Then, and only then, optimization:
   runs the function's own code. What it declines is written in its header comment and tested (step 2 fails a
   function that declines a call its header says it takes: no passing by declining).
 - It leaves everything the function's own code leaves that a caller could see: the bytes written, the value
-  returned, and what the function stores on the stack (the CRT's `memcpy` saves its destination below the stack
-  pointer; the native one writes the same 8 bytes).
+  returned, and what the function stores on the stack. A store into the function's own dead frame need not be
+  reproduced once it is shown that no caller reads it: a static check of the callers, and the in-game comparison
+  leaving out that exact range, with the range written in the native's record. Everything else stays compared.
+  Unknown means the store is kept. Until a title has been checked, such a native stays behind its switch there.
 - It is portable C++ with no dependency, header-only so that a title's binding inlines it. Nothing of a host runtime
   in `layer/xdk`; the host's part (reading the registers, the settings, the two in-game modes) is
   `layer/host/rexglue/include/any360/host/xdk_natives.h`.

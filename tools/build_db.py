@@ -42,6 +42,7 @@ DB = ROOT / 'db'
 TITLES = ROOT / 'titles'
 COVERAGE = ROOT / 'docs' / 'coverage'
 NATIVE = ROOT / 'layer' / 'sys' / 'native.json'
+UNKNOWN = ROOT / 'layer' / 'sys' / 'include' / 'any360' / 'sys' / 'unknown_calls.inc'
 
 # Group of an export the reference does not implement, from its name (the implemented ones take the group of the
 # source file that implements them, Xenia's grouping).
@@ -406,6 +407,7 @@ def main():
     # ANY360_SYS_VARIABLE(name) of its variable table (verified by sys_io_tests and sys_object_tests).
     for path in (ROOT / 'layer' / 'sys' / 'ppc').glob('*.cpp'):
         native.setdefault('system_calls', []).extend(re.findall(r'ANY360_SYS_(?:EXPORT|VARIABLE)\((\w+)\)', path.read_text(encoding='utf-8')))
+    native['system_calls'].extend(re.findall(r'^ANY360_UNKNOWN_CALL\((\w+),', UNKNOWN.read_text(encoding='utf-8'), re.M))
     calls = build_system_calls(sdk, known, native)
     sites = call_sites(known)
     for r in calls:

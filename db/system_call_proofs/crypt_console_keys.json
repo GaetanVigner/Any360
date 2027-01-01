@@ -1,0 +1,4 @@
+{
+  "XeKeysQwNeRsaPrvCrypt": {"contract": "uncertain", "unknown": "the console private keys are not on a host, so the output and the console failure status are unknown; NFS MW passes (key number, in, out) and tests an NTSTATUS of error severity; STATUS_UNSUCCESSFUL, nothing written", "unit": ["sys_title_rest_tests"]},
+  "XeKeysAesCbc": {"contract": "uncertain", "unknown": "the console keys are not on a host, so the output and the console's status are unknown; Black Ops' multiplayer module passes (key number 0x17, in, size, out, vector, encrypt) and reads no status; nothing done and r3 as it was, as before", "unit": ["sys_title_rest_tests"]}
+}

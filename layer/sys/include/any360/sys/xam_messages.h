@@ -3,9 +3,12 @@
 // per app, one row per message id. A row's handler writes the message's outputs and returns its X_HRESULT.
 //
 // - XSessionCreate, Delete, Join, Leave, Start, End, Modify and GetDetails: the local session table (sessions.h).
-// - Accept: success, nothing written (session search and arbitration, stats, contexts, the music player, presence).
+// - XSessionSearchByID and XSessionSearchEx: an empty result (online_search.h).
+// - Accept: success, nothing written (XSessionSearch, arbitration, stats, contexts, the music player, presence).
 // - XLiveBaseGetLogonId and XOnlineGetNatType write 1 at the buffer; XOnlineGetServiceInfo answers 0x80151802;
 //   XFriendsCreateEnumerator and XInviteGetAcceptedInfo answer E_FAIL.
+// - Where no source gives the console's answer to an XSession, XUser, XLive, XOnline, XFriends or XInvite row, one log
+//   line for the app and id says so.
 // - An id no row names, of a known app: E_FAIL, and one log line for the app and id.
 // - An app XAM does not have: E_NOTFOUND from the dispatcher (the XMsg calls turn it into their own answers).
 // A row's handler can be replaced by one that keeps state (an XSessionCreate writing XSESSION_INFO, a search filling

@@ -96,7 +96,7 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "ConvertThreadToFiber", "XAudio mix", "D3D CreateTexture",
                                             "XAudio XMA submit", "XAudio I3DL2 process", "XMemDecompressStream",
                                             "QueryPerformanceCounter", "qsort", "zlib 1.2.3 inflate_fast",
-                                            "LzmaDec_DecodeReal"};
+                                            "LzmaDec_DecodeReal", "XMemDecompress"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -727,11 +727,12 @@ void ReportBound(bool all) {
 bool CountedByAddress(const std::string& handler) {
   static constexpr std::string_view kByKindOnly[] = {
       "XMemCreateDecompressionContext", "XMemResetDecompressionContext", "XMemDestroyDecompressionContext",
-      "XMemDecompressStream", "XapiSwitchToFiber", "XapiDeleteFiber", "XapiConvertFiberToThread", "D3dGpuWaitStep",
+      "XMemDecompressStream", "XMemDecompress", "XapiSwitchToFiber", "XapiDeleteFiber", "XapiConvertFiberToThread", "D3dGpuWaitStep",
       "XapiSetEvent", "XapiResetEvent", "XapiPulseEvent", "XapiReleaseSemaphore",
       "XapiReleaseMutex", "XapiCloseHandle", "XapiWaitForSingleObject", "XapiWaitForSingleObjectEx",
       "XapiSleep", "XapiSleepEx", "XapiSwitchToThread", "XapiCancelOverlapped",
-      "XapiSetLastNtError", "XapiCreateEventA", "XapiUserGetXuid", "XapiUserCheckPrivilege",
+      "XapiSetLastNtError", "XapiCreateEventA", "XapiUserGetXuid", "XapiUserCheckPrivilege", "XapiDebugBreak",
+      "XapiMultiByteToWideChar",
       "CrtVectorConstructorIterator", "CrtVectorDestructorIterator", "XapiGetProcessHeap",
       "LuaIndex2Adr", "LuaHGetStr", "LuaTGetTm",
       "LuaBarrierF", "LuaLinkUpvalue"};
@@ -2763,6 +2764,73 @@ void XMemDecompressStream(PPCContext& ctx, uint8_t* base, GuestFunction original
                differs ? fmt::format("context {:08X}, destination {:08X} room {}, source {:08X} bytes {}: own wrote {} "
                                      "read {}, native wrote {} read {}",
                                      context, dest, room, source, available, own_written, own_read, written, read)
+                       : std::string());
+}
+
+void XMemDecompress(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  constexpr uint32_t f = uint32_t(Function::kXMemDecompress);
+  const Mode mode = g_mode == Mode::kNative ? Mode::kNative : SlowMode(f, base);
+  if (mode == Mode::kOriginal) {
+    original(ctx, base);
+    return;
+  }
+  const uint32_t context = ctx.r3.u32, dest = ctx.r4.u32, written_at = ctx.r5.u32, source = ctx.r6.u32,
+                 bytes = ctx.r7.u32;
+  const auto own = [&] {
+    original(ctx, base);
+    if (mode != Mode::kNative) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+  };
+  if (GuestWord(context + 4) != 1) {
+    ctx.r3.u64 = kXMemFailed;
+    return;
+  }
+  uint32_t size = 0;
+  if ((GuestWord(context + 8) & 1) || !any360::xdk::IsPlainMemory(source, bytes) ||
+      !any360::xdk::IsPlainMemory(written_at, 4) ||
+      !any360::sys::XMemDecompressedSize(g_memory.Host(source), bytes, size) ||
+      !any360::xdk::IsPlainMemory(dest, size) ||
+      (uint64_t(dest) < uint64_t(source) + bytes && uint64_t(source) < uint64_t(dest) + size)) {
+    own();
+    return;
+  }
+  const uint32_t window = GuestWord(context + 24);
+  if (mode == Mode::kNative) [[likely]] {
+    if (!any360::sys::XMemDecompressWhole(window, g_memory.Host(dest), g_memory.Host(source), bytes)) {
+      own();
+      return;
+    }
+    PutGuestWord(written_at, size);
+    ctx.r3.u64 = 0;
+    return;
+  }
+  thread_local std::vector<uint8_t> scratch;
+  if (scratch.size() < size) scratch.resize(size);
+  const uint64_t a = Ticks();
+  const bool decoded = any360::sys::XMemDecompressWhole(window, scratch.data(), g_memory.Host(source), bytes);
+  const uint64_t b = Ticks();
+  if (!decoded) {
+    own();
+    return;
+  }
+  original(ctx, base);
+  const uint64_t c = Ticks();
+  if (mode == Mode::kBench) {
+    Timed& timed = g_timed[f][std::bit_width(bytes)];
+    timed.calls.fetch_add(1, std::memory_order_relaxed);
+    timed.original.fetch_add(c - b, std::memory_order_relaxed);
+    timed.native.fetch_add(b - a, std::memory_order_relaxed);
+    if (bytes < kExactSizes) g_exact[f][bytes].fetch_add(1, std::memory_order_relaxed);
+    const uint64_t timed_call = g_timed_calls.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (timed_call == 200000 || timed_call % 2000000 == 0) ReportTimes();
+    return;
+  }
+  const char* differs = ctx.r3.u32 != 0                                               ? "r3"
+                        : GuestWord(written_at) != size                                ? "the bytes written"
+                        : std::memcmp(g_memory.Host(dest), scratch.data(), size) != 0 ? "the destination's bytes"
+                                                                                       : nullptr;
+  NoteVerified(f, differs,
+               differs ? fmt::format("context {:08X}, destination {:08X}, source {:08X} bytes {}: {} bytes", context,
+                                     dest, source, bytes, size)
                        : std::string());
 }
 

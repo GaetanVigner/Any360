@@ -1,0 +1,5 @@
+XNotifyGetNext, nothing queued anywhere                           3.4 ns     0.00 allocations      0.0 bytes
+a notification posted and read                                   46.2 ns     0.00 allocations      0.0 bytes
+XNotifyGetNext, a filter that finds nothing                      21.4 ns     0.00 allocations      0.0 bytes
+round trip, two blocked threads, events                        1468.5 ns
+round trip, two blocked threads, notifications                 5178.0 ns

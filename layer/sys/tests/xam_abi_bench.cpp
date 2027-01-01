@@ -59,6 +59,7 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(XamUserGetName) X(XamContentGetDeviceState) X(XGetAVPack) X(XamContentGetDeviceData) X(XamUserGetSigninInfo)       \
   X(XamShowSigninUI) X(XamShowMarketplaceUI) X(XamShowGamerCardUIForXUID) X(XamShowFriendsUI) X(XamShowMessageBoxUIEx)   \
   X(XamShowDeviceSelectorUI) X(XamVoiceCreate) X(XamVoiceHeadsetPresent) X(NtClose)    \
+  X(XNotifyBroadcast) X(NtWaitForSingleObjectEx)                                                                       \
   X(NetDll_WSAStartup) X(NetDll_WSAGetLastError) X(NetDll_XNetStartup) X(NetDll_XNetGetTitleXnAddr) X(NetDll_inet_addr) \
   X(NetDll_XNetRandom) X(NetDll_XNetXnAddrToInAddr) X(NetDll_XNetServerToInAddr) X(NetDll_XNetConnect)                \
   X(NetDll_XNetGetConnectStatus) X(NetDll_XNetQosListen) X(NetDll___WSAFDIsSet) X(NetDll_socket) X(NetDll_closesocket) \
@@ -375,6 +376,23 @@ void ContentOpenCloseNative(PPCContext& ctx, uint8_t* base) {
   g_content_close(ctx, base);
 }
 
+// A notification of area 5 (nothing else posts there) sent to a listener of it and read back, with and without the
+// wait on the listener's handle between the two.
+constexpr uint32_t kBenchNotification = 0x0A000001;
+Function g_post[2], g_wait[2], g_next[2];
+uint32_t g_noted[2], g_zero_timeout = 0;
+template <int S, bool Wait>
+void NotifyRun(PPCContext& ctx, uint8_t* base) {
+  ctx.r3.u64 = kBenchNotification, ctx.r4.u64 = 7;
+  g_post[S](ctx, base);
+  if (Wait) {
+    ctx.r3.u64 = g_noted[S], ctx.r4.u64 = 1, ctx.r5.u64 = 0, ctx.r6.u64 = g_zero_timeout;
+    g_wait[S](ctx, base);
+  }
+  ctx.r3.u64 = g_noted[S], ctx.r4.u64 = 0, ctx.r5.u64 = g_out, ctx.r6.u64 = g_out + 4;
+  g_next[S](ctx, base);
+}
+
 std::atomic<int> g_done{-1};
 
 void Entry(PPCContext& entry, uint8_t* base) {
@@ -414,6 +432,11 @@ void Entry(PPCContext& entry, uint8_t* base) {
   Store16(vibration, 0x4000), Store16(vibration + 2, 0x2000);
   Store32(user, 0);
   for (uint32_t i = 0; i < 16; ++i) base[g_in + 0x80 + i] = uint8_t(i);
+  // XSessionSearchByID's and XSessionSearchEx's buffers as their XDK wrappers build them, the results in g_out.
+  const uint32_t by_id = g_in + 0x100, search_ex = g_in + 0x140;
+  Store32(by_id, 0), Store64(by_id + 4, 0x0102030405060708ull), Store32(by_id + 12, 1334), Store32(by_id + 16, g_out + 0x800);
+  for (uint32_t at = 0; at < 24; at += 4) Store32(search_ex + at, at == 8 ? 1 : 0);
+  Store32(search_ex + 24, 1334), Store32(search_ex + 28, g_out + 0x800), Store32(search_ex + 32, 1);
 
   std::printf("xam_abi_bench: guest blocks %X %X %X, kernel heap %X, pages %X\n", g_in, g_out, g_side, kernel_heap, pages);
   // Objects each side makes for itself: a session handle, a listener, a content enumerator.
@@ -554,6 +577,8 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   add("XMsgInProcessCall XInviteGetAcceptedInfo", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x58023, g_in + 0x80, 16}));
   add("XMsgInProcessCall unknown Live id 0x5800E", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x5800E, g_in + 0x80, g_out}));
   add("XMsgInProcessCall unknown app 0xF4", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xF4, 0x50001F, g_in + 0x80, 0}));
+  add("XMsgInProcessCall XSessionSearchByID", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFB, 0xB001B, g_in + 0x100, 20}));
+  add("XMsgInProcessCall XSessionSearchEx", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFB, 0xB001C, g_in + 0x140, 36}));
   add("XMsgStartIORequest XSessionStart, unknown session", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0014, 0, g_in + 0x80, 16}));
   add("XMsgStartIORequest XSessionLeave, unknown session", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0013, 0, g_in + 0x80, 16}));
   add("XMsgStartIORequest unknown Live id 0x58017", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFC, 0x58017, 0, g_in + 0x80, 16}));
@@ -572,6 +597,15 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   ROW(XamCreateEnumeratorHandle, {0, 0, 0, 0, 0, 0, g_out});
   NATIVE_ONLY(XamGetPrivateEnumStructureFromHandle, Args({enumerator[1], g_out}));
   own("XamNotifyCreateListener + NtClose", ListenerCloseReference, ListenerCloseNative, Args({1}), Args({1}));
+  g_post[0] = __imp__XNotifyBroadcast, g_post[1] = Native("XNotifyBroadcast");
+  g_wait[0] = __imp__NtWaitForSingleObjectEx, g_wait[1] = Native("NtWaitForSingleObjectEx");
+  g_next[0] = __imp__XNotifyGetNext, g_next[1] = Native("XNotifyGetNext");
+  g_noted[0] = uint32_t(Call(__imp__XamNotifyCreateListener, Args({1u << 5})));
+  g_noted[1] = uint32_t(Call(Native("XamNotifyCreateListener"), Args({1u << 5})));
+  g_zero_timeout = g_in + 0x600;
+  Store64(g_zero_timeout, 0);
+  own("XNotifyBroadcast + XNotifyGetNext", NotifyRun<0, false>, NotifyRun<1, false>, Args({}), Args({}));
+  own("XNotifyBroadcast + NtWaitForSingleObjectEx + XNotifyGetNext", NotifyRun<0, true>, NotifyRun<1, true>, Args({}), Args({}));
   ROW(XamVoiceSubmitPacket, {0, 0, 0});
   NATIVE_ONLY(XamInputGetCapabilities, Args({0, 1, g_out}));
   ROW(XMsgStartIORequestEx, {0xFB, 0x58001, 0, g_in + 0x80, 16});
@@ -709,11 +743,53 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
     g_messages[3] = {1, {{0xB0018, modify_b, 16}}};
     g_messages[4] = {2, {{0xB0012, join_b, 20}, {0xB0013, join_b, 20}}};
     for (int side = 0; side < 2; ++side) Call(g_message[side], Args({0xFB, 0xB0010, 0, create_b, 28}));
-    add("XSessionCreate + Delete", MessageRun<0, 0>, MessageRun<0, 1>, Args({}));
-    add("XSessionCreate+Start+End+Delete", MessageRun<1, 0>, MessageRun<1, 1>, Args({}));
-    add("XSessionGetDetails", MessageRun<2, 0>, MessageRun<2, 1>, Args({}));
-    add("XSessionModify", MessageRun<3, 0>, MessageRun<3, 1>, Args({}));
-    add("XSessionJoin + XSessionLeave", MessageRun<4, 0>, MessageRun<4, 1>, Args({}));
+    // The messages by the names db/system_calls.json gives them; the sequences the session table needs, then one row each
+    // for the calls that answer without state.
+    add("XSessionCreate (0xB0010) + XSessionDelete", MessageRun<0, 0>, MessageRun<0, 1>, Args({}));
+    add("XSessionStart (0xB0014) + XSessionEnd", MessageRun<1, 0>, MessageRun<1, 1>, Args({}));
+    add("XSessionGetDetails (0xB001D)", MessageRun<2, 0>, MessageRun<2, 1>, Args({}));
+    add("XSessionModify (0xB0018)", MessageRun<3, 0>, MessageRun<3, 1>, Args({}));
+    add("XSessionJoin (0xB0012) + XSessionLeave", MessageRun<4, 0>, MessageRun<4, 1>, Args({}));
+    {
+      const uint32_t migrate = g_in + 0x8C0, moved = g_in + 0x980;
+      Store32(migrate, b), Store32(migrate + 4, moved), Store32(migrate + 8, 0);
+      Store32(migrate + 12, 0), Store32(migrate + 16, 0), Store32(migrate + 20, 0);
+      add("XSessionMigrateHost (0xB001E)", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"),
+          Args({0xFB, 0xB001E, 0, migrate, 24}));
+      const uint32_t zeros = g_in + 0xA00, mute = g_in + 0xA40, stats = g_in + 0xA80, specs = g_in + 0xB00;
+      for (uint32_t at = 0; at < 0x100; at += 4) Store32(zeros + at, 0);
+      Store32(specs, 1);
+      Store32(stats + 12, 1), Store32(stats + 16, specs), Store32(stats + 20, 24), Store32(stats + 24, g_out);
+      const struct {
+        const char* name;
+        uint32_t id, length;
+      } live[] = {{"XLiveBaseGetLogonId (0x58004)", 0x58004, 0},    {"XOnlineGetNatType (0x58006)", 0x58006, 0},
+                  {"XOnlineGetServiceInfo (0x58007)", 0x58007, 0},  {"XLiveBase message (0x58009)", 0x58009, 16},
+                  {"XLiveBase message (0x58017)", 0x58017, 0},      {"XLiveBase message (0x58019)", 0x58019, 0},
+                  {"XLiveBase message (0x5801E)", 0x5801E, 0},      {"XFriendsCreateEnumerator (0x58020)", 0x58020, 0},
+                  {"XInviteGetAcceptedInfo (0x58023)", 0x58023, 0}, {"XLiveBase message (0x58032)", 0x58032, 0},
+                  {"XLiveBase message (0x58035)", 0x58035, 0},      {"XLiveBase message (0x58044)", 0x58044, 0}};
+      for (const auto& m : live) {
+        add(m.name, __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, m.id, zeros, m.length}));
+      }
+      add("XLiveBase message (0x5800E)", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"),
+          Args({0xFC, 0x5800E, mute, g_out}));
+      const struct {
+        const char* name;
+        uint32_t id, length, buffer;
+      } xgi[] = {{"XSessionSearch (0xB0016)", 0xB0016, 32, zeros},
+                 {"XSessionArbitrationRegister (0xB001A)", 0xB001A, 32, zeros},
+                 {"XSessionSearchByID (0xB001B)", 0xB001B, 20, zeros},
+                 {"XSessionSearchEx (0xB001C)", 0xB001C, 36, zeros},
+                 {"XSessionModifySkill (0xB001F)", 0xB001F, 16, zeros},
+                 {"XUserResetStatsView (0xB0020)", 0xB0020, 8, zeros},
+                 {"XUserReadStats (0xB0021)", 0xB0021, 28, stats},
+                 {"XSessionWriteStats (0xB0025)", 0xB0025, 24, zeros},
+                 {"XSessionFlushStats (0xB0026)", 0xB0026, 16, zeros}};
+      for (const auto& m : xgi) {
+        add(m.name, __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, m.id, 0, m.buffer, m.length}));
+      }
+    }
   }
 #undef ROW
 #undef OWN

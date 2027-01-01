@@ -1,0 +1,212 @@
+xam_abi_bench: process affinity mask 0xF00
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 50969
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000018 listen 0, event F800001C
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F8000010
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  (ABI floor)                          |       1.42 |       1.42       0.0    0.00 |      1.0x
+  (bound: clock read)                  |      16.91 |      16.91       0.0    0.00 |      1.0x
+  (bound: lock + unlock)               |       7.22 |       7.25       0.0    0.00 |      1.0x
+  (bound: zero 4 KB)                   |      27.07 |      27.07       0.0    0.00 |      1.0x
+  (bound: package exists)              |    4817.59 |    4850.36       0.0    0.00 |      1.0x
+  (bound: exists + create folder)      |  228962.50 |  227451.22     176.0    1.00 |      1.0x
+  (bound: socket + no UDP reset + closesocket) |   10338.55 |   10424.10       0.0    0.00 |      1.0x
+  (bound: setsockopt)                  |     350.04 |     348.83       0.0    0.00 |      1.0x
+  (bound: ioctlsocket)                 |     379.16 |     381.42       0.0    0.00 |      1.0x
+  (bound: select)                      |     884.18 |     881.32       0.0    0.00 |      1.0x
+  (bound: getsockname)                 |    1014.04 |    1013.57       0.0    0.00 |      1.0x
+  (bound: sendto + recvfrom)           |    4494.46 |    4522.80       0.0    0.00 |      1.0x
+  (bound: connect)                     |    1977.00 |    1954.29       0.0    0.00 |      1.0x
+  XNotifyGetNext                       |      25.70 |       5.47       0.0    0.00 |      4.7x
+  XamNotifyCreateListener + NtClose    |     591.90 |     110.24       8.0    1.00 |      5.4x
+  XNotifyBroadcast + XNotifyGetNext    |      93.42 |      50.71       0.0    0.00 |      1.8x
+  XNotifyBroadcast + NtWaitForSingleObjectEx + XNotifyGetNext |     577.48 |      64.55       0.0    0.00 |      8.9x
+  XNotifyPositionUI                    |       1.59 |       1.99       0.0    0.00 |      0.8x
+  (bound: getsockopt)                  |      27.13 |      28.08       0.0    0.00 |      1.0x
+  (bound: listen)                      |      22.64 |      23.07       0.0    0.00 |      1.0x
+  (bound: shutdown)                    |     376.84 |     374.79       0.0    0.00 |      1.0x
+xam_abi_bench: against the (ABI floor), 1.39 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       1.42 |       1.42 |     98 |      1.0x | =
+  (bound: clock read)                  |      16.91 |      16.91 |      8 |     12.1x | r3 2C6F3C0C/2C6F3D9C
+  (bound: lock + unlock)               |       7.22 |       7.25 |     19 |      5.2x | =
+  (bound: zero 4 KB)                   |      27.07 |      27.07 |      5 |     19.4x | =
+  (bound: package exists)              |    4817.59 |    4850.36 |      0 |   3458.4x | =
+  (bound: exists + create folder)      |  228962.50 |  227451.22 |      0 | 164366.5x | =
+  (bound: socket + no UDP reset + closesocket) |   10338.55 |   10424.10 |      0 |   7421.8x | =
+  (bound: setsockopt)                  |     350.04 |     348.83 |      0 |    251.3x | =
+  (bound: ioctlsocket)                 |     379.16 |     381.42 |      0 |    272.2x | =
+  (bound: select)                      |     884.18 |     881.32 |      0 |    634.7x | =
+  (bound: getsockname)                 |    1014.04 |    1013.57 |      0 |    728.0x | =
+  (bound: sendto + recvfrom)           |    4494.46 |    4522.80 |      0 |   3226.5x | =
+  (bound: connect)                     |    1977.00 |    1954.29 |      0 |   1419.2x | =
+  XNotifyGetNext                       |      25.70 |       5.47 |     25 |     18.4x | -
+  XamNotifyCreateListener + NtClose    |     591.90 |     110.24 |      1 |    424.9x | -
+  XNotifyBroadcast + XNotifyGetNext    |      93.42 |      50.71 |      3 |     67.1x | -
+  XNotifyBroadcast + NtWaitForSingleObjectEx + XNotifyGetNext |     577.48 |      64.55 |      2 |    414.6x | -
+  XNotifyPositionUI                    |       1.59 |       1.99 |     70 |      1.1x | =
+  (bound: getsockopt)                  |      27.13 |      28.08 |      5 |     19.5x | =
+  (bound: listen)                      |      22.64 |      23.07 |      6 |     16.3x | =
+  (bound: shutdown)                    |     376.84 |     374.79 |      0 |    270.5x | =
+xam_abi_bench: Any360 allocated per call 0.13 B in 0.0100 allocations over 2324628 timed calls
+xam_abi_bench: done
+xam_abi_bench: process affinity mask 0xF00
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 55052
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000018 listen 0, event F800001C
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F8000010
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  (ABI floor)                          |       2.48 |       2.06       0.0    0.00 |      1.2x
+  (bound: clock read)                  |      17.00 |      17.09       0.0    0.00 |      1.0x
+  (bound: lock + unlock)               |       8.26 |       7.21       0.0    0.00 |      1.1x
+  (bound: zero 4 KB)                   |      27.90 |      27.76       0.0    0.00 |      1.0x
+  (bound: package exists)              |    4761.64 |    4756.21       0.0    0.00 |      1.0x
+  (bound: exists + create folder)      |  228524.05 |  228657.58     176.0    1.00 |      1.0x
+  (bound: socket + no UDP reset + closesocket) |   10697.58 |   10241.25       0.0    0.00 |      1.0x
+  (bound: setsockopt)                  |     355.04 |     355.09       0.0    0.00 |      1.0x
+  (bound: ioctlsocket)                 |     374.60 |     373.19       0.0    0.00 |      1.0x
+  (bound: select)                      |     877.75 |     868.40       0.0    0.00 |      1.0x
+  (bound: getsockname)                 |    1003.34 |    1003.03       0.0    0.00 |      1.0x
+  (bound: sendto + recvfrom)           |    4471.80 |    4553.52       0.0    0.00 |      1.0x
+  (bound: connect)                     |    1955.87 |    1950.29       0.0    0.00 |      1.0x
+  XamShowDeviceSelectorUI              |     258.75 |      61.73       0.0    0.00 |      4.2x
+  (bound: getsockopt)                  |      27.82 |      27.84       0.0    0.00 |      1.0x
+  (bound: listen)                      |      23.43 |      23.29       0.0    0.00 |      1.0x
+  (bound: shutdown)                    |     383.29 |     379.78       0.0    0.00 |      1.0x
+xam_abi_bench: against the (ABI floor), 1.41 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       2.48 |       2.06 |     68 |      1.8x | =
+  (bound: clock read)                  |      17.00 |      17.09 |      8 |     12.1x | r3 6FCCFA9C/6FCCFE20
+  (bound: lock + unlock)               |       8.26 |       7.21 |     20 |      5.9x | =
+  (bound: zero 4 KB)                   |      27.90 |      27.76 |      5 |     19.8x | =
+  (bound: package exists)              |    4761.64 |    4756.21 |      0 |   3384.2x | =
+  (bound: exists + create folder)      |  228524.05 |  228657.58 |      0 | 162419.4x | =
+  (bound: socket + no UDP reset + closesocket) |   10697.58 |   10241.25 |      0 |   7603.1x | =
+  (bound: setsockopt)                  |     355.04 |     355.09 |      0 |    252.3x | =
+  (bound: ioctlsocket)                 |     374.60 |     373.19 |      0 |    266.2x | =
+  (bound: select)                      |     877.75 |     868.40 |      0 |    623.8x | =
+  (bound: getsockname)                 |    1003.34 |    1003.03 |      0 |    713.1x | =
+  (bound: sendto + recvfrom)           |    4471.80 |    4553.52 |      0 |   3178.3x | =
+  (bound: connect)                     |    1955.87 |    1950.29 |      0 |   1390.1x | =
+  XamShowDeviceSelectorUI              |     258.75 |      61.73 |      2 |    183.9x | out
+  (bound: getsockopt)                  |      27.82 |      27.84 |      5 |     19.8x | =
+  (bound: listen)                      |      23.43 |      23.29 |      6 |     16.7x | =
+  (bound: shutdown)                    |     383.29 |     379.78 |      0 |    272.4x | =
+xam_abi_bench: Any360 allocated per call 0.05 B in 0.0003 allocations over 2094363 timed calls
+xam_abi_bench: done
+xam_abi_bench: process affinity mask 0xF00
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 55048
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000018 listen 0, event F800001C
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F8000010
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  (ABI floor)                          |       2.10 |       1.76       0.0    0.00 |      1.2x
+  (bound: clock read)                  |      17.00 |      16.91       0.0    0.00 |      1.0x
+  (bound: lock + unlock)               |       7.71 |       7.49       0.0    0.00 |      1.0x
+  (bound: zero 4 KB)                   |      27.90 |      27.76       0.0    0.00 |      1.0x
+  (bound: package exists)              |    4761.84 |    4776.75       0.0    0.00 |      1.0x
+  (bound: exists + create folder)      |  227501.67 |  225412.20     176.0    1.00 |      1.0x
+  (bound: socket + no UDP reset + closesocket) |   10249.04 |   10395.52       0.0    0.00 |      1.0x
+  (bound: setsockopt)                  |     348.38 |     348.33       0.0    0.00 |      1.0x
+  (bound: ioctlsocket)                 |     375.53 |     376.37       0.0    0.00 |      1.0x
+  (bound: select)                      |     867.31 |     859.93       0.0    0.00 |      1.0x
+  (bound: getsockname)                 |     995.78 |     999.99       0.0    0.00 |      1.0x
+  (bound: sendto + recvfrom)           |    4549.61 |    4511.37       0.0    0.00 |      1.0x
+  (bound: connect)                     |    1970.54 |    2010.41       0.0    0.00 |      1.0x
+  XamShowMessageBoxUIEx                |       4.50 |      60.73       0.0    0.00 |      0.1x
+  (bound: getsockopt)                  |      27.02 |      27.07       0.0    0.00 |      1.0x
+  (bound: listen)                      |      22.64 |      22.74       0.0    0.00 |      1.0x
+  (bound: shutdown)                    |     377.32 |     375.01       0.0    0.00 |      1.0x
+xam_abi_bench: against the (ABI floor), 1.40 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       2.10 |       1.76 |     80 |      1.5x | =
+  (bound: clock read)                  |      17.00 |      16.91 |      8 |     12.1x | r3 D8C56864/D8C56ABC
+  (bound: lock + unlock)               |       7.71 |       7.49 |     19 |      5.5x | =
+  (bound: zero 4 KB)                   |      27.90 |      27.76 |      5 |     19.9x | =
+  (bound: package exists)              |    4761.84 |    4776.75 |      0 |   3400.1x | =
+  (bound: exists + create folder)      |  227501.67 |  225412.20 |      0 | 162443.2x | =
+  (bound: socket + no UDP reset + closesocket) |   10249.04 |   10395.52 |      0 |   7318.1x | =
+  (bound: setsockopt)                  |     348.38 |     348.33 |      0 |    248.8x | =
+  (bound: ioctlsocket)                 |     375.53 |     376.37 |      0 |    268.1x | =
+  (bound: select)                      |     867.31 |     859.93 |      0 |    619.3x | =
+  (bound: getsockname)                 |     995.78 |     999.99 |      0 |    711.0x | =
+  (bound: sendto + recvfrom)           |    4549.61 |    4511.37 |      0 |   3248.6x | =
+  (bound: connect)                     |    1970.54 |    2010.41 |      0 |   1407.0x | =
+  XamShowMessageBoxUIEx                |       4.50 |      60.73 |      2 |      3.2x | =
+  (bound: getsockopt)                  |      27.02 |      27.07 |      5 |     19.3x | =
+  (bound: listen)                      |      22.64 |      22.74 |      6 |     16.2x | =
+  (bound: shutdown)                    |     377.32 |     375.01 |      0 |    269.4x | =
+xam_abi_bench: Any360 allocated per call 0.06 B in 0.0004 allocations over 2081376 timed calls
+xam_abi_bench: done
+xam_abi_bench: process affinity mask 0xF00
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 55056
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000018 listen 0, event F800001C
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F8000010
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  (ABI floor)                          |       2.09 |       1.77       0.0    0.00 |      1.2x
+  (bound: clock read)                  |      17.09 |      16.91       0.0    0.00 |      1.0x
+  (bound: lock + unlock)               |       7.74 |       7.12       0.0    0.00 |      1.1x
+  (bound: zero 4 KB)                   |      28.16 |      27.75       0.0    0.00 |      1.0x
+  (bound: package exists)              |    4695.96 |    4729.18       0.0    0.00 |      1.0x
+  (bound: exists + create folder)      |  229629.82 |  227600.00     176.0    1.00 |      1.0x
+  (bound: socket + no UDP reset + closesocket) |   10038.06 |   10427.83       0.0    0.00 |      1.0x
+  (bound: setsockopt)                  |     348.65 |     350.05       0.0    0.00 |      1.0x
+  (bound: ioctlsocket)                 |     371.94 |     374.62       0.0    0.00 |      1.0x
+  (bound: select)                      |     946.88 |     864.19       0.0    0.00 |      1.1x
+  (bound: getsockname)                 |     993.75 |     989.70       0.0    0.00 |      1.0x
+  (bound: sendto + recvfrom)           |    4516.80 |    4446.24       0.0    0.00 |      1.0x
+  (bound: connect)                     |    1964.30 |    1958.09       0.0    0.00 |      1.0x
+  XamShowSigninUI                      |      85.93 |      27.14       0.0    0.00 |      3.2x
+  (bound: getsockopt)                  |      27.88 |      27.85       0.0    0.00 |      1.0x
+  (bound: listen)                      |      24.29 |      24.18       0.0    0.00 |      1.0x
+  (bound: shutdown)                    |     376.81 |     376.81       0.0    0.00 |      1.0x
+xam_abi_bench: against the (ABI floor), 1.39 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       2.09 |       1.77 |     78 |      1.5x | =
+  (bound: clock read)                  |      17.09 |      16.91 |      8 |     12.3x | r3 EFBB810/EFBBA04
+  (bound: lock + unlock)               |       7.74 |       7.12 |     20 |      5.6x | =
+  (bound: zero 4 KB)                   |      28.16 |      27.75 |      5 |     20.2x | =
+  (bound: package exists)              |    4695.96 |    4729.18 |      0 |   3371.1x | =
+  (bound: exists + create folder)      |  229629.82 |  227600.00 |      0 | 164845.5x | =
+  (bound: socket + no UDP reset + closesocket) |   10038.06 |   10427.83 |      0 |   7206.1x | =
+  (bound: setsockopt)                  |     348.65 |     350.05 |      0 |    250.3x | =
+  (bound: ioctlsocket)                 |     371.94 |     374.62 |      0 |    267.0x | =
+  (bound: select)                      |     946.88 |     864.19 |      0 |    679.7x | =
+  (bound: getsockname)                 |     993.75 |     989.70 |      0 |    713.4x | =
+  (bound: sendto + recvfrom)           |    4516.80 |    4446.24 |      0 |   3242.5x | =
+  (bound: connect)                     |    1964.30 |    1958.09 |      0 |   1410.1x | =
+  XamShowSigninUI                      |      85.93 |      27.14 |      5 |     61.7x | =
+  (bound: getsockopt)                  |      27.88 |      27.85 |      5 |     20.0x | =
+  (bound: listen)                      |      24.29 |      24.18 |      6 |     17.4x | =
+  (bound: shutdown)                    |     376.81 |     376.81 |      0 |    270.5x | =
+xam_abi_bench: Any360 allocated per call 0.06 B in 0.0003 allocations over 2152116 timed calls
+xam_abi_bench: done

@@ -2249,6 +2249,210 @@ void MemoryTests() {
 // The file system on a temporary directory: a read-only "game" device and a writable "hdd" one.
 // The Win32 file calls XAM exports, on the same file system.
 // The local profile's gamertag and parental controls.
+// The page states against an eager model of them (a state, a protection and a region a page, cleared when released),
+// over random calls on one virtual and one physical 4 KB heap of 256 pages each: after every call, every page's queries.
+void MemoryModelTests() {
+  Fresh();
+  constexpr uint32_t kPages = 256, kSpan = kPages * 0x1000, kIo = 2 * kSpan;
+  constexpr uint8_t kNone = 0, kHeld = 1, kBacked = 3;
+  struct Page {
+    uint8_t state = kNone;
+    uint32_t start = 0, count = 0, first_protect = 0, protect = 0;
+  };
+  std::vector<uint8_t> memory(kIo + 0x1000);
+  const Guest g{memory.data()};
+  Memory().Reset({{0, kSpan, 0x1000, false}, {kSpan, kSpan, 0x1000, true}});
+  std::array<Page, kPages> heaps[2];
+  std::minstd_rand draw(1);
+  auto below = [&](uint32_t n) { return uint32_t(draw() % n); };
+  auto is_free = [&](int h, uint32_t start, uint32_t count) {
+    for (uint32_t p = start; p < start + count; ++p) {
+      if (heaps[h][p].state != kNone) return false;
+    }
+    return true;
+  };
+  // The first free window of `count` pages from either end; page 0 of a heap is never handed out. 0: none.
+  auto search = [&](int h, uint32_t count, bool top_down) -> uint32_t {
+    for (uint32_t i = 1; i + count <= kPages; ++i) {
+      const uint32_t start = top_down ? kPages - count - (i - 1) : i;
+      if (is_free(h, start, count)) return start;
+    }
+    return 0;
+  };
+  auto take = [&](int h, uint32_t start, uint32_t count, uint8_t state, uint32_t protect) {
+    for (uint32_t p = start; p < start + count; ++p) heaps[h][p] = {state, start, count, protect, protect};
+  };
+  auto release = [&](int h, uint32_t start) {
+    if (heaps[h][start].state == kNone || heaps[h][start].start != start || (h == 0 && start == 0)) return false;
+    for (uint32_t p = start, end = start + heaps[h][start].count; p < end && p < kPages; ++p) heaps[h][p] = {};
+    return true;
+  };
+  auto some_page = [&](int h) {
+    // Mostly a region's start, so releases succeed; else any page.
+    uint32_t p = below(kPages);
+    if (below(4) && heaps[h][p].state != kNone) p = heaps[h][p].start;
+    return p;
+  };
+  auto call = [&](uint32_t address, uint32_t size) {
+    g.Store32(kIo, address);
+    g.Store32(kIo + 4, size);
+  };
+  int differences = 0, releases = 0, allocations = 0;
+  for (int step = 0; step < 4000 && !differences; ++step) {
+    const uint32_t protect = below(3) ? kPageReadWrite : kPageReadOnly;
+    switch (below(9)) {
+      case 0: {  // reserve or commit where the manager likes
+        const uint32_t count = (1 + below(3)) * 16;
+        const bool top_down = below(2) != 0, commit = below(2) != 0;
+        const uint32_t start = search(0, count, top_down);
+        call(0, count * 0x1000);
+        const uint32_t status = Memory().AllocateVirtual(g, kIo, kIo + 4, (commit ? kMemCommit : kMemReserve) | (top_down ? kMemTopDown : 0), protect, 0);
+        differences += (status == 0) != (start != 0);
+        if (status == 0) {
+          differences += g.Load32(kIo) != start * 0x1000;
+          take(0, start, count, commit ? kBacked : kHeld, protect);
+          ++allocations;
+        }
+        break;
+      }
+      case 1: {  // reserve or commit at a base
+        const uint32_t start = 1 + below(kPages - 1), count = 1 + below(std::min(40u, kPages - start));
+        const bool commit = below(2) != 0;
+        const bool fits = commit || is_free(0, start, count);
+        call(start * 0x1000, count * 0x1000);
+        const uint32_t status = Memory().AllocateVirtual(g, kIo, kIo + 4, commit ? kMemCommit : kMemReserve, protect, 0);
+        differences += (status == 0) != fits;
+        if (!fits) break;
+        for (uint32_t p = start; p < start + count; ++p) {
+          Page& page = heaps[0][p];
+          if (page.state == kNone) {
+            page = {commit ? kBacked : kHeld, start, count, protect, protect};
+          } else if (commit && page.state == kHeld) {
+            page.state = kBacked, page.protect = protect;
+          }
+        }
+        break;
+      }
+      case 2: {  // release
+        const uint32_t start = some_page(0);
+        if (!start) break;
+        const uint32_t size = heaps[0][start].count * 0x1000;
+        const bool released = release(0, start);
+        call(start * 0x1000, 0);
+        const uint32_t status = Memory().FreeVirtual(g, kIo, kIo + 4, kMemRelease, 0);
+        differences += status != (released ? 0 : kStatusUnsuccessful) || (released && g.Load32(kIo + 4) != size);
+        releases += released;
+        break;
+      }
+      case 3: {  // decommit
+        const uint32_t start = 1 + below(kPages - 1), count = 1 + below(std::min(40u, kPages - start));
+        call(start * 0x1000, count * 0x1000);
+        differences += Memory().FreeVirtual(g, kIo, kIo + 4, kMemDecommit, 0) != 0;
+        for (uint32_t p = start; p < start + count; ++p) {
+          if (heaps[0][p].state == kBacked) heaps[0][p].state = kHeld;
+        }
+        break;
+      }
+      case 4: {  // MmSetAddressProtect, either heap
+        const int h = int(below(2));
+        const uint32_t start = some_page(h), count = 1 + below(20);
+        Memory().SetProtect(h * kSpan + start * 0x1000, count * 0x1000, protect);
+        for (uint32_t p = start; p < start + count && p < kPages; ++p) {
+          if (heaps[h][p].state != kNone) heaps[h][p].protect = protect;
+        }
+        break;
+      }
+      case 5: {  // NtProtectVirtualMemory
+        const uint32_t start = some_page(0), count = 1 + below(4);
+        bool committed = start + count <= kPages;
+        for (uint32_t p = start; committed && p < start + count; ++p) committed = heaps[0][p].state == kBacked;
+        call(start * 0x1000, count * 0x1000);
+        const uint32_t status = Memory().ProtectVirtual(g, kIo, kIo + 4, protect, kIo + 8);
+        differences += status != (committed ? 0 : 0xC000002D);
+        if (!committed) break;
+        differences += g.Load32(kIo + 8) != heaps[0][start].protect;
+        for (uint32_t p = start; p < start + count; ++p) heaps[0][p].protect = protect;
+        break;
+      }
+      case 6: {  // MmAllocatePhysicalMemoryEx: top down
+        const uint32_t count = 1 + below(below(4) ? 12 : 90);
+        const uint32_t start = search(1, count, true);
+        const uint32_t address = Memory().AllocatePhysical(g, 0, count * 0x1000, protect, 0, 0xFFFFFFFF, 0);
+        differences += address != (start ? kSpan + start * 0x1000 : 0);
+        if (address) take(1, start, count, kBacked, protect), ++allocations;
+        break;
+      }
+      case 7: {  // pages the other allocator holds: the free ones become a committed region, either heap
+        const int h = int(below(2));
+        const uint32_t start = 1 + below(kPages - 1), count = 1 + below(std::min(6u, kPages - start));
+        Memory().MarkForeign(h * kSpan + start * 0x1000, count * 0x1000);
+        for (uint32_t p = start; p < start + count; ++p) {
+          if (heaps[h][p].state == kNone) heaps[h][p] = {kBacked, start, count, kPageReadWrite, kPageReadWrite};
+        }
+        break;
+      }
+      default: {  // MmFreePhysicalMemory
+        const uint32_t start = some_page(1);
+        releases += release(1, start);
+        Memory().FreePhysical(0, kSpan + start * 0x1000);
+        break;
+      }
+    }
+    uint32_t used_physical = 0, reserved_virtual = 0;
+    for (int h = 0; h < 2; ++h) {
+      for (uint32_t p = 0; p < kPages; ++p) {
+        const Page& page = heaps[h][p];
+        const uint32_t address = h * kSpan + p * 0x1000;
+        RegionInfo info;
+        differences += !Memory().QueryRegion(address, info);
+        uint32_t run = 0;
+        if (page.state == kNone) {
+          while (p + run < kPages && heaps[h][p + run].state == kNone) ++run;
+          differences += info.state != kMemFree || info.allocation_base || info.protect || info.allocation_size;
+        } else {
+          while (p + run < kPages && p + run < page.start + page.count && heaps[h][p + run].start == page.start &&
+                 heaps[h][p + run].state == page.state && heaps[h][p + run].protect == page.protect) {
+            ++run;
+          }
+          differences += info.state != (page.state == kBacked ? kMemCommit : kMemReserve) || info.protect != page.protect ||
+                         info.allocation_base != h * kSpan + page.start * 0x1000 || info.allocation_protect != page.first_protect ||
+                         info.allocation_size != page.count * 0x1000;
+          used_physical += h == 1, reserved_virtual += h == 0 ? 0x1000 : 0;
+        }
+        differences += info.region_size != run * 0x1000 || Memory().QueryProtect(address) != page.protect ||
+                       Memory().QueryAllocationSize(address) != page.count * 0x1000;
+      }
+    }
+    g.Store32(kIo + 0x100, 104);
+    differences += Memory().QueryStatistics(g, kIo + 0x100) != 0 || g.Load32(kIo + 0x100 + 20) != reserved_virtual ||
+                   g.Load32(kIo + 0x100 + 12) != 0x20000 - 0x100 - used_physical;
+    if (differences) std::printf("memory model: different at step %d\n", step);
+  }
+  CHECK(differences == 0);
+  CHECK(releases > 100 && allocations > 100);
+  // A release tells the shared owner once, with the region's base; a refused release tells it nothing.
+  static std::vector<uint32_t> released;
+  released.clear();
+  MemoryManager::SharedOwner owner;
+  owner.claim = [](uint32_t, uint32_t, uint32_t, void*) { return true; };
+  owner.release = [](uint32_t address, void*) { released.push_back(address); };
+  Memory().Reset({{0, kSpan, 0x1000, false}, {kSpan, kSpan, 0x1000, true}});
+  Memory().SetSharedOwner(owner);
+  call(0, 0x30000);
+  CHECK(Memory().AllocateVirtual(g, kIo, kIo + 4, kMemCommit, kPageReadWrite, 0) == 0);
+  const uint32_t region = g.Load32(kIo);
+  call(region, 0);
+  CHECK(Memory().FreeVirtual(g, kIo, kIo + 4, kMemRelease, 0) == 0 && released == std::vector<uint32_t>{region});
+  call(region, 0);
+  CHECK(Memory().FreeVirtual(g, kIo, kIo + 4, kMemRelease, 0) == kStatusUnsuccessful && released.size() == 1);
+  const uint32_t block = Memory().AllocatePhysical(g, 0, 0x5000, kPageReadWrite, 0, 0xFFFFFFFF, 0);
+  Memory().FreePhysical(0, block);
+  Memory().FreePhysical(0, block);
+  CHECK(block && released == (std::vector<uint32_t>{region, block}));
+  Memory().SetSharedOwner({});
+  Memory().Reset();
+}
+
 void UserProfileTests() {
   Fresh();
   XamState().Reset();
@@ -3301,7 +3505,7 @@ void XamMessageTests() {
   CHECK(lines.size() == 4);
   CHECK(lines.size() == 4 && lines[0] == "xam: message 0x0005800F to app 0xFC: not known, E_FAIL as the reference" &&
         lines[1] == "xam: message 0x0050001F to app 0xF4: no such app, E_NOTFOUND as the reference");
-  XamState().MsgInProcessCall(g, 0xFC, 0x58006, buf, 0);  // a known id logs nothing
+  XamState().MsgInProcessCall(g, 0xFC, 0x58037, buf, 0);  // a row whose answer is known logs nothing
   CHECK(lines.size() == 4);
   // Overlapped: completes at once, its event set, the call pending; failure: length 0xFFFFFFFF.
   CHECK(Objects().CreateEvent(g, out, 0, 0, 0) == 0);
@@ -7376,6 +7580,7 @@ int main(int argc, char** argv) {
   VariableTests();
   UserProfileTests();
   MemoryTests();
+  MemoryModelTests();
   SchedulerTests();
   ThreadCreatorTests();
   StackTests();

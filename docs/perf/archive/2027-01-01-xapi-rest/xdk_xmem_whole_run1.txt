@@ -1,0 +1,17 @@
+XMemDecompress, ns a stream (median of 7), host allocations a stream
+  XMemDecompress (fable2, text, 200000 bytes) | 707560 | 224430 0.0 0.00 | 3.15x
+    text, 200000 bytes: host FDI 340990, the decoder alone 209650
+  XMemDecompress (fable2, code, 150000 bytes) | 1210493 | 460678 0.0 0.00 | 2.63x
+    code, 150000 bytes: host FDI 469789, the decoder alone 429156
+  XMemDecompress (fable2, repeats, 300000 bytes) | 555985 | 170954 0.0 0.00 | 3.25x
+    repeats, 300000 bytes: host FDI 279423, the decoder alone 178192
+  XMemDecompress (fable2, texture blocks, 131849 bytes) | 1085419 | 453226 0.0 0.00 | 2.39x
+    texture blocks, 131849 bytes: host FDI 559058, the decoder alone 473584
+  XMemDecompress (fable2, random, 70000 bytes) | 82032 | 21703 0.0 0.00 | 3.78x
+    random, 70000 bytes: host FDI 67232, the decoder alone 21898
+  XMemDecompress (fable2, one frame, 32768 bytes) | 117863 | 25928 0.0 0.00 | 4.55x
+    one frame, 32768 bytes: host FDI 53876, the decoder alone 25720
+  XMemDecompress (fable2, two frames, 65536 bytes) | 531927 | 167800 0.0 0.00 | 3.17x
+    two frames, 65536 bytes: host FDI 183519, the decoder alone 170542
+  XMemDecompress (fable2, small, 1000 bytes) | 13394 | 3752 0.0 0.00 | 3.57x
+    small, 1000 bytes: host FDI 5813, the decoder alone 4301

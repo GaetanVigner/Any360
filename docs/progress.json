@@ -5,23 +5,25 @@
   "version": "0.10.0"
  },
  "system_calls": {
-  "total": 2947,
-  "used_by_titles": 508,
-  "native": 945,
+  "total": 2957,
+  "used_by_titles": 518,
+  "native": 943,
   "ported": 0,
-  "runnable": 945,
-  "uncertain": 0,
+  "runnable": 943,
+  "uncertain": 36,
   "proof": {
-   "unrecorded": 943
+   "unrecorded": 941,
+   "uncertain": 36
   },
   "by_state": {
-   "native": 945,
-   "stub": 1992,
+   "native": 943,
+   "uncertain": 36,
+   "stub": 1968,
    "missing": 10
   },
   "by_library": {
    "crt": 2,
-   "xam": 1768,
+   "xam": 1778,
    "xbdm": 255,
    "xboxkrnl": 922
   }
@@ -82,7 +84,7 @@
  },
  "xdk": {
   "total": 343,
-  "native": 274,
+  "native": 276,
   "title_code": 50,
   "ported": 0,
   "unnamed_by_title": {
@@ -212,7 +214,7 @@
      "total": 556,
      "ported": 146,
      "100x": 1,
-     "limit": 59,
+     "limit": 0,
      "waiting": 1,
      "optional": ""
     },
@@ -228,7 +230,7 @@
      "total": 595,
      "ported": 43,
      "100x": 0,
-     "limit": 17,
+     "limit": 11,
      "waiting": 1,
      "optional": ""
     },
@@ -278,7 +280,7 @@
      "total": 1636,
      "ported": 86,
      "100x": 0,
-     "limit": 44,
+     "limit": 0,
      "waiting": 0,
      "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     },
@@ -294,7 +296,7 @@
      "total": 1091,
      "ported": 46,
      "100x": 0,
-     "limit": 13,
+     "limit": 8,
      "waiting": 10,
      "optional": "SIMPSONS_ANY360 (configured with SIMPSONS_ANY360_DIR)"
     },
@@ -336,7 +338,7 @@
      "total": 1436,
      "ported": 69,
      "100x": 1,
-     "limit": 29,
+     "limit": 1,
      "waiting": 0,
      "optional": ""
     },
@@ -344,7 +346,7 @@
      "total": 762,
      "ported": 25,
      "100x": 0,
-     "limit": 10,
+     "limit": 6,
      "waiting": 0,
      "optional": ""
     },
@@ -394,7 +396,7 @@
      "total": 564,
      "ported": 75,
      "100x": 0,
-     "limit": 38,
+     "limit": 0,
      "waiting": 1,
      "optional": ""
     },
@@ -410,7 +412,7 @@
      "total": 359,
      "ported": 23,
      "100x": 0,
-     "limit": 11,
+     "limit": 5,
      "waiting": 1,
      "optional": ""
     },
@@ -452,7 +454,7 @@
      "total": 538,
      "ported": 42,
      "100x": 0,
-     "limit": 26,
+     "limit": 0,
      "waiting": 0,
      "optional": ""
     },
@@ -468,7 +470,7 @@
      "total": 389,
      "ported": 32,
      "100x": 0,
-     "limit": 9,
+     "limit": 4,
      "waiting": 2,
      "optional": ""
     },
@@ -510,7 +512,7 @@
      "total": 1231,
      "ported": 17,
      "100x": 0,
-     "limit": 3,
+     "limit": 0,
      "waiting": 0,
      "optional": ""
     },
@@ -518,7 +520,7 @@
      "total": 861,
      "ported": 44,
      "100x": 0,
-     "limit": 14,
+     "limit": 9,
      "waiting": 1,
      "optional": ""
     },
@@ -568,7 +570,7 @@
      "total": 558,
      "ported": 39,
      "100x": 0,
-     "limit": 27,
+     "limit": 0,
      "waiting": 0,
      "optional": ""
     },
@@ -584,7 +586,7 @@
      "total": 371,
      "ported": 34,
      "100x": 0,
-     "limit": 12,
+     "limit": 5,
      "waiting": 1,
      "optional": ""
     },
@@ -626,7 +628,7 @@
      "total": 1042,
      "ported": 23,
      "100x": 0,
-     "limit": 3,
+     "limit": 0,
      "waiting": 1,
      "optional": ""
     },
@@ -642,7 +644,7 @@
      "total": 924,
      "ported": 50,
      "100x": 0,
-     "limit": 15,
+     "limit": 10,
      "waiting": 4,
      "optional": ""
     },
@@ -684,7 +686,7 @@
      "total": 408,
      "ported": 11,
      "100x": 0,
-     "limit": 6,
+     "limit": 0,
      "waiting": 0,
      "optional": ""
     },
@@ -758,7 +760,7 @@
      "total": 516,
      "ported": 18,
      "100x": 0,
-     "limit": 8,
+     "limit": 5,
      "waiting": 0,
      "optional": ""
     },
@@ -766,7 +768,7 @@
      "total": 410,
      "ported": 6,
      "100x": 0,
-     "limit": 2,
+     "limit": 0,
      "waiting": 0,
      "optional": ""
     },
@@ -800,7 +802,7 @@
      "total": 571,
      "ported": 99,
      "100x": 1,
-     "limit": 59,
+     "limit": 0,
      "waiting": 1,
      "optional": ""
     },
@@ -816,7 +818,7 @@
      "total": 564,
      "ported": 40,
      "100x": 0,
-     "limit": 16,
+     "limit": 9,
      "waiting": 2,
      "optional": ""
     },
@@ -824,7 +826,7 @@
      "total": 225,
      "ported": 10,
      "100x": 0,
-     "limit": 4,
+     "limit": 2,
      "waiting": 0,
      "optional": ""
     },
@@ -858,7 +860,7 @@
      "total": 531,
      "ported": 98,
      "100x": 0,
-     "limit": 3,
+     "limit": 0,
      "waiting": 0,
      "optional": ""
     },
@@ -874,7 +876,7 @@
      "total": 299,
      "ported": 33,
      "100x": 0,
-     "limit": 14,
+     "limit": 8,
      "waiting": 0,
      "optional": ""
     },
@@ -932,7 +934,7 @@
      "total": 700,
      "ported": 45,
      "100x": 0,
-     "limit": 10,
+     "limit": 6,
      "waiting": 6,
      "optional": ""
     },
@@ -982,7 +984,7 @@
      "total": 513,
      "ported": 35,
      "100x": 0,
-     "limit": 8,
+     "limit": 6,
      "waiting": 3,
      "optional": ""
     },
@@ -1024,15 +1026,15 @@
    "total": 80793,
    "ported": 1386,
    "100x": 5,
-   "limit": 474,
+   "limit": 109,
    "waiting": 44
   }
  },
  "titles": {
   "burnoutparadise": {
-   "imports": 314,
+   "imports": 317,
    "imports_native": 294,
-   "mvp_total": 276,
+   "mvp_total": 279,
    "mvp_native": 256,
    "mnemonics": 379,
    "instructions": 3900166,
@@ -1046,10 +1048,10 @@
    "mvp_sites_native": 4139
   },
   "codbo": {
-   "imports": 281,
-   "imports_native": 256,
-   "mvp_total": 259,
-   "mvp_native": 234,
+   "imports": 285,
+   "imports_native": 255,
+   "mvp_total": 263,
+   "mvp_native": 233,
    "mnemonics": 322,
    "instructions": 1306463,
    "sdk": "0.8.0",
@@ -1057,14 +1059,14 @@
    "source": "",
    "description": "",
    "sites": 1171,
-   "sites_native": 1171,
+   "sites_native": 1170,
    "mvp_sites": 1141,
-   "mvp_sites_native": 1141
+   "mvp_sites_native": 1140
   },
   "crackdown": {
-   "imports": 272,
+   "imports": 275,
    "imports_native": 249,
-   "mvp_total": 250,
+   "mvp_total": 253,
    "mvp_native": 227,
    "mnemonics": 340,
    "instructions": 2667844,
@@ -1078,9 +1080,9 @@
    "mvp_sites_native": 1504
   },
   "fable2": {
-   "imports": 271,
+   "imports": 274,
    "imports_native": 254,
-   "mvp_total": 249,
+   "mvp_total": 252,
    "mvp_native": 232,
    "mnemonics": 349,
    "instructions": 4500085,
@@ -1094,10 +1096,10 @@
    "mvp_sites_native": 2112
   },
   "farcry3": {
-   "imports": 339,
-   "imports_native": 321,
-   "mvp_total": 299,
-   "mvp_native": 286,
+   "imports": 343,
+   "imports_native": 320,
+   "mvp_total": 303,
+   "mvp_native": 285,
    "mnemonics": 377,
    "instructions": 6911471,
    "sdk": "0.10.0",
@@ -1105,14 +1107,14 @@
    "source": "",
    "description": "",
    "sites": 3171,
-   "sites_native": 3162,
+   "sites_native": 3161,
    "mvp_sites": 3110,
-   "mvp_sites_native": 3110
+   "mvp_sites_native": 3109
   },
   "forza2": {
-   "imports": 286,
+   "imports": 289,
    "imports_native": 266,
-   "mvp_total": 250,
+   "mvp_total": 253,
    "mvp_native": 230,
    "mnemonics": 326,
    "instructions": 1951981,
@@ -1126,9 +1128,9 @@
    "mvp_sites_native": 3498
   },
   "gta4": {
-   "imports": 256,
+   "imports": 259,
    "imports_native": 237,
-   "mvp_total": 233,
+   "mvp_total": 236,
    "mvp_native": 214,
    "mnemonics": 320,
    "instructions": 2316491,
@@ -1142,9 +1144,9 @@
    "mvp_sites_native": 1211
   },
   "mirrorsedge": {
-   "imports": 296,
+   "imports": 299,
    "imports_native": 275,
-   "mvp_total": 273,
+   "mvp_total": 276,
    "mvp_native": 252,
    "mnemonics": 338,
    "instructions": 3276176,
@@ -1158,10 +1160,10 @@
    "mvp_sites_native": 1642
   },
   "nfsmw": {
-   "imports": 371,
-   "imports_native": 327,
-   "mvp_total": 329,
-   "mvp_native": 285,
+   "imports": 374,
+   "imports_native": 325,
+   "mvp_total": 332,
+   "mvp_native": 283,
    "mnemonics": 349,
    "instructions": 2041401,
    "sdk": "0.10.0",
@@ -1169,15 +1171,15 @@
    "source": "",
    "description": "",
    "sites": 2278,
-   "sites_native": 2251,
+   "sites_native": 2249,
    "mvp_sites": 2184,
-   "mvp_sites_native": 2157
+   "mvp_sites_native": 2155
   },
   "simpsons": {
-   "imports": 338,
-   "imports_native": 317,
-   "mvp_total": 298,
-   "mvp_native": 277,
+   "imports": 341,
+   "imports_native": 316,
+   "mvp_total": 301,
+   "mvp_native": 276,
    "mnemonics": 337,
    "instructions": 2938197,
    "sdk": "0.8.0",
@@ -1185,9 +1187,9 @@
    "source": "",
    "description": "",
    "sites": 4697,
-   "sites_native": 4696,
+   "sites_native": 4695,
    "mvp_sites": 4635,
-   "mvp_sites_native": 4634
+   "mvp_sites_native": 4633
   },
   "sonic06": {
    "imports": 156,
@@ -1222,9 +1224,9 @@
    "mvp_sites_native": 4872
   },
   "svr2009": {
-   "imports": 288,
+   "imports": 294,
    "imports_native": 267,
-   "mvp_total": 252,
+   "mvp_total": 258,
    "mvp_native": 231,
    "mnemonics": 309,
    "instructions": 1749160,
@@ -1238,10 +1240,10 @@
    "mvp_sites_native": 2114
   },
   "tdu": {
-   "imports": 348,
-   "imports_native": 302,
-   "mvp_total": 323,
-   "mvp_native": 277,
+   "imports": 351,
+   "imports_native": 300,
+   "mvp_total": 326,
+   "mvp_native": 275,
    "mnemonics": 302,
    "instructions": 1999820,
    "sdk": "0.10.0",
@@ -1249,9 +1251,9 @@
    "source": "",
    "description": "",
    "sites": 2314,
-   "sites_native": 2289,
+   "sites_native": 2287,
    "mvp_sites": 2280,
-   "mvp_sites_native": 2255
+   "mvp_sites_native": 2253
   }
  },
  "toolkit": {

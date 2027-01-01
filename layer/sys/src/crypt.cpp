@@ -1263,8 +1263,6 @@ uint32_t XeCryptBnQwNeRsaKeyGen(Guest g, uint32_t bits, uint32_t exponent, uint3
   return 1;
 }
 
-uint32_t XeKeysQwNeRsaPrvCrypt(uint32_t, uint32_t, uint32_t) { return 0xC0000001; }
-
 // --- step 12: MD5, HMAC-MD5, streamed HMAC-SHA-1, one-call SHA-256, single DES (source: Xenia Canary's
 // xboxkrnl_crypt.cc for the states and answers; RFC 1321, RFC 2202, FIPS 180-4 and FIPS 81 for the results) ---
 

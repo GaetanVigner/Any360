@@ -324,12 +324,111 @@ void Tests() {
   CHECK(g_decompress_calls == 1);
 }
 
+// --- the one-shot XMemDecompress ---
+
+// The title's one-shot form: a codec word other than 1 fails, the chunks decoded, or a variant the verify must see.
+int g_whole_calls = 0;
+void WholeOwn(PPCContext& ctx, uint8_t*) {
+  ++g_whole_calls;
+  const uint32_t context = ctx.r3.u32, dest = ctx.r4.u32, written_at = ctx.r5.u32, source = ctx.r6.u32,
+                 bytes = ctx.r7.u32;
+  ctx.r3.u64 = kFailed;
+  if (Get32(context + 4) == 1) {
+    ctx.r3.u64 = 0;
+    uint32_t size = 0;
+    if (dest >= kArena && dest < kArena + kSize && any360::sys::XMemDecompressedSize(At(source), bytes, size) &&
+        any360::sys::XMemDecompressWhole(Get32(context + 24), At(dest), At(source), bytes)) {
+      if (g_wrong == Wrong::kByte && size) *At(dest) ^= 1;
+      Put32(written_at, g_wrong == Wrong::kWritten ? size + 1 : size);
+    }
+    if (g_wrong == Wrong::kRead) ctx.r3.u64 = 1;
+  }
+  Clobber(ctx);
+}
+
+struct Whole {
+  uint32_t r3, written;
+};
+Whole DecompressWhole(uint32_t context, uint32_t dest, uint32_t source, uint32_t bytes) {
+  Put32(kWords, 0xABCD1234);
+  PPCContext ctx{};
+  ctx.r3.u64 = context, ctx.r4.u64 = dest, ctx.r5.u64 = kWords, ctx.r6.u64 = source, ctx.r7.u64 = bytes;
+  XMemDecompress(ctx, nullptr, &WholeOwn);
+  return {ctx.r3.u32, Get32(kWords)};
+}
+
+void WholeTests() {
+  std::printf("  one-shot\n");
+  std::fflush(stdout);
+  Bytes data(0x8000 + 999);
+  std::mt19937 rng(4);
+  for (auto& b : data) b = uint8_t(rng());
+  Bytes stream = Stream(data);
+  stream.insert(stream.end(), 5, 0);
+  const uint32_t bytes = uint32_t(stream.size()), context = kContextA;
+  Put32(context + 4, 1), Put32(context + 8, 0x40000000), Put32(context + 24, 0x20000);
+  std::memcpy(At(kSource), stream.data(), stream.size());
+  g_mode = Mode::kNative;
+  const auto run = [&](uint32_t dest, uint32_t size) {
+    std::memset(At(kDest), 0, data.size() + 16);
+    g_whole_calls = 0;
+    return DecompressWhole(context, dest, kSource, size);
+  };
+  Whole r = run(kDest, bytes);
+  CHECK(r.r3 == 0 && r.written == data.size() && g_whole_calls == 0);
+  CHECK(Bytes(At(kDest), At(kDest) + data.size()) == data);
+  for (uint32_t size = 0; size <= 5; ++size) {
+    r = run(kDest, size);
+    CHECK(r.r3 == 0 && r.written == 0 && g_whole_calls == 0);
+  }
+  Put32(context + 4, 2);
+  r = run(kDest, bytes);
+  CHECK(r.r3 == kFailed && r.written == 0xABCD1234 && g_whole_calls == 0);
+  Put32(context + 4, 1);
+  // The title's code runs: a stream context, a window the decoder does not cover, ranges that meet or are not plain, a
+  // chunk cut short, a corrupt chunk.
+  Put32(context + 8, 0x40000001);
+  run(kDest, bytes);
+  CHECK(g_whole_calls == 1);
+  Put32(context + 8, 0x40000000);
+  Put32(context + 24, 0x30000);
+  run(kDest, bytes);
+  CHECK(g_whole_calls == 1);
+  Put32(context + 24, 0x20000);
+  g_whole_calls = 0;
+  DecompressWhole(context, kSource + 16, kSource, bytes);
+  CHECK(g_whole_calls == 1);
+  std::memcpy(At(kSource), stream.data(), stream.size());
+  run(0x7F000000u, bytes);
+  CHECK(g_whole_calls == 1);
+  run(kDest, bytes - 100);
+  CHECK(g_whole_calls == 1);
+  At(kSource)[3] = 0;
+  run(kDest, bytes);
+  CHECK(g_whole_calls == 1);
+  std::memcpy(At(kSource), stream.data(), stream.size());
+
+  g_mode = Mode::kVerify;
+  for (const Wrong wrong : {Wrong::kNone, Wrong::kByte, Wrong::kWritten, Wrong::kRead}) {
+    g_wrong = wrong;
+    const Counters before = GetCounters();
+    r = run(kDest, bytes);
+    const Counters after = GetCounters();
+    CHECK(g_whole_calls == 1);
+    CHECK(after.verified == before.verified + 1);
+    CHECK(after.different == before.different + (wrong == Wrong::kNone ? 0 : 1));
+  }
+  g_wrong = Wrong::kNone;
+  g_mode = Mode::kNative;
+}
+
 }  // namespace
 
 int main() {
   g_memory.base = g_arena.data() - kArena;
   g_memory.physical_offset = 0;
   Tests();
+  WholeTests();
   std::printf("host_xdk_xmem_tests: %ld checks, %d failing\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
 }

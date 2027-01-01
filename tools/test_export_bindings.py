@@ -11,14 +11,12 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from gen_host_binding import export_names  # noqa: E402
+
 HOST = ROOT / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' / 'host'
-EXPORTS = ROOT / 'layer' / 'sys' / 'ppc' / 'exports.cpp'
 # Exports no list binds, each with its reason.
 EXCEPTIONS = {}
-
-
-def exports():
-    return [n for n in re.findall(r'ANY360_SYS_EXPORT\((\w+)\)', EXPORTS.read_text(encoding='utf-8')) if n != 'name']
 
 
 def bound():
@@ -37,7 +35,7 @@ def bound():
 class ExportBindings(unittest.TestCase):
     def test_every_export_bound_once_or_excepted(self):
         lists = bound()
-        names = exports()
+        names = export_names()
         unbound = [n for n in names if n not in lists and n not in EXCEPTIONS]
         self.assertEqual(unbound, [], 'exports no list binds (bind them, or add them to EXCEPTIONS with the reason)')
         twice = {n: l for n, l in lists.items() if len(l) > 1}

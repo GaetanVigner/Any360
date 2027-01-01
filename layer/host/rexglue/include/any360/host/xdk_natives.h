@@ -83,7 +83,7 @@ enum class Function : uint32_t {
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
   kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kD3dCreateTexture,
   kXAudioXmaSubmit, kXAudioI3dl2Process, kXMemDecompressStream, kQueryPerformanceCounter, kQsort,
-  kInflateFast123, kLzmaDecodeReal, kCount
+  kInflateFast123, kLzmaDecodeReal, kXMemDecompress, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -142,6 +142,12 @@ void XMemCreateDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunctio
 void XMemResetDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original);
 void XMemDestroyDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original);
 void XMemDecompressStream(PPCContext& ctx, uint8_t* base, GuestFunction original);
+// The XDK's one-shot XMemDecompress (any360/sys/xmem_stream.h: XMemDecompressWhole): r3 the context, r4 the
+// destination, r5 where the bytes written go, r6 the source, r7 its size; r3 0, or 0x80004005 for a context whose codec
+// word (+4) is not 1. The title's code runs a stream context (flags, +8, bit 0), ranges that are not plain memory or
+// that meet, and chunks or a window the native does not take, over what a corrupt chunk left. Verify and measure as
+// XMemDecompressStream's.
+void XMemDecompress(PPCContext& ctx, uint8_t* base, GuestFunction original);
 // And for the C runtime's atan2 and pow (CrtAtan2, CrtPow below): `function` one of the two.
 void RunCrtMath2Slow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original,
                      const any360::xdk::CrtAtan2Build& atan2, const any360::xdk::CrtPowBuild& pow);

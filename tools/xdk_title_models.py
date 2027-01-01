@@ -10,6 +10,7 @@ folder.
   xapi_kernel  tools/xapi_kernel.py's     xdk_xapi_kernel_tests, xdk_xapi_kernel_bench
   lzma_decode  LzmaDec_DecodeReal         xdk_lzma_decode_tests, xdk_lzma_decode_bench
   lua_gc       luaC_step and its callees  xdk_lua_gc_tests, xdk_lua_gc_bench
+  xapi_text    MultiByteToWideChar        xdk_xapi_text_tests, xdk_xapi_text_bench
 A callee of such a function is not modelled: its model calls ANY360_PPC_MODEL_EXTERNAL, which the program defines
 (xapi_kernel's are: its shapes hold them).
 
@@ -28,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import ppc_model  # noqa: E402
 import xapi_kernel  # noqa: E402
+import xapi_text  # noqa: E402
 import xdk_crt  # noqa: E402
 from d3d_texture_models import folders  # noqa: E402
 
@@ -35,6 +37,7 @@ from d3d_texture_models import folders  # noqa: E402
 SETS = {'crt_qsort': (b'// stwu r1,-416(r1)', {'qsort': 0}),
         'xapi_clock': (b'// mftb ', {'QueryPerformanceCounter': 1, 'QueryPerformanceCounter (once)': 0}),
         'lzma_decode': (b'// lhz r7,1606(r27)', {'LzmaDec_DecodeReal': 0}),
+        'xapi_text': (b'// cmplwi cr6,r3,65001', {}),
         'lua_gc': (b'// addi r11,r11,-1024', {
             'luaC_step': 0, 'singlestep': 1, 'propagatemark': 2, 'traversetable': 3, 'traverseproto': 4, 'traverseclosure': 5, 'traversestack': 6,
             'reallymarkobject': 7, 'sweeplist': 8, 'luaT_gettm': 9, 'luaH_getstr': 10, 'strchr': 11})}
@@ -109,23 +112,29 @@ def title_part(name, title, out):
         part['here'] = True
         own = name == 'xapi_kernel'
         functions = ppc_model.functions(str(folder)) if own else None
-        found = xapi_kernel.find(functions) if own else find(folder, name, UNBOUND.get(name))
+        if name == 'xapi_text':
+            found = [(a, table) for a, _, table in xapi_text.find(folder)]
+        else:
+            found = xapi_kernel.find(functions) if own else find(folder, name, UNBOUND.get(name))
         if not found:
             continue
         space = 'title_%s_%s_%s' % (name, title, re.sub(r'\W', '_', folder.name))
         header = 'xdk_%s_model_%s_%s.h' % (name, title, folder.name)
         functions = functions or ppc_model.functions(str(folder))
         roots = ['%08X' % a for a, _ in found]
-        callees = [] if own else sorted({c for r in roots
+        # xapi_text's converter is modelled with the function that calls it.
+        callees = [] if own or name == 'xapi_text' else sorted({c for r in roots
                                           for c in re.findall(r'\bsub_([0-9A-F]{8})\(ctx, base\)', functions[r])}
                                          - set(roots))
         subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py')] +
                        [v for c in callees for v in ('--external', c)] +
                        [str(folder), space, str(out / header)] + roots, check=True)
         part['includes'].append('#include "%s"' % header)
-        part['rows'] += ['    {"%s", "%s", 0x%08Xu, %d, &any360::xdk::reference::%s::sub_%08X},'
-                         % (title, folder.name, a, xapi_kernel.NAMES.index(kind) if own else SETS[name][1][kind], space, a)
-                         for a, kind in found]
+        # xapi_text's flag is the address of its build's table.
+        flag = (lambda kind: 'int(0x%08Xu)' % kind) if name == 'xapi_text' else (
+            lambda kind: str(xapi_kernel.NAMES.index(kind) if own else SETS[name][1][kind]))
+        part['rows'] += ['    {"%s", "%s", 0x%08Xu, %s, &any360::xdk::reference::%s::sub_%08X},'
+                         % (title, folder.name, a, flag(kind), space, a) for a, kind in found]
     part_file(name, title, out).write_text(json.dumps(part), encoding='utf-8')
 
 

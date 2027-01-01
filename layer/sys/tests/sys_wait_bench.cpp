@@ -25,7 +25,7 @@
 // Processor time is QueryThreadCycleTime over the thread's cycles a nanosecond of a spin measured at start. "asleep" is
 // 1 - processor time / time inside the waits (time ready and not running counts as asleep).
 //
-//   sys_wait_bench [sections] [affinity mask, hexadecimal]
+//   sys_wait_bench [sections] [affinity mask, hexadecimal] [critical section spin before sleeping, ns]
 #include <rex/ppc.h>
 #include <rex/runtime.h>
 #include <rex/system/kernel_state.h>
@@ -56,6 +56,7 @@
 #include "any360/sys/precise_wait.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/spin_pacer.h"
+#include "any360/sys/threading.h"
 #include "any360/sys/timer_resolution.h"
 
 #include <windows.h>
@@ -1083,6 +1084,7 @@ int main(int argc, char** argv) {
   std::setvbuf(stdout, nullptr, _IONBF, 0);
   if (argc > 1) g_sections = argv[1];
   if (argc > 2) g_affinity = DWORD_PTR(std::strtoull(argv[2], nullptr, 16));
+  if (argc > 3) sys::SetSectionSpin(nanoseconds(std::strtoull(argv[3], nullptr, 10)));
   const std::filesystem::path root = std::filesystem::temp_directory_path() / "any360-sys-wait-bench";
   std::filesystem::create_directories(root);
   rex::Runtime runtime(root);

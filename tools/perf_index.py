@@ -40,6 +40,9 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   benches' form (a call, its floors: dependency chain and operations at throughput).
 - xdk_xmem_stream_run*.txt: XMemDecompressStream a stream against the title's recompiled code through the ABI
   (xdk_xmem_stream_builds_tests_<title> <image> bench).
+- xdk_xmem_whole_run*.txt, xdk_xapi_bench_run*.txt: the one-shot XMemDecompress (xdk_xmem_whole_builds_tests_<title>
+  <image> bench), MultiByteToWideChar and XAPI's functions over one kernel call (xdk_xapi_text_bench,
+  xdk_xapi_kernel_bench), each against the title's own function.
 - xdk_zlib_123_bench_forza2_*_run*.txt: zlib 1.2.3's inflate_fast against Forza 2's recompiled code by the call's
   symbols, with its lower bound (xdk_zlib_123_builds_tests_<title> bench; the other titles' files are the notes').
 - *bench.txt: the lines "<test>: <function>[, <case>]: <n> ns a call, <n> allocations and <n> bytes a call" the input and
@@ -83,6 +86,12 @@ def abi_rows(path):
             yield (name.strip(), 'through the ABI'), {'ns': float(ns), 'bytes': float(size), 'allocs': float(allocs),
                                                       'versus': 'original' if original else None,
                                                       'versus_ns': number(original)}
+
+
+def title_rows(path):
+    """abi_rows of a title's own function: a system call of the same name stubbed by the reference is not it."""
+    for key, row in abi_rows(path):
+        yield key, dict(row, title_code=True)
 
 
 BOUND_ROW = re.compile(rf'^  (.+?)\s+\|\s+(abi|direct)\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+\|\s+'
@@ -472,6 +481,7 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('xdk_zlib_123_bench_forza2_*_run*.txt', zlib_rows),
            ('host_d3d_texture_run*.txt', abi_rows), ('xdk_d3d_binder_variants_run*.txt', abi_rows),
            ('xdk_xmem_stream_run*.txt', abi_rows),
+           ('xdk_xmem_whole_run*.txt', title_rows), ('xdk_xapi_bench_run*.txt', title_rows),
            ('*bench.txt', call_rows), ('lionhead_huffman_bench_run*.txt', abi_rows),
            ('lionhead_noise_shaping_bench_run*.txt', abi_rows), ('draws-[0-9]*.txt', own_draw_rows),
            ('times/draws-[0-9]*.txt', own_draw_rows), ('times/flush-*.txt', flush_rows)]
@@ -517,6 +527,16 @@ def reference_stubs():
 # A row is at its limit only when its measure is within this factor of its bound; further off, it is open.
 LIMIT_FACTOR = 1.5
 
+# A bound that counts the console's own form is not a limit: its byte order, its registers and stack copied, its calling
+# convention, a host instruction a PowerPC instruction. Removing them is Any360's work, so the function stays open.
+CONSOLE_FORM = re.compile(r"big-endian|byte.?swap|\bABI\b|call floor|^floor \+|host pointer call|the field's own work|"
+                          r"the handler's frame|guest state|register file|PPCContext|PowerPC|context loads?\b|back chain|lr store|callees alone|the override", re.I)
+CONSOLE_FORM_STATUS = "open (its bound counts the console's form)"
+
+
+def counts_console_form(name, basis):
+    return name.endswith('(translated instruction)') or bool(CONSOLE_FORM.search(basis))
+
 
 def limit_status(speed, ceiling, of_bound, versus=None, differs=''):
     if versus == 'stub':
@@ -538,9 +558,43 @@ def limit_status(speed, ceiling, of_bound, versus=None, differs=''):
     return 'limit < 100x' if ceiling < 100 else 'at limit'
 
 
+def retired_measures(path=None):
+    """(function, measure) -> (the measure that replaces it, the version) from docs/perf/retired_measures.txt, one
+    `function | measure | replaced by | version` a line."""
+    path = path or ROOT / 'docs' / 'perf' / 'retired_measures.txt'
+    retired = {}
+    if path.exists():
+        for line in path.read_text(encoding='utf-8-sig').splitlines():
+            if not line.strip() or line.startswith('#'):
+                continue
+            cells = [c.strip() for c in line.split('|')]
+            if len(cells) != 4 or not all(cells):
+                raise SystemExit(f'perf index: retired_measures.txt: not `function | measure | replaced by | version`: {line}')
+            retired[cells[0], cells[1]] = cells[2], cells[3]
+    return retired
+
+
+def retire(rows, retired):
+    """Labels the listed rows "retired"; a listed row whose replacement has no measure of its own is an error."""
+    measured = {(r['function'], r['measure']) for r in rows}
+    for (name, measure), (replacement, version) in retired.items():
+        if (name, replacement) not in measured or (name, replacement) in retired:
+            raise SystemExit(f'perf index: {name} ({measure}) is retired for "{replacement}", which is not measured')
+        if (name, measure) not in measured:
+            print(f'perf index: retired row without a measure: {name} ({measure})')
+    for r in rows:
+        if (r['function'], r['measure']) in retired:
+            r['limit'] = 'retired'
+            r['replaced_by'], r['retired_in'] = retired[r['function'], r['measure']]
+
+
+def counted(rows):
+    return [r for r in rows if r['limit'] != 'retired']
+
+
 def status_counts(rows):
     groups = {'100x': 0, 'limit < 100x': 0, 'at limit': 0, 'limit, no reference': 0, 'open': 0, 'differs': 0, 'stub': 0, 'not bound': 0, 'without a bound': 0}
-    for r in rows:
+    for r in counted(rows):
         status = r['limit']
         key = ('without a bound' if not status else 'open' if status.startswith('open')
                else 'differs' if status.startswith('differs') else status)
@@ -549,7 +603,7 @@ def status_counts(rows):
 
 
 def index_row(name, measure, r, first, limits, stubs):
-    if r['versus'] == 'original' and name.split(' ')[0] in stubs:
+    if r['versus'] == 'original' and not r.get('title_code') and name.split(' ')[0] in stubs:
         r = dict(r, versus='stub')
     speed = None if r['versus'] == 'stub' else r['versus_ns'] / r['ns'] if r.get('versus_ns') and r['ns'] else None
     row = {'function': name, 'measure': measure, 'ns': r['ns'], 'bytes': r['bytes'], 'allocs': r['allocs'],
@@ -558,12 +612,15 @@ def index_row(name, measure, r, first, limits, stubs):
     ceiling = of_bound = None
     differs = ''
     if limit:
+        refused = counts_console_form(name, limit['bound_basis'])
         ceiling = r['versus_ns'] / limit['bound_ns'] if speed and limit['bound_ns'] else None
         measured = r['ns']
         of_bound = 100 * limit['bound_ns'] / measured if measured else None
         differs = limit.get('differs', '')
-        row.update(limit, ceiling=ceiling, of_bound=of_bound)
+        row.update(limit, ceiling=None if refused else ceiling, of_bound=of_bound)
     row['limit'] = limit_status(speed, ceiling, of_bound, r['versus'], differs)
+    if row['limit'].startswith(('limit', 'at limit')) and refused:
+        row['limit'] = CONSOLE_FORM_STATUS
     return row
 
 
@@ -591,6 +648,7 @@ def main():
     rows = []
     for (name, measure), r in sorted(latest.items(), key=lambda kv: (kv[0][0].lower(), kv[0][1])):
         rows.append(index_row(name, measure, r, first[(name, measure)], limits, stubs))
+    retire(rows, retired_measures())
     out = ROOT / 'docs' / 'perf'
     (out / 'functions.json').write_text(json.dumps(rows, indent=0, separators=(',', ':')) + '\n', encoding='utf-8')
 
@@ -605,14 +663,17 @@ def main():
           'Speed = versus / Any360 (> 1: Any360 faster). `first` is the folder that measured it first: where it was '
           'ported or last changed in its own step, with its NOTES.md.', '',
           'Bound: the lower bound of the function\'s latest LIMITS.md (bound ns, from the bandwidth, the dependency '
-          'chain, the uops or the call floor); ceiling = versus ns / bound ns, the most speed any rewrite could reach; '
+          'chain or the uops); ceiling = versus ns / bound ns, the most speed any rewrite could reach; '
           '% of bound = bound ns / the latest measure. Limit: 100x (speed >= 100); stub (the original does no work, '
           'docs/perf/reference_stubs.txt: no speed, no ceiling); differs: <reason> (the LIMITS.md row\'s Differs '
           'column: the two sides do not do the same work); open (slower than ...) when slower than what it is compared '
           f'with; limit < 100x (ceiling under 100) or at limit (ceiling 100 or more) only with the measure within '
           f'{LIMIT_FACTOR}x of the bound; limit, no reference (a bound but nothing to compare with) within the same factor; '
-          f'open otherwise.', '',
-          f'{len({r["function"] for r in rows})} functions, {len(rows)} measures; ' + status_counts(rows) + '.', '',
+          f'open otherwise. A bound that counts the console\'s form (its byte order, registers, stack, calling convention, '
+          f'or a host instruction a PowerPC instruction) is not a limit: no ceiling, and the function is open. retired: '
+          f'listed in [retired_measures.txt](retired_measures.txt), replaced by another measure of the function, counted '
+          f'nowhere.', '',
+          f'{len({r["function"] for r in counted(rows)})} functions, {len(counted(rows))} measures; ' + status_counts(rows) + '.', '',
           '| function | measure | ns | B a call | allocs a call | versus | versus ns | speed | bound ns | ceiling | '
           '% of bound | limit | latest | first |',
           '|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|---|']
@@ -624,7 +685,8 @@ def main():
                   f'[{r["archive"]}](archive/{r["archive"]}/) | [{r["first"]}](archive/{r["first"]}/) |')
     (out / 'FUNCTIONS.md').write_text('\n'.join(md) + '\n', encoding='utf-8')
     print(f'perf index: {status_counts(rows)}')
-    print(f'perf index: {len({r["function"] for r in rows})} functions, {len(rows)} measures')
+    print(f'perf index: {len({r["function"] for r in counted(rows)})} functions, {len(counted(rows))} measures, '
+          f'{len(rows) - len(counted(rows))} retired')
 
 
 if __name__ == '__main__':

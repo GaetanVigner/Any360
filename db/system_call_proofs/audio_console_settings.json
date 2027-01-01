@@ -1,0 +1,8 @@
+{
+  "XAudioGetDuckerLevel": {"contract": "uncertain", "unknown": "the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which applies the inverse as a linear gain with a -48 dB floor", "unit": ["sys_title_rest_tests"]},
+  "XAudioGetDuckerThreshold": {"contract": "uncertain", "unknown": "the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which compares it with a block mean square", "unit": ["sys_title_rest_tests"]},
+  "XAudioGetDuckerAttackTime": {"contract": "uncertain", "unknown": "the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which reads seconds", "unit": ["sys_title_rest_tests"]},
+  "XAudioGetDuckerReleaseTime": {"contract": "uncertain", "unknown": "the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which reads seconds", "unit": ["sys_title_rest_tests"]},
+  "XAudioGetDuckerHoldTime": {"contract": "uncertain", "unknown": "the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which reads seconds", "unit": ["sys_title_rest_tests"]},
+  "XAudioSetSpeakerConfig": {"contract": "uncertain", "unknown": "what the console changes and returns is not known: Uplay's browser passes 0x80000000 and later XGetAudioFlags' value and reads no result; nothing done and r3 as it was, as before", "unit": ["sys_title_rest_tests"]}
+}

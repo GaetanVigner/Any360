@@ -1122,9 +1122,6 @@ ANY360_REXGLUE_BIND_SYSTEM(NetDll_XNetQosGetListenStats, kXam)
 #ifndef ANY360_REXGLUE_SKIP_NetDll_XNetGetOpt
 ANY360_REXGLUE_BIND_SYSTEM(NetDll_XNetGetOpt, kXam)
 #endif
-#ifndef ANY360_REXGLUE_SKIP_NetDll_XNetSetOpt
-ANY360_REXGLUE_BIND_SYSTEM(NetDll_XNetSetOpt, kXam)
-#endif
 #ifndef ANY360_REXGLUE_SKIP_XNetLogonGetMachineID
 ANY360_REXGLUE_BIND_SYSTEM(XNetLogonGetMachineID, kXam)
 #endif
@@ -2085,6 +2082,9 @@ ANY360_REXGLUE_BIND_SYSTEM(XeKeysHmacSha, kStateless)
 #ifndef ANY360_REXGLUE_SKIP_XeKeysObscureKey
 ANY360_REXGLUE_BIND_SYSTEM(XeKeysObscureKey, kStateless)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XeKeysAesCbc
+ANY360_REXGLUE_BIND_SYSTEM(XeKeysAesCbc, kStateless)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XeKeysAesCbcUsingKey
 ANY360_REXGLUE_BIND_SYSTEM(XeKeysAesCbcUsingKey, kStateless)
 #endif
@@ -2490,6 +2490,9 @@ ANY360_REXGLUE_BIND_SYSTEM(XamQueryLiveHiveW, kStateless)
 #ifndef ANY360_REXGLUE_SKIP_XamSwapDisc
 ANY360_REXGLUE_BIND_SYSTEM(XamSwapDisc, kStateless)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XAudioSetSpeakerConfig
+ANY360_REXGLUE_BIND_SYSTEM(XAudioSetSpeakerConfig, kAudio)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XAudioEnableDucker
 ANY360_REXGLUE_BIND_SYSTEM(XAudioEnableDucker, kAudio)
 #endif
@@ -2591,4 +2594,79 @@ ANY360_REXGLUE_BIND_HANDLE(NtQueryTimer, kObjects, r3)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_NtQueryIoCompletion
 ANY360_REXGLUE_BIND_HANDLE(NtQueryIoCompletion, kObjects, r3)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XNetSetOpt
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XNetSetOpt, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLoadConfigParams
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLoadConfigParams, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpSaveConfigParams
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpSaveConfigParams, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpConfigUPnP
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpConfigUPnP, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpConfig
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpConfig, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpGetConfigStatus
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpGetConfigStatus, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLoadMachineAccount
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLoadMachineAccount, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpSaveMachineAccount
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpSaveMachineAccount, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpCapture
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpCapture, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpEthernetInterceptSetCallbacks
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpEthernetInterceptSetCallbacks, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpEthernetInterceptXmit
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpEthernetInterceptXmit, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpEthernetInterceptRecv
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpEthernetInterceptRecv, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLogonGetQFlags
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLogonGetQFlags, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLogonSetQFlags
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLogonSetQFlags, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLogonSetQEvent
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLogonSetQEvent, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLogonClearQEvent
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLogonClearQEvent, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLogonGetQVals
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLogonGetQVals, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLogonSetQVals
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLogonSetQVals, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpLogonSetPState
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpLogonSetPState, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpGetVlanXboxName
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpGetVlanXboxName, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpSetVlanXboxName
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpSetVlanXboxName, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpGetActiveSocketList
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpGetActiveSocketList, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpNoteSystemTime
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpNoteSystemTime, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpRegisterKeyForCallerType
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpRegisterKeyForCallerType, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XnpUnregisterKeyForCallerType
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XnpUnregisterKeyForCallerType, kXam)
 #endif

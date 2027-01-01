@@ -1,0 +1,43 @@
+sys_memory_bench: medians of single calls through the PowerPC ABI; the reference's host allocations are not seen by the meter (its heap is in its DLL)
+  call                                                             |    original |      Any360    B/call  allocs |     speed
+  NtAllocateVirtualMemory 4 KB fresh, commit at a base             |      2280.0 |       690.0       0.0    0.00 |     3.30x
+      the runtime's claim 0.0 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, commit at a base            |     18480.4 |      8000.2       0.0    0.00 |     2.31x
+      the runtime's claim 0.0 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, commit at a base             |    387238.4 |    202884.4       0.0    0.00 |     1.91x
+      the runtime's claim 0.0 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, commit at a base            |   4967597.7 |   2530154.8       0.0    0.00 |     1.96x
+      the runtime's claim 0.0 ns of it
+  NtAllocateVirtualMemory 4 KB fresh, commit at a base + write     |      1650.0 |       520.0       0.0    0.00 |     3.17x
+      the runtime's claim 0.0 ns of it
+  NtAllocateVirtualMemory 64 KB fresh, commit at a base + write    |     18120.4 |      9720.0       0.0    0.00 |     1.86x
+      the runtime's claim 0.0 ns of it
+  NtAllocateVirtualMemory 1 MB fresh, commit at a base + write     |    323017.0 |    147663.2       0.0    0.00 |     2.19x
+      the runtime's claim 0.0 ns of it
+  NtAllocateVirtualMemory 16 MB fresh, commit at a base + write    |   5082760.2 |   2309520.1       0.0    0.00 |     2.20x
+      the runtime's claim 0.0 ns of it
+  NtAllocateVirtualMemory 4 KB recycled, commit at a base          |      1070.0 |        90.0       0.0    0.00 |    11.89x
+      the runtime's claim 0.0 ns of it
+  NtFreeVirtualMemory 4 KB recycled, commit at a base              |        20.0 |        30.0       0.0    0.00 |     0.67x
+      the runtime's release 0.3 ns of it
+  NtAllocateVirtualMemory 4 KB recycled, commit at a base + write  |      1080.0 |        50.2       0.0    0.00 |    21.50x
+  NtFreeVirtualMemory 4 KB recycled, commit at a base, free after write |        20.0 |        10.0       0.0    0.00 |     2.00x
+  NtAllocateVirtualMemory 64 KB recycled, commit at a base         |      8680.2 |       800.0       0.0    0.00 |    10.85x
+      the runtime's claim 0.0 ns of it
+  NtFreeVirtualMemory 64 KB recycled, commit at a base             |        40.0 |        39.8       0.0    0.00 |     1.01x
+      the runtime's release 0.1 ns of it
+  NtAllocateVirtualMemory 64 KB recycled, commit at a base + write |      9430.2 |       710.0       0.0    0.00 |    13.28x
+  NtFreeVirtualMemory 64 KB recycled, commit at a base, free after write |        60.0 |        49.8       0.0    0.00 |     1.21x
+  NtAllocateVirtualMemory 1 MB recycled, commit at a base          |    158003.4 |      9180.2       0.0    0.00 |    17.21x
+      the runtime's claim 0.0 ns of it
+  NtFreeVirtualMemory 1 MB recycled, commit at a base              |       210.0 |       100.0       0.0    0.00 |     2.10x
+      the runtime's release 1.3 ns of it
+  NtAllocateVirtualMemory 1 MB recycled, commit at a base + write  |    159393.5 |     10910.2       0.0    0.00 |    14.61x
+  NtFreeVirtualMemory 1 MB recycled, commit at a base, free after write |       230.0 |       220.0       0.0    0.00 |     1.05x
+  NtAllocateVirtualMemory 16 MB recycled, commit at a base         |   2613266.6 |    150353.3       0.0    0.00 |    17.38x
+      the runtime's claim 0.0 ns of it
+  NtFreeVirtualMemory 16 MB recycled, commit at a base             |      2000.0 |      1340.0       0.0    0.00 |     1.49x
+      the runtime's release 93.3 ns of it
+  NtAllocateVirtualMemory 16 MB recycled, commit at a base + write |   2697798.5 |    178453.9       0.0    0.00 |    15.12x
+  NtFreeVirtualMemory 16 MB recycled, commit at a base, free after write |      2010.0 |      1420.0       0.0    0.00 |     1.42x
+sys_memory_bench: done, 0 failed calls

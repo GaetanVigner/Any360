@@ -322,6 +322,8 @@
   "qsort (second copy)": ["0.1.1554", "0.1.1492", "kCrtQsortFrame"],
   "QueryPerformanceCounter": ["0.1.1554", "0.1.1492", "XapiQueryPerformanceCounterOnce"],
   "XMemCpy": ["0.1.568", "0.1.1203", "XMemCpyAccepts"],
+  "MultiByteToWideChar": ["0.1.1580", "0.1.1580", "kUtf8Offsets"],
+  "XMemDecompress": ["0.1.1580", "0.1.1580", "XMemDecompress"],
   "XMemDecompressStream": ["0.1.1203", "0.1.1203", "kXMemFailed"],
   "XMemSet": ["0.1.568", "0.1.568", "XMemSetAccepts"],
   "zlib inflate_fast": ["0.1.568", "0.1.902", "StoreGprSaveFrom"],

@@ -20,6 +20,8 @@ def main():
     args = parser.parse_args()
     calls = json.loads((ROOT / 'db' / 'system_calls.json').read_text(encoding='utf-8'))
     exported = set(re.findall(r'ANY360_SYS_ENTRY\((\w+)\)', (ROOT / 'layer/sys/ppc/exports.cpp').read_text(encoding='utf-8')))
+    unknown = ROOT / 'layer/sys/include/any360/sys/unknown_calls.inc'  # exports.cpp's list includes it
+    exported |= set(re.findall(r'^ANY360_UNKNOWN_CALL\((\w+),', unknown.read_text(encoding='utf-8'), re.M))
     native = [c for c in calls if c['kind'] == 'function' and c['library'] in ('xboxkrnl', 'xam') and c['ordinal'] is not None
               and c['any360'] in ('native', 'uncertain')]
     missing = sorted({c['name'] for c in native} - exported)

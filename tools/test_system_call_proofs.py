@@ -37,11 +37,22 @@ class Proofs(unittest.TestCase):
         self.assertEqual(len(problems(KNOWN, 'NtB')), 1)  # its test does not name it
         self.assertEqual(len(proofs.problems({'NtC': KNOWN}, {'NtA'}, {'sys_a_tests': 'NtC'}, set())), 1)  # not provided
 
+    def test_a_message_is_named_with_its_id(self):
+        row = {'XSessionEnd (0xB0015)': {'contract': 'uncertain', 'unknown': 'the status', 'unit': ['sys_a_tests']}}
+        self.assertEqual(proofs.problems(row, set(row), {'sys_a_tests': '"XSessionEnd (0xB0015)"'}, set()), [])
+        self.assertEqual(len(proofs.problems(row, set(row), {'sys_a_tests': '"XSessionEnd (0xB0016)"'}, set())), 1)
+
     def test_a_call_is_in_one_family(self):
         with tempfile.TemporaryDirectory() as folder:
             for family in ('a', 'b'):
                 (Path(folder) / f'{family}.json').write_text(json.dumps({'NtA': KNOWN}), encoding='utf-8')
             self.assertRaises(ValueError, proofs.load, folder)
+
+    def test_a_call_is_named_once_in_a_file(self):
+        row = json.dumps(KNOWN)
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'a.json').write_text(f'{{"NtA": {row}, "NtA": {row}}}', encoding='utf-8')
+            self.assertRaisesRegex(ValueError, 'NtA', proofs.load, folder)
 
     def test_the_records(self):
         self.assertEqual(proofs.main(), 0)

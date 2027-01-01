@@ -68,8 +68,12 @@ void Xam::Reset() {
   host_ = {};
   title_ = {};
   guest_modules_.clear();
-  listeners_.clear();
-  system_ui_close_at_ = 0;
+  {
+    const ObjectManager::Section section(Objects());
+    listeners_.clear();
+    queued_ = 0;
+    system_ui_close_at_ = 0;
+  }
   enumerators_.clear();
   online_schema_ = 0;
   LocalSessions().Reset();
@@ -163,36 +167,48 @@ uint32_t Xam::GetOverlappedResult(Guest g, uint32_t overlapped, uint32_t length_
 
 void Xam::Notify(uint32_t id, uint32_t param) {
   const uint32_t area = (id >> 25) & 0x3F;
+  const ObjectManager::Section section(Objects());
   for (Listener& l : listeners_) {
-    if (l.mask & (1ull << area)) l.queue.emplace_back(id, param);
+    if (!(l.mask & (1ull << area))) continue;
+    l.queue.emplace_back(id, param);
+    ++queued_;
+    Objects().SetEvent(l.guest, l.object);
   }
 }
 
 void Xam::OpenSystemUi() {
-  const int64_t now = std::chrono::steady_clock::now().time_since_epoch().count();
-  int64_t due = system_ui_close_at_.load();
-  if (due && now >= due && system_ui_close_at_.compare_exchange_strong(due, 0)) Notify(kNotifySystemUi, 0);
+  using Clock = std::chrono::steady_clock;
+  const ObjectManager::Section section(Objects());
+  DeliverDueSystemUiClose();
+  const auto close = Clock::now() + std::chrono::duration_cast<Clock::duration>(system_ui_close_delay_);
+  system_ui_close_at_ = std::max<int64_t>(1, close.time_since_epoch().count());
+  Objects().CallAt(close, [] { XamState().DeliverDueSystemUiClose(); });
   Notify(kNotifySystemUi, 1);
-  system_ui_close_at_ = std::max<int64_t>(1, now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                                                     system_ui_close_delay_).count());
+  // The waits asleep on a listener sleep again, no later than the close.
+  for (const Listener& l : listeners_) Objects().SignalChanged(l.object);
 }
 
 void Xam::DeliverDueSystemUiClose() {
-  int64_t due = system_ui_close_at_.load();
+  const int64_t due = system_ui_close_at_.load();
   if (!due || std::chrono::steady_clock::now().time_since_epoch().count() < due) return;
-  if (system_ui_close_at_.compare_exchange_strong(due, 0)) Notify(kNotifySystemUi, 0);
+  const ObjectManager::Section section(Objects());
+  if (system_ui_close_at_.load() != due) return;
+  system_ui_close_at_ = 0;
+  Notify(kNotifySystemUi, 0);
 }
 
 bool Xam::OnClose(uint32_t object) {
   // An object is in each list once at most, and the one closed is most often the last made: searched from the end.
-  auto listener = std::find_if(listeners_.rbegin(), listeners_.rend(), [&](const Listener& l) { return l.object == object; });
-  if (listener != listeners_.rend()) {
-    listeners_.erase(std::next(listener).base());
+  auto enumerator = std::find_if(enumerators_.rbegin(), enumerators_.rend(), [&](const Enumerator& e) { return e.object == object; });
+  if (enumerator != enumerators_.rend()) {
+    enumerators_.erase(std::next(enumerator).base());
     return true;
   }
-  auto enumerator = std::find_if(enumerators_.rbegin(), enumerators_.rend(), [&](const Enumerator& e) { return e.object == object; });
-  if (enumerator == enumerators_.rend()) return false;
-  enumerators_.erase(std::next(enumerator).base());
+  const ObjectManager::Section section(Objects());
+  auto listener = std::find_if(listeners_.rbegin(), listeners_.rend(), [&](const Listener& l) { return l.object == object; });
+  if (listener == listeners_.rend()) return false;
+  queued_ -= uint32_t(listener->queue.size());
+  listeners_.erase(std::next(listener).base());
   return true;
 }
 
@@ -642,14 +658,18 @@ uint32_t Xam::UserGetDeviceContext(Guest g, uint32_t user, uint32_t context_out)
 }
 
 uint32_t Xam::NotifyCreateListener(Guest g, uint64_t mask, uint32_t) {
-  const uint32_t object = Objects().AllocatePlainObject(16, close_hook_);
+  const uint32_t object = Objects().AllocatePlainObject(kEventSize, close_hook_);
   if (!object) return 0;
-  std::memset(g.host(object), 0, 16);
-  Listener l{object, mask, {}};
+  Listener l{object, mask, g, {}};
   // A new listener first hears that the local profile is signed in.
   if (mask & 1) l.queue.emplace_back(kNotifySigninChanged, 1);
-  listeners_.push_back(std::move(l));
-  DeliverDueSystemUiClose();
+  Objects().InitializeEvent(g, object, kSynchronizationEvent, !l.queue.empty());
+  {
+    const ObjectManager::Section section(Objects());
+    queued_ += uint32_t(l.queue.size());
+    listeners_.push_back(std::move(l));
+    DeliverDueSystemUiClose();
+  }
   return Objects().OpenHandle(object);
 }
 
@@ -666,16 +686,27 @@ uint32_t Xam::NotifyGetNext(Guest g, uint32_t handle, uint32_t match_id, uint32_
   if (!id_ptr) return 0;
   g.Store32(id_ptr, 0);
   DeliverDueSystemUiClose();
-  Listener* l = FindListener(handle);
-  if (!l) return 0;
-  for (size_t i = 0; i < l->queue.size(); ++i) {
-    if (match_id && l->queue[i].first != match_id) continue;
-    g.Store32(id_ptr, l->queue[i].first);
-    if (param_ptr) g.Store32(param_ptr, l->queue[i].second);
-    l->queue.erase(l->queue.begin() + long(i));
-    return 1;
+  if (!queued_.load()) return 0;
+  std::pair<uint32_t, uint32_t> next;
+  {
+    const ObjectManager::Section section(Objects());
+    Listener* l = FindListener(handle);
+    if (!l) return 0;
+    const auto it = std::find_if(l->queue.begin(), l->queue.end(),
+                                 [&](const auto& queued) { return !match_id || queued.first == match_id; });
+    if (it == l->queue.end()) return 0;
+    next = *it;
+    l->queue.erase(it);
+    --queued_;
+    if (l->queue.empty()) {
+      Objects().ResetEvent(g, l->object);
+    } else {
+      Objects().SetEvent(g, l->object);
+    }
   }
-  return 0;
+  g.Store32(id_ptr, next.first);
+  if (param_ptr) g.Store32(param_ptr, next.second);
+  return 1;
 }
 
 // --- the local user -------------------------------------------------------------------------------------------------
@@ -989,6 +1020,7 @@ uint32_t Xam::TaskSchedule(Guest g, uint32_t callback, uint32_t message, uint32_
 }
 
 uint32_t Xam::ShowMessageBoxUI(Guest g, uint32_t result_ptr, uint32_t overlapped) {
+  OpenSystemUi();
   if (result_ptr) g.Store32(result_ptr, 0);  // the first button
   return Finish(g, overlapped, kErrorSuccess);
 }
@@ -2048,11 +2080,15 @@ uint32_t Xam::XNetStartup(Guest g, uint32_t params) {
 }
 
 uint32_t Xam::XNetGetOpt(Guest g, uint32_t option, uint32_t buffer, uint32_t size_ptr) {
-  constexpr uint32_t kWsaEInval = 10022, kWsaEMsgSize = 10040, kStartupParams = 1, kParamsSize = 13;
+  constexpr uint32_t kWsaEFault = 10014, kWsaEInval = 10022, kWsaEMsgSize = 10040, kStartupParams = 1, kParamsSize = 13;
   if (option != kStartupParams || !size_ptr) return kWsaEInval;
   if (g.Load32(size_ptr) < kParamsSize) {
     g.Store32(size_ptr, kParamsSize);
     return kWsaEMsgSize;
+  }
+  if (!buffer) {
+    xmsg::LogLineOnce("xam: XNetGetOpt: null value pointer, answer unknown, WSAEFAULT");
+    return kWsaEFault;
   }
   std::memset(g.host(buffer), 0, kParamsSize);
   if (!startup_params_.empty()) std::memcpy(g.host(buffer), startup_params_.data(), startup_params_.size());

@@ -168,7 +168,7 @@ uint32_t XeCryptBnQwNeRsaPrvCrypt(Guest g, uint32_t in, uint32_t out, uint32_t k
 uint32_t XeCryptBnQwNeRsaKeyGen(Guest g, uint32_t bits, uint32_t exponent, uint32_t pub, uint32_t prv);
 // XeKeysQwNeRsaPrvCrypt: the same with one of the console's private keys, which a host does not have:
 // STATUS_UNSUCCESSFUL, the output left as it was.
-uint32_t XeKeysQwNeRsaPrvCrypt(uint32_t key_number, uint32_t in, uint32_t out);
+inline uint32_t XeKeysQwNeRsaPrvCrypt(uint32_t, uint32_t, uint32_t) { return 0xC0000001; }
 // The same for a PKCS #1 signature (1, as the reference).
 uint32_t XeCryptBnDwLePkcs1Verify();
 // The console's keys are not available: STATUS_UNSUCCESSFUL, the buffer zeroed.

@@ -15,6 +15,7 @@ using Guest = void (*)(Ctx&, const Memory&);
 
 enum class Call {
 #define XAPI_IMPORTS(X) \
+  X(DbgBreakPoint, "xboxkrnl", 1) \
   X(KeDelayExecutionThread, "xboxkrnl", 90) \
   X(MmFreePhysicalMemory, "xboxkrnl", 189) \
   X(NtClearEvent, "xboxkrnl", 206) \
@@ -86,5 +87,6 @@ inline constexpr Native kNatives[] = {
     NATIVE("CreateEventA", XapiCreateEventA),
     NATIVE("XUserGetXUID", XapiUserGetXuid),
     NATIVE("XUserCheckPrivilege", XapiUserCheckPrivilege),
+    NATIVE("DebugBreak", XapiDebugBreak),
 };
 constexpr int kFunctions = int(std::size(kNatives));

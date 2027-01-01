@@ -2162,13 +2162,14 @@
 "kind":"function",
 "group":"net",
 "reference":"implemented",
-"any360":"native",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "simpsons",
 "tdu"
 ],
-"proof":"unrecorded",
+"proof":"uncertain",
+"note":"no console document here: the option number, the 13-byte startup parameters, the other options and the error codes are not checked against a source",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -2183,13 +2184,14 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"stub",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "simpsons",
 "tdu"
 ],
-"note":"accepted, nothing stored: no title calls it directly and which options it keeps is unknown; in NFS MW, Simpsons and TDU no code reaches its wrapper (static scan)",
+"proof":"uncertain",
+"note":"no source says which options can be set, what is stored or what is returned; returns 0 as it did before, nothing read or written",
 "sites":{
 "nfsmw":1,
 "simpsons":1,
@@ -2310,12 +2312,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2329,12 +2332,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2348,12 +2352,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2367,12 +2372,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2386,12 +2392,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2405,12 +2412,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2424,12 +2432,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2443,12 +2452,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2462,12 +2472,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2481,12 +2492,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2500,12 +2512,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2519,14 +2532,15 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"native",
+"any360":"uncertain",
 "titles":[
 "codbo",
 "farcry3",
 "nfsmw",
 "tdu"
 ],
-"proof":"unrecorded",
+"proof":"uncertain",
+"note":"the block past the 32-bit state at +4 and the 64-bit value at +8, the values a console never logged on gives, and the return value",
 "sites":{
 "codbo":1,
 "farcry3":1,
@@ -2542,12 +2556,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2561,12 +2576,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2580,12 +2596,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2599,12 +2616,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2618,12 +2636,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2637,12 +2656,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2656,12 +2676,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2675,12 +2696,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2694,12 +2716,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2713,12 +2736,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2732,12 +2756,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2751,12 +2776,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -2770,12 +2796,13 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[
 "nfsmw",
 "tdu"
 ],
-"note":"imported by nfsmw and tdu, never called (static)",
+"note":"only the name and ordinal: arguments, return type, structures and errors are unknown; returns 10045 (WSAEOPNOTSUPP), nothing read or written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1,
 "tdu":1
@@ -10231,6 +10258,23 @@
 "gfx_audio":false
 },
 {
+"name":"Live query search (schema key 0x305)",
+"library":"xam",
+"ordinal":773,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"tdu"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); most likely this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x50037 in tdu); what a console without Live answers is unknown",
+"sites":{
+"tdu":1
+},
+"gfx_audio":false
+},
+{
 "name":"XamShowPartyUI",
 "library":"xam",
 "ordinal":773,
@@ -10291,11 +10335,12 @@
 "kind":"function",
 "group":"user",
 "reference":"stub",
-"any360":"stub",
+"any360":"uncertain",
 "titles":[
 "nfsmw"
 ],
-"note":"ERROR_FUNCTION_FAILED, nothing written: its arguments are not known (no title calls it directly; NFS links it); no code reaches its wrapper in NFS MW (static scan)",
+"note":"arguments, outputs and statuses are unknown: NFS MW links a thunk that no code calls; ERROR_FUNCTION_FAILED, nothing written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1
 },
@@ -17782,6 +17827,41 @@
 "gfx_audio":false
 },
 {
+"name":"XInviteSend (schema key 0x583)",
+"library":"xam",
+"ordinal":1411,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"burnoutparadise",
+"codbo",
+"crackdown",
+"farcry3",
+"gta4",
+"mirrorsedge",
+"nfsmw",
+"simpsons",
+"svr2009",
+"tdu"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); most likely this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x50002 in burnoutparadise, codbo, crackdown, farcry3, gta4, mirrorsedge, nfsmw, simpsons, svr2009, tdu); what a console without Live answers is unknown",
+"sites":{
+"burnoutparadise":4,
+"codbo":1,
+"crackdown":1,
+"farcry3":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":2,
+"svr2009":1,
+"tdu":1
+},
+"gfx_audio":false
+},
+{
 "name":"XamLrcKeyboardUpdateText",
 "library":"xam",
 "ordinal":1411,
@@ -18762,6 +18842,31 @@
 "any360":"todo",
 "titles":[],
 "sites":{},
+"gfx_audio":false
+},
+{
+"name":"XAccountGetUserInfo (schema key 0x604)",
+"library":"xam",
+"ordinal":1540,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"burnoutparadise",
+"farcry3",
+"mirrorsedge",
+"nfsmw",
+"simpsons"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); most likely this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x5000E in burnoutparadise, mirrorsedge, simpsons; 0x5000F in farcry3; 0x50079 in nfsmw); what a console without Live answers is unknown",
+"sites":{
+"burnoutparadise":2,
+"farcry3":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":2
+},
 "gfx_audio":false
 },
 {
@@ -19758,6 +19863,23 @@
 "gfx_audio":false
 },
 {
+"name":"XUserEstimateRankForRating (schema key 0x704)",
+"library":"xam",
+"ordinal":1796,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"forza2"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x5000D in forza2); what a console without Live answers is unknown",
+"sites":{
+"forza2":1
+},
+"gfx_audio":false
+},
+{
 "name":"XamGetLiveHiveValueA",
 "library":"xam",
 "ordinal":1800,
@@ -20234,6 +20356,37 @@
 "any360":"todo",
 "titles":[],
 "sites":{},
+"gfx_audio":false
+},
+{
+"name":"XStringVerify (schema key 0x801)",
+"library":"xam",
+"ordinal":2049,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"burnoutparadise",
+"codbo",
+"farcry3",
+"mirrorsedge",
+"nfsmw",
+"simpsons",
+"svr2009",
+"tdu"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x5000B in tdu; 0x5000C in burnoutparadise, codbo, farcry3, mirrorsedge, simpsons, svr2009; 0x5000D in nfsmw); what a console without Live answers is unknown",
+"sites":{
+"burnoutparadise":2,
+"codbo":2,
+"farcry3":1,
+"mirrorsedge":2,
+"nfsmw":1,
+"simpsons":1,
+"svr2009":2,
+"tdu":1
+},
 "gfx_audio":false
 },
 {
@@ -23505,6 +23658,25 @@
 "gfx_audio":false
 },
 {
+"name":"XUserFindUsers (schema key 0xA03)",
+"library":"xam",
+"ordinal":2563,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"codbo",
+"farcry3"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x5000E in codbo, farcry3); what a console without Live answers is unknown",
+"sites":{
+"codbo":2,
+"farcry3":1
+},
+"gfx_audio":false
+},
+{
 "name":"XamSwapDisc",
 "library":"xam",
 "ordinal":2600,
@@ -25050,6 +25222,94 @@
 "gfx_audio":false
 },
 {
+"name":"XStorageDownloadToMemory (schema key 0xE11)",
+"library":"xam",
+"ordinal":3601,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"codbo",
+"crackdown",
+"fable2",
+"forza2",
+"gta4",
+"svr2009"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x50009 in codbo, crackdown, fable2, forza2, gta4, svr2009); what a console without Live answers is unknown",
+"sites":{
+"codbo":1,
+"crackdown":3,
+"fable2":1,
+"forza2":2,
+"gta4":1,
+"svr2009":1
+},
+"gfx_audio":false
+},
+{
+"name":"XStorageUploadFromMemory (schema key 0xE13)",
+"library":"xam",
+"ordinal":3603,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"crackdown",
+"forza2",
+"gta4",
+"svr2009"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x5000B in crackdown, forza2, gta4, svr2009); what a console without Live answers is unknown",
+"sites":{
+"crackdown":1,
+"forza2":2,
+"gta4":1,
+"svr2009":1
+},
+"gfx_audio":false
+},
+{
+"name":"XStorageEnumerate (schema key 0xE14)",
+"library":"xam",
+"ordinal":3604,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"fable2",
+"svr2009"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x5000A in fable2, svr2009); what a console without Live answers is unknown",
+"sites":{
+"fable2":1,
+"svr2009":1
+},
+"gfx_audio":false
+},
+{
+"name":"XStorageDelete (schema key 0xE15)",
+"library":"xam",
+"ordinal":3605,
+"kind":"message",
+"group":"messages",
+"reference":"missing",
+"any360":"stub",
+"titles":[
+"fable2",
+"svr2009"
+],
+"note":"Any360: E_FAIL and one log line (an id not known); this function, from the title's own table of Live web calls; the message id is 0x50000 + the record's index in that table, so it changes with the title (0x50008 in fable2, svr2009); what a console without Live answers is unknown",
+"sites":{
+"fable2":1,
+"svr2009":1
+},
+"gfx_audio":false
+},
+{
 "name":"XLiveBaseGetLogonId (0x58004)",
 "library":"xam",
 "ordinal":360452,
@@ -25143,7 +25403,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: 0x80151802, as the reference (the wrapper's 1229, callers take their no-service path); lacks the service address (N3)",
+"note":"Any360: 0x80151802, as the reference (the wrapper's 1229: most callers test for non-zero, but Burnout Paradise 82759848, SmackDown 825FED20 and Crackdown 82AA0920 only for a negative value, so they go on with the service record unwritten, which those three never read after the call; not zeroed: Burnout Paradise 824F1868 and 885BCE40 ignore the answer and pass a lasting table entry whose first word is the service id); lacks the service address (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25170,7 +25430,7 @@
 "mirrorsedge",
 "svr2009"
 ],
-"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; most likely XContentGetMarketplaceCounts (from the titles' wrappers); not sent while the local user is not signed in to Live",
 "sites":{
 "burnoutparadise":1,
 "crackdown":1,
@@ -25232,7 +25492,7 @@
 "codbo",
 "farcry3"
 ],
-"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; one word asked for by a family of Live web calls (XUserFindUsers among them), its meaning unknown",
 "sites":{
 "codbo":1,
 "farcry3":1
@@ -25253,7 +25513,7 @@
 "crackdown",
 "simpsons"
 ],
-"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; most likely XPresenceCreateEnumerator (from the titles' wrappers), two outputs the title uses on success",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25275,7 +25535,7 @@
 "crackdown",
 "simpsons"
 ],
-"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; most likely XPresenceSubscribe (from the titles' wrappers), no output",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -25306,7 +25566,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: E_FAIL, as the reference (no friends offline; the wrapper closes its handle, 1627); lacks a friends list (N3)",
+"note":"Any360: E_FAIL, as the reference (no friends offline; the wrapper closes its handle, 1627); the titles ask for 100 entries of 196 bytes; lacks a friends list (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25347,7 +25607,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: E_FAIL, as the reference (no invite accepted); lacks invites (N3)",
+"note":"Any360: E_FAIL, as the reference (no invite accepted; Black Ops asks for users 0 to 3, so no invite is a failure); 84 bytes: the inviter's XUID at 8, XSESSION_INFO at 20, from an invite at 80; lacks invites (N3)",
 "sites":{
 "burnoutparadise":1,
 "codbo":1,
@@ -25379,7 +25639,7 @@
 "svr2009",
 "tdu"
 ],
-"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; most likely the XStorage GetProgress family (from the titles' wrappers); no storage operation is ever pending",
 "sites":{
 "forza2":1,
 "nfsmw":1,
@@ -25404,7 +25664,7 @@
 "gta4",
 "svr2009"
 ],
-"note":"Any360: E_FAIL and one log line, as the reference (unknown id); a storage path request, callers stop the storage operation; lacks Live storage (N3)",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); most likely XStorageBuildServerPath and ByXuid (from the titles' wrappers), the path's format unknown, callers stop the storage operation; lacks Live storage (N3)",
 "sites":{
 "codbo":1,
 "crackdown":2,
@@ -25449,7 +25709,7 @@
 "crackdown",
 "simpsons"
 ],
-"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; the function is not identified",
+"note":"Any360: E_FAIL and one log line, as the reference (unknown id); the wrapper returns 1627 or 997; most likely XPresenceUnsubscribe (from the titles' wrappers), no output",
 "sites":{
 "codbo":1,
 "crackdown":1,
@@ -25735,7 +25995,7 @@
 "nfsmw",
 "tdu"
 ],
-"note":"Any360: success with no result written, as the reference; the title's XDK wrapper zeroes the results header first (0 sessions); lacks the search (1326 bytes a result, N3)",
+"note":"Any360: success with no result written, as the reference; the title's XDK wrapper zeroes the results count first (0 sessions; Need for Speed's older one leaves the pointer); lacks the search (1326 bytes a result, N3)",
 "sites":{
 "burnoutparadise":1,
 "fable2":1,
@@ -40108,8 +40368,10 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[],
+"note":"what the console changes and returns is not known: Uplay's browser passes 0x80000000 and later XGetAudioFlags' value and reads no result; nothing done and r3 as it was, as before",
+"proof":"uncertain",
 "sites":{},
 "gfx_audio":true
 },
@@ -41311,11 +41573,12 @@
 "kind":"function",
 "group":"crypt",
 "reference":"stub",
-"any360":"stub",
+"any360":"uncertain",
 "titles":[
 "nfsmw"
 ],
-"note":"STATUS_UNSUCCESSFUL, nothing written: the console's private keys are not on a host; NFS MW's one caller is not reached from any entry (static scan)",
+"note":"the console private keys are not on a host, so the output and the console failure status are unknown; NFS MW passes (key number, in, out) and tests an NTSTATUS of error severity; STATUS_UNSUCCESSFUL, nothing written",
+"proof":"uncertain",
 "sites":{
 "nfsmw":1
 },
@@ -41353,8 +41616,10 @@
 "kind":"function",
 "group":"crypt",
 "reference":"stub",
-"any360":"todo",
+"any360":"uncertain",
 "titles":[],
+"note":"the console keys are not on a host, so the output and the console's status are unknown; Black Ops' multiplayer module passes (key number 0x17, in, size, out, vector, encrypt) and reads no status; nothing done and r3 as it was, as before",
+"proof":"uncertain",
 "sites":{},
 "gfx_audio":false
 },
@@ -44748,11 +45013,12 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"stub",
+"any360":"uncertain",
 "titles":[
 "farcry3"
 ],
-"note":"1.0 (a linear gain): hypothesis from Far Cry 3, which applies the inverse to its own buffer with a -48 dB floor; the console value is unknown",
+"note":"the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which applies the inverse as a linear gain with a -48 dB floor",
+"proof":"uncertain",
 "sites":{
 "farcry3":2
 },
@@ -44765,11 +45031,12 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"stub",
+"any360":"uncertain",
 "titles":[
 "farcry3"
 ],
-"note":"1.0: hypothesis from Far Cry 3, which compares it with a block's mean square; the console value is unknown",
+"note":"the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which compares it with a block mean square",
+"proof":"uncertain",
 "sites":{
 "farcry3":4
 },
@@ -44794,11 +45061,12 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"stub",
+"any360":"uncertain",
 "titles":[
 "farcry3"
 ],
-"note":"1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
+"note":"the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which reads seconds",
+"proof":"uncertain",
 "sites":{
 "farcry3":1
 },
@@ -44823,11 +45091,12 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"stub",
+"any360":"uncertain",
 "titles":[
 "farcry3"
 ],
-"note":"1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
+"note":"the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which reads seconds",
+"proof":"uncertain",
 "sites":{
 "farcry3":1
 },
@@ -44852,11 +45121,12 @@
 "kind":"function",
 "group":"audio",
 "reference":"stub",
-"any360":"stub",
+"any360":"uncertain",
 "titles":[
 "farcry3"
 ],
-"note":"1.0: hypothesis from Far Cry 3, which reads seconds; the console value is unknown",
+"note":"the console value is unknown (no header or document, and no title imports the setter); 1.0 in f1 is a hypothesis from Far Cry 3, which reads seconds",
+"proof":"uncertain",
 "sites":{
 "farcry3":1
 },

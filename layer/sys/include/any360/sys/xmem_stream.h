@@ -27,6 +27,19 @@
 
 namespace any360::sys {
 
+// The XDK's one-shot XMemDecompress of a context that is not a stream's (Fable II's 82CCA920, read instruction by
+// instruction): the same chunks, the whole of them in one call from a decoder at its start. Of `source_size` bytes the
+// last 5 are not chunks (none are chunks when there are 5 or fewer); a 0xFF chunk is the last one. The title checks
+// neither the destination's room nor a chunk's result.
+//
+// The bytes the chunks decode to. false when a chunk or its header does not lie in the chunks' bytes, or its frame is
+// not 1 to 32 KiB: nothing the title's code does then can be kept.
+bool XMemDecompressedSize(const uint8_t* source, uint32_t source_size, uint32_t& size);
+// Decodes them into `destination`, which holds XMemDecompressedSize's bytes: false for a window the decoder does not
+// cover or a corrupt chunk, with the destination partly written. Nothing is allocated once a thread at a time has had
+// a decoder of the window's size.
+bool XMemDecompressWhole(uint32_t window_size, uint8_t* destination, const uint8_t* source, uint32_t source_size);
+
 class XMemStream {
  public:
   static constexpr uint32_t kFrameSize = LzxDecoder::kFrameSize;

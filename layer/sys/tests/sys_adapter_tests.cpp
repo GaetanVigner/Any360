@@ -495,6 +495,8 @@ void SystemVersionAdapter() {
 
 // The ducker's getters answer unity in f1 and leave r3 and guest memory alone.
 void DuckerAdapters() {
+  PPCContext first{};
+  Export("XAudioGetDuckerLevel")(first, g_base);
   for (const char* name : {"XAudioGetDuckerAttackTime", "XAudioGetDuckerHoldTime", "XAudioGetDuckerLevel",
                            "XAudioGetDuckerReleaseTime", "XAudioGetDuckerThreshold"}) {
     PPCContext ctx{};

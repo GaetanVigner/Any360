@@ -20,7 +20,7 @@ function(any360_copy_glyphs target)
     VERBATIM)
 endfunction()
 
-add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/xhttp.cpp
+add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/online_search.cpp src/unknown_calls.cpp src/xhttp.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/sessions.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp src/crypt_more.cpp src/crypt_sched.cpp src/rtl_strings.cpp src/object_queries.cpp src/xmem.cpp src/file_delete.cpp src/xam_win32.cpp src/misc_calls.cpp src/time_zone.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/time_base.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
@@ -57,6 +57,11 @@ target_link_libraries(any360_sys PUBLIC any360_alloc_meter)
 # The object manager's scenario tests need no reference runtime.
 enable_testing()
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/any360_test_class.cmake)
+add_executable(sys_online_search_tests tests/sys_online_search_tests.cpp)
+target_link_libraries(sys_online_search_tests PRIVATE any360_sys)
+target_compile_options(sys_online_search_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_online_search_tests COMMAND sys_online_search_tests)
+
 add_executable(sys_object_tests tests/sys_object_tests.cpp tests/watched_memory.cpp)
 target_link_libraries(sys_object_tests PRIVATE any360_sys)
 target_compile_options(sys_object_tests PRIVATE -Wall -Wextra)
@@ -79,6 +84,12 @@ target_link_libraries(sys_quick_wait_tests PRIVATE any360_sys)
 target_compile_options(sys_quick_wait_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_quick_wait_tests COMMAND sys_quick_wait_tests)
 set_tests_properties(sys_quick_wait_tests PROPERTIES TIMEOUT 300)
+# Waits on an XAM listener's handle, with real threads: what a notification releases, the system UI's close.
+add_executable(sys_listener_tests tests/sys_listener_tests.cpp)
+target_link_libraries(sys_listener_tests PRIVATE any360_sys)
+target_compile_options(sys_listener_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_listener_tests COMMAND sys_listener_tests)
+set_tests_properties(sys_listener_tests PROPERTIES TIMEOUT 300)
 # Waits that sleep: no host allocation, the order they are released in, lists shared by several objects.
 add_executable(sys_blocked_wait_tests tests/sys_blocked_wait_tests.cpp)
 target_link_libraries(sys_blocked_wait_tests PRIVATE any360_sys)
@@ -354,6 +365,12 @@ target_include_directories(sys_xam_win32_tests PRIVATE tests)
 target_compile_options(sys_xam_win32_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_xam_win32_tests COMMAND sys_xam_win32_tests)
 any360_parallel_tests(sys_xam_win32_tests)
+add_executable(sys_xmsg_title_tests tests/sys_xmsg_title_tests.cpp)
+target_link_libraries(sys_xmsg_title_tests PRIVATE any360_sys)
+target_include_directories(sys_xmsg_title_tests PRIVATE tests)
+target_compile_options(sys_xmsg_title_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_xmsg_title_tests COMMAND sys_xmsg_title_tests)
+any360_parallel_tests(sys_xmsg_title_tests)
 add_executable(sys_misc_calls_tests tests/sys_misc_calls_tests.cpp)
 target_link_libraries(sys_misc_calls_tests PRIVATE any360_sys any360_alloc_meter)
 target_include_directories(sys_misc_calls_tests PRIVATE tests)
@@ -577,6 +594,46 @@ if(ANY360_REFERENCE_SDK)
         target_link_libraries(sys_adapter_tests PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
     endif()
     add_test(NAME sys_adapter_tests COMMAND sys_adapter_tests)
+    # XNetGetOpt and XnpLogonGetStatus through their adapters.
+    add_executable(sys_net_xnp_tests tests/sys_net_xnp_tests.cpp)
+    target_include_directories(sys_net_xnp_tests PRIVATE tests)
+    target_compile_options(sys_net_xnp_tests PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_net_xnp_tests PRIVATE any360_sys_ppc any360_alloc_meter
+                              "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib" "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_net_xnp_tests PRIVATE any360_sys_ppc any360_alloc_meter
+                              "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+    add_test(NAME sys_net_xnp_tests COMMAND sys_net_xnp_tests)
+    any360_parallel_tests(sys_net_xnp_tests)
+    # Every call of unknown_calls.inc through its adapter.
+    add_executable(sys_unknown_calls_tests tests/sys_unknown_calls_tests.cpp)
+    target_include_directories(sys_unknown_calls_tests PRIVATE tests)
+    target_compile_options(sys_unknown_calls_tests PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_unknown_calls_tests PRIVATE any360_sys_ppc any360_alloc_meter
+                              "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib" "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_unknown_calls_tests PRIVATE any360_sys_ppc any360_alloc_meter
+                              "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+    add_test(NAME sys_unknown_calls_tests COMMAND sys_unknown_calls_tests)
+    any360_parallel_tests(sys_unknown_calls_tests)
+    # Imported calls of no known console contract, called as a title calls them.
+    add_executable(sys_title_rest_tests tests/sys_title_rest_tests.cpp)
+    target_include_directories(sys_title_rest_tests PRIVATE tests)
+    target_compile_options(sys_title_rest_tests PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_title_rest_tests PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_title_rest_tests PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
+    add_test(NAME sys_title_rest_tests COMMAND sys_title_rest_tests)
+    any360_parallel_tests(sys_title_rest_tests)
 
     # The oracle with the reference kernel running: the same libraries, a guest thread of the reference runtime.
     add_executable(sys_runtime_tests tests/sys_runtime_tests.cpp)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/perf_index.py's limit labels on made-up rows: an original that is a stub, a row slower than its reference, a
 LIMITS.md row that states how the two sides differ, a measure within and beyond the limit factor of its bound, 100x, a
-row without a bound, a bound without a reference, host_crypt_bench and host_d3d_limit_bench rows read back; and LIMITS.md's Differs column and the glyph benches' lines read back. Exits 1 on a failure.
+row without a bound, a bound without a reference, retired rows, host_crypt_bench and host_d3d_limit_bench rows read back; and LIMITS.md's Differs column and the glyph benches' lines read back. Exits 1 on a failure.
 
   python -I tools/test_perf_index.py
 """
@@ -29,11 +29,56 @@ def limit(bound, differs=''):
     return {'bound_ns': bound, 'bound_measured_ns': bound, 'bound_basis': '', 'differs': differs}
 
 
+def console_form():
+    def status(name, basis):
+        limits = {(name, 'through the ABI'): dict(limit(9.0), bound_basis=basis)}
+        return label(name, measure(10.0), limits)
+    for name, basis in (('atoi', 'work floor 9 ns measured (the frame stored big-endian)'), ('KeX', 'ABI floor'),
+                        ('strlen', 'call floor'), ('Field_X', "work floor: the field's own work through the same signature"),
+                        ('Md5', '2 x 3 ns, each loading and storing the guest state'),
+                        ('add (translated instruction)', 'the result is a source of the next copy: 1 cycle')):
+        row = status(name, basis)
+        check(row['limit'] == perf_index.CONSOLE_FORM_STATUS and row['ceiling'] is None, f'refused bound: {basis}: {row["limit"]}')
+    for basis in ('bandwidth', 'dependency chain', '4 x 1.2 ns + 64 x (4 shaNrnds2) cycles', 'the bare QueryPerformanceCounter'):
+        row = status('memcpy', basis)
+        check(row['limit'] == 'limit < 100x' and row['ceiling'], f'kept bound: {basis}: {row["limit"]}')
+
+
+def retirement():
+    def rows():
+        return [{'function': 'f', 'measure': 'through the ABI', 'limit': 'open'},
+                {'function': 'f', 'measure': 'called directly', 'limit': '100x'}]
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'retired_measures.txt'
+        path.write_text('# comment\n\nf | through the ABI | called directly | 0.1.2000\n', encoding='utf-8')
+        retired = perf_index.retired_measures(path)
+        got = rows()
+        perf_index.retire(got, retired)
+        check(got[0]['limit'] == 'retired' and got[0]['replaced_by'] == 'called directly', f'a retired row: {got[0]}')
+        check(perf_index.counted(got) == got[1:], 'a retired row is not counted')
+        check(perf_index.status_counts(got).startswith('1 100x') and '0 open' in perf_index.status_counts(got),
+              f'counts without the retired row: {perf_index.status_counts(got)}')
+        for broken, what in ((rows()[:1], 'without its replacement'), ([], 'with no row at all')):
+            try:
+                perf_index.retire(broken, retired)
+                check(False, f'a retired row {what} passes')
+            except SystemExit:
+                pass
+        path.write_text('f | through the ABI | called directly\n', encoding='utf-8')
+        try:
+            perf_index.retired_measures(path)
+            check(False, 'a line without its version passes')
+        except SystemExit:
+            pass
+
+
 def label(name, r, limits=None, stubs=()):
     return perf_index.index_row(name, 'through the ABI', r, 'a', limits or {}, set(stubs))
 
 
 def main():
+    console_form()
+    retirement()
     key = ('XeCryptMd5', 'through the ABI')
     row = label('XeCryptMd5', measure(400.0), {key: limit(1.4)}, stubs={'XeCryptMd5'})
     check(row['limit'] == 'stub' and row['versus'] == 'stub', f'a stub original: {row["limit"]}, {row["versus"]}')

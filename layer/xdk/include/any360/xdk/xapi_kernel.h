@@ -151,6 +151,12 @@ inline void XapiSwitchToThread(C& ctx, const Memory& m, B&& base) {
   ctx.r3.u64 = ctx.r3.u32 != kStatusNoYieldPerformed;
 }
 
+// A branch to the kernel's DbgBreakPoint.
+template <class K, class C, class B>
+inline void XapiDebugBreak(C& ctx, const Memory&, B&& base) {
+  K::DbgBreakPoint(ctx, base);
+}
+
 template <class C>
 inline void XapiGetCurrentThreadId(C& ctx, const Memory& m) {
   ctx.r3.u64 = detail::GuestWord(m, detail::GuestWord(m, ctx.r13.u32 + 256) + kXapiThreadId);

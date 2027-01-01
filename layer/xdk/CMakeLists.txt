@@ -267,7 +267,7 @@ function(any360_xdk_title_tests name)
     add_custom_command(OUTPUT ${_part}
       COMMAND Python3::Interpreter -I ${_tools}/xdk_title_models.py ${name} ${_out} ${_title}
       DEPENDS ${_tools}/xdk_title_models.py ${_tools}/xdk_crt.py ${_tools}/xdk_crt_signatures.json ${_tools}/ppc_model.py
-              ${_tools}/d3d_texture_models.py ${_tools}/xapi_kernel.py ${_configs}
+              ${_tools}/d3d_texture_models.py ${_tools}/xapi_kernel.py ${_tools}/xapi_text.py ${_configs}
       COMMENT "${_title}'s ${name} model (tools/xdk_title_models.py)" VERBATIM)
     list(APPEND _parts ${_part})
   endforeach()
@@ -289,6 +289,7 @@ endfunction()
 any360_xdk_title_tests(xapi_clock)
 any360_xdk_title_tests(crt_qsort bench)
 any360_xdk_title_tests(xapi_kernel bench)
+any360_xdk_title_tests(xapi_text bench)
 any360_xdk_title_tests(lzma_decode bench)
 any360_xdk_title_tests(lua_gc bench)
 if(TARGET xdk_lua_gc_tests)
@@ -708,6 +709,45 @@ foreach(_build ${XDK_XMEM_BUILDS})
   target_compile_definitions(${_target} PRIVATE XDK_XMEM_TITLE="${_title}" XDK_XMEM_HEADER="${_name}.h"
                              XDK_XMEM_DECOMPRESS=${_ns}::sub_${_decompress} XDK_XMEM_INIT=${_ns}::sub_${_init}
                              XDK_XMEM_RESET=${_ns}::sub_${_reset} XDK_XMEM_SIZE=${_ns}::sub_${_size})
+  target_link_libraries(${_target} PRIVATE any360_xdk any360_sys cabinet)
+  target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function
+                         -Wno-deprecated-declarations)
+  add_test(NAME ${_target} COMMAND ${_target} ${_image})
+  any360_parallel_tests(${_target})
+endforeach()
+# The one-shot XMemDecompress against each title's own code, built as the stream's: title, XMemDecompress and the
+# context's init (in place); the natives are any360::sys::XMemDecompressedSize and XMemDecompressWhole.
+set(XDK_XMEM_WHOLE_BUILDS
+    "fable2 82CBD490 82CC8A90")
+foreach(_build ${XDK_XMEM_WHOLE_BUILDS})
+  string(REPLACE " " ";" _build "${_build}")
+  list(GET _build 0 _title)
+  list(GET _build 1 _decompress)
+  list(GET _build 2 _init)
+  if(NOT Python3_Interpreter_FOUND OR NOT WIN32 OR NOT TARGET any360_sys)
+    continue()
+  endif()
+  any360_xaudio_title_paths(${_title} _generated _image 0)
+  if(_generated STREQUAL "" OR NOT EXISTS "${_generated}" OR NOT EXISTS "${_image}")
+    continue()
+  endif()
+  file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
+  set(_name xmem_whole_${_title})
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/${_name})
+  add_custom_command(
+    OUTPUT ${_out}/${_name}.h
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_out}
+    COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_generated}
+            ${_name} ${_out}/${_name}.h ${_decompress} ${_init}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_sources}
+    VERBATIM)
+  set(_ns any360::xdk::reference::${_name})
+  set(_target xdk_xmem_whole_builds_tests_${_title})
+  add_executable(${_target} tests/xdk_xmem_whole_builds_tests.cpp ${_out}/${_name}.h)
+  target_include_directories(${_target} PRIVATE ${_out} ${CMAKE_CURRENT_SOURCE_DIR}/../sys/tests)
+  target_compile_definitions(${_target} PRIVATE XDK_XMEM_TITLE="${_title}" XDK_XMEM_HEADER="${_name}.h"
+                             XDK_XMEM_DECOMPRESS=${_ns}::sub_${_decompress} XDK_XMEM_INIT=${_ns}::sub_${_init})
   target_link_libraries(${_target} PRIVATE any360_xdk any360_sys cabinet)
   target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                          -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function

@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPORTS = ROOT / 'layer' / 'sys' / 'ppc' / 'exports.cpp'
+UNKNOWN = ROOT / 'layer' / 'sys' / 'include' / 'any360' / 'sys' / 'unknown_calls.inc'
 DB = ROOT / 'db' / 'system_calls.json'
 OUT = ROOT / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' / 'host' / 'system_exports.inc'
 DISPLAY_OUT = OUT.with_name('display_exports.inc')
@@ -84,11 +85,17 @@ BOTH_ROUTES = {'ObCreateSymbolicLink', 'ObDeleteSymbolicLink'}
 OBJECT_NAMES = re.compile(r'Event|Semaphore|Mutant|Timer|WaitFor|SignalAndWait|IoCompletion')
 
 
+def export_names():
+    """Every definition of exports.cpp (not a macro's own parameter), then the calls of unknown_calls.inc."""
+    names = re.findall(r'ANY360_SYS_EXPORT\((\w+)\)', EXPORTS.read_text(encoding='utf-8'))
+    unknown = re.findall(r'^ANY360_UNKNOWN_CALL\((\w+),', UNKNOWN.read_text(encoding='utf-8'), re.M)
+    return [n for n in names if n != 'name'] + unknown
+
+
 def main(out_dir=None):
     """Writes the two lists beside rexglue.h, or in `out_dir`."""
     out, display_out = (Path(out_dir) / p.name if out_dir else p for p in (OUT, DISPLAY_OUT))
-    # Every definition (not the macro's own parameter).
-    names = [n for n in re.findall(r'ANY360_SYS_EXPORT\((\w+)\)', EXPORTS.read_text(encoding='utf-8')) if n != 'name']
+    names = export_names()
     db = json.loads(DB.read_text(encoding='utf-8'))
     items = db if isinstance(db, list) else db.get('calls', db)
     if isinstance(items, dict):

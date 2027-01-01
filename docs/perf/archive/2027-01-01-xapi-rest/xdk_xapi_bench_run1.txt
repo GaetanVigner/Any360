@@ -1,0 +1,13 @@
+xdk_xapi_text_bench: fable2, 31 runs
+  MultiByteToWideChar (fable2, UTF-8, 16 ASCII) | 130.4 | 59.6 0 0 | 2.19x
+    UTF-8, 16 ASCII: least 54.6
+  MultiByteToWideChar (fable2, UTF-8, 256 ASCII) | 1746.4 | 879.6 0 0 | 1.99x
+    UTF-8, 256 ASCII: least 885.0
+  MultiByteToWideChar (fable2, UTF-8, 4096 ASCII) | 27288.4 | 13577.9 0 0 | 2.01x
+    UTF-8, 4096 ASCII: least 14079.0
+  MultiByteToWideChar (fable2, UTF-8, 258 bytes of 2) | 1096.8 | 536.0 0 0 | 2.05x
+    UTF-8, 258 bytes of 2: least 456.8
+  MultiByteToWideChar (fable2, UTF-8, 258 bytes of 3) | 953.0 | 449.2 0 0 | 2.12x
+    UTF-8, 258 bytes of 3: least 313.9
+  MultiByteToWideChar (fable2, UTF-8, count only, 256) | 1608.9 | 817.2 0 0 | 1.97x
+  MultiByteToWideChar (fable2, kernel path, 64 bytes) | 64.1 | 30.1 0 0 | 2.13x

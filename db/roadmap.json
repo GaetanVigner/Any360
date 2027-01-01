@@ -13303,6 +13303,28 @@
 "owner":"the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository",
 "units":[
 {
+"id":"DebugBreak",
+"family":"XAPI",
+"state":"missing",
+"uses":1265,
+"source":"static call sites",
+"titles":{
+"tdu":125,
+"burnoutparadise":1,
+"codbo":8,
+"crackdown":223,
+"fable2":1,
+"farcry3":2,
+"forza2":2,
+"mirrorsedge":224,
+"nfsmw":0,
+"simpsons":230,
+"sonic06":224,
+"splitsecond":224,
+"svr2009":1
+}
+},
+{
 "id":"WaitForSingleObject",
 "family":"XAPI",
 "state":"missing",
@@ -13566,16 +13588,6 @@
 }
 },
 {
-"id":"DebugBreak",
-"family":"XAPI",
-"state":"missing",
-"uses":125,
-"source":"static call sites",
-"titles":{
-"tdu":125
-}
-},
-{
 "id":"HeapFree",
 "family":"XAPI",
 "state":"missing",
@@ -13719,18 +13731,6 @@
 "titles":{
 "simpsons":29,
 "forza2":8
-}
-},
-{
-"id":"MultiByteToWideChar",
-"family":"XAPI",
-"state":"missing",
-"uses":36,
-"source":"static call sites",
-"titles":{
-"svr2009":29,
-"fable2":4,
-"mirrorsedge":3
 }
 },
 {
@@ -14038,16 +14038,6 @@
 }
 },
 {
-"id":"XMemDecompress",
-"family":"XAPI",
-"state":"missing",
-"uses":1,
-"source":"static call sites",
-"titles":{
-"fable2":1
-}
-},
-{
 "id":"XMemDestroyDecompressionContext",
 "family":"XAPI",
 "state":"missing",
@@ -14279,6 +14269,26 @@
 "evidence":""
 },
 {
+"id":"XInviteSend (schema key 0x583)",
+"family":"messages",
+"state":"stub",
+"uses":14,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":4,
+"codbo":1,
+"crackdown":1,
+"farcry3":1,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":2,
+"svr2009":1,
+"tdu":1
+},
+"evidence":""
+},
+{
 "id":"XFriendsCreateEnumerator (0x58020)",
 "family":"messages",
 "state":"stub",
@@ -14461,6 +14471,24 @@
 "evidence":""
 },
 {
+"id":"XStringVerify (schema key 0x801)",
+"family":"messages",
+"state":"stub",
+"uses":12,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":2,
+"codbo":2,
+"farcry3":1,
+"mirrorsedge":2,
+"nfsmw":1,
+"simpsons":1,
+"svr2009":2,
+"tdu":1
+},
+"evidence":""
+},
+{
 "id":"XSessionArbitrationRegister (0xB001A)",
 "family":"messages",
 "state":"stub",
@@ -14562,6 +14590,22 @@
 "evidence":""
 },
 {
+"id":"XStorageDownloadToMemory (schema key 0xE11)",
+"family":"messages",
+"state":"stub",
+"uses":9,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"crackdown":3,
+"fable2":1,
+"forza2":2,
+"gta4":1,
+"svr2009":1
+},
+"evidence":""
+},
+{
 "id":"XLiveBase message (0x58035)",
 "family":"messages",
 "state":"stub",
@@ -14610,6 +14654,21 @@
 "splitsecond":1,
 "svr2009":1,
 "tdu":1
+},
+"evidence":""
+},
+{
+"id":"XAccountGetUserInfo (schema key 0x604)",
+"family":"messages",
+"state":"stub",
+"uses":7,
+"source":"static call sites",
+"titles":{
+"burnoutparadise":2,
+"farcry3":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":2
 },
 "evidence":""
 },
@@ -14695,9 +14754,37 @@
 "evidence":""
 },
 {
+"id":"XStorageUploadFromMemory (schema key 0xE13)",
+"family":"messages",
+"state":"stub",
+"uses":5,
+"source":"static call sites",
+"titles":{
+"crackdown":1,
+"forza2":2,
+"gta4":1,
+"svr2009":1
+},
+"evidence":""
+},
+{
+"id":"NetDll_XnpLogonGetStatus",
+"family":"net",
+"state":"uncertain",
+"uses":4,
+"source":"static call sites",
+"titles":{
+"codbo":1,
+"farcry3":1,
+"nfsmw":1,
+"tdu":1
+},
+"evidence":""
+},
+{
 "id":"XAudioGetDuckerThreshold",
 "family":"audio",
-"state":"stub",
+"state":"uncertain",
 "uses":4,
 "source":"static call sites",
 "titles":{
@@ -14748,9 +14835,22 @@
 "evidence":""
 },
 {
+"id":"NetDll_XNetGetOpt",
+"family":"net",
+"state":"uncertain",
+"uses":3,
+"source":"static call sites",
+"titles":{
+"nfsmw":1,
+"simpsons":1,
+"tdu":1
+},
+"evidence":""
+},
+{
 "id":"NetDll_XNetSetOpt",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":3,
 "source":"static call sites",
 "titles":{
@@ -14787,9 +14887,21 @@
 "evidence":""
 },
 {
+"id":"XUserFindUsers (schema key 0xA03)",
+"family":"messages",
+"state":"stub",
+"uses":3,
+"source":"static call sites",
+"titles":{
+"codbo":2,
+"farcry3":1
+},
+"evidence":""
+},
+{
 "id":"NetDll_XnpCapture",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14801,7 +14913,7 @@
 {
 "id":"NetDll_XnpConfig",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14813,7 +14925,7 @@
 {
 "id":"NetDll_XnpConfigUPnP",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14825,7 +14937,7 @@
 {
 "id":"NetDll_XnpEthernetInterceptRecv",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14837,7 +14949,7 @@
 {
 "id":"NetDll_XnpEthernetInterceptSetCallbacks",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14849,7 +14961,7 @@
 {
 "id":"NetDll_XnpEthernetInterceptXmit",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14861,7 +14973,7 @@
 {
 "id":"NetDll_XnpGetActiveSocketList",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14873,7 +14985,7 @@
 {
 "id":"NetDll_XnpGetConfigStatus",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14885,7 +14997,7 @@
 {
 "id":"NetDll_XnpGetVlanXboxName",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14897,7 +15009,7 @@
 {
 "id":"NetDll_XnpLoadConfigParams",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14909,7 +15021,7 @@
 {
 "id":"NetDll_XnpLoadMachineAccount",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14921,7 +15033,7 @@
 {
 "id":"NetDll_XnpLogonClearQEvent",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14933,7 +15045,7 @@
 {
 "id":"NetDll_XnpLogonGetQFlags",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14945,7 +15057,7 @@
 {
 "id":"NetDll_XnpLogonGetQVals",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14957,7 +15069,7 @@
 {
 "id":"NetDll_XnpLogonSetPState",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14969,7 +15081,7 @@
 {
 "id":"NetDll_XnpLogonSetQEvent",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14981,7 +15093,7 @@
 {
 "id":"NetDll_XnpLogonSetQFlags",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -14993,7 +15105,7 @@
 {
 "id":"NetDll_XnpLogonSetQVals",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -15005,7 +15117,7 @@
 {
 "id":"NetDll_XnpNoteSystemTime",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -15017,7 +15129,7 @@
 {
 "id":"NetDll_XnpRegisterKeyForCallerType",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -15029,7 +15141,7 @@
 {
 "id":"NetDll_XnpSaveConfigParams",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -15041,7 +15153,7 @@
 {
 "id":"NetDll_XnpSaveMachineAccount",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -15053,7 +15165,7 @@
 {
 "id":"NetDll_XnpSetVlanXboxName",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -15065,7 +15177,7 @@
 {
 "id":"NetDll_XnpUnregisterKeyForCallerType",
 "family":"net",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -15077,7 +15189,7 @@
 {
 "id":"XAudioGetDuckerLevel",
 "family":"audio",
-"state":"stub",
+"state":"uncertain",
 "uses":2,
 "source":"static call sites",
 "titles":{
@@ -15122,9 +15234,44 @@
 "evidence":""
 },
 {
+"id":"XStorageDelete (schema key 0xE15)",
+"family":"messages",
+"state":"stub",
+"uses":2,
+"source":"static call sites",
+"titles":{
+"fable2":1,
+"svr2009":1
+},
+"evidence":""
+},
+{
+"id":"XStorageEnumerate (schema key 0xE14)",
+"family":"messages",
+"state":"stub",
+"uses":2,
+"source":"static call sites",
+"titles":{
+"fable2":1,
+"svr2009":1
+},
+"evidence":""
+},
+{
+"id":"Live query search (schema key 0x305)",
+"family":"messages",
+"state":"stub",
+"uses":1,
+"source":"static call sites",
+"titles":{
+"tdu":1
+},
+"evidence":""
+},
+{
 "id":"XAudioGetDuckerAttackTime",
 "family":"audio",
-"state":"stub",
+"state":"uncertain",
 "uses":1,
 "source":"static call sites",
 "titles":{
@@ -15135,7 +15282,7 @@
 {
 "id":"XAudioGetDuckerHoldTime",
 "family":"audio",
-"state":"stub",
+"state":"uncertain",
 "uses":1,
 "source":"static call sites",
 "titles":{
@@ -15146,7 +15293,7 @@
 {
 "id":"XAudioGetDuckerReleaseTime",
 "family":"audio",
-"state":"stub",
+"state":"uncertain",
 "uses":1,
 "source":"static call sites",
 "titles":{
@@ -15155,9 +15302,20 @@
 "evidence":"never-seen"
 },
 {
+"id":"XUserEstimateRankForRating (schema key 0x704)",
+"family":"messages",
+"state":"stub",
+"uses":1,
+"source":"static call sites",
+"titles":{
+"forza2":1
+},
+"evidence":""
+},
+{
 "id":"XamUserCreatePlayerEnumerator",
 "family":"user",
-"state":"stub",
+"state":"uncertain",
 "uses":1,
 "source":"static call sites",
 "titles":{
@@ -15168,7 +15326,7 @@
 {
 "id":"XeKeysQwNeRsaPrvCrypt",
 "family":"crypt",
-"state":"stub",
+"state":"uncertain",
 "uses":1,
 "source":"static call sites",
 "titles":{
@@ -21389,7 +21547,7 @@
 {
 "id":"XAudioSetSpeakerConfig",
 "family":"audio",
-"state":"stub",
+"state":"uncertain",
 "uses":0,
 "source":"imported by no known title",
 "titles":{},
@@ -30065,7 +30223,7 @@
 {
 "id":"XeKeysAesCbc",
 "family":"crypt",
-"state":"stub",
+"state":"uncertain",
 "uses":0,
 "source":"imported by no known title",
 "titles":{},

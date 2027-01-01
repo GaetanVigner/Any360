@@ -1,0 +1,26 @@
+| call | original | before (min-max) | after (min-max) | original/before | original/after | runtime part after | allocations after |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| NtAllocateVirtualMemory 4 KB fresh, commit at a base | 1590 | 640 (540-690) | 520 (520-550) | 2.48x | 3.06x | 0 | 0.00 |
+| NtAllocateVirtualMemory 64 KB fresh, commit at a base | 18365 | 8080 (7700-9070) | 8860 (7790-12200) | 2.27x | 2.07x | 0 | 0.00 |
+| NtAllocateVirtualMemory 1 MB fresh, commit at a base | 301011 | 132873 (131313-202884) | 146413 (143253-148373) | 2.27x | 2.06x | 0 | 0.00 |
+| NtAllocateVirtualMemory 16 MB fresh, commit at a base | 4956122 | 2531214 (2496043-6759246) | 2546424 (2199297-2944753) | 1.96x | 1.95x | 0 | 0.00 |
+| NtAllocateVirtualMemory 4 KB fresh, commit at a base + write | 1625 | 520 (510-640) | 530 (520-690) | 3.12x | 3.07x | 0 | 0.00 |
+| NtAllocateVirtualMemory 64 KB fresh, commit at a base + write | 17935 | 9130 (8830-9720) | 9220 (9030-11380) | 1.96x | 1.95x | 0 | 0.00 |
+| NtAllocateVirtualMemory 1 MB fresh, commit at a base + write | 290511 | 147663 (134333-153963) | 148973 (129393-158163) | 1.97x | 1.95x | 0 | 0.00 |
+| NtAllocateVirtualMemory 16 MB fresh, commit at a base + write | 5129515 | 2600916 (2309520-3217399) | 2674387 (2356440-3000304) | 1.97x | 1.92x | 0 | 0.00 |
+| NtAllocateVirtualMemory 4 KB recycled, commit at a base | 1080 | 50 (50-90) | 50 (50-70) | 21.60x | 21.69x | 0 | 0.00 |
+| NtFreeVirtualMemory 4 KB recycled, commit at a base | 20 | 10 (10-30) | 10 (10-30) | 2.00x | 2.00x | 0 | 0.00 |
+| NtAllocateVirtualMemory 4 KB recycled, commit at a base + write | 1100 | 50 (50-50) | 50 (50-90) | 21.91x | 21.91x | - | 0.00 |
+| NtFreeVirtualMemory 4 KB recycled, commit at a base, free after write | 20 | 10 (10-10) | 10 (10-30) | 2.00x | 2.00x | - | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, commit at a base | 8730 | 570 (540-800) | 570 (520-630) | 15.32x | 15.32x | 0 | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, commit at a base | 30 | 20 (20-40) | 20 (20-20) | 1.50x | 1.50x | 0 | 0.00 |
+| NtAllocateVirtualMemory 64 KB recycled, commit at a base + write | 8720 | 630 (540-710) | 620 (550-670) | 13.84x | 14.06x | - | 0.00 |
+| NtFreeVirtualMemory 64 KB recycled, commit at a base, free after write | 50 | 30 (30-50) | 40 (40-40) | 1.67x | 1.25x | - | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, commit at a base | 160888 | 9610 (9180-14770) | 9500 (9070-9790) | 16.74x | 16.94x | 0 | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, commit at a base | 210 | 110 (100-190) | 100 (100-110) | 1.91x | 2.10x | 1 | 0.00 |
+| NtAllocateVirtualMemory 1 MB recycled, commit at a base + write | 162058 | 10910 (10770-11420) | 10870 (10370-11470) | 14.85x | 14.91x | - | 0.00 |
+| NtFreeVirtualMemory 1 MB recycled, commit at a base, free after write | 230 | 220 (200-230) | 200 (200-220) | 1.05x | 1.15x | - | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, commit at a base | 2627921 | 145443 (141533-152613) | 148433 (145313-175384) | 18.07x | 17.70x | 0 | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, commit at a base | 1565 | 1310 (1290-1340) | 1370 (1350-1570) | 1.19x | 1.14x | 91 | 0.00 |
+| NtAllocateVirtualMemory 16 MB recycled, commit at a base + write | 2639461 | 178454 (170344-191224) | 190664 (170924-212215) | 14.79x | 13.84x | - | 0.00 |
+| NtFreeVirtualMemory 16 MB recycled, commit at a base, free after write | 1485 | 1460 (1420-1480) | 1500 (1470-2440) | 1.02x | 0.99x | - | 0.00 |

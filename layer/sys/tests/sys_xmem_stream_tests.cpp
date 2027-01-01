@@ -256,6 +256,33 @@ void CorruptTests() {
   CHECK(Decode(s, stream, {uint32_t(stream.size())}, {0x10000}, data.size()).out == data);
 }
 
+// The one-shot form: the chunks of a stream and 5 bytes more, whole; chunks the title's walk would leave refused.
+void WholeTests() {
+  Bytes data(0x8000 + 64, 0x5A);
+  for (size_t i = 0; i < data.size(); ++i) data[i] = uint8_t(i * 7 + (i >> 9));
+  Bytes stream = HandBuilt(data);
+  stream.insert(stream.end(), 5, 0);
+  const uint32_t n = uint32_t(stream.size());
+  uint32_t size = 1;
+  CHECK(XMemDecompressedSize(stream.data(), n, size) && size == data.size());
+  Bytes out(data.size() + 1, 0xEE);
+  CHECK(XMemDecompressWhole(0x20000, out.data(), stream.data(), n));
+  CHECK(Bytes(out.begin(), out.end() - 1) == data && out.back() == 0xEE);
+  const AllocCounts before = ThreadAllocations();
+  CHECK(XMemDecompressWhole(0x20000, out.data(), stream.data(), n));
+  CHECK((ThreadAllocations() - before).count == 0);
+  for (uint32_t small = 0; small <= 5; ++small) CHECK(XMemDecompressedSize(stream.data(), small, size) && size == 0);
+  CHECK(!XMemDecompressedSize(stream.data(), n - 1, size) && size == 0);
+  CHECK(!XMemDecompressedSize(stream.data(), 6, size));
+  CHECK(!XMemDecompressWhole(0x30000, out.data(), stream.data(), n));
+  CHECK(!XMemDecompressWhole(0x4000, out.data(), stream.data(), n));
+  Bytes bad = stream;
+  bad[2] = 0x80;
+  bad[3] = 0x00;
+  CHECK(!XMemDecompressWhole(0x20000, out.data(), bad.data(), n));
+  CHECK(XMemDecompressWhole(0x20000, out.data(), stream.data(), n));
+}
+
 void RegistryTests() {
   XMemStreams streams;
   CHECK(!streams.Create(0x1000, 0x30000));
@@ -511,6 +538,7 @@ int main(int argc, char** argv) {
   HandBuiltTests();
   OddBlockTests();
   CorruptTests();
+  WholeTests();
   RegistryTests();
 #if defined(_WIN32)
   CabTests();

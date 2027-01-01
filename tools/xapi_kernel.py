@@ -20,7 +20,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 # The order of the test's kFunctions.
 NAMES = ('SetEvent', 'ResetEvent', 'PulseEvent', 'ReleaseSemaphore', 'ReleaseMutex', 'CloseHandle', 'WaitForSingleObject',
          'WaitForSingleObjectEx', 'Sleep', 'SleepEx', 'SwitchToThread', 'GetCurrentThreadId', 'XGetOverlappedExtendedError',
-         'XPhysicalFree', 'XCancelOverlapped', 'SetLastNtError', 'CreateEventA', 'XUserGetXUID', 'XUserCheckPrivilege')
+         'XPhysicalFree', 'XCancelOverlapped', 'SetLastNtError', 'CreateEventA', 'XUserGetXUID', 'XUserCheckPrivilege',
+         'DebugBreak')
 SHAPES = {'7222d06a54563ee0': 'SetEvent',
           '6fb11df841937b4b': 'ResetEvent',
           '43405d457e3a62b2': 'PulseEvent',
@@ -43,12 +44,14 @@ SHAPES = {'7222d06a54563ee0': 'SetEvent',
           '4af1d57a6528e22e': 'CreateEventA',
           '42034b9583d11f37': 'CreateEventA',
           'a80d74d68e58f99d': 'XUserGetXUID',
-          '8dd1f2e788f4b93c': 'XUserCheckPrivilege'}
+          '8dd1f2e788f4b93c': 'XUserCheckPrivilege',
+          '8b9e5b4bf20f320f': 'DebugBreak'}
 LIMIT = 9000  # characters: these functions are at most 47 instructions
 MARKS = ('__imp__NtSetEvent(', '__imp__NtClearEvent(', '__imp__NtPulseEvent(', '__imp__NtReleaseSemaphore(',
          '__imp__NtReleaseMutant(', '__imp__NtClose(', '__imp__NtWaitForSingleObjectEx(', '__imp__KeDelayExecutionThread(',
          '__imp__NtYieldExecution(', '__imp__MmFreePhysicalMemory(', '__imp__XMsgCancelIORequest(',
          '__imp__RtlNtStatusToDosError(', '__imp__NtCreateEvent(', '__imp__XamUserGetXUID(', '__imp__XamUserCheckPrivilege(',
+         '__imp__DbgBreakPoint(',
          '// lwz r3,332(r11)', '// li r3,996')
 CALL = re.compile(r'\b(__imp__\w+|sub_[0-9A-F]{8}|__(?:save|rest)\w+)\(ctx, base\)')
 PLACE = re.compile(r'0x([0-9a-f]{8})$')

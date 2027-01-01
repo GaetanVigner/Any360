@@ -14,6 +14,7 @@ const char* const LoadCalls::kImportNames[kImportCount] = {
     "XamNotifyCreateListener", "XNotifyGetNext", "NtClose", "XamContentGetDeviceState", "XamContentCreateEx", "XamContentClose",
     "XamContentCreateEnumerator", "XamEnumerate", "XamContentDelete", "NtCreateFile", "NtWriteFile", "NtOpenFile",
     "NtQueryInformationFile", "NtQueryVolumeInformationFile", "NtQueryDirectoryFile", "NtFlushBuffersFile",
+    "XNotifyBroadcast", "XamShowMessageBoxUI",
 };
 
 const char* const LoadCalls::kGroupNames[kGroupCount] = {
@@ -24,6 +25,8 @@ const char* const LoadCalls::kGroupNames[kGroupCount] = {
 namespace {
 
 using Clock = std::chrono::steady_clock;
+
+constexpr uint32_t kBroadcast = 0x0A000001, kSystemUi = 0x9;
 
 // The scratch block's layout.
 enum : uint32_t {
@@ -165,11 +168,21 @@ void LoadCalls::Run(sys::Guest g, const Call& call, uint32_t scratch) {
             "XMsgStartIORequest through an overlapped");
       Check(c(kXMsgStartIORequestEx, {0xFE, 0x0002000E, s + kOverlapped, out, 4, 0}) == 0x3E5, "XMsgStartIORequestEx");
       Check(c(kXMsgCancelIORequest, {s + kOverlapped, 1}) == 0, "XMsgCancelIORequest");
-      const uint32_t listener = c(kXamNotifyCreateListener, {1, 1});
+      const uint32_t listener = c(kXamNotifyCreateListener, {0x21, 1});
       Check(listener != 0, "XamNotifyCreateListener");
       Check(c(kXNotifyGetNext, {listener, 0, out, out + 4}) == 1 && g.Load32(out) == 0xA && g.Load32(out + 4) == 1,
             "XNotifyGetNext: the sign-in change");
       Check(c(kXNotifyGetNext, {listener, 0, out, out + 4}) == 0, "XNotifyGetNext: then none");
+      c(kXNotifyBroadcast, {kBroadcast, round_});
+      Check(c(kXNotifyGetNext, {listener, kBroadcast, out, out + 4}) == 1 && g.Load32(out + 4) == round_,
+            "XNotifyBroadcast reaches the listener");
+      if (round_ + 1 == kRounds) {
+        g.Store32(out + 24, 1);
+        Check(c(kXamShowMessageBoxUI, {0, 0, 0, 1, 0, 0, 0, out + 24}, {0}) == 0 && g.Load32(out + 24) == 0,
+              "XamShowMessageBoxUI");
+        Check(c(kXNotifyGetNext, {listener, kSystemUi, out, out + 4}) == 1 && g.Load32(out + 4) == 1,
+              "XamShowMessageBoxUI: the system UI notification");
+      }
       Check(c(kNtClose, {listener}) == 0, "NtClose the listener");
     }
     {

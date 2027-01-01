@@ -1,6 +1,8 @@
 // XAPI's functions over one kernel or xam call: the title's own code against the native, nanoseconds a call, the fastest
-// of the runs, the two alternating. The kernel call is an empty function of its own on both sides ("the call alone",
-// what no version of the function can save); the real one costs more, so a gain in a game is smaller.
+// of the runs, the two alternating. The kernel call is an empty function of its own on both sides; the real one costs
+// more, so a gain in a game is smaller. "least": what no version of the function can leave out, the kernel calls it
+// makes, the frame's back chain that a call reads (an interval too for the waits and sleeps), or the loads of the two
+// functions that call nothing.
 // Run: xdk_xapi_kernel_bench [title] [runs]
 #include <algorithm>
 #include <chrono>
@@ -22,8 +24,43 @@ namespace {
 
 constexpr uint32_t kArena = 1u << 20, kPcr = 0x1000, kThread = 0x2000, kTop = kArena - 0x4000;
 
-__attribute__((noinline)) void CallAlone(Ctx& ctx, const Memory& memory) { Import(ctx, memory, Call::kNtClose); }
-__attribute__((noinline)) void Nothing(Ctx&, const Memory&) {}
+inline void BackChain(const Ctx& ctx, const Memory& memory, uint32_t size) {
+  *reinterpret_cast<volatile uint32_t*>(memory.Host(ctx.r1.u32 - size)) = __builtin_bswap32(ctx.r1.u32);
+}
+__attribute__((noinline)) void LeastCall(Ctx& ctx, const Memory& memory) {
+  BackChain(ctx, memory, 96);
+  Import(ctx, memory, Call::kNtClose);
+}
+__attribute__((noinline)) void LeastWait(Ctx& ctx, const Memory& memory) {
+  BackChain(ctx, memory, 128);
+  *reinterpret_cast<volatile uint64_t*>(memory.Host(ctx.r1.u32 - 48)) = __builtin_bswap64(uint64_t(ctx.r4.u32) * 10000);
+  Import(ctx, memory, Call::kNtWaitForSingleObjectEx);
+}
+__attribute__((noinline)) void LeastTwoCalls(Ctx& ctx, const Memory& memory) {
+  BackChain(ctx, memory, 128);
+  Import(ctx, memory, Call::kXamGetSystemVersion);
+  Import(ctx, memory, Call::kXamUserCheckPrivilege);
+}
+__attribute__((noinline)) void LeastBranch(Ctx& ctx, const Memory& memory) { Import(ctx, memory, Call::kDbgBreakPoint); }
+__attribute__((noinline)) void LeastThreadId(Ctx& ctx, const Memory& memory) {
+  namespace d = any360::xdk::detail;
+  ctx.r3.u64 = d::GuestWord(memory, d::GuestWord(memory, ctx.r13.u32 + 256) + any360::xdk::kXapiThreadId);
+}
+__attribute__((noinline)) void LeastExtendedError(Ctx& ctx, const Memory& memory) {
+  namespace d = any360::xdk::detail;
+  const uint32_t overlapped = ctx.r3.u32;
+  ctx.r3.u64 = d::GuestWord(memory, overlapped) == any360::xdk::kErrorIoPending ? any360::xdk::kErrorIoIncomplete
+                                                                              : d::GuestWord(memory, overlapped + 24);
+}
+
+Guest Least(std::string_view name) {
+  if (name == "GetCurrentThreadId") return LeastThreadId;
+  if (name == "XGetOverlappedExtendedError") return LeastExtendedError;
+  if (name == "XPhysicalFree" || name == "DebugBreak") return LeastBranch;
+  if (name == "XUserCheckPrivilege") return LeastTwoCalls;
+  if (name.starts_with("Wait") || name.starts_with("Sleep")) return LeastWait;
+  return LeastCall;
+}
 
 double Time(Guest function, Ctx& ctx, const Memory& memory) {
   constexpr uint32_t kCalls = 200'000;
@@ -47,25 +84,27 @@ int main(int argc, char** argv) {
   any360::xdk::detail::StoreBig32(memory, kPcr + 256, kThread);
   static Ctx ctx;
   ctx.r1.u64 = kTop, ctx.r13.u64 = kPcr;
-  std::printf("xdk_xapi_kernel_bench: %s, %d runs\n  %-28s %8s | %8s %8s %6s | %10s %8s | %s\n", title, runs, "", "", "title ns",
-              "native ns", "x", "call alone", "bound x", "allocated");
+  std::printf("xdk_xapi_kernel_bench: %s, %d runs: function | title ns | native ns, bytes, allocations | speed\n", title,
+              runs);
   int found = 0;
   for (const TitleModel* m = kTitleModels; m->title; ++m) {
     if (std::strcmp(title, m->title)) continue;
     ++found;
     const std::string_view name = kNatives[m->flag].name;
-    const bool calls = name != "GetCurrentThreadId" && name != "XGetOverlappedExtendedError";
+    const Guest least = Least(name);
     double best[3] = {1e30, 1e30, 1e30};
-    uint64_t bytes = 0;
+    uint64_t bytes = 0, allocations = 0;
     for (int r = 0; r < runs; ++r) {
       best[0] = std::min(best[0], Time(m->run, ctx, memory));
       const auto before = any360::sys::ThreadAllocations();
       best[1] = std::min(best[1], Time(kNatives[m->flag].run, ctx, memory));
-      bytes += (any360::sys::ThreadAllocations() - before).bytes;
-      best[2] = std::min(best[2], Time(calls ? CallAlone : Nothing, ctx, memory));
+      const auto spent = any360::sys::ThreadAllocations() - before;
+      bytes += spent.bytes, allocations += spent.count;
+      best[2] = std::min(best[2], Time(least, ctx, memory));
     }
-    std::printf("  %-28s %08X | %8.2f %8.2f %6.2f | %10.2f %8.2f | %llu B\n", kNatives[m->flag].name, m->address, best[0],
-                best[1], best[0] / best[1], best[2], best[0] / best[2], (unsigned long long)bytes);
+    std::printf("  %s (%s %08X) | %.2f | %.2f %llu %llu | %.2fx\n    least %.2f\n", kNatives[m->flag].name, m->title,
+                m->address, best[0], best[1], (unsigned long long)bytes, (unsigned long long)allocations,
+                best[0] / best[1], best[2]);
   }
   return found ? 0 : 77;
 }

@@ -33,6 +33,7 @@ ANY360_HOST_RUN(void, rexglue::xdk, XMemCreateDecompressionContext, (PPCContext&
 ANY360_HOST_RUN(void, rexglue::xdk, XMemResetDecompressionContext, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))
 ANY360_HOST_RUN(void, rexglue::xdk, XMemDestroyDecompressionContext, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))
 ANY360_HOST_RUN(void, rexglue::xdk, XMemDecompressStream, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))
+ANY360_HOST_RUN(void, rexglue::xdk, XMemDecompress, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))
 ANY360_HOST_RUN(void, rexglue::xdk, RunLuaVerifySlow, (PPCContext& ctx, uint8_t* base, GuestFunction original, bool hooked), (ctx, base, original, hooked))
 ANY360_HOST_RUN(void, rexglue::xdk, RunLuaCalleeSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t what), (ctx, base, original, what))
 ANY360_HOST_CALL(void, rexglue::xdk, XmaRegisterStore, (uint32_t address, uint32_t value), (address, value))

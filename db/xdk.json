@@ -4863,9 +4863,21 @@
   "library": "XAPI",
   "any360": "todo",
   "titles": {
-   "tdu": "0x82692D28"
+   "tdu": "0x82692D28",
+   "burnoutparadise": "0x827A4348",
+   "codbo": "0x824CFF40",
+   "crackdown": "0x82AD6B68",
+   "fable2": "0x82B4AA90",
+   "farcry3": "0x8362B858",
+   "forza2": "0x8240BFA0",
+   "mirrorsedge": "0x829FD630",
+   "nfsmw": "0x82155128",
+   "simpsons": "0x82B75718",
+   "sonic06": "0x826FD788",
+   "splitsecond": "0x88DB9A30",
+   "svr2009": "0x8259AC20"
   },
-  "note": "a tail branch to the import DbgBreakPoint"
+  "note": "a tail branch to the import DbgBreakPoint (also fable2 82CBBB58, nfsmw 8215F008, 8245FA38, 8262CE48). Any360: xdk::XapiDebugBreak, the same branch; not listed as native until its bench is run again (docs/perf/archive/2027-01-01-xapi-rest)."
  },
  {
   "name": "DeleteFiber",
@@ -4957,13 +4969,13 @@
  {
   "name": "MultiByteToWideChar",
   "library": "XAPI",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "svr2009": "0x82593300",
    "fable2": "0x82CBD290",
    "mirrorsedge": "0x829F94D0"
   },
-  "note": "(code page, flags, string, bytes, wide string, characters): the UTF-8 path for 65001, else RtlMultiByteToUnicodeN; error 122 when the buffer is short"
+  "note": "(code page, flags, string, bytes, wide string, characters): the UTF-8 path for 65001, else RtlMultiByteToUnicodeN; error 122 when the buffer is short. Any360: xdk::XapiMultiByteToWideChar, host handler XapiMultiByteToWideChar (bound with the title's UTF-8 table); 1.97x to 2.21x on Fable II, no limit proof (docs/perf/archive/2027-01-01-xapi-rest)."
  },
  {
   "name": "PulseEvent",
@@ -5298,11 +5310,11 @@
  {
   "name": "XMemDecompress",
   "library": "XAPI",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "fable2": "0x82CBD490"
   },
-  "note": "The one-shot form of XMemDecompressStream (82CBD490 -> 82CC8AE0 -> 82CCA920 -> 82CCAF80 -> 82CCD388, the source size by value, no pending output, no stash): the same LZX decoder core as GTA IV's 829B15B8, a different function. Called from 823971C8 <- 82310D70 <- 822C5390. Not native yet: any360::sys::XMemStream's decoder in its XMem mode is the candidate."
+  "note": "The one-shot form of XMemDecompressStream (82CBD490 -> 82CC8AE0 -> 82CCA920 -> 82CCAF80 -> 82CCD388, the source size by value, no pending output, no stash): the same LZX decoder core as GTA IV's 829B15B8, a different function. Called from 823971C8 <- 82310D70 <- 822C5390. Any360: any360::sys::XMemDecompressWhole, host handler XMemDecompress; streams it cannot walk or decode are left to the title's code; 2.4x to 4.7x, at its limit (docs/perf/archive/2027-01-01-xapi-rest)."
  },
  {
   "name": "XMemDecompressStream",

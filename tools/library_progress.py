@@ -124,6 +124,8 @@ def perf_index():
     "Clear (PM4)") are also found under the name without the variant, the PM4 ones left out (docs/D3D.md: no PM4)."""
     rows = defaultdict(list)
     for r in load(PERF, []):
+        if r.get('limit') == 'retired':
+            continue
         name = r['function']
         rows[norm(name)].append(r)
         base = re.sub(r'\s*\([^)]*\)$', '', name)

@@ -1,0 +1,33 @@
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NetDll_XnpLoadConfigParams           |       69.8 |       16.4       0.0    0.00 |      4.3x
+  NetDll_XnpSaveConfigParams           |       70.2 |       28.0       0.0    0.00 |      2.5x
+  NetDll_XnpConfigUPnP                 |       70.2 |       14.5       0.0    0.00 |      4.9x
+  NetDll_XnpConfig                     |       70.1 |       15.1       0.0    0.00 |      4.6x
+  NetDll_XnpGetConfigStatus            |       70.1 |       16.2       0.0    0.00 |      4.3x
+  NetDll_XnpLoadMachineAccount         |       70.6 |       14.6       0.0    0.00 |      4.8x
+  NetDll_XnpSaveMachineAccount         |       68.8 |       19.0       0.0    0.00 |      3.6x
+  NetDll_XnpCapture                    |       69.6 |       15.4       0.0    0.00 |      4.5x
+  NetDll_XnpEthernetInterceptSetCallbacks |       69.8 |       17.0       0.0    0.00 |      4.1x
+  NetDll_XnpEthernetInterceptXmit      |       80.2 |       17.6       0.0    0.00 |      4.6x
+  NetDll_XnpEthernetInterceptRecv      |       72.0 |       22.6       0.0    0.00 |      3.2x
+  NetDll_XnpLogonGetQFlags             |       74.4 |       21.5       0.0    0.00 |      3.5x
+  NetDll_XnpLogonSetQFlags             |       80.4 |       19.7       0.0    0.00 |      4.1x
+  NetDll_XnpLogonSetQEvent             |       73.4 |       21.3       0.0    0.00 |      3.4x
+  NetDll_XnpLogonClearQEvent           |       68.3 |       23.6       0.0    0.00 |      2.9x
+  NetDll_XnpLogonGetQVals              |       70.2 |       20.1       0.0    0.00 |      3.5x
+  NetDll_XnpLogonSetQVals              |       74.5 |       41.4       0.0    0.00 |      1.8x
+  NetDll_XnpLogonSetPState             |      101.9 |       47.0       0.0    0.00 |      2.2x
+  NetDll_XnpGetVlanXboxName            |       69.7 |       22.1       0.0    0.00 |      3.2x
+  NetDll_XnpSetVlanXboxName            |       69.4 |       24.8       0.0    0.00 |      2.8x
+  NetDll_XnpGetActiveSocketList        |       70.4 |       21.5       0.0    0.00 |      3.3x
+  NetDll_XnpNoteSystemTime             |       78.3 |       48.5       0.0    0.00 |      1.6x
+  NetDll_XnpRegisterKeyForCallerType   |       75.1 |       22.2       0.0    0.00 |      3.4x
+  NetDll_XnpUnregisterKeyForCallerType |       72.7 |       21.6       0.0    0.00 |      3.4x
+  floor: an empty function through the same loop 1.45 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 2400000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NetDll_XNetSetOpt                    |       69.5 |       16.2       0.0    0.00 |      4.3x
+  floor: an empty function through the same loop 1.45 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 100000 timed calls

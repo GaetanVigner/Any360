@@ -40,14 +40,16 @@ struct HeaderWrite {
 thread_local std::vector<HeaderWrite> t_header_writes;
 thread_local int t_header_scopes = 0;
 
+void LeaveHeaders() {
+  if (--t_header_scopes || t_header_writes.empty()) return;
+  for (const HeaderWrite& w : t_header_writes) TellGuestWritten(w.address, w.length);
+  t_header_writes.clear();
+}
+
 class HeaderScope {
  public:
   HeaderScope() { ++t_header_scopes; }
-  ~HeaderScope() {
-    if (--t_header_scopes || t_header_writes.empty()) return;
-    for (const HeaderWrite& w : t_header_writes) TellGuestWritten(w.address, w.length);
-    t_header_writes.clear();
-  }
+  ~HeaderScope() { LeaveHeaders(); }
   HeaderScope(const HeaderScope&) = delete;
   HeaderScope& operator=(const HeaderScope&) = delete;
 };
@@ -202,6 +204,9 @@ void ObjectManager::Reset() {
   timers_.clear();
   next_due_.store(kNoneDue, std::memory_order_release);
   timer_apcs_.clear();
+  call_at_ = {};
+  call_due_ = kNoneDue;
+  call_ = nullptr;
   free_blocks_.clear();
   free_blocks_.reserve(64);
   held_blocks_.clear();
@@ -423,6 +428,28 @@ uint32_t ObjectManager::Lookup(uint32_t handle) {
 
 // --- dispatcher routines ---------------------------------------------------------------------------------------
 
+ObjectManager::Section::Section(ObjectManager& manager) : manager_(manager) {
+  ++t_header_scopes;
+  manager_.dispatcher_mutex_.lock();
+}
+
+ObjectManager::Section::~Section() {
+  manager_.dispatcher_mutex_.unlock();
+  LeaveHeaders();
+}
+
+void ObjectManager::CallAt(std::chrono::steady_clock::time_point at, void (*call)()) {
+  std::lock_guard lock(dispatcher_mutex_);
+  call_ = call;
+  call_at_ = at;
+  const auto ahead = std::max(at - std::chrono::steady_clock::now(), std::chrono::steady_clock::duration::zero());
+  // SystemTime drops what is under 100 ns: one more unit, so that the time is not before `at`.
+  call_due_ = SystemTime() + uint64_t((std::chrono::ceil<std::chrono::nanoseconds>(ahead).count() + 99) / 100) + 1;
+  if (call_due_ < next_due_.load(std::memory_order_relaxed)) next_due_.store(call_due_, std::memory_order_release);
+}
+
+bool ObjectManager::CallDue() const { return call_due_ != kNoneDue && std::chrono::steady_clock::now() >= call_at_; }
+
 void ObjectManager::InitializeEvent(Guest g, uint32_t event, uint32_t type, uint32_t initial_state) {
   InitializeHeader(g, event, uint8_t(type), initial_state ? 1 : 0);
 }
@@ -534,7 +561,7 @@ uint32_t ObjectManager::CancelTimer(Guest g, uint32_t timer) {
 }
 
 void ObjectManager::FindNextDue(Guest g) {
-  uint64_t due = kNoneDue;
+  uint64_t due = call_due_;
   for (const uint32_t timer : timers_) due = std::min(due, g.Load64(timer + kTimerDueTime));
   next_due_.store(due, std::memory_order_release);
 }
@@ -548,6 +575,10 @@ void ObjectManager::Poll(Guest g) {
   if (next_due_.load(std::memory_order_acquire) == kNoneDue) return;
   const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
+  if (CallDue()) {
+    call_due_ = kNoneDue;
+    call_();
+  }
   const uint64_t now = SystemTime();
   for (size_t i = 0; i < timers_.size();) {
     const uint32_t timer = timers_[i];
@@ -1170,6 +1201,7 @@ bool ObjectManager::SleepInWait(Guest g, std::unique_lock<std::recursive_mutex>&
   const auto now = std::chrono::steady_clock::now();
   auto until = now + look;
   if (deadline && *deadline < until) until = *deadline;
+  if (call_due_ != kNoneDue) until = std::min(until, call_at_);
   if (!timers_.empty()) {
     // The earliest timer: whoever sleeps wakes for it and makes it fire (Poll), for its waits and its APC.
     uint64_t due = ~0ull;

@@ -8,7 +8,9 @@
 //
 // "+ write" adds one byte written in every 4 KB page of the block. Times are medians of single calls, read on the time
 // stamp counter and scaled against steady_clock. The runtime's
-// share of Any360's time (the claim and the release in its heap) is printed under each Any360 row.
+// share of Any360's time (the claim and the release in its heap) is measured in a pass of its own, with timers inside
+// the two callbacks, and printed under each Any360 row (fresh rows are timed with them on). "free after write" is the free of the "+ write" pass. "batched"
+// is the time of 256 frees in a row divided by 256, for the blocks a single timer read is too coarse for.
 //
 //   sys_memory_bench [rows]   (rows: only those whose name holds this text)
 #include <rex/ppc.h>
@@ -75,6 +77,7 @@ uint32_t g_io = 0;
 
 double g_ns_per_tick = 0;
 double g_claim_ns = 0, g_release_ns = 0;
+bool g_time_shared = false;
 
 uint64_t Now() { return __rdtsc(); }
 double Ns(uint64_t ticks) { return double(ticks) * g_ns_per_tick; }
@@ -102,20 +105,20 @@ void ImportRuntimeRange(uint32_t low, uint32_t size) {
 }
 
 bool Claim(uint32_t address, uint32_t size, uint32_t, void*) {
-  const uint64_t start = Now();
+  const uint64_t start = g_time_shared ? Now() : 0;
   rex::memory::BaseHeap* heap = rex::Runtime::instance()->memory()->LookupHeap(address);
   const bool claimed = !heap || heap->AllocFixed(address, size, heap->page_size(),
                                                  rex::memory::kMemoryAllocationReserve | rex::memory::kMemoryAllocationCommit,
                                                  rex::memory::kMemoryProtectRead | rex::memory::kMemoryProtectWrite);
   if (!claimed) ImportRuntimeRange(address, size);
-  g_claim_ns += Ns(Now() - start);
+  if (g_time_shared) g_claim_ns += Ns(Now() - start);
   return claimed;
 }
 
 void Release(uint32_t address, void*) {
-  const uint64_t start = Now();
+  const uint64_t start = g_time_shared ? Now() : 0;
   if (rex::memory::BaseHeap* heap = rex::Runtime::instance()->memory()->LookupHeap(address)) heap->Release(address);
-  g_release_ns += Ns(Now() - start);
+  if (g_time_shared) g_release_ns += Ns(Now() - start);
 }
 
 uint32_t Call(Function f, PPCContext& ctx, uint8_t* base, uint32_t a = 0, uint32_t b = 0, uint32_t c = 0, uint32_t d = 0,
@@ -266,6 +269,30 @@ Times Recycled(const Side& side, PPCContext& ctx, uint8_t* base, const Row& row,
   return t;
 }
 
+// `count` blocks allocated, then freed in the order they came: the mean time of a free.
+double BatchedFree(const Side& side, PPCContext& ctx, uint8_t* base, const Row& row, AllocCounts& per_round) {
+  constexpr uint32_t kCount = 256, kRounds = 25;
+  std::vector<uint32_t> blocks(kCount);
+  std::vector<double> rounds;
+  rounds.reserve(kRounds);
+  for (uint32_t round = 0; round < kRounds; ++round) {
+    for (uint32_t& block : blocks) {
+      block = Allocate(side, ctx, base, row, 0);
+      if (!block) {
+        ++g_failures;
+        return 0;
+      }
+    }
+    const AllocCounts before = ThreadAllocations();
+    const uint64_t start = Now();
+    for (const uint32_t block : blocks) Free(side, ctx, base, row, block);
+    rounds.push_back(Ns(Now() - start) / kCount);
+    const AllocCounts spent = ThreadAllocations() - before;
+    per_round.count += spent.count, per_round.bytes += spent.bytes;
+  }
+  return Median(rounds);
+}
+
 void Print(const std::string& name, double original, double ours, double bytes, double allocations) {
   std::printf("  %-64s | %11.1f | %11.1f %9.1f %7.2f | %8.2fx\n", name.c_str(), original, ours, bytes, allocations,
               original / ours);
@@ -303,7 +330,9 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     for (const Row& row : rows) {
       if (!Wanted(row, "fresh") || (write && !(row.type & kCommit) && row.kind != Kind::kPhysical)) continue;
       const Times original = Fresh(g_reference, ctx, base, row, write);
+      g_time_shared = true;
       const Times ours = Fresh(g_native, ctx, base, row, write);
+      g_time_shared = false;
       const std::string name = Name(row, Call(row, false), "fresh");
       Print(write ? name + " + write" : name, write ? original.written : original.alloc, write ? ours.written : ours.alloc,
             ours.bytes, ours.allocations);
@@ -317,15 +346,27 @@ void Entry(PPCContext& ctx, uint8_t* base) {
       if (write && !commits) continue;
       const Times original = Recycled(g_reference, ctx, base, row, write);
       const Times ours = Recycled(g_native, ctx, base, row, write);
+      g_time_shared = true;
+      const Times split = Recycled(g_native, ctx, base, row, write);
+      g_time_shared = false;
       const std::string name = Name(row, Call(row, false), "recycled");
       if (write) {
         Print(name + " + write", original.written, ours.written, ours.bytes, ours.allocations);
+        Print(Name(row, Call(row, true), "recycled") + ", free after write", original.free, ours.free, ours.free_bytes,
+              ours.free_allocations);
         continue;
       }
       Print(name, original.alloc, ours.alloc, ours.bytes, ours.allocations);
-      std::printf("      the runtime's claim %.1f ns of it\n", ours.claim);
+      std::printf("      the runtime's claim %.1f ns of it\n", split.claim);
       Print(Name(row, Call(row, true), "recycled"), original.free, ours.free, ours.free_bytes, ours.free_allocations);
-      std::printf("      the runtime's release %.1f ns of it\n", ours.release);
+      std::printf("      the runtime's release %.1f ns of it\n", split.release);
+      if (row.size <= 0x10000 && row.kind != Kind::kCommit) {
+        AllocCounts reference_spent{}, native_spent{};
+        const double reference_free = BatchedFree(g_reference, ctx, base, row, reference_spent);
+        const double native_free = BatchedFree(g_native, ctx, base, row, native_spent);
+        Print(Name(row, Call(row, true), "recycled") + ", batched", reference_free, native_free,
+              double(native_spent.bytes) / (25 * 256), double(native_spent.count) / (25 * 256));
+      }
     }
   }
   std::printf("sys_memory_bench: done, %d failed calls\n", g_failures);

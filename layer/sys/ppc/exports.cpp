@@ -4,6 +4,7 @@
 // for tools/build_db.py, which counts every name here as native.
 #include <rex/ppc.h>
 
+#include <atomic>
 #include <bit>
 #include <vector>
 
@@ -28,6 +29,7 @@
 #include "any360/sys/ldi.h"
 #include "any360/sys/memory.h"
 #include "any360/sys/net.h"
+#include "any360/sys/unknown_calls.h"
 #include "any360/sys/xhttp.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/rtl.h"
@@ -43,6 +45,11 @@
 #define ANY360_SYS_EXPORT(name) extern "C" void any360_##name(PPCContext& ctx, [[maybe_unused]] uint8_t* base)
 
 namespace any360::sys {
+
+// Logs `line` on the first call that finds `logged` clear.
+static void LogFirst(std::atomic<bool>& logged, const char* line) {
+  if (!logged.load(std::memory_order_relaxed) && !logged.exchange(true)) xmsg::LogLineOnce(line);
+}
 
 ANY360_SYS_EXPORT(RtlCompareMemoryUlong) { ctx.r3.u64 = RtlCompareMemoryUlong({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
 ANY360_SYS_EXPORT(RtlFillMemoryUlong) { RtlFillMemoryUlong({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
@@ -761,7 +768,8 @@ ANY360_SYS_EXPORT(XamUserCreateAchievementEnumerator) {
 }
 ANY360_SYS_EXPORT(XamUserCreateStatsEnumerator) { ctx.r3.u64 = kErrorFunctionFailed; }  // leaderboards are Live's
 ANY360_SYS_EXPORT(XamUserCreatePlayerEnumerator) {
-  xmsg::LogLineOnce("XamUserCreatePlayerEnumerator: the console's arguments are not known; ERROR_FUNCTION_FAILED");
+  static std::atomic<bool> logged;
+  LogFirst(logged, "XamUserCreatePlayerEnumerator: the console's arguments are not known; ERROR_FUNCTION_FAILED");
   ctx.r3.u64 = kErrorFunctionFailed;
 }
 ANY360_SYS_EXPORT(XamUserGetMembershipTierFromXUID) { ctx.r3.u64 = 0; }  // an offline profile has no tier
@@ -981,7 +989,14 @@ ANY360_SYS_EXPORT(NetDll_XNetGetEthernetLinkStatus) { ctx.r3.u64 = 0; }      // 
 ANY360_SYS_EXPORT(NetDll_XNetGetBroadcastVersionStatus) { ctx.r3.u64 = 0; }  // no newer title version heard
 ANY360_SYS_EXPORT(NetDll_XNetQosGetListenStats) { ctx.r3.u64 = 10022; }      // nothing listens (XNetQosListen fails)
 ANY360_SYS_EXPORT(NetDll_XNetGetOpt) { ctx.r3.u64 = XamState().XNetGetOpt({base}, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
-ANY360_SYS_EXPORT(NetDll_XNetSetOpt) { ctx.r3.u64 = 0; }  // accepted, no effect without a network
+// unknown_calls.h.
+#define ANY360_SYS_UNKNOWN(name, code)                                                                          \
+  ANY360_SYS_EXPORT(name) {                                                                                     \
+    ctx.r3.u64 = UnknownCall(#name ": behaviour unknown, nothing done, " #code " returned", code);               \
+  }
+#define ANY360_UNKNOWN_CALL(name, code, family) ANY360_SYS_UNKNOWN(name, code)
+#include "any360/sys/unknown_calls.inc"
+#undef ANY360_UNKNOWN_CALL
 ANY360_SYS_EXPORT(XNetLogonGetMachineID) { ctx.r3.u64 = XamState().LogonGetMachineId({base}, ctx.r3.u32); }
 ANY360_SYS_EXPORT(Refresh) { ctx.r3.u64 = 0; }
 ANY360_SYS_EXPORT(XMsgSystemProcessCall) { ctx.r3.u64 = XamState().MsgSystemProcessCall({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
@@ -1575,6 +1590,11 @@ ANY360_SYS_EXPORT(XeKeysHmacSha) {
   ctx.r3.u64 = XeKeysHmacSha({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32, StackArgument(ctx, base, 8));
 }
 ANY360_SYS_EXPORT(XeKeysObscureKey) { ctx.r3.u64 = XeKeysObscureKey({base}, ctx.r3.u32, ctx.r4.u32); }
+// (key number, in, size, out, vector, encrypt): registers and guest memory as they were.
+ANY360_SYS_EXPORT(XeKeysAesCbc) {
+  static std::atomic<bool> logged;
+  LogFirst(logged, "XeKeysAesCbc: the console's keys are not on a host; nothing done, r3 as it was");
+}
 ANY360_SYS_EXPORT(XeKeysAesCbcUsingKey) { ctx.r3.u64 = XeKeysAesCbcUsingKey({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32); }
 ANY360_SYS_EXPORT(XeKeysHmacShaUsingKey) {
   ctx.r3.u64 = XeKeysHmacShaUsingKey({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32, StackArgument(ctx, base, 8));
@@ -1790,7 +1810,8 @@ ANY360_SYS_EXPORT(XeCryptBnQwNeRsaKeyGen) {
   ctx.r3.u64 = XeCryptBnQwNeRsaKeyGen({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32);
 }
 ANY360_SYS_EXPORT(XeKeysQwNeRsaPrvCrypt) {
-  xmsg::LogLineOnce("XeKeysQwNeRsaPrvCrypt: the console's private keys are not on a host; STATUS_UNSUCCESSFUL");
+  static std::atomic<bool> logged;
+  LogFirst(logged, "XeKeysQwNeRsaPrvCrypt: the console's private keys are not on a host; STATUS_UNSUCCESSFUL");
   ctx.r3.u64 = XeKeysQwNeRsaPrvCrypt(ctx.r3.u32, ctx.r4.u32, ctx.r5.u32);
 }
 
@@ -1823,13 +1844,26 @@ ANY360_SYS_EXPORT(XamIsNatalPlaybackEnabled) { ctx.r3.u64 = 0; }  // no Kinect r
 ANY360_SYS_EXPORT(XamIsNuiAutomationEnabled) { ctx.r3.u64 = 0; }  // no Kinect automation
 ANY360_SYS_EXPORT(XamQueryLiveHiveW) { ctx.r3.u64 = 0xC00000EF; }  // STATUS_INVALID_PARAMETER_1: no Live hive offline
 ANY360_SYS_EXPORT(XamSwapDisc) { ctx.r3.u64 = 0; }                 // the one disc stays in, as the reference answers
+// (flags): the console's audio flags. Registers and guest memory as they were.
+ANY360_SYS_EXPORT(XAudioSetSpeakerConfig) {
+  static std::atomic<bool> logged;
+  LogFirst(logged, "XAudioSetSpeakerConfig: what the console changes and returns is not known; nothing done, r3 as it was");
+}
 ANY360_SYS_EXPORT(XAudioEnableDucker) { ctx.r3.u64 = 0; }          // no voice chat to duck under
 // The ducker's parameters, in f1, as a title reads them (linear gain, mean square, seconds). Unity: nothing ducks.
-ANY360_SYS_EXPORT(XAudioGetDuckerAttackTime) { ctx.f1.f64 = 1.0; }
-ANY360_SYS_EXPORT(XAudioGetDuckerHoldTime) { ctx.f1.f64 = 1.0; }
-ANY360_SYS_EXPORT(XAudioGetDuckerLevel) { ctx.f1.f64 = 1.0; }
-ANY360_SYS_EXPORT(XAudioGetDuckerReleaseTime) { ctx.f1.f64 = 1.0; }
-ANY360_SYS_EXPORT(XAudioGetDuckerThreshold) { ctx.f1.f64 = 1.0; }
+// The console's values are not known.
+namespace {
+std::atomic<bool> g_ducker_logged;
+void DuckerValue(PPCContext& ctx) {
+  LogFirst(g_ducker_logged, "XAudioGetDucker*: the console's values are not known; 1.0");
+  ctx.f1.f64 = 1.0;
+}
+}  // namespace
+ANY360_SYS_EXPORT(XAudioGetDuckerAttackTime) { DuckerValue(ctx); }
+ANY360_SYS_EXPORT(XAudioGetDuckerHoldTime) { DuckerValue(ctx); }
+ANY360_SYS_EXPORT(XAudioGetDuckerLevel) { DuckerValue(ctx); }
+ANY360_SYS_EXPORT(XAudioGetDuckerReleaseTime) { DuckerValue(ctx); }
+ANY360_SYS_EXPORT(XAudioGetDuckerThreshold) { DuckerValue(ctx); }
 ANY360_SYS_EXPORT(XCustomRegisterDynamicActions) {}               // the guide's custom actions are not shown
 
 // Batch 31: the executable's image range (sys_io_tests against the reference, sys_object_tests).
@@ -2346,7 +2380,9 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(NetDll_XNetGetBroadcastVersionStatus),
     ANY360_SYS_ENTRY(NetDll_XNetQosGetListenStats),
     ANY360_SYS_ENTRY(NetDll_XNetGetOpt),
-    ANY360_SYS_ENTRY(NetDll_XNetSetOpt),
+#define ANY360_UNKNOWN_CALL(name, code, family) ANY360_SYS_ENTRY(name),
+#include "any360/sys/unknown_calls.inc"
+#undef ANY360_UNKNOWN_CALL
     ANY360_SYS_ENTRY(XNetLogonGetMachineID),
     ANY360_SYS_ENTRY(Refresh),
     ANY360_SYS_ENTRY(XMsgSystemProcessCall),
@@ -2411,6 +2447,7 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(XamSetCountry),
     ANY360_SYS_ENTRY(XamSetDvrStorage),
     ANY360_SYS_ENTRY(XamSwapDisc),
+    ANY360_SYS_ENTRY(XAudioSetSpeakerConfig),
     ANY360_SYS_ENTRY(XAudioEnableDucker),
     ANY360_SYS_ENTRY(XAudioGetDuckerAttackTime),
     ANY360_SYS_ENTRY(XAudioGetDuckerHoldTime),
@@ -2752,6 +2789,7 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(XeCryptBnDwLePkcs1Verify),
     ANY360_SYS_ENTRY(XeKeysHmacSha),
     ANY360_SYS_ENTRY(XeKeysObscureKey),
+    ANY360_SYS_ENTRY(XeKeysAesCbc),
     ANY360_SYS_ENTRY(XeKeysAesCbcUsingKey),
     ANY360_SYS_ENTRY(XeKeysHmacShaUsingKey),
     ANY360_SYS_ENTRY(XeCryptRotSumSha),

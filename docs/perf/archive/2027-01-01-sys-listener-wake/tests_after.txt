@@ -1,0 +1,28 @@
+a wait before the notification                               300 rounds, 0 failure(s), 0.0 s
+a wait after the notification                                300 rounds, 0 failure(s), 0.0 s
+a new listener of the system area holds the sign-in           10 rounds, 0 failure(s), 0.0 s
+reads: signalled until the last is taken                      10 rounds, 0 failure(s), 0.0 s
+a filter that finds nothing does not signal again             10 rounds, 0 failure(s), 0.0 s
+two listeners, one area each                                  50 rounds, 0 failure(s), 1.5 s
+two listeners of one area: both                              200 rounds, 0 failure(s), 0.0 s
+a loop that never reads: one turn a notification               5 rounds, 0 failure(s), 0.9 s
+a loop that reads one a wait: hears the UI open and close    200 rounds, 0 failure(s), 0.0 s
+the UI's close, a listener made after the message box         20 rounds, 0 failure(s), 0.6 s
+the UI's close, waits asleep before it opens                  20 rounds, 0 failure(s), 4.1 s
+the UI's close, noticed by a wait on another area              5 rounds, 0 failure(s), 1.0 s
+a listener closed while waited on                              5 rounds, 0 failure(s), 1.5 s
+the UI's close, noticed by a poll of the handle                5 rounds, 0 failure(s), 1.3 s
+a call to come, a timer armed, cancelled, reinitialised        5 rounds, 0 failure(s), 0.5 s
+a call made, a later timer still armed                         5 rounds, 0 failure(s), 1.5 s
+a call due, one wait that returns at once                      5 rounds, 0 failure(s), 0.2 s
+a reset drops the call to come                                 5 rounds, 0 failure(s), 0.2 s
+a listener and an event in one wait; no allocation            50 rounds, 0 failure(s), 0.0 s
+two posters, a reader, listeners made and closed               5 rounds, 0 failure(s), 0.0 s
+  waits: 1269 at once, 18731 slept
+  waits: 739 at once, 19261 slept
+  waits: 819 at once, 19181 slept
+  waits: 1289 at once, 18711 slept
+  waits: 2345 at once, 17655 slept
+posts racing waits, no handshake                               5 rounds, 0 failure(s), 0.1 s
+four waiters of one listener, two posters                      5 rounds, 0 failure(s), 0.2 s
+listeners: all passed

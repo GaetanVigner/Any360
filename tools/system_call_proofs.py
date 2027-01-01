@@ -15,6 +15,8 @@ titles whose running code called it with the right results. proof() gives one of
   uncertain   the contract is a guess, whatever tests it: never counted as proven
   unrecorded  nothing recorded yet (the calls written before this file existed)
 
+A XAM message ("XSessionCreate (0xB0010)") can have a record too; the database keeps its state, a stub with an answer.
+
 Standard library only, Python 3.8.
 """
 import json
@@ -29,11 +31,20 @@ FIELDS = {'contract', 'source', 'unknown', 'unit', 'game', 'note'}
 VERSION = re.compile(r'0\.1\.\d+')
 
 
+def once(pairs):
+    """A JSON object whose names must each come once: json keeps the last of two, and a merge can leave both."""
+    rows = dict(pairs)
+    if len(rows) != len(pairs):
+        names = [name for name, _ in pairs]
+        raise ValueError(f'named twice: {sorted({name for name in names if names.count(name) > 1})}')
+    return rows
+
+
 def load(folder=FOLDER):
     """{call: row} of every family; a call in two files is an error."""
     rows = {}
     for path in sorted(Path(folder).glob('*.json')):
-        for name, row in json.loads(path.read_text(encoding='utf-8')).items():
+        for name, row in json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=once).items():
             if name in rows:
                 raise ValueError(f'{path.name}: {name} is already in another family')
             rows[name] = row
@@ -70,7 +81,7 @@ def problems(rows, exports, tests, titles):
         for test in row.get('unit', []):
             if test not in tests:
                 bad(f'no test named {test}')
-            elif not re.search(rf'\b{re.escape(name)}\b', tests[test]):
+            elif not re.search(rf'(?<!\w){re.escape(name)}(?!\w)', tests[test]):
                 bad(f'{test} does not name it')
         for seen in row.get('game', []):
             if seen.get('title') not in titles:
@@ -81,13 +92,16 @@ def problems(rows, exports, tests, titles):
 
 
 def sources():
-    """{test: source} of the tests of layer/sys: the executable's name is its source's."""
-    return {p.stem: p.read_text(encoding='utf-8', errors='replace') for p in (ROOT / 'layer' / 'sys' / 'tests').glob('*_tests.cpp')}
+    """{test: source} of the tests of layer/sys: the executable's name is its source's. A test over the list of the
+    calls no source describes names them through it."""
+    unknown = (ROOT / 'layer' / 'sys' / 'include' / 'any360' / 'sys' / 'unknown_calls.inc').read_text(encoding='utf-8')
+    texts = {p.stem: p.read_text(encoding='utf-8', errors='replace') for p in (ROOT / 'layer' / 'sys' / 'tests').glob('*_tests.cpp')}
+    return {test: text + unknown if '#include "any360/sys/unknown_calls.inc"' in text else text for test, text in texts.items()}
 
 
 def main():
     calls = json.loads((ROOT / 'db' / 'system_calls.json').read_text(encoding='utf-8'))
-    exports = {c['name'] for c in calls if c['kind'] != 'message' and c['any360'] in ('native', 'uncertain')}
+    exports = {c['name'] for c in calls if c['any360'] in ('native', 'uncertain') or c['kind'] == 'message' and c['any360'] == 'stub'}
     rows = load()
     wrong = problems(rows, exports, sources(), {p.name for p in (ROOT / 'titles').iterdir()})
     print('\n'.join(wrong + [f'system_call_proofs: {len(rows)} calls recorded, {len(wrong)} problems']))

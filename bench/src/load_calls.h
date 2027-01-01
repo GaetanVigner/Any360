@@ -22,7 +22,8 @@ class LoadCalls {
     kXamUserReadProfileSettings, kXMsgInProcessCall, kXMsgStartIORequest, kXMsgStartIORequestEx, kXMsgCancelIORequest,
     kXamNotifyCreateListener, kXNotifyGetNext, kNtClose, kXamContentGetDeviceState, kXamContentCreateEx, kXamContentClose,
     kXamContentCreateEnumerator, kXamEnumerate, kXamContentDelete, kNtCreateFile, kNtWriteFile, kNtOpenFile,
-    kNtQueryInformationFile, kNtQueryVolumeInformationFile, kNtQueryDirectoryFile, kNtFlushBuffersFile, kImportCount
+    kNtQueryInformationFile, kNtQueryVolumeInformationFile, kNtQueryDirectoryFile, kNtFlushBuffersFile, kXNotifyBroadcast,
+    kXamShowMessageBoxUI, kImportCount
   };
   static const char* const kImportNames[kImportCount];
   using Call = std::function<uint32_t(Import, std::initializer_list<uint32_t>, std::initializer_list<uint32_t>)>;
