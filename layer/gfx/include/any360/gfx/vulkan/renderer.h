@@ -200,7 +200,24 @@ struct RendererStats {
   uint64_t edram_changes = 0;  // EDRAM state changes outside MarkWritten (surfaces made, syncs, clears)
   uint64_t ns_draw_indices = 0;  // in recording: the DMA indices copied and swapped (ConvertGuestIndices)
   uint64_t draw_index_bytes = 0, draw_index_draws = 0;  // their bytes and draws
+  // CommandProcessor::SetCountWaits: WAIT_UNTIL's writes by value, in the order first seen (the last entry: every other
+  // value). Of them, those with a small resolve (one the renderer writes back for the CPU by its size) on its way to guest
+  // memory, and those after a small resolve kept on the GPU alone since the write before.
+  struct WaitUntil {
+    uint32_t value = 0, count = 0, on_its_way = 0, kept = 0;
+  };
+  static constexpr uint32_t kWaitUntilValues = 8;
+  WaitUntil wait_until[kWaitUntilValues];
+  // Writes of WAIT_UNTIL followed by a signal (Renderer::Signal's order; the first of its kind counts) given to the CPU
+  // while such a resolve was not in guest memory: on its way, kept on the GPU.
+  uint32_t early_signals[3] = {}, kept_signals[3] = {};
+  // CommandProcessor::SetWaitUntilIdle: the signals attached to a batch still to run, those batches, and the time from the
+  // first signal held on each to its end.
+  uint32_t signals_held = 0, batches_held = 0;
+  uint64_t held_ns = 0;
 };
+// WAIT_UNTIL's counts between two moments, as a line for the frame report.
+std::string WaitUntilReport(const RendererStats& now, const RendererStats& before, double frames);
 
 // An EDRAM surface: base in tiles, pitch in pixels, a ColorRenderTargetFormat (or DepthRenderTargetFormat with
 // `depth`).
@@ -457,6 +474,18 @@ class VulkanRenderer : public gfx::Renderer {
   // swaps, clears, readbacks and texture uploads call it first).
   void Flush() override;
   void WhenDone(std::function<void()> action) override;
+  void WaitUntilSeen(uint32_t value) override;
+  void SignalSeen(Signal signal, bool after_draws) override;
+  void WhenCopied(std::function<void()> action, bool after_draws) override;
+  void SignalGiven(Signal signal, bool held) override;
+  void Note(const std::string& line) override {
+    if (stall_log_) stall_log_(line);
+  }
+  // Small resolves of every format written into guest memory for the CPU, k_16_16 and k_16_16_FLOAT too (false, the
+  // default, keeps those two on the GPU). With CommandProcessor::SetWaitUntilIdle, which has the CPU see them in time.
+  void SetSmallCopiesWritten(bool on) { small_copies_written_ = on; }
+  // The small resolves followed for CommandProcessor::SetCountWaits: its counts and the log's lines (false, the default).
+  void SetCountWaits(bool on) { count_waits_ = on; }
   // Waits until every batch submitted so far has run and what follows each is done (guest memory up to date).
   void WaitIdle(sys::WaitCause cause = sys::WaitCause::kReadBack);
   // The card's time by frame, for the host's report, which closes each frame.
@@ -1025,6 +1054,7 @@ class VulkanRenderer : public gfx::Renderer {
   static_assert(size_t(kGpuKinds) == kCardKinds);
   struct Batch {
     VkCommandBuffer cb = VK_NULL_HANDLE;
+    uint64_t serial = 0;  // batches in the order they were opened, from 1
     uint64_t frame = 0;  // of card_frames_, that submitted it
     std::atomic<uint32_t> marks{0};          // GpuMark time stamps written (recording and submitting threads)
     std::vector<std::pair<uint64_t, uint64_t>> timing_keys;  // ANY360_DRAW_TIMING: each draw's pixel / vertex hash
@@ -1067,6 +1097,8 @@ class VulkanRenderer : public gfx::Renderer {
     // Its draws read no guest memory once submitted (what they fetch was copied on the CPU at the flush): what follows
     // it (fences) needs not wait for the GPU to run it (resolves written back land later, as the CPU rarely reads them).
     bool captured = false;
+    bool held = false;    // holds signals of WhenCopied: not released before it has run (guarded by done_mutex_)
+    int64_t held_since = 0;  // steady clock ns of the first of them
     bool submitted = false, released = false;  // on the queue; what follows it done then (guarded by done_mutex_)
     Buffer guest_staging;  // the guest memory its draws fetch, copied at the flush
     bool uploaded = false;  // its upload command buffer ran too (time stamped)
@@ -1104,6 +1136,8 @@ class VulkanRenderer : public gfx::Renderer {
   void FinishWriteBacks(Batch& b);
   // The batches submitted after every batch before them was done or released, and captured, released: what follows
   // them is queued to run (QueueActions), in order (under done_mutex_).
+  // `b` holds one more signal of WhenCopied (done_mutex_ held).
+  void HoldBatch(Batch& b);
   void TakeReleased();
   // What follows batches (WhenDone: guest writes such as fences, interrupts) runs in the order it became due, though
   // the completion, submission and recording threads each make some due: queued under done_mutex_ as they are taken,
@@ -1434,6 +1468,20 @@ class VulkanRenderer : public gfx::Renderer {
   // Two converted destination rows of a resolve on the CPU (CpuResolveToGuest), kept between resolves.
   std::vector<uint8_t> resolve_scratch_;
   static constexpr uint64_t kReadBackMaxBytes = 256 * 1024;
+  bool small_copies_written_ = false;
+  bool count_waits_ = false;
+  uint64_t batch_serial_ = 0;                // the last batch opened
+  uint64_t copy_serial_ = 0;                 // the last batch with a small write-back, or a signal held behind one
+  std::atomic<uint64_t> landed_serial_{0};   // the last batch that has run, what follows it done
+  // The small resolves on the GPU no signal has been told of yet (SignalGiven), and the addresses in the log.
+  struct SmallCopy {
+    uint32_t base, width, height, format;
+    bool depth, written;
+    uint64_t serial;
+  };
+  std::vector<SmallCopy> small_copies_;
+  std::vector<uint32_t> small_copies_noted_;
+  static constexpr size_t kSmallCopiesNoted = 64;
   // `format`: the resolve image's format, the destination's bytes as a texture reads them (B8G8R8A8 for an 8-bit
   // resolve with the red/blue swap: the blit places each component, the texture copies the bytes as they are).
   // `swap_red_blue`: a k_16_16_16_16 target converted to R8G8B8A8 writes red and blue swapped, the same bytes.
@@ -1715,6 +1763,14 @@ class VulkanRenderer : public gfx::Renderer {
   std::array<uint64_t, 7> rendering_key_{};  // the open render pass: 4 colour views, depth view, width, height
   uint32_t constant_alignment_ = 256;
   RendererStats stats_;
+  uint64_t small_copy_serial_ = 0;          // the last batch with a small resolve's write into guest memory
+  std::atomic<uint64_t> written_serial_{0};  // the last batch whose resolves are in guest memory
+  bool small_copy_kept_ = false;            // a small resolve kept on the GPU alone since the last WAIT_UNTIL
+  // The last WAIT_UNTIL: the batch of the small resolve on its way then (0: none), one kept on the GPU before it, the kinds
+  // of signal seen since.
+  uint64_t asked_serial_ = 0;
+  bool asked_kept_ = false;
+  uint32_t asked_signals_ = 0;
   Frame frame_;
   // The last resolve, to present a front buffer straight from its source surface.
   struct LastResolve {

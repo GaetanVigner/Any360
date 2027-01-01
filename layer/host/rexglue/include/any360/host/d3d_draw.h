@@ -1143,11 +1143,14 @@ constexpr uint32_t Rlwimi(uint32_t a, uint32_t s, int sh, int mb, int me) {
   return (std::rotl(s, sh) & Mask32(mb, me)) | (a & ~Mask32(mb, me));
 }
 
-// A vertex shader's fetch instructions as sub_826C6010 makes them: three words a fetch, in the order of its list.
+// A vertex shader's fetch instructions as sub_826C6010 makes them: three words a fetch, in the order of its list, and
+// the address of the device's state byte that the third one's low 8 bits take when it is written. `at`: the instruction
+// each goes to in the microcode, `instructions` past the last of them.
 struct VertexFetches {
   static constexpr uint32_t kMost = 41;  // the runtime's stack buffer (480 bytes)
-  uint32_t count = 0, list = 0;
-  uint32_t words[kMost][3];
+  uint32_t count = 0, instructions = 0;
+  uint32_t words[kMost][4];
+  uint16_t at[kMost];
 };
 // sub_826C6010 (r3 vs, r4 destination, r5 the patch set, r6 the device's state bytes (+12248), r7 which copy): each
 // fetch of the shader's copy `which` (its original three words at vs + which * 416 + 68 on, its list at its part
@@ -1162,7 +1165,6 @@ inline bool ComputeVertexFetches(const any360::xdk::Memory& m, uint32_t vs, uint
   const Runtime& rt = g_runtime;
   const auto L32 = [&](uint32_t a) { return At32(m.Host(a)); };
   const auto L16 = [&](uint32_t a) { const uint8_t* p = m.Host(a); return uint32_t(p[0]) << 8 | p[1]; };
-  const auto L8 = [&](uint32_t a) { return uint32_t(m.Host(a)[0]); };
   if (!rt.fetch_swizzles || !rt.fetch_sizes || !IsPlainMemory(rt.fetch_swizzles, 16) || !IsPlainMemory(rt.fetch_sizes, 64) ||
       !IsPlainMemory(patch + 24, 4) || !IsPlainMemory(vs + 896 + 8 * which, 4))
     return false;
@@ -1173,70 +1175,63 @@ inline bool ComputeVertexFetches(const any360::xdk::Memory& m, uint32_t vs, uint
   const uint32_t n = L32(part + 28), list = part + 4 * (L32(part + 24) + 9), originals = vs + which * 416 + 68;
   if (n > VertexFetches::kMost) return false;
   if (n && (!IsPlainMemory(list, 4 * n) || !IsPlainMemory(originals, 12 * n) || !IsPlainMemory(frame + 80, 2))) return false;
+  const auto Half = [](const uint8_t* p) { return uint32_t(p[0]) << 8 | p[1]; };
+  const uint8_t *const sets = m.Host(patch + 52), *const entries_at = m.Host(list), *const from = m.Host(originals),
+                *const sizes = m.Host(rt.fetch_sizes);
   for (uint32_t i = 0; i < elements; ++i)
-    if (!IsPlainMemory(state + L16(patch + 52 + 12 * i), 1)) return false;
+    if (!IsPlainMemory(state + Half(sets + 12 * i), 1)) return false;
   if (!IsPlainMemory(state, 1)) return false;
-  out.count = n, out.list = list;
-  const auto swizzle = [&](uint32_t offset) { return L16(rt.fetch_swizzles + offset); };
-  const auto size = [&](uint32_t format) { return L8(rt.fetch_sizes + (format & 0x3F)); };
-  uint32_t carry = n ? L16(frame + 80) : 0;  // the runtime's r8: the previous fetch's mask bits
+  out.count = n;
+  const auto size = [&](uint32_t format) { return uint32_t(sizes[format & 0x3F]); };
+  // The first element of each usage (bits 0-3 its byte 9, 4-7 its byte 10), counted from 1; 0: none.
+  uint16_t of[256] = {};
+  for (uint32_t i = elements; n && i-- > 0;) {
+    const uint32_t usage = Half(sets + 12 * i + 9);
+    if (!(usage & 0xF0F0)) of[usage >> 8 | (usage & 0xF) << 4] = uint16_t(i + 1);
+  }
+  uint32_t instructions = 0;
+  uint64_t swizzles[8];
+  for (uint32_t i = 0; i < 8; ++i) swizzles[i] = L16(rt.fetch_swizzles + 2 * i);
+  const uint32_t low = n ? 14 | (L16(frame + 80) & 1) : 0;  // the frame's halfword: its bit 0 is in every mask
   for (uint32_t k = 0; k < n; ++k) {
-    uint32_t w0 = L32(originals + 12 * k), w1 = L32(originals + 12 * k + 4), w2 = L32(originals + 12 * k + 8);
-    const uint32_t word = L32(list + 4 * k);
-    uint32_t element = 0;
-    for (uint32_t i = 0; i < elements && !element; ++i) {
-      const uint32_t e = patch + 52 + 12 * i;
-      if (L8(e + 9) == ((word >> 12) & 0xF) && L8(e + 10) == ((word >> 16) & 0xF)) element = e;
-    }
+    uint32_t w0 = At32(from + 12 * k);
+    const uint32_t w1 = At32(from + 12 * k + 4), w2 = At32(from + 12 * k + 8), word = At32(entries_at + 4 * k);
+    const uint32_t index = of[(word >> 12) & 0xFF];
+    out.at[k] = uint16_t(word & 0xFFF), instructions = std::max(instructions, (word & 0xFFF) + 1);
     uint32_t bits, control, last;
-    if (!element) {
-      bits = (carry & 0xF) | 0x9250;
+    if (!index) {
+      bits = 0x9250;
       w0 = Rlwimi(w0, 95, 20, 2, 11);
       control = (w1 & 0xBFC6CFFFu) | 0x60000;
-      last = (w2 & 0x80000000u) | L8(state);
+      last = w2 & 0x80000000u, out.words[k][3] = state;
     } else {
-      const uint32_t format = L32(element + 4);
+      const uint8_t* element = sets + 12 * (index - 1);
+      const uint32_t format = At32(element + 4);
       uint32_t t = Rlwinm(format, 22, 26, 28) | Rlwinm(format, 16, 29, 31);
       t = Rlwinm(t, 3, 0, 28) | Rlwinm(format, 13, 29, 31);
       t = Rlwinm(t, 1, 0, 30) | Rlwinm(format, 0, 16, 21);
-      bits = (Rlwinm(t, 3, 0, 28) | (carry & 0xF)) & 0xFFFF;
-      if (Rlwinm(format, 0, 24, 25) == 64) {
-        uint32_t v = bits;
-        if ((v & 0xE000) <= 0x6000) bits = ((v & 0xE000) ^ 0x2000) | (v & 0x1FFF);
-        v = bits;
-        if ((v & 0x1C00) <= 0xC00) bits = ((v & 0x1C00) ^ 0x400) | (v & 0xE3FF);
-        v = bits;
-        if ((v & 0x380) <= 0x180) bits = ((v & 0x380) ^ 0x80) | (v & 0xFC7F);
-        v = bits;
-        if ((v & 0x70) <= 0x30) bits = ((v & 0x70) ^ 0x10) | (v & 0xFF8F);
-      }
-      const uint32_t offset = L16(element), stride = L16(element + 2);
+      bits = t << 3;
+      // Each 3-bit field from bit 4 on below 4: its bit 0 inverted.
+      if ((format & 0xC0) == 0x40) bits ^= (~bits >> 2) & 0x2490;
+      const uint32_t offset = Half(element), stride = Half(element + 2);
       control = Rlwinm(Rlwinm(format, 12, 14, 19) | Rlwinm(format, 0, 22, 23), 4, 0, 27) | (w1 & 0xBFC0CFFFu);
       const uint32_t product = (95 - offset) * 0x01560056u;
-      last = Rlwinm(stride, 6, 1, 23) | L8(state + offset) | (w2 & 0x80000000u);
+      last = Rlwinm(stride, 6, 1, 23) | (w2 & 0x80000000u), out.words[k][3] = state + offset;
       w0 = Rlwinm(Rlwimi(w0, Rlwimi(product, product, 11, 8, 12), 1, 5, 11), 0, 5, 1);
     }
-    bits &= 0xFFFF;
-    const uint32_t mask = (bits | 14) & 0xFFFF;
-    carry = bits | 14;
-    // The four swizzle fields through the title's table, each its bits spread over the field.
-    uint32_t x = swizzle(Rlwinm(control, 1, 28, 30)) & mask;
-    uint32_t y = (x >> 3) | x;
-    y = (y >> 3) | x, y = (y >> 3) | x, y = (y >> 3) | x;
-    control = Rlwimi(control, y, 31, 29, 31);
-    const uint32_t first = control;
-    x = swizzle(Rlwinm(first, 30, 28, 30)) & mask;
-    y = (x >> 3) | x, y = (y >> 3) | x, y = (y >> 3) | x;
-    control = Rlwimi((y >> 1) | (x << 2), first, 0, 29, 25);
-    x = swizzle(Rlwinm(control, 27, 28, 30)) & mask;
-    y = (x >> 3) | x, y = (y >> 3) | x;
-    const uint32_t third = Rlwimi((y >> 1) | (((x << 3) | x) << 2), control, 0, 26, 22);
-    x = swizzle(Rlwinm(third, 24, 28, 30)) & mask;
-    const uint32_t fourth = ((((x << 3) | x) << 3 | x) << 2) | (((x >> 3) | x) >> 1);
-    out.words[k][0] = w0, out.words[k][1] = Rlwimi(fourth, third, 0, 23, 19), out.words[k][2] = last;
+    // The four 3-bit swizzle fields through the title's table, a 16-bit lane each: the entry under the mask, its five
+    // 3-bit groups from bit 1 on ored into one.
+    const uint64_t mask = ((bits & 0xFFF0) | low) * 0x0001000100010001ull;
+    const uint64_t entries = swizzles[control & 7] | swizzles[(control >> 3) & 7] << 16 | swizzles[(control >> 6) & 7] << 32 |
+                             swizzles[(control >> 9) & 7] << 48;
+    uint64_t x = ((entries & mask) >> 1) & 0x7FFF7FFF7FFF7FFFull;
+    x = (x | x >> 3 | x >> 6 | x >> 9 | x >> 12) & 0x0007000700070007ull;
+    const uint32_t fields = uint32_t(x | x >> 13 | x >> 26 | x >> 39) & 0xFFF;
+    out.words[k][0] = w0, out.words[k][1] = (control & ~0xFFFu) | fields, out.words[k][2] = last;
   }
+  out.instructions = instructions;
   // The groups: from a list word with bits 20-21 to the next one, sorted then merged.
-  const auto group_bit = [&](uint32_t k) { return (L32(list + 4 * k) & 0x300000u) != 0; };
+  const auto group_bit = [&](uint32_t k) { return (entries_at[4 * k + 1] & 0x30) != 0; };
   const auto key = [](uint32_t w) { return Rlwinm(w, 14, 25, 29) | Rlwinm(w, 7, 30, 31); };
   const auto offset_of = [](uint32_t w) { return uint32_t(int32_t(w << 1) >> 9); };
   uint32_t at = 0;
@@ -1251,7 +1246,7 @@ inline bool ComputeVertexFetches(const any360::xdk::Memory& m, uint32_t vs, uint
     at = end + 1;
     int32_t fixed = -1;
     uint32_t sorted = span, passes = span - 1;
-    if ((L32(list + 4 * end) & 0x300000u) == 0x300000u) {
+    if ((entries_at[4 * end + 1] & 0x30) == 0x30) {
       fixed = int32_t(key(out.words[end][0]));
       sorted = span - 1, passes = span - 2;
     }
@@ -1297,19 +1292,15 @@ inline bool ComputeVertexFetches(const any360::xdk::Memory& m, uint32_t vs, uint
   }
   return true;
 }
-// Whether every fetch's destination (its list word's low 12 bits, 12 bytes each from `to`) is plain memory within
-// `bytes` of `to`.
-inline bool VertexFetchesFit(const any360::xdk::Memory& m, const VertexFetches& f, uint32_t to, uint32_t bytes) {
-  for (uint32_t k = 0; k < f.count; ++k) {
-    const uint32_t index = At32(m.Host(f.list + 4 * k)) & 0xFFF;
-    if (12 * index + 12 > bytes || !any360::xdk::IsPlainMemory(to + 12 * index, 12)) return false;
-  }
-  return true;
+// Whether the microcode at `to`, up to the last fetch's instruction, is plain memory within `bytes`.
+inline bool VertexFetchesFit(const VertexFetches& f, uint32_t to, uint32_t bytes) {
+  return !f.instructions || (12 * f.instructions <= bytes && any360::xdk::IsPlainMemory(to, 12 * f.instructions));
 }
 inline void WriteVertexFetches(const any360::xdk::Memory& m, uint32_t to, const VertexFetches& f) {
+  uint8_t* code = m.Host(to);
   for (uint32_t k = 0; k < f.count; ++k) {
-    uint8_t* p = m.Host(to + 12 * (At32(m.Host(f.list + 4 * k)) & 0xFFF));
-    Set32(p, f.words[k][0]), Set32(p + 4, f.words[k][1]), Set32(p + 8, f.words[k][2]);
+    uint8_t* p = code + 12 * f.at[k];
+    Set32(p, f.words[k][0]), Set32(p + 4, f.words[k][1]), Set32(p + 8, f.words[k][2] | m.Host(f.words[k][3])[0]);
   }
 }
 }  // namespace detail
@@ -1319,7 +1310,7 @@ inline void WriteVertexFetches(const any360::xdk::Memory& m, uint32_t to, const 
 inline bool PatchVertexFetches(PPCContext& ctx, const any360::xdk::Memory& m) {
   detail::VertexFetches f;
   if (!detail::ComputeVertexFetches(m, ctx.r3.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r1.u32 - 592, f) ||
-      !detail::VertexFetchesFit(m, f, ctx.r4.u32, ~0u))
+      !detail::VertexFetchesFit(f, ctx.r4.u32, ~0u))
     return false;
   detail::WriteVertexFetches(m, ctx.r4.u32, f);
   return true;
@@ -1334,6 +1325,24 @@ struct ShaderPartForm {
 };
 
 namespace detail {
+// What a link writes, in its order: an export instruction of the copy emptied, or its register made the input's.
+struct LinkEdits {
+  static constexpr uint32_t kMost = 192, kEmpty = 0x10;
+  uint32_t count = 0;       // past kMost: the list is not whole
+  bool links = false;       // the program word gets `interpolators` in bits 20-23
+  uint32_t interpolators = 0;
+  uint32_t list[kMost];     // the instruction << 8, the register or kEmpty
+  void Add(uint32_t index, uint32_t what) {
+    if (count < kMost) list[count] = index << 8 | what;
+    ++count;
+  }
+};
+inline void EmptyExport(const any360::xdk::Memory& m, uint32_t at) {
+  Set32(m.Host(at), 0xC8000000u), Set32(m.Host(at + 4), 0), Set32(m.Host(at + 8), 0x02000000u);
+}
+inline void RemapExport(const any360::xdk::Memory& m, uint32_t at, uint32_t reg) {
+  Set32(m.Host(at), (At32(m.Host(at)) & ~0xFu) | reg);
+}
 // sub_826C67A0 (the shaders' link, on a vertex shader copy at `code`, `bytes` of it): `part` the vertex shader's part
 // (+8: its byte's low 3 bits 7, nothing to link; +20: its outputs' count in bits 5-9, bit 18 none to link; its outputs' words after its fetch list: byte 3 the
 // semantic, bits 8-11 the register, the high half's low 12 bits the offset of the list of export instructions that
@@ -1342,11 +1351,11 @@ namespace detail {
 // instructions emptied (sub_826C6618); each input's output has its exports' register made the input's
 // (sub_826C66E8); the outputs past the last input are emptied; the program word gets the last interpolator in bits
 // 20-23. `write` false: only checks that every instruction it would touch is in the copy and every word it reads is
-// plain memory (nothing written). `kForm`: where the runtime's shader parts keep the byte, the counts and the outputs'
-// words (ShaderPartForm).
+// plain memory (nothing written), and keeps in `edits` (not null) what it would write. `kForm`: where the runtime's
+// shader parts keep the byte, the counts and the outputs' words (ShaderPartForm).
 template <ShaderPartForm kForm = ShaderPartForm{}>
 inline bool LinkShaders(const any360::xdk::Memory& m, uint32_t part, uint32_t code, uint32_t bytes, uint32_t pixel,
-                        uint32_t& program, bool write) {
+                        uint32_t& program, bool write, LinkEdits* edits = nullptr) {
   using any360::xdk::IsPlainMemory;
   const auto L32 = [&](uint32_t a) { return At32(m.Host(a)); };
   if (!IsPlainMemory(part, 32) || (pixel && !IsPlainMemory(pixel + kForm.counts, 4))) return false;
@@ -1368,13 +1377,15 @@ inline bool LinkShaders(const any360::xdk::Memory& m, uint32_t part, uint32_t co
   };
   const auto empty = [&](uint32_t output) {
     return exports(output, [&](uint32_t at) {
-      if (write) Set32(m.Host(at), 0xC8000000u), Set32(m.Host(at + 4), 0), Set32(m.Host(at + 8), 0x02000000u);
+      if (write) EmptyExport(m, at);
+      if (edits) edits->Add((at - code) / 12, LinkEdits::kEmpty);
     });
   };
   const auto remap = [&](uint32_t output, uint32_t input) {
     const uint32_t reg = (L32(input) >> 8) & 0xF;
     return exports(output, [&](uint32_t at) {
-      if (write) Set32(m.Host(at), (At32(m.Host(at)) & ~0xFu) | reg);
+      if (write) RemapExport(m, at, reg);
+      if (edits) edits->Add((at - code) / 12, reg);
     });
   };
   uint32_t output = part + 4 * words, input = pixel ? pixel + 32 : 0, inputs = 0, last = 0, done = 0;
@@ -1397,7 +1408,16 @@ inline bool LinkShaders(const any360::xdk::Memory& m, uint32_t part, uint32_t co
   for (; done < outputs; ++done, output += 4)
     if (!empty(output)) return false;
   if (write) program = (program & ~0x00F00000u) | ((last << 20) & 0x00F00000u);
+  if (edits) edits->links = true, edits->interpolators = (last << 20) & 0x00F00000u;
   return true;
+}
+// The link kept by its check, on the copy at `code`.
+inline void ApplyLinkEdits(const any360::xdk::Memory& m, uint32_t code, const LinkEdits& edits, uint32_t& program) {
+  for (uint32_t i = 0; i < edits.count; ++i) {
+    const uint32_t at = code + 12 * (edits.list[i] >> 8), what = edits.list[i] & 0xFF;
+    what == LinkEdits::kEmpty ? EmptyExport(m, at) : RemapExport(m, at, what);
+  }
+  if (edits.links) program = (program & ~0x00F00000u) | edits.interpolators;
 }
 }  // namespace detail
 
@@ -1474,6 +1494,8 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   bool copied = false;                         // the first copy busy: a new one in the command buffer
   bool linked_copy = false, link = false;      // the shaders differ: a copy linked into the command buffer
   uint32_t copy_from = 0, copy_dwords = 0;
+  VertexFetches fetches;                       // the copy's fetches and link, made once
+  LinkEdits edits;
   if (vs) {
     if (!IsPlainMemory(vs, 912)) return false;
     if (kForm.tail && !At32(d + kForm.hold) && ((R(vs + 872) & 0x10) || (ps && (R(ps + 40) & 0x10)))) return false;
@@ -1501,13 +1523,12 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
       const uint32_t bytes = R(entry + 876);
       copy_dwords = bytes >> 2;
       copy_from = GpuAddress(R(entry + 872) + R(vs + 32), 0x1FFFFFFFu) + 0xC0000000u;
-      VertexFetches fetches;
       uint32_t program = 0;
       if ((bytes & 3) || copy_dwords > 0x3FFE || !IsPlainMemory(copy_from, bytes) ||
           !ComputeVertexFetches(m, vs, At32(d + l.index_buffer), device + l.stream_stride, which, ctx.r1.u32 - 1040, fetches) ||
-          !VertexFetchesFit(m, fetches, copy_from, bytes) ||
+          !VertexFetchesFit(fetches, copy_from, bytes) ||
           (link && (m.Host(part + 8)[0] & 7) != 7 &&
-           !LinkShaders(m, part, copy_from, bytes, ps ? ps + R(ps + 64) + 40 : 0, program, false)))
+           !LinkShaders(m, part, copy_from, bytes, ps ? ps + R(ps + 64) + 40 : 0, program, false, &edits)))
         return false;
     }
     const bool own_list = !linked && (will & 0x80000);
@@ -1524,10 +1545,9 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
         const uint32_t bytes = R(entry + 876);
         copy_dwords = bytes >> 2;
         copy_from = GpuAddress(R(entry + 872) + R(vs + 32), 0x1FFFFFFFu) + 0xC0000000u;
-        VertexFetches fetches;
         if ((bytes & 3) || copy_dwords > 0x3FFE || !IsPlainMemory(copy_from, bytes) ||
             !ComputeVertexFetches(m, vs, At32(d + l.index_buffer), device + l.stream_stride, which, ctx.r1.u32 - 1040, fetches) ||
-            !VertexFetchesFit(m, fetches, copy_from, bytes))
+            !VertexFetchesFit(fetches, copy_from, bytes))
           return false;
       }
       // The interpolation mode as the runtime will have it (its odd tiles' copy wanted when it changes).
@@ -1618,13 +1638,10 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
       if (odd_patched) UsePatchedCopy<kForm>(m, d, vs, 1), odd_load = 1, d[l.depth_flags] |= kOddBit;
     } else if (copied) {
       // sub_826C68E0: the copy loaded from the command buffer, not from the shader (no IM_LOAD of it after).
-      const uint32_t which = vertex_load;
       vertex_load = kNone;
       out.Invalidate(0x100);
       out.Shader(0, copy_from, copy_dwords);
       d[l.shader_flags] &= uint8_t(~l.shader_flag_mask);
-      VertexFetches fetches;
-      ComputeVertexFetches(m, vs, At32(d + l.index_buffer), device + l.stream_stride, which, ctx.r1.u32 - 1040, fetches);
       WriteVertexFetches(m, out.cursor - 4 * copy_dwords + 4, fetches);
       std::memcpy(d + l.shader_stream_stride, d + l.stream_stride, 16);
       if (odd_patched) UsePatchedCopy<kForm>(m, d, vs, 1), odd_load = 1, d[l.depth_flags] |= kOddBit;
@@ -1636,15 +1653,15 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     // shader (the program word's interpolators), its fetches patched.
     d[l.depth_flags] &= uint8_t(~kOddBit);
     constant_list(vs + 872, R(vs + 32));
-    const uint32_t which = (!ps && (R(vs + 872) & 0x20)) ? 1 : 0;
     out.Invalidate(0x100);
     out.Shader(0, copy_from, copy_dwords);
     const uint32_t code = out.cursor - 4 * copy_dwords + 4;
-    if (link && (m.Host(part + 8)[0] & 7) != 7)
+    if (edits.count <= LinkEdits::kMost) {
+      ApplyLinkEdits(m, code, edits, vertex_program);
+    } else {
       LinkShaders(m, part, code, 4 * copy_dwords, pixel_part, vertex_program, true);
+    }
     d[l.shader_flags] = uint8_t((d[l.shader_flags] & ~l.shader_flag_mask) | (link ? l.shader_flag_mask : 0));
-    VertexFetches fetches;
-    ComputeVertexFetches(m, vs, At32(d + l.index_buffer), device + l.stream_stride, which, ctx.r1.u32 - 1040, fetches);
     WriteVertexFetches(m, code, fetches);
     std::memcpy(d + l.shader_stream_stride, d + l.stream_stride, 16);
   }

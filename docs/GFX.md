@@ -1691,3 +1691,58 @@ times 2^bias / samples, clamped to 0...1, red and blue swapped when asked, round
 - Tests: `gfx_render_tests` "half floats to k_8_8_8_8 and k_2_10_10_10 on the GPU against the CPU path" and "... at scale
   2"; `gfx_resolve_bench` compares and times both paths at Forza Motorsport 2's sizes.
 - Results: docs/perf/archive/2026-12-25-half-to-10-resolve/NOTES.md.
+
+### The waits a title asks of the GPU, counted (2026-12-26)
+
+Register 0x05C8 is WAIT_UNTIL (Mesa's `r300_reg.h`: RADEON_WAIT_UNTIL at byte 0x1720, bit 17 the 3D engine idle and its caches
+clean). The command processor does nothing with it. `--any360_count_waits` (off by default; `gfx_replay --count-waits`) adds
+one line to the frame report, a frame:
+
+- the writes of the register, by value (seven values apart, the others together), and of them those with a small resolve
+  (256 KB or less) still on its way to guest memory, and those after a small resolve kept on the GPU alone;
+- the writes followed by an interrupt, a memory write or a fence that reached the CPU while such a resolve was not in guest
+  memory: the first signal of each kind after a write counts.
+
+What it does not say: that the title reads the resolve. An early signal is a risk, not a read. A signal given when the
+stream is read is counted when the renderer reaches it, a little later. A GPU interrupt is counted when it is posted: the
+title's callback runs later, and the resolve may have landed by the time it reads. A replay
+waits for the GPU between two pieces of the capture, so a resolve followed by its signal in another piece is not counted.
+
+Tests: `gfx_cp_tests` (the register written three ways, the signals in order, nothing when off), `gfx_render_tests` (a resolve
+on its way, landed, kept, none; the line).
+
+### The stream's wait for the 3D engine kept for small resolves, opt-in (2026-12-26)
+
+Register 0x05C8 is WAIT_UNTIL: Mesa's `r300_reg.h` has RADEON_WAIT_UNTIL at byte 0x1720 (dword 0x5C8), bit 17
+RADEON_WAIT_3D_IDLECLEAN, and `r300_context.c` writes that bit alone. The XDK's runtime writes the same value, 0x00020000,
+before a callback's interrupt when work is pending (Far Cry 3's sub_8365C2F8). The command processor ignored it, so the
+interrupt, given when the stream is read, came before the resolves ahead of it were in guest memory.
+
+- `CommandProcessor::SetWaitUntilIdle` (off): a WAIT_UNTIL with bit 17 after a resolve into a texture of 256 KB or less
+  makes the memory writes, mirrored scratch registers, fences and interrupts after it wait (`Renderer::WhenCopied`) until
+  the small resolves before it have landed, in order. Nothing stops in the stream: a WAIT_REG_MEM on a held write
+  compares with the value to come. Once the last one held has run, signals come at once again. A GPU interrupt is held
+  until it is posted to the interrupt thread (the host does not wait for the title's callback). The thread that gives
+  a signal back after its batch never waits for room in the interrupt queue (`gfx::InterruptQueue`): with 1024 callbacks
+  still to run only the stream's thread waits, so a callback that waits for the GPU does not stop the batches it waits for.
+- `VulkanRenderer::SetSmallCopiesWritten` (off): small k_16_16 and k_16_16_FLOAT resolves are written into guest memory too.
+- `GraphicsOptions::wait_until_idle`, or `--any360_wait_until_idle=on|off`, sets both.
+- The other bits (2D engine, host path, idle without clean) are told once in the log and not handled. Far Cry 3
+  and Any360's natives write bit 17 alone; the other titles were not checked.
+- Log, with `any360_count_waits`, once an address (64 at most): "small resolve WxH format F at ADDRESS: ..." when a signal may reach the CPU
+  before that resolve is in guest memory, or when it is kept on the GPU. It does not say that the CPU reads it.
+
+With both options off, resolves are not looked at, signals pass as before and the watched register range ends at the last
+scratch register. With either on, the range ends at WAIT_UNTIL (one range, the same number of tests a run), and a run over
+the plain registers between the two is written one at a time. The replays of 22 captures hold no such run (2026-12-26).
+
+Limits. A resolve of a small rectangle inside a larger texture does not hold the signals. A batch that holds one is not
+released at its submission, nor are those behind it: their fences come when it has run. Cost in replays:
+docs/perf/archive/2026-12-31-resolve-signal-order/NOTES.md (none measurable off; on, at most +2% on one capture of one card, not established).
+Signals held this way are left out of `any360_count_waits`: with both on, the early signals read 0 by construction, which
+does not show that the wait works.
+That Far Cry 3's wrong lights come from this is a hypothesis: no run or capture has shown it.
+
+Tests: `gfx_cp_tests` (order, the three ways to write the register, the cases that hold nothing, the log) and
+`gfx_render_tests` (k_32_FLOAT, written back before too, k_16_16_FLOAT and k_16_16: the texels are in guest memory at the
+interrupt and at the fence with the batch held 200 ms; without the setting they are not at the interrupt).

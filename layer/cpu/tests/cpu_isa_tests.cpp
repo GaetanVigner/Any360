@@ -184,6 +184,15 @@ void ExpectBdzlr(Ctx& c, const Memory&) {
   c.ctr.u64 = c.r4.u64 - 1;
   if (uint32_t(c.ctr.u64) != 0) c.r6.u64 = 1;
 }
+void ExpectBdnzlr(Ctx& c, const Memory&) {
+  c.ctr.u64 = c.r4.u64 - 1;
+  if (uint32_t(c.ctr.u64) == 0) c.r6.u64 = 1;
+}
+void ExpectMtocrf(Ctx& c, const Memory&) {
+  const uint32_t high = uint32_t(c.r4.u64) >> 28, low = uint32_t(c.r5.u64) & 0xF;
+  c.cr0.lt = high >> 3 & 1, c.cr0.gt = high >> 2 & 1, c.cr0.eq = high >> 1 & 1, c.cr0.so = high & 1;
+  c.cr7.lt = low >> 3 & 1, c.cr7.gt = low >> 2 & 1, c.cr7.eq = low >> 1 & 1, c.cr7.so = low & 1;
+}
 void ExpectBlSelf(Ctx& c, const Memory&) {
   if (uint32_t(c.r4.u64) != 0) c.lr = 0x10014;
   c.r3.u64 += c.r4.u64;
@@ -1370,6 +1379,15 @@ void ExpectStvrx(Ctx& c, const Memory& m) {
   ExpectStvrxAt(m, r4 + 40, c.v90);
   ExpectStvrxAt(m, r4, c.v4);
 }
+void ExpectStreamHints(Ctx& c, const Memory&) { c.r6.u64 = 64; }
+void ExpectVmx128Lru(Ctx& c, const Memory& m) {
+  c.r6.u64 = 3, c.r7.u64 = 13, c.r8.u64 = 69;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  ExpectLeft(m, r4 + 13, c.v70);
+  ExpectRight(m, r4 + 3, c.v101);
+  ExpectStvrxAt(m, r4 + 13, c.v90);
+  ExpectVectorStore(m, r4 + 69, c.v127);
+}
 void ExpectVsplti(Ctx& c, const Memory&) {
   auto bytes = [](VReg& d, int8_t x) {
     for (int j = 0; j < 16; ++j) SetByte(d, j, uint8_t(x));
@@ -2010,6 +2028,13 @@ void ExpectStvehx(Ctx& c, const Memory& m) {
   ExpectStvehxAt(m, r4 + 13, c.v9);
   ExpectStvehxAt(m, r4, c.v10);
 }
+void ExpectStvebx(Ctx& c, const Memory& m) {
+  c.r6.u64 = 2, c.r7.u64 = 13;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  Store8(m, r4 + 2, Byte(c.v8, int((r4 + 2) & 0xF)));
+  Store8(m, r4 + 13, Byte(c.v9, int((r4 + 13) & 0xF)));
+  Store8(m, r4, Byte(c.v10, int(r4 & 0xF)));
+}
 
 // Operand values of the floating-point cases. kSingle and kDouble: frA and frB any edge (kSingle: the values a single
 // holds). kFused: zeros, infinity, a NaN and values whose products and sums are exact in a double. kCompare: any edge
@@ -2207,6 +2232,8 @@ const Case kCases[] = {
     {"bdnzt", ANY360_CPU_TRANSLATED(&isa::bdnzt), &ExpectCountAndCondition<false, Lt, true>, Case::kAnyValue},
     {"bdzf", ANY360_CPU_TRANSLATED(&isa::bdzf), &ExpectCountAndCondition<true, Eq, false>, Case::kAnyValue},
     {"bdzlr", ANY360_CPU_TRANSLATED(&isa::bdzlr), &ExpectBdzlr, Case::kAnyValue},
+    {"bdnzlr", ANY360_CPU_TRANSLATED(&isa::bdnzlr), &ExpectBdnzlr, Case::kAnyValue},
+    {"mtocrf", ANY360_CPU_TRANSLATED(&isa::mtocrf), &ExpectMtocrf, Case::kAnyValue},
     {"bl_self", ANY360_CPU_TRANSLATED(&isa::bl_self), &ExpectBlSelf, Case::kCount},
     {"lbz_lhz_stb_sth", ANY360_CPU_TRANSLATED(&isa::lbz_lhz_stb_sth), &ExpectLbzLhzStbSth, Case::kPointer},
     {"indexed", ANY360_CPU_TRANSLATED(&isa::indexed), &ExpectIndexed, Case::kPointer},
@@ -2220,6 +2247,7 @@ const Case kCases[] = {
     {"fabs", ANY360_CPU_TRANSLATED(&isa::fabs), &ExpectFabs, Case::kAnyValue, Case::kDouble},
     {"frsp", ANY360_CPU_TRANSLATED(&isa::frsp), &ExpectFrsp, Case::kAnyValue, Case::kDouble},
     {"fcmpu", ANY360_CPU_TRANSLATED(&isa::fcmpu), &ExpectFcmpu, Case::kAnyValue, Case::kCompare},
+    {"fcmpo", ANY360_CPU_TRANSLATED(&isa::fcmpo), &ExpectFcmpu, Case::kAnyValue, Case::kCompare},
     {"fadds", ANY360_CPU_TRANSLATED(&isa::fadds), &ExpectArithmetic<'+', true>, Case::kAnyValue, Case::kSingle},
     {"fsubs", ANY360_CPU_TRANSLATED(&isa::fsubs), &ExpectArithmetic<'-', true>, Case::kAnyValue, Case::kSingle},
     {"fdivs", ANY360_CPU_TRANSLATED(&isa::fdivs), &ExpectArithmetic<'/', true>, Case::kAnyValue, Case::kSingle},
@@ -2331,6 +2359,8 @@ const Case kCases[] = {
     {"vector_logical", ANY360_CPU_TRANSLATED(&isa::vector_logical), &ExpectVectorLogical, Case::kAnyValue},
     {"vector_permute", ANY360_CPU_TRANSLATED(&isa::vector_permute), &ExpectVectorPermute, Case::kAnyValue},
     {"rounding", ANY360_CPU_TRANSLATED(&isa::rounding), &ExpectRounding, Case::kAnyValue, Case::kRounding},
+    {"stream_hints", ANY360_CPU_TRANSLATED(&isa::stream_hints), &ExpectStreamHints, Case::kPointer},
+    {"vmx128_lru", ANY360_CPU_TRANSLATED(&isa::vmx128_lru), &ExpectVmx128Lru, Case::kPointer},
     {"lvsl_lvsr", ANY360_CPU_TRANSLATED(&isa::lvsl_lvsr), &ExpectLvslLvsr, Case::kPointer},
     {"stvrx", ANY360_CPU_TRANSLATED(&isa::stvrx), &ExpectStvrx, Case::kPointer},
     {"vsplti", ANY360_CPU_TRANSLATED(&isa::vsplti), &ExpectVsplti, Case::kAnyValue},
@@ -2384,6 +2414,7 @@ const Case kCases[] = {
     {"vector_pack_unsigned", ANY360_CPU_TRANSLATED(&isa::vector_pack_unsigned), &ExpectVectorPackUnsigned,
      Case::kAnyValue},
     {"stvehx", ANY360_CPU_TRANSLATED(&isa::stvehx), &ExpectStvehx, Case::kPointer},
+    {"stvebx", ANY360_CPU_TRANSLATED(&isa::stvebx), &ExpectStvebx, Case::kPointer},
     {"lmw", ANY360_CPU_TRANSLATED(&isa::lmw), &ExpectLmw, Case::kPointer},
     {"stmw", ANY360_CPU_TRANSLATED(&isa::stmw), &ExpectStmw, Case::kPointer},
     {"lswi", ANY360_CPU_TRANSLATED(&isa::lswi), &ExpectLswi, Case::kPointer},

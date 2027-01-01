@@ -253,7 +253,11 @@ void CommandProcessor::Vblank() { ++counter_; }
 
 void CommandProcessor::StoreAfterDraws(uint32_t address, std::vector<uint32_t> raw_values, bool fence) {
   address &= ~3u;
-  if (!renderer_ || !(fence ? fences_after_draws_ : writes_after_draws_)) {
+  const bool after_draws = fence ? fences_after_draws_ : writes_after_draws_, held = SignalsHeld();
+  const Renderer::Signal signal = fence ? Renderer::Signal::kFence : Renderer::Signal::kMemoryWrite;
+  NoteSignal(signal, held);
+  if (renderer_ && count_waits_ && !held) renderer_->SignalSeen(signal, after_draws);
+  if (!held && (!renderer_ || !after_draws)) {
     // Now, in stream order.
     for (uint32_t i = 0; i < raw_values.size(); ++i) StoreRaw((address + 4 * i) & 0x1FFFFFFF, raw_values[i]);
     NotifyProgress();  // a thread of the title may sleep until this write (WaitProgress)
@@ -265,7 +269,7 @@ void CommandProcessor::StoreAfterDraws(uint32_t address, std::vector<uint32_t> r
     first = queued_sequence_ + 1;
     for (uint32_t i = 0; i < raw_values.size(); ++i) queued_[(address + 4 * i) & 0x1FFFFFFF] = {raw_values[i], ++queued_sequence_};
   }
-  renderer_->WhenDone([this, address, first, raw_values = std::move(raw_values)] {
+  std::function<void()> land = [this, address, first, raw_values = std::move(raw_values)] {
     std::lock_guard<std::mutex> lock(queued_mutex_);
     for (uint32_t i = 0; i < raw_values.size(); ++i) {
       const uint32_t at = (address + 4 * i) & 0x1FFFFFFF;
@@ -275,7 +279,46 @@ void CommandProcessor::StoreAfterDraws(uint32_t address, std::vector<uint32_t> r
       if (const auto q = queued_.find(at); q != queued_.end() && q->second.sequence == first + i) queued_.erase(q);
     }
     NotifyProgress();
-  });
+  };
+  if (held) {
+    Hold(std::move(land), after_draws);
+  } else {
+    renderer_->WhenDone(std::move(land));
+  }
+}
+
+void CommandProcessor::Hold(std::function<void()> action, bool after_draws) {
+  held_signals_.fetch_add(1, std::memory_order_relaxed);
+  renderer_->WhenCopied([this, request = idle_requests_, action = std::move(action)] {
+    const RendererSignalScope scope;
+    action();
+    idle_landed_.store(request, std::memory_order_release);
+    held_signals_.fetch_sub(1, std::memory_order_release);
+    NotifyProgress();
+  }, after_draws);
+}
+
+void CommandProcessor::NoteCopy() {
+  const uint32_t size = reg(reg::RB_COPY_DEST_PITCH);
+  const uint32_t format = reg(reg::RB_COPY_DEST_INFO) >> 7 & 0x3F;
+  const uint32_t bytes = format == 26 || format == 32 ? 8 : format == 2 ? 1 : format == 3 ? 2 : 4;
+  if (uint64_t(size & 0x3FFF) * (size >> 16 & 0x3FFF) * bytes > kSmallCopyBytes) return;
+  small_copy_ = true;
+  if (count_waits_) signals_to_note_ = 7;
+}
+
+void CommandProcessor::WaitUntil(uint32_t value) {
+  if (!renderer_ || !(wait_until_idle_ || count_waits_)) return;
+  if (wait_until_idle_ && (value & reg::WAIT_UNTIL_3D_IDLECLEAN) && small_copy_) {
+    small_copy_ = false;
+    ++idle_requests_;
+  }
+  const uint32_t unknown = value & ~reg::WAIT_UNTIL_3D_IDLECLEAN & ~wait_until_noted_;
+  if (!unknown) return;
+  wait_until_noted_ |= unknown;
+  char line[96];
+  std::snprintf(line, sizeof(line), "Any360: WAIT_UNTIL %08X: bits %08X not handled", value, unknown);
+  renderer_->Note(line);
 }
 
 bool CommandProcessor::Queued(uint32_t address, uint32_t& raw_value) {
@@ -329,12 +372,17 @@ void CommandProcessor::SetRegister(uint32_t index, uint32_t value) {
     GammaRampWrite(index);
     return;
   }
-  if (index >= reg::SCRATCH_REG0 && index < reg::SCRATCH_REG0 + 8) {
-    // A scratch register the CPU watches: mirrored to memory when its bit of SCRATCH_UMSK is set.
-    const uint32_t n = index - reg::SCRATCH_REG0;
-    if (reg(reg::SCRATCH_UMSK) & (1u << n)) {
-      const uint32_t address = reg(reg::SCRATCH_ADDR) + 4 * n;
-      StoreAfterDraws(address, {std::byteswap(value)});
+  if (index >= reg::SCRATCH_REG0 && index <= reg::WAIT_UNTIL) {
+    if (index < reg::SCRATCH_REG0 + 8) {
+      // A scratch register the CPU watches: mirrored to memory when its bit of SCRATCH_UMSK is set.
+      const uint32_t n = index - reg::SCRATCH_REG0;
+      if (reg(reg::SCRATCH_UMSK) & (1u << n)) {
+        const uint32_t address = reg(reg::SCRATCH_ADDR) + 4 * n;
+        StoreAfterDraws(address, {std::byteswap(value)});
+      }
+    } else if (index == reg::WAIT_UNTIL) {
+      if (renderer_ && count_waits_) renderer_->WaitUntilSeen(value);
+      WaitUntil(value);
     }
   } else if (index == reg::COHER_STATUS_HOST) {
     // A coherency request: pending (bit 31) until a WAIT_REG_MEM on this register completes it.
@@ -1099,7 +1147,8 @@ bool CommandProcessor::ExecuteRecord(Reader& r, uint32_t end, int depth) {
       const uint32_t last = argument + count, at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
       auto touches = [&](uint32_t lo, uint32_t hi) { return argument < hi && lo < last; };
       if (at + count <= r.capacity && !touches(reg::DC_LUT_RW_INDEX, reg::DC_LUT_30_COLOR + 1) &&
-          !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) && !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1)) {
+          !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) && !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1) &&
+          !(touches(reg::SCRATCH_REG0 + 8, reg::WAIT_UNTIL + 1) && watches_wait_until_)) {
         std::memcpy(registers_.data() + argument, Host(r.base + 4 * at), 4 * size_t(count));
         MarkDirty(argument, count);
         r.offset += count;
@@ -1204,6 +1253,7 @@ void CommandProcessor::SubmitDraw(DrawCall& draw) {
   if (!renderer_) return;
   if (mode == 6) {
     renderer_->Copy(registers_.data());
+    if (wait_until_idle_ || count_waits_) NoteCopy();
   } else {
     draw.edram_mode = mode;
     draw.vertex_shader = &shaders_[0];

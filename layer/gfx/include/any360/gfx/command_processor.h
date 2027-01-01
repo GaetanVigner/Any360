@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "any360/gfx/diagnostics.h"
+#include "any360/gfx/interrupt_queue.h"
 #include "any360/sys/graphics.h"
 #include "registers.h"
 
@@ -91,6 +92,22 @@ class Renderer {
     Flush();
     action();
   }
+  // Counting (CommandProcessor::SetCountWaits), in stream order: a write of WAIT_UNTIL; a signal of the GPU's progress about
+  // to go to the CPU, through WhenDone (`after_draws`) or at once.
+  enum class Signal : uint32_t { kInterrupt, kMemoryWrite, kFence };
+  virtual void WaitUntilSeen(uint32_t /*value*/) {}
+  virtual void SignalSeen(Signal /*signal*/, bool /*after_draws*/) {}
+  // `action` once the small resolves recorded so far that go to guest memory are there; when none is on its way, as
+  // WhenDone (`after_draws`) or at once. In stream order with WhenDone's.
+  virtual void WhenCopied(std::function<void()> action, bool after_draws) {
+    if (after_draws) return WhenDone(std::move(action));
+    action();
+  }
+  // The CPU is given a signal of the stream's progress, for a report of the small resolves it may read too early. `held`:
+  // given by WhenCopied.
+  virtual void SignalGiven(Signal /*signal*/, bool /*held*/) {}
+  // A line for the log (any thread).
+  virtual void Note(const std::string& /*line*/) {}
   // The CPU wrote [base, base + size) (COHER_*_HOST): cached copies of that memory are stale.
   virtual void Invalidate(uint32_t /*base*/, uint32_t /*size*/) {}
   // CPU writes the host's watch reported: CpuWriteMark (any thread) counts those reported so far, and
@@ -164,10 +181,21 @@ class CommandProcessor : public sys::GpuBackend {
   // What the CPU sees of the GPU's progress (fences, memory writes, interrupts): once the draws before them have run
   // (true, the default), or as the stream reaches them (false, as the reference: no GPU round trip per fence).
   void SetWritesAfterDraws(bool after) { writes_after_draws_ = after; }
+  // The renderer told of WAIT_UNTIL's writes and of the signals after them, to count them (off by default).
+  void SetCountWaits(bool on) {
+    count_waits_ = on;
+    WatchWaitUntil();
+  }
   // EVENT_WRITE_SHD fences apart (true by default): as on the console, they land once the shaders before them are
   // done, while the other writes and interrupts happen when the stream reaches them. A title reuses its vertex and
   // constant memory after such a fence; the GPU reads that memory in place, so the fence must wait for the draws.
   void SetFencesAfterDraws(bool after) { fences_after_draws_ = after; }
+  // WAIT_UNTIL with the 3D engine's idle and clean bit, after a small resolve: the fences, memory writes and interrupts
+  // that follow come once that resolve is in guest memory (false, the default: WAIT_UNTIL does nothing).
+  void SetWaitUntilIdle(bool on) {
+    wait_until_idle_ = on;
+    WatchWaitUntil();
+  }
   void NotifyProgress();
   // For the CPU side: a count that moves after every write the guest can see of the GPU's progress (the read
   // pointer written back, a fence, a memory write, a query's counts, an interrupt's callback), and a wait for it to
@@ -319,11 +347,14 @@ class CommandProcessor : public sys::GpuBackend {
   // LOAD_ALU_CONSTANT and its kin: `dwords` big-endian values from guest memory at `address`.
   void LoadConstants(uint32_t type, uint32_t index, uint32_t address, uint32_t dwords);
   // Registers [first, first + count) inside the file and none the command processor acts on: written as plain values.
-  static bool PlainRun(uint32_t first, uint32_t count) {
+  // With SetCountWaits or SetWaitUntilIdle, SCRATCH_REG0 to WAIT_UNTIL is one range: a run over the plain registers between
+  // them is written one at a time.
+  bool PlainRun(uint32_t first, uint32_t count) const {
     const uint64_t last = uint64_t(first) + count;
     auto touches = [&](uint32_t lo, uint32_t hi) { return first < hi && lo < last; };
     return last <= reg::kRegisterCount && !touches(reg::DC_LUT_RW_INDEX, reg::DC_LUT_30_COLOR + 1) &&
-           !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) && !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1);
+           !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) && !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1) &&
+           !(touches(reg::SCRATCH_REG0 + 8, reg::WAIT_UNTIL + 1) && watches_wait_until_);
   }
   // Ticks of a timed opcode, added by the command processor's thread alone.
   void AddTicks(uint32_t opcode, uint64_t ticks) {
@@ -336,8 +367,14 @@ class CommandProcessor : public sys::GpuBackend {
   uint8_t* Host(uint32_t address) const { return physical_ + (address & 0x1FFFFFFF); }
   // What the CPU sees of the GPU's progress, once the draws so far have run (the renderer decides when).
   void AfterDraws(std::function<void()> action) {
-    if (renderer_ && writes_after_draws_) {
+    const bool held = SignalsHeld();
+    if (renderer_ && count_waits_ && !held) renderer_->SignalSeen(Renderer::Signal::kInterrupt, writes_after_draws_);
+    NoteSignal(Renderer::Signal::kInterrupt, held);
+    if (held) {
+      Hold(std::move(action), writes_after_draws_);
+    } else if (renderer_ && writes_after_draws_) {
       renderer_->WhenDone([this, action = std::move(action)] {
+        const RendererSignalScope scope;
         action();
         NotifyProgress();
       });
@@ -345,6 +382,29 @@ class CommandProcessor : public sys::GpuBackend {
       action();
       NotifyProgress();
     }
+  }
+  // WAIT_UNTIL written: its value.
+  void WaitUntil(uint32_t value);
+  // A resolve just given to the renderer: whether into a small texture.
+  void NoteCopy();
+  // The largest texture a small resolve goes to (the renderer writes no larger resolve back for the CPU).
+  static constexpr uint64_t kSmallCopyBytes = 256 * 1024;
+  void WatchWaitUntil() {
+    watches_wait_until_ = count_waits_ || wait_until_idle_;
+  }
+  // Whether a signal of the stream's progress waits for the small resolves before the last WAIT_UNTIL: from that write
+  // until a signal given after it has run, and while one held is still to run (they keep their order).
+  bool SignalsHeld() const {
+    return idle_requests_ && renderer_ && (idle_landed_.load(std::memory_order_acquire) != idle_requests_ ||
+                                           held_signals_.load(std::memory_order_acquire) != 0);
+  }
+  void Hold(std::function<void()> action, bool after_draws);
+  // Tells the renderer of the first signal of each kind after a small resolve.
+  void NoteSignal(Renderer::Signal signal, bool held) {
+    const uint32_t bit = 1u << uint32_t(signal);
+    if (!(signals_to_note_ & bit)) return;
+    signals_to_note_ &= ~bit;
+    if (renderer_) renderer_->SignalGiven(signal, held);
   }
   uint32_t LoadRaw(uint32_t address) const;
   void StoreRaw(uint32_t address, uint32_t value);
@@ -469,6 +529,15 @@ class CommandProcessor : public sys::GpuBackend {
   // Slot `type` shows `known`'s microcode and hash.
   void Show(uint32_t type, LoadedShader& known);
   bool writes_after_draws_ = true, fences_after_draws_ = true;
+  bool count_waits_ = false;
+  bool wait_until_idle_ = false;
+  bool watches_wait_until_ = false;  // PlainRun leaves out the registers from the scratch ones to WAIT_UNTIL
+  bool small_copy_ = false;        // a resolve into a small texture since the last WAIT_UNTIL
+  uint32_t signals_to_note_ = 0;   // a bit a Renderer::Signal, set at such a resolve
+  uint32_t wait_until_noted_ = 0;  // WAIT_UNTIL bits told in the log
+  uint64_t idle_requests_ = 0;     // WAIT_UNTIL writes that hold signals
+  std::atomic<uint64_t> idle_landed_{0};  // the last of them a signal has run after
+  std::atomic<uint32_t> held_signals_{0};
   std::thread worker_;
 };
 

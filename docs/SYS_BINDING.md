@@ -207,6 +207,10 @@ What the game found that the tests could not:
   (`--any360_sys_yield_pacing`, on by default since 2026-12-22); without it, a host yield. Fable II's Bowerstone walk:
   the dev PC 239% -> 163% of a core with the same frame rate and lows; 2 cores and the Radeon, FPS and lows +5-8% and
   180% -> 136% (`docs/perf/archive/2026-12-22-yield-pacing/`).
+  `--any360_sys_hires_sleep` (off by default) sleeps delays and object waits with a time-out on a high-resolution
+  waitable timer, one a thread: on Windows a 1 ms sleep ends near 1.5 ms instead of 2, never before its time
+  (`docs/perf/archive/2027-01-01-sys-sleep-hires/`). On Linux it changes nothing. How the console rounds a delay is
+  unknown.
 - Waking every wait on each signal (one condition for all) cost 17-22% of the frame rate: a dozen of the title's
   threads woke and queued on the lock for each event. A wait now sleeps on its thread's own condition, listed under
   the objects it waits on, and a signal wakes only those. Same city route, files only against files and objects:

@@ -96,6 +96,11 @@ class QueryWatch : public Renderer {
   }
   void Flush() override { r_.Flush(); }
   void WhenDone(std::function<void()> action) override { r_.WhenDone(std::move(action)); }
+  void WaitUntilSeen(uint32_t value) override { r_.WaitUntilSeen(value); }
+  void SignalSeen(Signal signal, bool after_draws) override { r_.SignalSeen(signal, after_draws); }
+  void WhenCopied(std::function<void()> action, bool after_draws) override { r_.WhenCopied(std::move(action), after_draws); }
+  void SignalGiven(Signal signal, bool held) override { r_.SignalGiven(signal, held); }
+  void Note(const std::string& line) override { r_.Note(line); }
   void Invalidate(uint32_t base, uint32_t size) override { r_.Invalidate(base, size); }
   uint64_t CpuWriteMark() const override { return r_.CpuWriteMark(); }
   void CpuWritesVisible(uint64_t mark) override { r_.CpuWritesVisible(mark); }
@@ -132,6 +137,11 @@ class TracingRenderer : public Renderer {
   void ShaderLoaded(const Shader& shader) override { r_.ShaderLoaded(shader); }
   void Invalidate(uint32_t base, uint32_t size) override { r_.Invalidate(base, size); }
   void Flush() override { r_.Flush(); }
+  void WaitUntilSeen(uint32_t value) override { r_.WaitUntilSeen(value); }
+  void SignalSeen(Signal signal, bool after_draws) override { r_.SignalSeen(signal, after_draws); }
+  void WhenCopied(std::function<void()> action, bool after_draws) override { r_.WhenCopied(std::move(action), after_draws); }
+  void SignalGiven(Signal signal, bool held) override { r_.SignalGiven(signal, held); }
+  void Note(const std::string& line) override { r_.Note(line); }
   void Draw(const DrawCall& draw) override {
     const uint32_t* regs = draw.registers;
     // RB_SURFACE_INFO (pitch, MSAA), RB_COLOR_INFO 0-3, RB_DEPTH_INFO, RB_MODECONTROL, RB_COLOR_MASK.
@@ -626,6 +636,9 @@ int main(int argc, char** argv) {
   bool resolve_times = false;
   bool async = false;
   bool late_reads = false;
+  bool count_waits = false;  // --count-waits: WAIT_UNTIL's writes and the signals after them, given when read as the ports do
+  bool signals_when_read = false;  // --signals-when-read: memory writes and interrupts given when read, as the ports do
+  bool wait_until_idle = false;  // --wait-until-idle: signals after a wait held for the small resolves, given when read as the ports do
   bool no_state = false;  // --no-state: the renderer's state a capture starts from is ignored (as before it was kept)
   bool digest = false;  // --digest: an FNV-1a hash of each presented frame's pixels, one line a frame
   bool audit = false;  // --audit: GPU-side writes landing on compressed textures, printed at the end  // --late-reads: textures over resolves kept on the GPU read the frame before (as titles may set)
@@ -668,6 +681,9 @@ int main(int argc, char** argv) {
     else if (!std::strcmp(argv[i], "--poll-queries")) poll_queries = true;
     else if (!std::strcmp(argv[i], "--async")) async = true;
     else if (!std::strcmp(argv[i], "--late-reads")) late_reads = true;
+    else if (!std::strcmp(argv[i], "--count-waits")) count_waits = true;
+    else if (!std::strcmp(argv[i], "--wait-until-idle")) wait_until_idle = true;
+    else if (!std::strcmp(argv[i], "--signals-when-read")) signals_when_read = true;
     else if (!std::strcmp(argv[i], "--no-state")) no_state = true;
     else if (!std::strcmp(argv[i], "--audit")) audit = true;
     else if (!std::strcmp(argv[i], "--pipeline-cache") && i + 1 < argc) pipeline_cache = argv[++i];
@@ -708,6 +724,15 @@ int main(int argc, char** argv) {
   renderer.SetLateResolveReads(late_reads);
   renderer.SetAuditWrites(audit);
   CommandProcessor cp(physical);
+  if (count_waits) {
+    cp.SetCountWaits(true);
+    renderer.SetCountWaits(true);
+  }
+  if (wait_until_idle) {
+    cp.SetWaitUntilIdle(true);
+    renderer.SetSmallCopiesWritten(true);
+  }
+  if (count_waits || wait_until_idle || signals_when_read) cp.SetWritesAfterDraws(false);
   TracingRenderer tracing(renderer, physical, dump, watch, pick_x, pick_y);
   tracing.dump_textures_ = dump_textures;
   tracing.features_ = features;
@@ -1135,6 +1160,16 @@ int main(int argc, char** argv) {
               "draws, %.2f colour draws, %.2f through the buffer (%.2f with the pool full)\n", r.flushes / all_frames,
               r.view_loads / all_frames, r.view_resolves / all_frames, r.depth_copy_draws / all_frames,
               r.colour_copy_draws / all_frames, r.view_copies_buffer / all_frames, r.view_copies_pool_full / all_frames);
+  if (count_waits) {
+    const uint32_t frames = stats.frames ? stats.frames : uint32_t(renderer.frame().number / repeat);
+    std::printf("gfx_replay: %u frames, %u resolves: %s\n", frames, r.resolves - before.resolves,
+                vk::WaitUntilReport(r, before, std::max(1u, frames)).c_str());
+  }
+  if (wait_until_idle) {
+    std::printf("gfx_replay: held for small resolves, the last pass: %u signals on %u batches, %.2f ms from the first signal "
+                "held on a batch to its end\n", r.signals_held - before.signals_held, r.batches_held - before.batches_held,
+                (r.held_ns - before.held_ns) / 1e6);
+  }
   std::printf("gfx_replay: memexports %u (last pass %u): %u logged (%llu stores), %u waits for logged exports, %u written again after an upload, %u idle waits\n",
               r.memexports, r.memexports - before.memexports, r.memexports_logged - before.memexports_logged,
               (unsigned long long)(r.memexport_logged_stores - before.memexport_logged_stores),

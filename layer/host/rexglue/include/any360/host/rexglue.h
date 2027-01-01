@@ -95,6 +95,11 @@ struct GraphicsOptions {
   // With fences_after_draws: a fence once the batches before it no longer read guest memory (what they fetch copied
   // at their submission), unless they write some (resolves): not after the GPU has run them.
   bool fences_when_captured = true;
+  // The stream's own waits for the 3D engine (WAIT_UNTIL, idle and clean) kept for the CPU's reads of small resolves: the
+  // fences, memory writes and interrupts after one come once the small resolves before it are in guest memory, and
+  // small k_16_16 and k_16_16_FLOAT resolves are written there too. The setting --any360_wait_until_idle=on|off
+  // (settings.h) overrides it.
+  bool wait_until_idle = false;
   // A texture the renderer must read from guest memory over a resolve it keeps on the GPU (a mip chain built from
   // per-level resolves) reads the resolve of a frame or so before instead of waiting for the GPU there: a stall each
   // time otherwise (Test Drive Unlimited: 105 -> 155 FPS in heavy scenes). Off by default: a title mixing CPU-written

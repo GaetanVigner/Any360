@@ -46,6 +46,7 @@
   {"ids": ["divw", "divwu"], "difference": "the high word of rD, and the quotient of a division by zero or of the most negative value by -1: undefined by the architecture", "source": "PEM (pem8, 10 June 2003; docs/ppc/core_instructions.pdf of the ReXGlue SDK sources), divw, divwu"},
   {"ids": ["divd", "divdu"], "difference": "the quotient of a division by zero or of the most negative value by -1: undefined by the architecture", "source": "PEM (pem8, 10 June 2003; docs/ppc/core_instructions.pdf of the ReXGlue SDK sources), divd, divdu"},
   {"ids": ["mulhw", "mulhwu"], "difference": "the high word of rD: undefined by the architecture", "source": "PEM (pem8, 10 June 2003; docs/ppc/core_instructions.pdf of the ReXGlue SDK sources), mulhw, mulhwu"},
-  {"ids": ["mfocrf"], "difference": "the bits of rD outside the field read: 0 here; no document at hand describes the instruction (the 2003 PEM has mfcr only)", "source": "none at hand"}
+  {"ids": ["mfocrf"], "difference": "the bits of rD outside the field read: 0 here; no document at hand describes the instruction (the 2003 PEM has mfcr only)", "source": "none at hand"},
+  {"ids": ["mtocrf"], "difference": "a field mask that does not name exactly one field: every field it names is written, as mtcrf does; no document at hand describes the instruction (the 2003 PEM has mtcrf only)", "source": "none at hand"}
  ]
 }

@@ -938,6 +938,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
       if (held.refused) text += "; " + std::to_string(held.refused) + " allocations refused, the last at " + held.last_refused;
       log_(text);
     }
+    if (CountWaitsSetting()) log_(gfx::vk::WaitUntilReport(s, last_, n));
     if (s.memexports != last_.memexports) {
       char exports[480];
       std::snprintf(exports, sizeof(exports),
@@ -1293,28 +1294,18 @@ class InterruptThread {
         new rex::system::XHostThread(kernel, 128 * 1024, 0, [this] { return Run(); }));
     thread_->Create();
   }
-  void Stop() {
-    {
-      std::lock_guard lock(mutex_);
-      stopping_ = true;
-    }
-    wake_.notify_all();
-  }
+  void Stop() { queue_.Stop(); }
   // Called on any thread; the callbacks run in the order raised. A GPU interrupt is posted and not waited for (the GPU
-  // does not wait for the processor: a title's stream waits in memory for its own acknowledgement), unless
-  // kMostPosted are still to run; a vertical blank returns once its callback has run.
+  // does not wait for the processor: a title's stream waits in memory for its own acknowledgement); a vertical blank
+  // returns once its callback has run. With kMostPosted still to run, the stream's thread waits for room
+  // (gfx::InterruptQueue).
   void Raise(uint32_t callback, uint32_t source, uint32_t user_data, uint32_t cpu) {
-    std::unique_lock lock(mutex_);
-    const bool posted = source == kGpuSource;
-    if (posted && !stopping_ && requests_.size() >= kMostPosted) {
-      if (!full_++ && log_) log_("Any360: " + std::to_string(kMostPosted) + " GPU interrupts still to run: the GPU waits");
-      done_.wait(lock, [&] { return stopping_ || requests_.size() < kMostPosted; });
-    }
-    if (stopping_) return;
-    const uint64_t ticket = ++queued_;
-    requests_.push_back({callback, source, user_data, uint8_t(cpu)});
-    wake_.notify_all();
-    if (!posted) done_.wait(lock, [&] { return stopping_ || served_ >= ticket; });
+    queue_.Raise({callback, source, user_data, uint8_t(cpu)}, source == kGpuSource, [this](bool waits) {
+      if (!full_.exchange(true) && log_) {
+        log_("Any360: " + std::to_string(kMostPosted) + " GPU interrupts still to run: " +
+             (waits ? "the GPU waits" : "more are queued"));
+      }
+    });
   }
 
  private:
@@ -1326,13 +1317,8 @@ class InterruptThread {
   };
   int Run() {
     auto* thread = rex::system::XThread::GetCurrentThread();
-    std::unique_lock lock(mutex_);
-    while (true) {
-      wake_.wait(lock, [this] { return stopping_ || !requests_.empty(); });
-      if (stopping_) break;
-      const Request r = requests_.front();
-      requests_.pop_front();
-      lock.unlock();
+    Request r;
+    while (queue_.Take(r)) {
       if (thread->active_cpu() != r.cpu) thread->SetActiveCpu(r.cpu);
       uint64_t args[] = {r.source, r.user_data};
       {
@@ -1343,23 +1329,16 @@ class InterruptThread {
       }
       // The GPU may sleep on what a posted callback wrote (its acknowledgement).
       if (r.source == kGpuSource) ::any360::sys::Graphics().GuestProgress();
-      lock.lock();
-      ++served_;
-      done_.notify_all();
+      queue_.Served();
     }
-    done_.notify_all();
     return 0;
   }
 
   rex::system::KernelState* kernel_ = nullptr;
   std::function<void(const std::string&)> log_;
-  uint64_t full_ = 0;
+  std::atomic<bool> full_{false};
   rex::system::object_ref<rex::system::XHostThread> thread_;
-  std::mutex mutex_;
-  std::condition_variable wake_, done_;
-  std::deque<Request> requests_;
-  uint64_t queued_ = 0, served_ = 0;
-  bool stopping_ = false;
+  gfx::InterruptQueue<Request> queue_{kMostPosted};
 };
 
 struct Binding {
@@ -1820,7 +1799,20 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   if (binding->async) binding->async->SetSpin(options.spin != 0);
   binding->cp->SetWritesAfterDraws(options.writes_after_draws);
   binding->cp->SetFencesAfterDraws(options.fences_after_draws);
+  binding->cp->SetCountWaits(CountWaitsSetting());
+  binding->renderer->SetCountWaits(CountWaitsSetting());
   binding->renderer->SetFencesWhenCaptured(options.fences_when_captured);
+  {
+    bool known = true;
+    const std::string setting = WaitUntilIdleSetting();
+    const bool wait = OnOffSetting(setting, options.wait_until_idle, known);
+    if (!known && options.log) {
+      options.log("Any360: any360_wait_until_idle=" + setting + " is neither on nor off: left as the title sets it");
+    }
+    binding->cp->SetWaitUntilIdle(wait);
+    binding->renderer->SetSmallCopiesWritten(wait);
+    if (wait && options.log) options.log("Any360: signals after a wait for the 3D engine come once small resolves are in guest memory");
+  }
   binding->renderer->SetLateResolveReads(options.late_resolve_reads);
   // What the command processor writes into guest memory itself (fences, query counts), the page watch does not see:
   // the vertices copied into video memory over it are stale (textures are not kept over such words).

@@ -1,0 +1,107 @@
+forza2 82383A70, ns a call: average, median, 10% low, 1% low over batches of 256; 20000 calls, 4 states a kind
+  no dirty bit              0 title                42.9     44.1     44.1     44.9
+  no dirty bit              0 native               27.1     27.0     27.3     43.0
+  no dirty bit              0 the least work        5.8      5.9      5.9      5.9
+  no dirty bit              0 the loop alone        2.4      2.3      2.3      2.7
+  LEAST|forza2|82383A70|no dirty bit|0|9 fetches, 1 elements, 429 dwords, 4 outputs|read 10 words, 6 loads|written 9 words, 2 stores, 32 bytes of PM4|1.81 ns alone, 3.52 in the loop|title 41.8 ns, at most 23.1x|native 24.6 ns, 1.70x, 13.6 times the least
+  no dirty bit              1 title                66.5     45.3     46.9   1589.1
+  no dirty bit              1 native               34.5     32.8     34.0     85.5
+  no dirty bit              1 the least work        7.6      7.4      7.8     14.8
+  no dirty bit              1 the loop alone        5.2      5.1      5.5      8.2
+  LEAST|forza2|82383A70|no dirty bit|1|8 fetches, 1 elements, 228 dwords, 1 outputs|read 10 words, 6 loads|written 15 words, 4 stores, 52 bytes of PM4|4.30 ns alone, 2.34 in the loop|title 40.2 ns, at most 9.4x|native 27.7 ns, 1.45x, 6.5 times the least
+  no dirty bit              2 title                32.0     31.6     32.0     34.8
+  no dirty bit              2 native               19.0     19.1     19.1     22.7
+  no dirty bit              2 the least work        4.0      3.9      4.3      4.3
+  no dirty bit              2 the loop alone        2.4      2.3      2.3      2.7
+  LEAST|forza2|82383A70|no dirty bit|2|23 fetches, 8 elements, 156 dwords, 4 outputs|read 5 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.56 ns alone, 1.56 in the loop|title 29.3 ns, at most 18.8x|native 16.8 ns, 1.74x, 10.8 times the least
+  no dirty bit              3 title                46.6     46.5     46.9     46.9
+  no dirty bit              3 native               33.9     34.0     34.0     43.4
+  no dirty bit              3 the least work        8.9      9.0      9.0      9.4
+  no dirty bit              3 the loop alone        7.7      7.8      7.8      7.8
+  LEAST|forza2|82383A70|no dirty bit|3|30 fetches, 3 elements, 435 dwords, 1 outputs|read 9 words, 6 loads|written 16 words, 5 stores, 52 bytes of PM4|4.44 ns alone, 1.17 in the loop|title 38.7 ns, at most 8.7x|native 26.2 ns, 1.48x, 5.9 times the least
+  RANGE|forza2|82383A70|no dirty bit|4 states|at most 8.7 to 23.1x|title / native 1.45 to 1.74x|native 5.9 to 13.6 times the least
+  shader control            0 title                68.7     67.6     68.4    103.1
+  shader control            0 native               43.0     42.6     42.6     58.6
+  shader control            0 the least work        9.1      9.0      9.4     18.0
+  shader control            0 the loop alone        7.8      7.8      7.8      8.2
+  LEAST|forza2|82383A70|shader control|0|7 fetches, 6 elements, 240 dwords, 0 outputs|read 15 words, 9 loads|written 19 words, 5 stores, 64 bytes of PM4|6.25 ns alone, 1.17 in the loop|title 59.8 ns, at most 9.6x|native 34.8 ns, 1.72x, 5.6 times the least
+  shader control            1 title                45.6     44.5     44.9     92.6
+  shader control            1 native               23.4     22.7     22.7     48.0
+  shader control            1 the least work        4.0      3.9      4.3      5.1
+  shader control            1 the loop alone        2.4      2.3      2.7      3.1
+  LEAST|forza2|82383A70|shader control|1|27 fetches, 7 elements, 495 dwords, 7 outputs|read 5 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.56 ns alone, 1.56 in the loop|title 42.2 ns, at most 27.0x|native 20.3 ns, 2.08x, 13.0 times the least
+  shader control            2 title                46.5     44.9     45.7     78.5
+  shader control            2 native               23.2     22.7     23.0     43.8
+  shader control            2 the least work        4.0      3.9      4.3      4.3
+  shader control            2 the loop alone        2.5      2.3      2.7      2.7
+  LEAST|forza2|82383A70|shader control|2|19 fetches, 3 elements, 462 dwords, 6 outputs|read 5 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.56 ns alone, 1.56 in the loop|title 42.6 ns, at most 27.2x|native 20.3 ns, 2.10x, 13.0 times the least
+  shader control            3 title                65.0     64.1     64.8     97.7
+  shader control            3 native               38.6     38.3     38.7     53.9
+  shader control            3 the least work        6.8      6.6      7.0      9.0
+  shader control            3 the loop alone        5.4      5.5      5.5      7.4
+  LEAST|forza2|82383A70|shader control|3|22 fetches, 4 elements, 447 dwords, 2 outputs|read 10 words, 7 loads|written 15 words, 4 stores, 52 bytes of PM4|4.10 ns alone, 1.17 in the loop|title 58.6 ns, at most 14.3x|native 32.8 ns, 1.79x, 8.0 times the least
+  RANGE|forza2|82383A70|shader control|4 states|at most 9.6 to 27.2x|title / native 1.72 to 2.10x|native 5.6 to 13.0 times the least
+  both shaders              0 title               134.3    129.3    141.4    244.1
+  both shaders              0 native              104.6    100.4    100.8    214.8
+  both shaders              0 the least work       16.6     16.4     16.4     32.4
+  both shaders              0 the loop alone       15.6     15.2     15.6     31.2
+  LEAST|forza2|82383A70|both shaders|0|3 fetches, 2 elements, 135 dwords, 6 outputs|read 54 words, 17 loads|written 41 words, 10 stores, 120 bytes of PM4|5.62 ns alone, 1.17 in the loop|title 114.1 ns, at most 20.3x|native 85.2 ns, 1.34x, 15.2 times the least
+  both shaders              1 title               110.2    109.0    109.4    146.1
+  both shaders              1 native               93.1     92.2     93.0    116.8
+  both shaders              1 the least work       11.8     11.7     11.7     13.3
+  both shaders              1 the loop alone       10.7     10.5     10.9     14.8
+  LEAST|forza2|82383A70|both shaders|1|5 fetches, 2 elements, 411 dwords, 2 outputs|read 37 words, 13 loads|written 36 words, 8 stores, 120 bytes of PM4|3.17 ns alone, 1.17 in the loop|title 98.4 ns, at most 31.0x|native 81.6 ns, 1.21x, 25.7 times the least
+  both shaders              2 title                99.4     99.2    100.0    121.9
+  both shaders              2 native               83.0     82.0     82.4    101.2
+  both shaders              2 the least work       12.1     11.7     12.1     32.4
+  both shaders              2 the loop alone       10.5     10.5     10.5     10.9
+  LEAST|forza2|82383A70|both shaders|2|14 fetches, 4 elements, 171 dwords, 2 outputs|read 32 words, 11 loads|written 28 words, 7 stores, 88 bytes of PM4|2.78 ns alone, 1.17 in the loop|title 88.7 ns, at most 31.9x|native 71.5 ns, 1.24x, 25.7 times the least
+  both shaders              3 title                83.9     83.6     84.0    106.2
+  both shaders              3 native               65.5     64.5     64.8    114.5
+  both shaders              3 the least work       11.7     11.7     11.7     12.1
+  both shaders              3 the loop alone       10.5     10.5     10.5     10.9
+  LEAST|forza2|82383A70|both shaders|3|18 fetches, 4 elements, 354 dwords, 2 outputs|read 26 words, 11 loads|written 16 words, 6 stores, 40 bytes of PM4|2.64 ns alone, 1.17 in the loop|title 73.0 ns, at most 27.7x|native 53.9 ns, 1.36x, 20.4 times the least
+  RANGE|forza2|82383A70|both shaders|4 states|at most 20.3 to 31.9x|title / native 1.21 to 1.36x|native 15.2 to 25.7 times the least
+  both shaders, copy busy   0 title                98.5     96.9     98.8    123.4
+  both shaders, copy busy   0 native              103.7     82.8     83.6   1700.4
+  both shaders, copy busy   0 the least work       11.8     11.7     12.1     13.7
+  both shaders, copy busy   0 the loop alone       11.4     10.5     10.9     40.6
+  LEAST|forza2|82383A70|both shaders, copy busy|0|6 fetches, 3 elements, 249 dwords, 5 outputs|read 30 words, 12 loads|written 32 words, 8 stores, 104 bytes of PM4|4.98 ns alone, 1.17 in the loop|title 86.3 ns, at most 17.3x|native 72.3 ns, 1.19x, 14.5 times the least
+  both shaders, copy busy   1 title              1169.4   1151.6   1189.5   1730.9
+  both shaders, copy busy   1 native              609.6    600.0    627.0    814.1
+  both shaders, copy busy   1 the least work       23.7     23.4     23.8     41.8
+  both shaders, copy busy   1 the loop alone       11.7     10.9     12.9     15.2
+  LEAST|forza2|82383A70|both shaders, copy busy|1|18 fetches, 3 elements, 354 dwords, 1 outputs|read 423 words, 67 loads|written 384 words, 52 stores, 1496 bytes of PM4|14.65 ns alone, 12.50 in the loop|title 1140.6 ns, at most 77.9x|native 589.1 ns, 1.94x, 40.2 times the least
+  both shaders, copy busy   2 title              1073.9   1032.4   1405.1   1495.3
+  both shaders, copy busy   2 native              443.2    421.1    570.7    645.7
+  both shaders, copy busy   2 the least work       24.1     21.5     32.4    123.4
+  both shaders, copy busy   2 the loop alone       12.7     12.5     12.9     15.6
+  LEAST|forza2|82383A70|both shaders, copy busy|2|12 fetches, 0 elements, 363 dwords, 4 outputs|read 415 words, 64 loads|written 393 words, 53 stores, 1532 bytes of PM4|15.28 ns alone, 8.98 in the loop|title 1019.9 ns, at most 66.7x|native 408.6 ns, 2.50x, 26.7 times the least
+  both shaders, copy busy   3 title               129.5    128.1    129.7    158.2
+  both shaders, copy busy   3 native              119.9    118.8    119.5    153.5
+  both shaders, copy busy   3 the least work       15.1     14.5     14.5     78.9
+  both shaders, copy busy   3 the loop alone       13.4     13.3     13.3     37.5
+  LEAST|forza2|82383A70|both shaders, copy busy|3|6 fetches, 7 elements, 36 dwords, 1 outputs|read 41 words, 13 loads|written 57 words, 12 stores, 200 bytes of PM4|5.03 ns alone, 1.17 in the loop|title 114.8 ns, at most 22.8x|native 105.5 ns, 1.09x, 21.0 times the least
+  RANGE|forza2|82383A70|both shaders, copy busy|4 states|at most 17.3 to 77.9x|title / native 1.09 to 2.50x|native 14.5 to 40.2 times the least
+  both shaders, linked      0 title              1721.1   1684.8   1791.8   2692.6
+  both shaders, linked      0 native              621.5    603.1    627.3   1076.6
+  both shaders, linked      0 the least work       34.7     32.8     40.6     77.0
+  both shaders, linked      0 the loop alone       15.2     15.2     15.2     22.3
+  LEAST|forza2|82383A70|both shaders, linked|0|10 fetches, 7 elements, 456 dwords, 6 outputs|read 522 words, 81 loads|written 527 words, 71 stores, 2064 bytes of PM4|24.56 ns alone, 17.58 in the loop|title 1669.5 ns, at most 68.0x|native 587.9 ns, 2.84x, 23.9 times the least
+  both shaders, linked      1 title               616.1    611.3    641.4    692.6
+  both shaders, linked      1 native              275.8    272.3    284.4    426.2
+  both shaders, linked      1 the least work       18.9     18.0     18.4     62.5
+  both shaders, linked      1 the loop alone       14.6     15.2     15.2     17.2
+  LEAST|forza2|82383A70|both shaders, linked|1|5 fetches, 3 elements, 201 dwords, 5 outputs|read 254 words, 44 loads|written 256 words, 37 stores, 980 bytes of PM4|9.96 ns alone, 2.73 in the loop|title 596.1 ns, at most 59.8x|native 257.0 ns, 2.32x, 25.8 times the least
+  both shaders, linked      2 title              1950.8   1652.3   2179.3  13061.7
+  both shaders, linked      2 native              787.0    746.9    784.8   1831.2
+  both shaders, linked      2 the least work       21.1     21.1     21.5     32.8
+  both shaders, linked      2 the loop alone       11.3     10.9     12.5     15.2
+  LEAST|forza2|82383A70|both shaders, linked|2|16 fetches, 4 elements, 342 dwords, 8 outputs|read 412 words, 65 loads|written 400 words, 54 stores, 1560 bytes of PM4|13.28 ns alone, 10.16 in the loop|title 1641.4 ns, at most 123.6x|native 735.9 ns, 2.23x, 55.4 times the least
+  both shaders, linked      3 title              2111.8   2098.8   2133.2   3014.5
+  both shaders, linked      3 native             1033.7   1017.6   1054.7   1615.2
+  both shaders, linked      3 the least work       27.0     26.2     26.6     58.6
+  both shaders, linked      3 the loop alone       10.4      9.8     10.2     29.3
+  LEAST|forza2|82383A70|both shaders, linked|3|22 fetches, 8 elements, 468 dwords, 4 outputs|read 549 words, 86 loads|written 489 words, 64 stores, 1920 bytes of PM4|18.80 ns alone, 16.41 in the loop|title 2089.1 ns, at most 111.1x|native 1007.8 ns, 2.07x, 53.6 times the least
+  RANGE|forza2|82383A70|both shaders, linked|4 states|at most 59.8 to 123.6x|title / native 2.07 to 2.84x|native 23.9 to 55.4 times the least
+host_d3d_flush_shaders_tests forza2 bench: 0 failing

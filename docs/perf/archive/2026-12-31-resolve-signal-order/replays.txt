@@ -1,0 +1,1552 @@
+== off-Crackdown_captures_interior-NVIDIA-after-1
+gfx_replay: pass 4: GPU 1.979 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.328 ms a frame on the command processor's thread, 5.657 on the renderer's, 4.681 waiting for it
+gfx_replay: pass 4: 490.63 ms running the kicks (7.009 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-after-2
+gfx_replay: pass 4: GPU 1.981 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.573 ms a frame on the command processor's thread, 5.634 on the renderer's, 4.424 waiting for it
+gfx_replay: pass 4: 489.79 ms running the kicks (6.997 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-after-3
+gfx_replay: pass 4: GPU 1.979 ms a frame running batches, 0.075 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.368 ms a frame on the command processor's thread, 5.827 on the renderer's, 4.791 waiting for it
+gfx_replay: pass 4: 501.10 ms running the kicks (7.159 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-after-4
+gfx_replay: pass 4: GPU 1.983 ms a frame running batches, 0.075 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.354 ms a frame on the command processor's thread, 5.664 on the renderer's, 4.598 waiting for it
+gfx_replay: pass 4: 486.63 ms running the kicks (6.952 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-after-5
+gfx_replay: pass 4: GPU 1.978 ms a frame running batches, 0.072 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.324 ms a frame on the command processor's thread, 5.612 on the renderer's, 4.555 waiting for it
+gfx_replay: pass 4: 481.52 ms running the kicks (6.879 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-after-6
+gfx_replay: pass 4: GPU 1.979 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.408 ms a frame on the command processor's thread, 5.847 on the renderer's, 4.787 waiting for it
+gfx_replay: pass 4: 503.61 ms running the kicks (7.194 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-after-7
+gfx_replay: pass 4: GPU 1.979 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.369 ms a frame on the command processor's thread, 5.843 on the renderer's, 4.629 waiting for it
+gfx_replay: pass 4: 489.86 ms running the kicks (6.998 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-after-8
+gfx_replay: pass 4: GPU 1.980 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.460 ms a frame on the command processor's thread, 5.752 on the renderer's, 4.660 waiting for it
+gfx_replay: pass 4: 498.44 ms running the kicks (7.121 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-before-1
+gfx_replay: pass 4: GPU 1.980 ms a frame running batches, 0.075 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.411 ms a frame on the command processor's thread, 5.587 on the renderer's, 4.492 waiting for it
+gfx_replay: pass 4: 483.19 ms running the kicks (6.903 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-before-2
+gfx_replay: pass 4: GPU 1.979 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.465 ms a frame on the command processor's thread, 5.426 on the renderer's, 4.558 waiting for it
+gfx_replay: pass 4: 491.58 ms running the kicks (7.023 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-before-3
+gfx_replay: pass 4: GPU 1.979 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.484 ms a frame on the command processor's thread, 5.729 on the renderer's, 4.620 waiting for it
+gfx_replay: pass 4: 497.32 ms running the kicks (7.105 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-before-4
+gfx_replay: pass 4: GPU 1.979 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.465 ms a frame on the command processor's thread, 5.555 on the renderer's, 4.600 waiting for it
+gfx_replay: pass 4: 494.54 ms running the kicks (7.065 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-before-5
+gfx_replay: pass 4: GPU 1.979 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.341 ms a frame on the command processor's thread, 5.516 on the renderer's, 4.618 waiting for it
+gfx_replay: pass 4: 487.15 ms running the kicks (6.959 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-before-6
+gfx_replay: pass 4: GPU 1.978 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.382 ms a frame on the command processor's thread, 5.749 on the renderer's, 4.717 waiting for it
+gfx_replay: pass 4: 496.97 ms running the kicks (7.100 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-before-7
+gfx_replay: pass 4: GPU 1.980 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.320 ms a frame on the command processor's thread, 5.573 on the renderer's, 4.571 waiting for it
+gfx_replay: pass 4: 482.39 ms running the kicks (6.891 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-NVIDIA-before-8
+gfx_replay: pass 4: GPU 1.981 ms a frame running batches, 0.074 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.416 ms a frame on the command processor's thread, 5.995 on the renderer's, 4.938 waiting for it
+gfx_replay: pass 4: 514.79 ms running the kicks (7.354 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-after-1
+gfx_replay: pass 4: GPU 43.615 ms a frame running batches, 0.159 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.568 ms a frame on the command processor's thread, 20.473 on the renderer's, 47.493 waiting for it
+gfx_replay: pass 4: 3504.27 ms running the kicks (50.061 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-after-2
+gfx_replay: pass 4: GPU 43.733 ms a frame running batches, 0.154 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.596 ms a frame on the command processor's thread, 20.349 on the renderer's, 47.483 waiting for it
+gfx_replay: pass 4: 3505.50 ms running the kicks (50.079 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-after-3
+gfx_replay: pass 4: GPU 43.793 ms a frame running batches, 0.155 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.898 ms a frame on the command processor's thread, 20.267 on the renderer's, 47.359 waiting for it
+gfx_replay: pass 4: 3518.03 ms running the kicks (50.258 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-after-4
+gfx_replay: pass 4: GPU 43.493 ms a frame running batches, 0.155 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.658 ms a frame on the command processor's thread, 20.230 on the renderer's, 47.398 waiting for it
+gfx_replay: pass 4: 3503.87 ms running the kicks (50.055 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-after-5
+gfx_replay: pass 4: GPU 43.635 ms a frame running batches, 0.158 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.715 ms a frame on the command processor's thread, 20.400 on the renderer's, 47.256 waiting for it
+gfx_replay: pass 4: 3497.91 ms running the kicks (49.970 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-after-6
+gfx_replay: pass 4: GPU 43.445 ms a frame running batches, 0.161 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.691 ms a frame on the command processor's thread, 20.244 on the renderer's, 47.249 waiting for it
+gfx_replay: pass 4: 3495.80 ms running the kicks (49.940 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-after-7
+gfx_replay: pass 4: GPU 43.529 ms a frame running batches, 0.152 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.656 ms a frame on the command processor's thread, 20.094 on the renderer's, 47.040 waiting for it
+gfx_replay: pass 4: 3478.74 ms running the kicks (49.696 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-after-8
+gfx_replay: pass 4: GPU 43.602 ms a frame running batches, 0.158 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.748 ms a frame on the command processor's thread, 20.376 on the renderer's, 47.179 waiting for it
+gfx_replay: pass 4: 3494.84 ms running the kicks (49.926 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-before-1
+gfx_replay: pass 4: GPU 43.780 ms a frame running batches, 0.155 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.470 ms a frame on the command processor's thread, 20.152 on the renderer's, 47.416 waiting for it
+gfx_replay: pass 4: 3492.06 ms running the kicks (49.887 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-before-2
+gfx_replay: pass 4: GPU 43.661 ms a frame running batches, 0.156 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.618 ms a frame on the command processor's thread, 20.343 on the renderer's, 47.249 waiting for it
+gfx_replay: pass 4: 3490.75 ms running the kicks (49.868 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-before-3
+gfx_replay: pass 4: GPU 43.693 ms a frame running batches, 0.147 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.699 ms a frame on the command processor's thread, 20.105 on the renderer's, 47.366 waiting for it
+gfx_replay: pass 4: 3504.55 ms running the kicks (50.065 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-before-4
+gfx_replay: pass 4: GPU 43.692 ms a frame running batches, 0.158 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.848 ms a frame on the command processor's thread, 19.987 on the renderer's, 47.105 waiting for it
+gfx_replay: pass 4: 3496.67 ms running the kicks (49.952 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-before-5
+gfx_replay: pass 4: GPU 43.513 ms a frame running batches, 0.157 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.761 ms a frame on the command processor's thread, 20.112 on the renderer's, 46.971 waiting for it
+gfx_replay: pass 4: 3481.26 ms running the kicks (49.732 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-before-6
+gfx_replay: pass 4: GPU 43.490 ms a frame running batches, 0.156 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.748 ms a frame on the command processor's thread, 19.837 on the renderer's, 46.752 waiting for it
+gfx_replay: pass 4: 3464.99 ms running the kicks (49.500 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-before-7
+gfx_replay: pass 4: GPU 43.529 ms a frame running batches, 0.152 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.542 ms a frame on the command processor's thread, 19.952 on the renderer's, 47.035 waiting for it
+gfx_replay: pass 4: 3470.38 ms running the kicks (49.577 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-Crackdown_captures_interior-Radeon-before-8
+gfx_replay: pass 4: GPU 43.619 ms a frame running batches, 0.156 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.801 ms a frame on the command processor's thread, 20.528 on the renderer's, 47.624 waiting for it
+gfx_replay: pass 4: 3529.74 ms running the kicks (50.425 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 7.23 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-after-1
+gfx_replay: pass 4: GPU 5.312 ms a frame running batches, 0.391 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.080 ms a frame on the command processor's thread, 18.404 on the renderer's, 14.666 waiting for it
+gfx_replay: pass 4: 472.38 ms running the kicks (15.746 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-after-2
+gfx_replay: pass 4: GPU 5.318 ms a frame running batches, 0.390 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.103 ms a frame on the command processor's thread, 17.820 on the renderer's, 13.990 waiting for it
+gfx_replay: pass 4: 452.79 ms running the kicks (15.093 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-after-3
+gfx_replay: pass 4: GPU 5.300 ms a frame running batches, 0.385 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.167 ms a frame on the command processor's thread, 18.681 on the renderer's, 14.801 waiting for it
+gfx_replay: pass 4: 479.05 ms running the kicks (15.968 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-after-4
+gfx_replay: pass 4: GPU 5.299 ms a frame running batches, 0.387 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.249 ms a frame on the command processor's thread, 19.954 on the renderer's, 15.696 waiting for it
+gfx_replay: pass 4: 508.35 ms running the kicks (16.945 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-after-5
+gfx_replay: pass 4: GPU 5.298 ms a frame running batches, 0.387 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.246 ms a frame on the command processor's thread, 18.330 on the renderer's, 14.610 waiting for it
+gfx_replay: pass 4: 475.68 ms running the kicks (15.856 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-after-6
+gfx_replay: pass 4: GPU 5.314 ms a frame running batches, 0.390 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.114 ms a frame on the command processor's thread, 18.750 on the renderer's, 14.842 waiting for it
+gfx_replay: pass 4: 478.66 ms running the kicks (15.955 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-after-7
+gfx_replay: pass 4: GPU 5.305 ms a frame running batches, 0.389 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.213 ms a frame on the command processor's thread, 19.078 on the renderer's, 15.132 waiting for it
+gfx_replay: pass 4: 490.34 ms running the kicks (16.345 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-after-8
+gfx_replay: pass 4: GPU 5.300 ms a frame running batches, 0.388 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.231 ms a frame on the command processor's thread, 18.715 on the renderer's, 14.813 waiting for it
+gfx_replay: pass 4: 481.34 ms running the kicks (16.045 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-before-1
+gfx_replay: pass 4: GPU 5.319 ms a frame running batches, 0.391 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.223 ms a frame on the command processor's thread, 19.811 on the renderer's, 15.221 waiting for it
+gfx_replay: pass 4: 493.32 ms running the kicks (16.444 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-before-2
+gfx_replay: pass 4: GPU 5.304 ms a frame running batches, 0.388 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.235 ms a frame on the command processor's thread, 18.720 on the renderer's, 14.631 waiting for it
+gfx_replay: pass 4: 475.99 ms running the kicks (15.866 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-before-3
+gfx_replay: pass 4: GPU 5.308 ms a frame running batches, 0.390 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.254 ms a frame on the command processor's thread, 18.922 on the renderer's, 15.003 waiting for it
+gfx_replay: pass 4: 487.70 ms running the kicks (16.257 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-before-4
+gfx_replay: pass 4: GPU 5.297 ms a frame running batches, 0.390 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.138 ms a frame on the command processor's thread, 18.593 on the renderer's, 14.809 waiting for it
+gfx_replay: pass 4: 478.39 ms running the kicks (15.946 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-before-5
+gfx_replay: pass 4: GPU 5.291 ms a frame running batches, 0.389 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.124 ms a frame on the command processor's thread, 19.319 on the renderer's, 15.167 waiting for it
+gfx_replay: pass 4: 488.73 ms running the kicks (16.291 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-before-6
+gfx_replay: pass 4: GPU 5.309 ms a frame running batches, 0.386 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.134 ms a frame on the command processor's thread, 18.306 on the renderer's, 14.478 waiting for it
+gfx_replay: pass 4: 468.35 ms running the kicks (15.612 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-before-7
+gfx_replay: pass 4: GPU 5.302 ms a frame running batches, 0.390 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.096 ms a frame on the command processor's thread, 19.275 on the renderer's, 15.334 waiting for it
+gfx_replay: pass 4: 492.89 ms running the kicks (16.430 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-before-8
+gfx_replay: pass 4: GPU 5.311 ms a frame running batches, 0.388 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.106 ms a frame on the command processor's thread, 18.148 on the renderer's, 14.173 waiting for it
+gfx_replay: pass 4: 458.36 ms running the kicks (15.279 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-after-1
+gfx_replay: pass 4: GPU 45.469 ms a frame running batches, 1.024 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.312 ms a frame on the command processor's thread, 48.870 on the renderer's, 55.327 waiting for it
+gfx_replay: pass 4: 1699.19 ms running the kicks (56.640 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-after-2
+gfx_replay: pass 4: GPU 45.632 ms a frame running batches, 1.027 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.787 ms a frame on the command processor's thread, 49.094 on the renderer's, 55.354 waiting for it
+gfx_replay: pass 4: 1714.22 ms running the kicks (57.141 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-after-3
+gfx_replay: pass 4: GPU 45.859 ms a frame running batches, 1.022 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.206 ms a frame on the command processor's thread, 49.805 on the renderer's, 56.068 waiting for it
+gfx_replay: pass 4: 1718.23 ms running the kicks (57.274 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-after-4
+gfx_replay: pass 4: GPU 45.475 ms a frame running batches, 1.051 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.369 ms a frame on the command processor's thread, 49.085 on the renderer's, 55.163 waiting for it
+gfx_replay: pass 4: 1695.97 ms running the kicks (56.532 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-after-5
+gfx_replay: pass 4: GPU 45.745 ms a frame running batches, 1.041 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.283 ms a frame on the command processor's thread, 49.479 on the renderer's, 55.696 waiting for it
+gfx_replay: pass 4: 1709.37 ms running the kicks (56.979 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-after-6
+gfx_replay: pass 4: GPU 45.571 ms a frame running batches, 1.032 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.457 ms a frame on the command processor's thread, 48.708 on the renderer's, 55.341 waiting for it
+gfx_replay: pass 4: 1703.95 ms running the kicks (56.798 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-after-7
+gfx_replay: pass 4: GPU 45.596 ms a frame running batches, 1.041 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.252 ms a frame on the command processor's thread, 49.080 on the renderer's, 55.625 waiting for it
+gfx_replay: pass 4: 1706.30 ms running the kicks (56.877 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-after-8
+gfx_replay: pass 4: GPU 45.428 ms a frame running batches, 1.011 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.247 ms a frame on the command processor's thread, 48.954 on the renderer's, 55.484 waiting for it
+gfx_replay: pass 4: 1701.94 ms running the kicks (56.731 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-before-1
+gfx_replay: pass 4: GPU 45.358 ms a frame running batches, 1.027 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.548 ms a frame on the command processor's thread, 48.352 on the renderer's, 54.363 waiting for it
+gfx_replay: pass 4: 1677.30 ms running the kicks (55.910 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-before-2
+gfx_replay: pass 4: GPU 45.789 ms a frame running batches, 1.048 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.446 ms a frame on the command processor's thread, 50.226 on the renderer's, 56.318 waiting for it
+gfx_replay: pass 4: 1732.94 ms running the kicks (57.765 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-before-3
+gfx_replay: pass 4: GPU 45.914 ms a frame running batches, 1.063 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.410 ms a frame on the command processor's thread, 49.335 on the renderer's, 55.428 waiting for it
+gfx_replay: pass 4: 1705.16 ms running the kicks (56.839 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-before-4
+gfx_replay: pass 4: GPU 45.441 ms a frame running batches, 1.004 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.354 ms a frame on the command processor's thread, 49.603 on the renderer's, 55.696 waiting for it
+gfx_replay: pass 4: 1711.50 ms running the kicks (57.050 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-before-5
+gfx_replay: pass 4: GPU 45.964 ms a frame running batches, 1.046 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.373 ms a frame on the command processor's thread, 49.461 on the renderer's, 55.952 waiting for it
+gfx_replay: pass 4: 1719.77 ms running the kicks (57.326 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-before-6
+gfx_replay: pass 4: GPU 45.578 ms a frame running batches, 1.041 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.437 ms a frame on the command processor's thread, 48.828 on the renderer's, 55.503 waiting for it
+gfx_replay: pass 4: 1708.22 ms running the kicks (56.941 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-before-7
+gfx_replay: pass 4: GPU 45.191 ms a frame running batches, 1.016 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.150 ms a frame on the command processor's thread, 48.463 on the renderer's, 54.924 waiting for it
+gfx_replay: pass 4: 1682.24 ms running the kicks (56.075 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== off-FarCry3_captures_fc3-0.1.1450_trails-Radeon-before-8
+gfx_replay: pass 4: GPU 45.428 ms a frame running batches, 1.006 copying 6.06 MB of guest memory (1657 of 1657 copies timed)
+gfx_replay: pass 4: 1.285 ms a frame on the command processor's thread, 48.788 on the renderer's, 55.406 waiting for it
+gfx_replay: pass 4: 1700.71 ms running the kicks (56.690 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 73.83 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-NVIDIA-kept-1
+gfx_replay: pass 4: GPU 1.995 ms a frame running batches, 0.063 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.396 ms a frame on the command processor's thread, 5.497 on the renderer's, 4.307 waiting for it
+gfx_replay: pass 4: 140.77 ms running the kicks (6.703 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 51.41 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-NVIDIA-kept-2
+gfx_replay: pass 4: GPU 2.052 ms a frame running batches, 0.072 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.523 ms a frame on the command processor's thread, 5.887 on the renderer's, 4.928 waiting for it
+gfx_replay: pass 4: 156.47 ms running the kicks (7.451 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 56.26 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-NVIDIA-kept-3
+gfx_replay: pass 4: GPU 2.007 ms a frame running batches, 0.069 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.296 ms a frame on the command processor's thread, 5.495 on the renderer's, 4.267 waiting for it
+gfx_replay: pass 4: 137.81 ms running the kicks (6.563 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 51.42 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-NVIDIA-kept-4
+gfx_replay: pass 4: GPU 2.050 ms a frame running batches, 0.070 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.379 ms a frame on the command processor's thread, 6.101 on the renderer's, 5.093 waiting for it
+gfx_replay: pass 4: 156.92 ms running the kicks (7.472 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 53.00 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-NVIDIA-kept-5
+gfx_replay: pass 4: GPU 1.994 ms a frame running batches, 0.068 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.254 ms a frame on the command processor's thread, 5.508 on the renderer's, 4.449 waiting for it
+gfx_replay: pass 4: 140.77 ms running the kicks (6.703 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 53.08 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-NVIDIA-kept-6
+gfx_replay: pass 4: GPU 1.991 ms a frame running batches, 0.063 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.582 ms a frame on the command processor's thread, 5.538 on the renderer's, 4.320 waiting for it
+gfx_replay: pass 4: 144.94 ms running the kicks (6.902 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 51.95 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-NVIDIA-kept-7
+gfx_replay: pass 4: GPU 2.064 ms a frame running batches, 0.070 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.229 ms a frame on the command processor's thread, 5.674 on the renderer's, 4.880 waiting for it
+gfx_replay: pass 4: 149.29 ms running the kicks (7.109 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 539 signals on 83 batches, 53.51 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-NVIDIA-kept-8
+gfx_replay: pass 4: GPU 2.064 ms a frame running batches, 0.071 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.217 ms a frame on the command processor's thread, 5.440 on the renderer's, 4.456 waiting for it
+gfx_replay: pass 4: 140.14 ms running the kicks (6.673 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 53.55 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-NVIDIA-read-1
+gfx_replay: pass 4: GPU 2.047 ms a frame running batches, 0.071 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.238 ms a frame on the command processor's thread, 5.468 on the renderer's, 4.627 waiting for it
+gfx_replay: pass 4: 144.17 ms running the kicks (6.865 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-NVIDIA-read-2
+gfx_replay: pass 4: GPU 1.991 ms a frame running batches, 0.068 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.397 ms a frame on the command processor's thread, 5.687 on the renderer's, 4.873 waiting for it
+gfx_replay: pass 4: 152.66 ms running the kicks (7.270 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-NVIDIA-read-3
+gfx_replay: pass 4: GPU 1.989 ms a frame running batches, 0.066 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.247 ms a frame on the command processor's thread, 5.482 on the renderer's, 4.536 waiting for it
+gfx_replay: pass 4: 142.44 ms running the kicks (6.783 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-NVIDIA-read-4
+gfx_replay: pass 4: GPU 1.990 ms a frame running batches, 0.063 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.726 ms a frame on the command processor's thread, 5.963 on the renderer's, 4.690 waiting for it
+gfx_replay: pass 4: 155.73 ms running the kicks (7.416 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-NVIDIA-read-5
+gfx_replay: pass 4: GPU 2.046 ms a frame running batches, 0.073 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.196 ms a frame on the command processor's thread, 5.456 on the renderer's, 4.451 waiting for it
+gfx_replay: pass 4: 139.60 ms running the kicks (6.648 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-NVIDIA-read-6
+gfx_replay: pass 4: GPU 2.068 ms a frame running batches, 0.073 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.212 ms a frame on the command processor's thread, 5.627 on the renderer's, 4.587 waiting for it
+gfx_replay: pass 4: 142.77 ms running the kicks (6.798 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-NVIDIA-read-7
+gfx_replay: pass 4: GPU 1.990 ms a frame running batches, 0.068 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.436 ms a frame on the command processor's thread, 5.477 on the renderer's, 4.383 waiting for it
+gfx_replay: pass 4: 143.19 ms running the kicks (6.819 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-NVIDIA-read-8
+gfx_replay: pass 4: GPU 1.986 ms a frame running batches, 0.064 copying 0.55 MB of guest memory (113 of 113 copies timed)
+gfx_replay: pass 4: 2.362 ms a frame on the command processor's thread, 5.657 on the renderer's, 4.473 waiting for it
+gfx_replay: pass 4: 143.53 ms running the kicks (6.835 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 3.10 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-Radeon-kept-1
+gfx_replay: pass 4: GPU 44.696 ms a frame running batches, 0.146 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.839 ms a frame on the command processor's thread, 20.866 on the renderer's, 49.212 waiting for it
+gfx_replay: pass 4: 1093.07 ms running the kicks (52.051 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 357.41 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-Radeon-kept-2
+gfx_replay: pass 4: GPU 44.697 ms a frame running batches, 0.147 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.710 ms a frame on the command processor's thread, 20.337 on the renderer's, 48.156 waiting for it
+gfx_replay: pass 4: 1068.18 ms running the kicks (50.866 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 528 signals on 82 batches, 330.98 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-Radeon-kept-3
+gfx_replay: pass 4: GPU 44.666 ms a frame running batches, 0.148 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.544 ms a frame on the command processor's thread, 21.196 on the renderer's, 49.333 waiting for it
+gfx_replay: pass 4: 1089.41 ms running the kicks (51.877 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 337.65 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-Radeon-kept-4
+gfx_replay: pass 4: GPU 44.715 ms a frame running batches, 0.133 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.599 ms a frame on the command processor's thread, 20.734 on the renderer's, 49.113 waiting for it
+gfx_replay: pass 4: 1085.96 ms running the kicks (51.712 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 338.30 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-Radeon-kept-5
+gfx_replay: pass 4: GPU 44.754 ms a frame running batches, 0.150 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.605 ms a frame on the command processor's thread, 20.928 on the renderer's, 49.088 waiting for it
+gfx_replay: pass 4: 1085.56 ms running the kicks (51.693 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 533 signals on 82 batches, 358.59 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-Radeon-kept-6
+gfx_replay: pass 4: GPU 44.510 ms a frame running batches, 0.147 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.590 ms a frame on the command processor's thread, 20.844 on the renderer's, 48.757 waiting for it
+gfx_replay: pass 4: 1078.29 ms running the kicks (51.347 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 360.20 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-Radeon-kept-7
+gfx_replay: pass 4: GPU 44.807 ms a frame running batches, 0.152 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.571 ms a frame on the command processor's thread, 21.209 on the renderer's, 49.164 waiting for it
+gfx_replay: pass 4: 1086.43 ms running the kicks (51.735 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 548 signals on 84 batches, 342.46 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-Radeon-kept-8
+gfx_replay: pass 4: GPU 44.812 ms a frame running batches, 0.149 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.879 ms a frame on the command processor's thread, 20.932 on the renderer's, 48.620 waiting for it
+gfx_replay: pass 4: 1081.48 ms running the kicks (51.499 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 533 signals on 82 batches, 340.07 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_city-Radeon-read-1
+gfx_replay: pass 4: GPU 44.477 ms a frame running batches, 0.150 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.270 ms a frame on the command processor's thread, 20.790 on the renderer's, 48.609 waiting for it
+gfx_replay: pass 4: 1068.47 ms running the kicks (50.879 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-Radeon-read-2
+gfx_replay: pass 4: GPU 44.620 ms a frame running batches, 0.143 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.892 ms a frame on the command processor's thread, 20.637 on the renderer's, 48.757 waiting for it
+gfx_replay: pass 4: 1084.63 ms running the kicks (51.649 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-Radeon-read-3
+gfx_replay: pass 4: GPU 44.788 ms a frame running batches, 0.142 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.378 ms a frame on the command processor's thread, 20.268 on the renderer's, 48.402 waiting for it
+gfx_replay: pass 4: 1066.39 ms running the kicks (50.780 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-Radeon-read-4
+gfx_replay: pass 4: GPU 44.593 ms a frame running batches, 0.143 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.547 ms a frame on the command processor's thread, 20.174 on the renderer's, 49.188 waiting for it
+gfx_replay: pass 4: 1086.44 ms running the kicks (51.735 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-Radeon-read-5
+gfx_replay: pass 4: GPU 44.808 ms a frame running batches, 0.145 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.541 ms a frame on the command processor's thread, 20.944 on the renderer's, 49.086 waiting for it
+gfx_replay: pass 4: 1084.17 ms running the kicks (51.627 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-Radeon-read-6
+gfx_replay: pass 4: GPU 44.889 ms a frame running batches, 0.146 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.797 ms a frame on the command processor's thread, 20.520 on the renderer's, 48.550 waiting for it
+gfx_replay: pass 4: 1078.29 ms running the kicks (51.347 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-Radeon-read-7
+gfx_replay: pass 4: GPU 45.023 ms a frame running batches, 0.151 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 3.299 ms a frame on the command processor's thread, 21.509 on the renderer's, 50.047 waiting for it
+gfx_replay: pass 4: 1120.26 ms running the kicks (53.346 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_city-Radeon-read-8
+gfx_replay: pass 4: GPU 44.304 ms a frame running batches, 0.149 copying 0.55 MB of guest memory (89 of 113 copies timed)
+gfx_replay: pass 4: 2.605 ms a frame on the command processor's thread, 20.178 on the renderer's, 48.020 waiting for it
+gfx_replay: pass 4: 1063.13 ms running the kicks (50.625 ms a frame over 21 frames)
+gfx_replay: a frame over every pass: 6.44 batches, 4.10 layers loaded, 2.10 copied back; 5.21 depth and stencil draws, 3.10 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-NVIDIA-kept-1
+gfx_replay: pass 4: GPU 1.968 ms a frame running batches, 0.076 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.368 ms a frame on the command processor's thread, 5.822 on the renderer's, 4.863 waiting for it
+gfx_replay: pass 4: 506.13 ms running the kicks (7.230 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1701 signals on 260 batches, 153.51 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-NVIDIA-kept-2
+gfx_replay: pass 4: GPU 1.966 ms a frame running batches, 0.080 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.346 ms a frame on the command processor's thread, 5.650 on the renderer's, 4.642 waiting for it
+gfx_replay: pass 4: 489.16 ms running the kicks (6.988 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1701 signals on 260 batches, 149.05 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-NVIDIA-kept-3
+gfx_replay: pass 4: GPU 1.968 ms a frame running batches, 0.076 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.333 ms a frame on the command processor's thread, 5.731 on the renderer's, 4.789 waiting for it
+gfx_replay: pass 4: 498.55 ms running the kicks (7.122 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1701 signals on 260 batches, 149.73 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-NVIDIA-kept-4
+gfx_replay: pass 4: GPU 1.978 ms a frame running batches, 0.078 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.402 ms a frame on the command processor's thread, 5.733 on the renderer's, 4.852 waiting for it
+gfx_replay: pass 4: 507.77 ms running the kicks (7.254 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1692 signals on 259 batches, 151.54 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-NVIDIA-kept-5
+gfx_replay: pass 4: GPU 1.973 ms a frame running batches, 0.077 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.338 ms a frame on the command processor's thread, 5.883 on the renderer's, 4.919 waiting for it
+gfx_replay: pass 4: 507.94 ms running the kicks (7.256 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1690 signals on 259 batches, 169.61 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-NVIDIA-kept-6
+gfx_replay: pass 4: GPU 1.973 ms a frame running batches, 0.076 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.411 ms a frame on the command processor's thread, 5.778 on the renderer's, 4.831 waiting for it
+gfx_replay: pass 4: 506.93 ms running the kicks (7.242 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1710 signals on 261 batches, 153.20 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-NVIDIA-kept-7
+gfx_replay: pass 4: GPU 1.972 ms a frame running batches, 0.079 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.436 ms a frame on the command processor's thread, 5.905 on the renderer's, 4.977 waiting for it
+gfx_replay: pass 4: 518.85 ms running the kicks (7.412 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1701 signals on 260 batches, 149.54 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-NVIDIA-kept-8
+gfx_replay: pass 4: GPU 1.974 ms a frame running batches, 0.077 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.341 ms a frame on the command processor's thread, 5.982 on the renderer's, 5.169 waiting for it
+gfx_replay: pass 4: 525.65 ms running the kicks (7.509 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1701 signals on 260 batches, 154.04 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-NVIDIA-read-1
+gfx_replay: pass 4: GPU 1.961 ms a frame running batches, 0.075 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.351 ms a frame on the command processor's thread, 5.570 on the renderer's, 4.526 waiting for it
+gfx_replay: pass 4: 481.41 ms running the kicks (6.877 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-NVIDIA-read-2
+gfx_replay: pass 4: GPU 1.970 ms a frame running batches, 0.077 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.374 ms a frame on the command processor's thread, 5.728 on the renderer's, 4.637 waiting for it
+gfx_replay: pass 4: 490.79 ms running the kicks (7.011 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-NVIDIA-read-3
+gfx_replay: pass 4: GPU 1.967 ms a frame running batches, 0.077 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.489 ms a frame on the command processor's thread, 5.620 on the renderer's, 4.659 waiting for it
+gfx_replay: pass 4: 500.37 ms running the kicks (7.148 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-NVIDIA-read-4
+gfx_replay: pass 4: GPU 1.968 ms a frame running batches, 0.076 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.317 ms a frame on the command processor's thread, 5.610 on the renderer's, 4.605 waiting for it
+gfx_replay: pass 4: 484.52 ms running the kicks (6.922 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-NVIDIA-read-5
+gfx_replay: pass 4: GPU 1.967 ms a frame running batches, 0.075 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.326 ms a frame on the command processor's thread, 5.798 on the renderer's, 4.862 waiting for it
+gfx_replay: pass 4: 503.18 ms running the kicks (7.188 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-NVIDIA-read-6
+gfx_replay: pass 4: GPU 1.964 ms a frame running batches, 0.075 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.404 ms a frame on the command processor's thread, 5.638 on the renderer's, 4.648 waiting for it
+gfx_replay: pass 4: 493.64 ms running the kicks (7.052 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-NVIDIA-read-7
+gfx_replay: pass 4: GPU 1.964 ms a frame running batches, 0.075 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.316 ms a frame on the command processor's thread, 5.668 on the renderer's, 4.824 waiting for it
+gfx_replay: pass 4: 499.76 ms running the kicks (7.139 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-NVIDIA-read-8
+gfx_replay: pass 4: GPU 1.970 ms a frame running batches, 0.076 copying 0.61 MB of guest memory (365 of 365 copies timed)
+gfx_replay: pass 4: 2.283 ms a frame on the command processor's thread, 5.868 on the renderer's, 4.954 waiting for it
+gfx_replay: pass 4: 506.55 ms running the kicks (7.236 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 3.03 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-Radeon-kept-1
+gfx_replay: pass 4: GPU 43.579 ms a frame running batches, 0.164 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.954 ms a frame on the command processor's thread, 20.196 on the renderer's, 47.667 waiting for it
+gfx_replay: pass 4: 3543.47 ms running the kicks (50.621 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1710 signals on 261 batches, 1154.67 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-Radeon-kept-2
+gfx_replay: pass 4: GPU 43.620 ms a frame running batches, 0.158 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.723 ms a frame on the command processor's thread, 20.194 on the renderer's, 48.034 waiting for it
+gfx_replay: pass 4: 3553.03 ms running the kicks (50.758 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1710 signals on 261 batches, 1171.78 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-Radeon-kept-3
+gfx_replay: pass 4: GPU 43.720 ms a frame running batches, 0.155 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.664 ms a frame on the command processor's thread, 20.080 on the renderer's, 47.480 waiting for it
+gfx_replay: pass 4: 3510.08 ms running the kicks (50.144 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1690 signals on 259 batches, 1141.03 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-Radeon-kept-4
+gfx_replay: pass 4: GPU 43.598 ms a frame running batches, 0.160 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.483 ms a frame on the command processor's thread, 19.978 on the renderer's, 47.593 waiting for it
+gfx_replay: pass 4: 3505.32 ms running the kicks (50.076 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1670 signals on 257 batches, 1130.70 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-Radeon-kept-5
+gfx_replay: pass 4: GPU 43.469 ms a frame running batches, 0.161 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.567 ms a frame on the command processor's thread, 20.092 on the renderer's, 47.567 waiting for it
+gfx_replay: pass 4: 3509.37 ms running the kicks (50.134 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1710 signals on 261 batches, 1147.46 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-Radeon-kept-6
+gfx_replay: pass 4: GPU 43.702 ms a frame running batches, 0.167 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.939 ms a frame on the command processor's thread, 21.105 on the renderer's, 48.599 waiting for it
+gfx_replay: pass 4: 3607.70 ms running the kicks (51.539 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1695 signals on 259 batches, 1175.92 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-Radeon-kept-7
+gfx_replay: pass 4: GPU 43.698 ms a frame running batches, 0.169 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 3.067 ms a frame on the command processor's thread, 20.535 on the renderer's, 47.947 waiting for it
+gfx_replay: pass 4: 3570.95 ms running the kicks (51.014 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1670 signals on 257 batches, 1156.56 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-Radeon-kept-8
+gfx_replay: pass 4: GPU 43.799 ms a frame running batches, 0.163 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.772 ms a frame on the command processor's thread, 20.583 on the renderer's, 48.267 waiting for it
+gfx_replay: pass 4: 3572.76 ms running the kicks (51.039 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1655 signals on 255 batches, 1138.70 ms from the first signal held on a batch to its end
+== on-Crackdown_captures_interior-Radeon-read-1
+gfx_replay: pass 4: GPU 43.746 ms a frame running batches, 0.172 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.499 ms a frame on the command processor's thread, 20.357 on the renderer's, 48.221 waiting for it
+gfx_replay: pass 4: 3550.41 ms running the kicks (50.720 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-Radeon-read-2
+gfx_replay: pass 4: GPU 43.624 ms a frame running batches, 0.168 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.764 ms a frame on the command processor's thread, 20.451 on the renderer's, 48.014 waiting for it
+gfx_replay: pass 4: 3554.50 ms running the kicks (50.779 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-Radeon-read-3
+gfx_replay: pass 4: GPU 43.612 ms a frame running batches, 0.166 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.602 ms a frame on the command processor's thread, 19.982 on the renderer's, 47.496 waiting for it
+gfx_replay: pass 4: 3506.84 ms running the kicks (50.098 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-Radeon-read-4
+gfx_replay: pass 4: GPU 43.489 ms a frame running batches, 0.166 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.782 ms a frame on the command processor's thread, 20.213 on the renderer's, 47.500 waiting for it
+gfx_replay: pass 4: 3519.69 ms running the kicks (50.281 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-Radeon-read-5
+gfx_replay: pass 4: GPU 43.692 ms a frame running batches, 0.156 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.691 ms a frame on the command processor's thread, 20.454 on the renderer's, 47.458 waiting for it
+gfx_replay: pass 4: 3510.43 ms running the kicks (50.149 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-Radeon-read-6
+gfx_replay: pass 4: GPU 43.816 ms a frame running batches, 0.165 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 3.052 ms a frame on the command processor's thread, 20.598 on the renderer's, 47.969 waiting for it
+gfx_replay: pass 4: 3571.46 ms running the kicks (51.021 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-Radeon-read-7
+gfx_replay: pass 4: GPU 43.714 ms a frame running batches, 0.166 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 2.989 ms a frame on the command processor's thread, 20.862 on the renderer's, 48.394 waiting for it
+gfx_replay: pass 4: 3596.78 ms running the kicks (51.383 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Crackdown_captures_interior-Radeon-read-8
+gfx_replay: pass 4: GPU 43.802 ms a frame running batches, 0.169 copying 0.61 MB of guest memory (281 of 365 copies timed)
+gfx_replay: pass 4: 3.001 ms a frame on the command processor's thread, 20.748 on the renderer's, 48.085 waiting for it
+gfx_replay: pass 4: 3576.00 ms running the kicks (51.086 ms a frame over 70 frames)
+gfx_replay: a frame over every pass: 6.32 batches, 4.03 layers loaded, 2.03 copied back; 5.06 depth and stencil draws, 3.03 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-kept-1
+gfx_replay: pass 4: GPU 5.641 ms a frame running batches, 0.349 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.213 ms a frame on the command processor's thread, 20.380 on the renderer's, 18.536 waiting for it
+gfx_replay: pass 4: 138.25 ms running the kicks (19.749 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2106 signals on 186 batches, 92.18 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-kept-2
+gfx_replay: pass 4: GPU 5.874 ms a frame running batches, 0.363 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.331 ms a frame on the command processor's thread, 20.956 on the renderer's, 18.960 waiting for it
+gfx_replay: pass 4: 142.04 ms running the kicks (20.291 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2205 signals on 196 batches, 103.43 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-kept-3
+gfx_replay: pass 4: GPU 5.630 ms a frame running batches, 0.351 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 2.325 ms a frame on the command processor's thread, 23.560 on the renderer's, 19.660 waiting for it
+gfx_replay: pass 4: 153.89 ms running the kicks (21.985 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1863 signals on 162 batches, 117.94 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-kept-4
+gfx_replay: pass 4: GPU 5.626 ms a frame running batches, 0.349 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.256 ms a frame on the command processor's thread, 21.268 on the renderer's, 19.139 waiting for it
+gfx_replay: pass 4: 142.77 ms running the kicks (20.395 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1951 signals on 170 batches, 96.50 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-kept-5
+gfx_replay: pass 4: GPU 5.630 ms a frame running batches, 0.352 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.352 ms a frame on the command processor's thread, 21.238 on the renderer's, 18.860 waiting for it
+gfx_replay: pass 4: 141.49 ms running the kicks (20.212 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1731 signals on 151 batches, 91.92 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-kept-6
+gfx_replay: pass 4: GPU 5.681 ms a frame running batches, 0.356 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.288 ms a frame on the command processor's thread, 20.966 on the renderer's, 18.828 waiting for it
+gfx_replay: pass 4: 140.81 ms running the kicks (20.116 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1931 signals on 165 batches, 93.14 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-kept-7
+gfx_replay: pass 4: GPU 5.662 ms a frame running batches, 0.350 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.325 ms a frame on the command processor's thread, 23.576 on the renderer's, 21.403 waiting for it
+gfx_replay: pass 4: 159.10 ms running the kicks (22.728 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1867 signals on 162 batches, 95.77 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-kept-8
+gfx_replay: pass 4: GPU 5.686 ms a frame running batches, 0.350 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.351 ms a frame on the command processor's thread, 21.423 on the renderer's, 19.639 waiting for it
+gfx_replay: pass 4: 146.93 ms running the kicks (20.990 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 1838 signals on 162 batches, 98.58 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-read-1
+gfx_replay: pass 4: GPU 5.645 ms a frame running batches, 0.350 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.212 ms a frame on the command processor's thread, 20.143 on the renderer's, 18.341 waiting for it
+gfx_replay: pass 4: 136.87 ms running the kicks (19.553 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-read-2
+gfx_replay: pass 4: GPU 5.634 ms a frame running batches, 0.352 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.259 ms a frame on the command processor's thread, 21.765 on the renderer's, 19.695 waiting for it
+gfx_replay: pass 4: 146.68 ms running the kicks (20.955 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-read-3
+gfx_replay: pass 4: GPU 5.628 ms a frame running batches, 0.351 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.269 ms a frame on the command processor's thread, 22.341 on the renderer's, 19.793 waiting for it
+gfx_replay: pass 4: 147.44 ms running the kicks (21.062 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-read-4
+gfx_replay: pass 4: GPU 5.621 ms a frame running batches, 0.350 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.794 ms a frame on the command processor's thread, 21.957 on the renderer's, 19.427 waiting for it
+gfx_replay: pass 4: 148.55 ms running the kicks (21.221 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-read-5
+gfx_replay: pass 4: GPU 5.881 ms a frame running batches, 0.366 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.253 ms a frame on the command processor's thread, 22.048 on the renderer's, 19.925 waiting for it
+gfx_replay: pass 4: 148.25 ms running the kicks (21.179 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-read-6
+gfx_replay: pass 4: GPU 5.665 ms a frame running batches, 0.354 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.206 ms a frame on the command processor's thread, 22.540 on the renderer's, 20.867 waiting for it
+gfx_replay: pass 4: 154.51 ms running the kicks (22.073 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-read-7
+gfx_replay: pass 4: GPU 5.922 ms a frame running batches, 0.366 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.874 ms a frame on the command processor's thread, 22.834 on the renderer's, 20.224 waiting for it
+gfx_replay: pass 4: 154.69 ms running the kicks (22.098 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA-read-8
+gfx_replay: pass 4: GPU 5.900 ms a frame running batches, 0.367 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.289 ms a frame on the command processor's thread, 24.025 on the renderer's, 21.817 waiting for it
+gfx_replay: pass 4: 161.74 ms running the kicks (23.106 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-kept-1
+gfx_replay: pass 4: GPU 53.352 ms a frame running batches, 0.984 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.252 ms a frame on the command processor's thread, 52.531 on the renderer's, 67.431 waiting for it
+gfx_replay: pass 4: 480.78 ms running the kicks (68.683 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2820 signals on 266 batches, 1138.93 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-kept-2
+gfx_replay: pass 4: GPU 49.401 ms a frame running batches, 0.982 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.652 ms a frame on the command processor's thread, 49.057 on the renderer's, 62.390 waiting for it
+gfx_replay: pass 4: 448.30 ms running the kicks (64.042 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2820 signals on 266 batches, 1035.69 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-kept-3
+gfx_replay: pass 4: GPU 49.106 ms a frame running batches, 0.971 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.345 ms a frame on the command processor's thread, 49.555 on the renderer's, 62.991 waiting for it
+gfx_replay: pass 4: 450.36 ms running the kicks (64.337 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2820 signals on 266 batches, 1030.87 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-kept-4
+gfx_replay: pass 4: GPU 49.649 ms a frame running batches, 0.974 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.878 ms a frame on the command processor's thread, 48.910 on the renderer's, 62.170 waiting for it
+gfx_replay: pass 4: 448.33 ms running the kicks (64.048 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2820 signals on 266 batches, 1037.27 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-kept-5
+gfx_replay: pass 4: GPU 49.902 ms a frame running batches, 0.977 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.186 ms a frame on the command processor's thread, 51.087 on the renderer's, 64.801 waiting for it
+gfx_replay: pass 4: 461.91 ms running the kicks (65.987 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2820 signals on 266 batches, 1074.33 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-kept-6
+gfx_replay: pass 4: GPU 49.308 ms a frame running batches, 0.921 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.273 ms a frame on the command processor's thread, 48.658 on the renderer's, 62.747 waiting for it
+gfx_replay: pass 4: 448.14 ms running the kicks (64.020 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2820 signals on 266 batches, 1030.87 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-kept-7
+gfx_replay: pass 4: GPU 49.762 ms a frame running batches, 0.979 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.364 ms a frame on the command processor's thread, 50.504 on the renderer's, 63.870 waiting for it
+gfx_replay: pass 4: 456.63 ms running the kicks (65.233 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2820 signals on 266 batches, 1101.59 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-kept-8
+gfx_replay: pass 4: GPU 49.113 ms a frame running batches, 0.941 copying 5.21 MB of guest memory (322 of 322 copies timed)
+gfx_replay: pass 4: 1.339 ms a frame on the command processor's thread, 48.022 on the renderer's, 61.753 waiting for it
+gfx_replay: pass 4: 441.65 ms running the kicks (63.092 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 59.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 2820 signals on 266 batches, 1031.37 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-read-1
+gfx_replay: pass 4: GPU 52.889 ms a frame running batches, 0.963 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.249 ms a frame on the command processor's thread, 53.031 on the renderer's, 68.105 waiting for it
+gfx_replay: pass 4: 485.48 ms running the kicks (69.354 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-read-2
+gfx_replay: pass 4: GPU 51.819 ms a frame running batches, 0.928 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.249 ms a frame on the command processor's thread, 51.919 on the renderer's, 65.354 waiting for it
+gfx_replay: pass 4: 466.22 ms running the kicks (66.603 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-read-3
+gfx_replay: pass 4: GPU 49.422 ms a frame running batches, 0.938 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.222 ms a frame on the command processor's thread, 50.420 on the renderer's, 63.678 waiting for it
+gfx_replay: pass 4: 454.30 ms running the kicks (64.900 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-read-4
+gfx_replay: pass 4: GPU 49.457 ms a frame running batches, 1.023 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.687 ms a frame on the command processor's thread, 48.873 on the renderer's, 64.108 waiting for it
+gfx_replay: pass 4: 460.57 ms running the kicks (65.795 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-read-5
+gfx_replay: pass 4: GPU 49.957 ms a frame running batches, 1.006 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.223 ms a frame on the command processor's thread, 50.298 on the renderer's, 64.076 waiting for it
+gfx_replay: pass 4: 457.10 ms running the kicks (65.300 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-read-6
+gfx_replay: pass 4: GPU 50.176 ms a frame running batches, 1.004 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.177 ms a frame on the command processor's thread, 50.309 on the renderer's, 64.523 waiting for it
+gfx_replay: pass 4: 459.90 ms running the kicks (65.700 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-read-7
+gfx_replay: pass 4: GPU 49.626 ms a frame running batches, 0.986 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.178 ms a frame on the command processor's thread, 50.162 on the renderer's, 63.976 waiting for it
+gfx_replay: pass 4: 456.08 ms running the kicks (65.155 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-Radeon-read-8
+gfx_replay: pass 4: GPU 49.446 ms a frame running batches, 0.986 copying 5.22 MB of guest memory (329 of 329 copies timed)
+gfx_replay: pass 4: 1.115 ms a frame on the command processor's thread, 50.118 on the renderer's, 63.852 waiting for it
+gfx_replay: pass 4: 454.77 ms running the kicks (64.968 ms a frame over 7 frames)
+gfx_replay: a frame over every pass: 60.69 batches, 0.00 layers loaded, 0.00 copied back; 2.14 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-kept-1
+gfx_replay: pass 4: GPU 5.188 ms a frame running batches, 0.335 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.243 ms a frame on the command processor's thread, 19.832 on the renderer's, 17.031 waiting for it
+gfx_replay: pass 4: 548.21 ms running the kicks (18.274 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 8476 signals on 774 batches, 415.40 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-kept-2
+gfx_replay: pass 4: GPU 5.225 ms a frame running batches, 0.335 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.358 ms a frame on the command processor's thread, 19.978 on the renderer's, 17.590 waiting for it
+gfx_replay: pass 4: 568.43 ms running the kicks (18.948 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 8396 signals on 765 batches, 420.96 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-kept-3
+gfx_replay: pass 4: GPU 5.231 ms a frame running batches, 0.333 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.246 ms a frame on the command processor's thread, 20.695 on the renderer's, 18.104 waiting for it
+gfx_replay: pass 4: 580.48 ms running the kicks (19.349 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 8298 signals on 758 batches, 412.43 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-kept-4
+gfx_replay: pass 4: GPU 5.235 ms a frame running batches, 0.336 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.380 ms a frame on the command processor's thread, 20.491 on the renderer's, 17.295 waiting for it
+gfx_replay: pass 4: 560.26 ms running the kicks (18.675 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 8349 signals on 751 batches, 436.36 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-kept-5
+gfx_replay: pass 4: GPU 5.239 ms a frame running batches, 0.336 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.257 ms a frame on the command processor's thread, 20.373 on the renderer's, 17.605 waiting for it
+gfx_replay: pass 4: 565.85 ms running the kicks (18.862 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 8124 signals on 743 batches, 415.56 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-kept-6
+gfx_replay: pass 4: GPU 5.215 ms a frame running batches, 0.333 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.377 ms a frame on the command processor's thread, 18.639 on the renderer's, 16.238 waiting for it
+gfx_replay: pass 4: 528.47 ms running the kicks (17.616 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 10015 signals on 945 batches, 468.29 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-kept-7
+gfx_replay: pass 4: GPU 5.207 ms a frame running batches, 0.335 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.224 ms a frame on the command processor's thread, 18.269 on the renderer's, 15.542 waiting for it
+gfx_replay: pass 4: 502.99 ms running the kicks (16.766 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 10281 signals on 976 batches, 420.25 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-kept-8
+gfx_replay: pass 4: GPU 5.219 ms a frame running batches, 0.332 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.126 ms a frame on the command processor's thread, 18.244 on the renderer's, 15.659 waiting for it
+gfx_replay: pass 4: 503.56 ms running the kicks (16.785 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 10221 signals on 968 batches, 455.30 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-read-1
+gfx_replay: pass 4: GPU 5.235 ms a frame running batches, 0.339 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.370 ms a frame on the command processor's thread, 20.603 on the renderer's, 17.644 waiting for it
+gfx_replay: pass 4: 570.40 ms running the kicks (19.013 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-read-2
+gfx_replay: pass 4: GPU 5.206 ms a frame running batches, 0.338 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.223 ms a frame on the command processor's thread, 20.466 on the renderer's, 17.886 waiting for it
+gfx_replay: pass 4: 573.27 ms running the kicks (19.109 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-read-3
+gfx_replay: pass 4: GPU 5.211 ms a frame running batches, 0.336 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.319 ms a frame on the command processor's thread, 20.760 on the renderer's, 18.083 waiting for it
+gfx_replay: pass 4: 582.05 ms running the kicks (19.402 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-read-4
+gfx_replay: pass 4: GPU 5.220 ms a frame running batches, 0.336 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.214 ms a frame on the command processor's thread, 20.173 on the renderer's, 17.610 waiting for it
+gfx_replay: pass 4: 564.73 ms running the kicks (18.824 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-read-5
+gfx_replay: pass 4: GPU 5.193 ms a frame running batches, 0.337 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.274 ms a frame on the command processor's thread, 21.985 on the renderer's, 18.678 waiting for it
+gfx_replay: pass 4: 598.55 ms running the kicks (19.952 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-read-6
+gfx_replay: pass 4: GPU 5.200 ms a frame running batches, 0.335 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.127 ms a frame on the command processor's thread, 18.928 on the renderer's, 16.195 waiting for it
+gfx_replay: pass 4: 519.67 ms running the kicks (17.322 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-read-7
+gfx_replay: pass 4: GPU 5.207 ms a frame running batches, 0.337 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.198 ms a frame on the command processor's thread, 18.247 on the renderer's, 15.838 waiting for it
+gfx_replay: pass 4: 511.08 ms running the kicks (17.036 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-NVIDIA-read-8
+gfx_replay: pass 4: GPU 5.205 ms a frame running batches, 0.335 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.098 ms a frame on the command processor's thread, 18.558 on the renderer's, 16.440 waiting for it
+gfx_replay: pass 4: 526.13 ms running the kicks (17.538 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 0.00 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-kept-1
+gfx_replay: pass 4: GPU 45.624 ms a frame running batches, 0.943 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.626 ms a frame on the command processor's thread, 45.487 on the renderer's, 57.782 waiting for it
+gfx_replay: pass 4: 1782.23 ms running the kicks (59.408 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 12080 signals on 1186 batches, 4504.84 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-kept-2
+gfx_replay: pass 4: GPU 45.388 ms a frame running batches, 0.972 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.218 ms a frame on the command processor's thread, 45.768 on the renderer's, 58.099 waiting for it
+gfx_replay: pass 4: 1779.51 ms running the kicks (59.317 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 12032 signals on 1180 batches, 4515.38 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-kept-3
+gfx_replay: pass 4: GPU 45.355 ms a frame running batches, 0.930 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.415 ms a frame on the command processor's thread, 45.633 on the renderer's, 57.965 waiting for it
+gfx_replay: pass 4: 1781.38 ms running the kicks (59.379 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 12065 signals on 1183 batches, 4525.35 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-kept-4
+gfx_replay: pass 4: GPU 45.423 ms a frame running batches, 0.966 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.334 ms a frame on the command processor's thread, 45.634 on the renderer's, 57.983 waiting for it
+gfx_replay: pass 4: 1779.50 ms running the kicks (59.317 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 12069 signals on 1185 batches, 4585.50 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-kept-5
+gfx_replay: pass 4: GPU 45.548 ms a frame running batches, 0.960 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.445 ms a frame on the command processor's thread, 45.286 on the renderer's, 57.986 waiting for it
+gfx_replay: pass 4: 1782.92 ms running the kicks (59.431 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 12193 signals on 1198 batches, 4500.26 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-kept-6
+gfx_replay: pass 4: GPU 45.734 ms a frame running batches, 0.955 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.468 ms a frame on the command processor's thread, 45.773 on the renderer's, 58.163 waiting for it
+gfx_replay: pass 4: 1788.94 ms running the kicks (59.631 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 12065 signals on 1183 batches, 4535.03 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-kept-7
+gfx_replay: pass 4: GPU 45.712 ms a frame running batches, 0.950 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.523 ms a frame on the command processor's thread, 46.315 on the renderer's, 58.360 waiting for it
+gfx_replay: pass 4: 1796.48 ms running the kicks (59.883 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 12193 signals on 1198 batches, 4625.35 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-kept-8
+gfx_replay: pass 4: GPU 45.348 ms a frame running batches, 0.982 copying 5.12 MB of guest memory (1415 of 1415 copies timed)
+gfx_replay: pass 4: 1.166 ms a frame on the command processor's thread, 45.436 on the renderer's, 58.052 waiting for it
+gfx_replay: pass 4: 1776.55 ms running the kicks (59.218 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 58.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 12067 signals on 1184 batches, 4500.27 ms from the first signal held on a batch to its end
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-read-1
+gfx_replay: pass 4: GPU 45.288 ms a frame running batches, 0.968 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.392 ms a frame on the command processor's thread, 45.716 on the renderer's, 58.109 waiting for it
+gfx_replay: pass 4: 1785.01 ms running the kicks (59.500 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-read-2
+gfx_replay: pass 4: GPU 45.386 ms a frame running batches, 0.953 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.257 ms a frame on the command processor's thread, 45.922 on the renderer's, 58.250 waiting for it
+gfx_replay: pass 4: 1785.22 ms running the kicks (59.507 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-read-3
+gfx_replay: pass 4: GPU 45.320 ms a frame running batches, 0.953 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.242 ms a frame on the command processor's thread, 46.522 on the renderer's, 58.676 waiting for it
+gfx_replay: pass 4: 1797.55 ms running the kicks (59.918 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-read-4
+gfx_replay: pass 4: GPU 45.329 ms a frame running batches, 0.920 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.166 ms a frame on the command processor's thread, 46.073 on the renderer's, 58.256 waiting for it
+gfx_replay: pass 4: 1782.67 ms running the kicks (59.422 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-read-5
+gfx_replay: pass 4: GPU 45.309 ms a frame running batches, 0.947 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.264 ms a frame on the command processor's thread, 45.441 on the renderer's, 57.762 waiting for it
+gfx_replay: pass 4: 1770.79 ms running the kicks (59.026 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-read-6
+gfx_replay: pass 4: GPU 45.443 ms a frame running batches, 0.950 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.304 ms a frame on the command processor's thread, 46.069 on the renderer's, 58.195 waiting for it
+gfx_replay: pass 4: 1784.95 ms running the kicks (59.498 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-read-7
+gfx_replay: pass 4: GPU 45.079 ms a frame running batches, 0.914 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.334 ms a frame on the command processor's thread, 45.833 on the renderer's, 58.276 waiting for it
+gfx_replay: pass 4: 1788.32 ms running the kicks (59.611 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-FarCry3_captures_fc3-0.1.1450_trails-Radeon-read-8
+gfx_replay: pass 4: GPU 45.144 ms a frame running batches, 0.912 copying 5.13 MB of guest memory (1444 of 1444 copies timed)
+gfx_replay: pass 4: 1.216 ms a frame on the command processor's thread, 45.804 on the renderer's, 58.129 waiting for it
+gfx_replay: pass 4: 1780.34 ms running the kicks (59.345 ms a frame over 30 frames)
+gfx_replay: a frame over every pass: 59.23 batches, 0.00 layers loaded, 0.00 copied back; 2.01 depth and stencil draws, 0.00 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-kept-1
+gfx_replay: pass 4: GPU 6.123 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.388 ms a frame on the command processor's thread, 2.999 on the renderer's, 7.461 waiting for it
+gfx_replay: pass 4: 149.13 ms running the kicks (7.849 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 196.90 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-kept-2
+gfx_replay: pass 4: GPU 6.126 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.394 ms a frame on the command processor's thread, 3.148 on the renderer's, 7.170 waiting for it
+gfx_replay: pass 4: 143.71 ms running the kicks (7.564 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 190.80 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-kept-3
+gfx_replay: pass 4: GPU 6.116 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.395 ms a frame on the command processor's thread, 2.979 on the renderer's, 7.422 waiting for it
+gfx_replay: pass 4: 148.52 ms running the kicks (7.817 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 194.96 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-kept-4
+gfx_replay: pass 4: GPU 6.128 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.406 ms a frame on the command processor's thread, 3.247 on the renderer's, 7.704 waiting for it
+gfx_replay: pass 4: 154.10 ms running the kicks (8.110 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 197.34 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-kept-5
+gfx_replay: pass 4: GPU 6.133 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.411 ms a frame on the command processor's thread, 3.223 on the renderer's, 8.050 waiting for it
+gfx_replay: pass 4: 160.77 ms running the kicks (8.462 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 202.32 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-kept-6
+gfx_replay: pass 4: GPU 6.129 ms a frame running batches, 0.068 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.403 ms a frame on the command processor's thread, 2.983 on the renderer's, 7.589 waiting for it
+gfx_replay: pass 4: 151.85 ms running the kicks (7.992 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 197.30 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-kept-7
+gfx_replay: pass 4: GPU 6.121 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.393 ms a frame on the command processor's thread, 3.097 on the renderer's, 7.587 waiting for it
+gfx_replay: pass 4: 151.63 ms running the kicks (7.980 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 196.91 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-kept-8
+gfx_replay: pass 4: GPU 6.118 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.409 ms a frame on the command processor's thread, 3.240 on the renderer's, 7.644 waiting for it
+gfx_replay: pass 4: 152.99 ms running the kicks (8.052 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 195.20 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-read-1
+gfx_replay: pass 4: GPU 6.121 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.390 ms a frame on the command processor's thread, 3.013 on the renderer's, 7.432 waiting for it
+gfx_replay: pass 4: 148.61 ms running the kicks (7.822 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-read-2
+gfx_replay: pass 4: GPU 6.125 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.390 ms a frame on the command processor's thread, 2.990 on the renderer's, 7.444 waiting for it
+gfx_replay: pass 4: 148.86 ms running the kicks (7.835 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-read-3
+gfx_replay: pass 4: GPU 6.119 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.392 ms a frame on the command processor's thread, 3.016 on the renderer's, 7.309 waiting for it
+gfx_replay: pass 4: 146.33 ms running the kicks (7.701 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-read-4
+gfx_replay: pass 4: GPU 6.123 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.407 ms a frame on the command processor's thread, 3.004 on the renderer's, 7.460 waiting for it
+gfx_replay: pass 4: 149.47 ms running the kicks (7.867 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-read-5
+gfx_replay: pass 4: GPU 6.128 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.406 ms a frame on the command processor's thread, 3.009 on the renderer's, 7.660 waiting for it
+gfx_replay: pass 4: 153.25 ms running the kicks (8.066 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-read-6
+gfx_replay: pass 4: GPU 6.119 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.397 ms a frame on the command processor's thread, 2.952 on the renderer's, 7.744 waiting for it
+gfx_replay: pass 4: 154.68 ms running the kicks (8.141 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-read-7
+gfx_replay: pass 4: GPU 6.125 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.382 ms a frame on the command processor's thread, 2.966 on the renderer's, 7.468 waiting for it
+gfx_replay: pass 4: 149.16 ms running the kicks (7.851 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA-read-8
+gfx_replay: pass 4: GPU 6.119 ms a frame running batches, 0.067 copying 1.27 MB of guest memory (116 of 116 copies timed)
+gfx_replay: pass 4: 0.381 ms a frame on the command processor's thread, 3.217 on the renderer's, 7.666 waiting for it
+gfx_replay: pass 4: 152.91 ms running the kicks (8.048 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.95 batches, 12.00 layers loaded, 3.53 copied back; 5.05 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-kept-1
+gfx_replay: pass 4: GPU 38.983 ms a frame running batches, 0.257 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.457 ms a frame on the command processor's thread, 5.388 on the renderer's, 41.423 waiting for it
+gfx_replay: pass 4: 795.73 ms running the kicks (41.880 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 1324.69 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-kept-2
+gfx_replay: pass 4: GPU 38.888 ms a frame running batches, 0.244 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.507 ms a frame on the command processor's thread, 5.690 on the renderer's, 41.250 waiting for it
+gfx_replay: pass 4: 793.37 ms running the kicks (41.756 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 1315.37 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-kept-3
+gfx_replay: pass 4: GPU 38.981 ms a frame running batches, 0.234 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.473 ms a frame on the command processor's thread, 6.142 on the renderer's, 41.569 waiting for it
+gfx_replay: pass 4: 798.80 ms running the kicks (42.042 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 1306.05 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-kept-4
+gfx_replay: pass 4: GPU 39.028 ms a frame running batches, 0.250 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.497 ms a frame on the command processor's thread, 5.784 on the renderer's, 41.246 waiting for it
+gfx_replay: pass 4: 793.11 ms running the kicks (41.743 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 1296.29 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-kept-5
+gfx_replay: pass 4: GPU 38.967 ms a frame running batches, 0.246 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.776 ms a frame on the command processor's thread, 5.529 on the renderer's, 41.202 waiting for it
+gfx_replay: pass 4: 797.58 ms running the kicks (41.978 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 1312.10 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-kept-6
+gfx_replay: pass 4: GPU 39.104 ms a frame running batches, 0.238 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.474 ms a frame on the command processor's thread, 5.633 on the renderer's, 41.951 waiting for it
+gfx_replay: pass 4: 806.06 ms running the kicks (42.424 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 1322.54 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-kept-7
+gfx_replay: pass 4: GPU 38.969 ms a frame running batches, 0.260 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.499 ms a frame on the command processor's thread, 6.164 on the renderer's, 42.653 waiting for it
+gfx_replay: pass 4: 819.88 ms running the kicks (43.152 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 1358.35 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-kept-8
+gfx_replay: pass 4: GPU 39.220 ms a frame running batches, 0.246 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.526 ms a frame on the command processor's thread, 5.651 on the renderer's, 42.014 waiting for it
+gfx_replay: pass 4: 808.25 ms running the kicks (42.540 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 657 signals on 81 batches, 1318.07 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-read-1
+gfx_replay: pass 4: GPU 38.872 ms a frame running batches, 0.250 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.506 ms a frame on the command processor's thread, 5.663 on the renderer's, 41.702 waiting for it
+gfx_replay: pass 4: 801.95 ms running the kicks (42.208 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-read-2
+gfx_replay: pass 4: GPU 38.770 ms a frame running batches, 0.254 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.441 ms a frame on the command processor's thread, 5.211 on the renderer's, 41.170 waiting for it
+gfx_replay: pass 4: 790.61 ms running the kicks (41.611 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-read-3
+gfx_replay: pass 4: GPU 38.961 ms a frame running batches, 0.251 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.506 ms a frame on the command processor's thread, 5.990 on the renderer's, 41.452 waiting for it
+gfx_replay: pass 4: 797.20 ms running the kicks (41.958 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-read-4
+gfx_replay: pass 4: GPU 38.830 ms a frame running batches, 0.244 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.480 ms a frame on the command processor's thread, 6.066 on the renderer's, 41.713 waiting for it
+gfx_replay: pass 4: 801.66 ms running the kicks (42.193 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-read-5
+gfx_replay: pass 4: GPU 38.938 ms a frame running batches, 0.250 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.482 ms a frame on the command processor's thread, 5.688 on the renderer's, 41.911 waiting for it
+gfx_replay: pass 4: 805.47 ms running the kicks (42.393 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-read-6
+gfx_replay: pass 4: GPU 38.881 ms a frame running batches, 0.253 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.549 ms a frame on the command processor's thread, 6.160 on the renderer's, 41.455 waiting for it
+gfx_replay: pass 4: 798.09 ms running the kicks (42.005 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-read-7
+gfx_replay: pass 4: GPU 39.127 ms a frame running batches, 0.242 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.453 ms a frame on the command processor's thread, 5.419 on the renderer's, 41.828 waiting for it
+gfx_replay: pass 4: 803.35 ms running the kicks (42.282 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_mainmenu_0.1.761_natives_off-Radeon-read-8
+gfx_replay: pass 4: GPU 39.000 ms a frame running batches, 0.237 copying 1.27 MB of guest memory (114 of 116 copies timed)
+gfx_replay: pass 4: 0.525 ms a frame on the command processor's thread, 6.209 on the renderer's, 40.844 waiting for it
+gfx_replay: pass 4: 786.00 ms running the kicks (41.369 ms a frame over 19 frames)
+gfx_replay: a frame over every pass: 7.96 batches, 12.00 layers loaded, 3.53 copied back; 7.16 depth and stencil draws, 10.47 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-NVIDIA-kept-1
+gfx_replay: pass 4: GPU 6.147 ms a frame running batches, 16.566 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.280 ms a frame on the command processor's thread, 46.179 on the renderer's, 41.475 waiting for it
+gfx_replay: pass 4: 213.78 ms running the kicks (42.755 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 288.03 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-NVIDIA-kept-2
+gfx_replay: pass 4: GPU 6.143 ms a frame running batches, 16.573 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.318 ms a frame on the command processor's thread, 46.645 on the renderer's, 41.732 waiting for it
+gfx_replay: pass 4: 215.25 ms running the kicks (43.050 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 284.44 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-NVIDIA-kept-3
+gfx_replay: pass 4: GPU 6.157 ms a frame running batches, 16.409 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.366 ms a frame on the command processor's thread, 46.928 on the renderer's, 41.822 waiting for it
+gfx_replay: pass 4: 215.94 ms running the kicks (43.187 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 287.56 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-NVIDIA-kept-4
+gfx_replay: pass 4: GPU 6.136 ms a frame running batches, 16.133 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.371 ms a frame on the command processor's thread, 47.320 on the renderer's, 42.014 waiting for it
+gfx_replay: pass 4: 216.93 ms running the kicks (43.385 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 289.09 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-NVIDIA-kept-5
+gfx_replay: pass 4: GPU 6.123 ms a frame running batches, 16.011 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.395 ms a frame on the command processor's thread, 46.107 on the renderer's, 41.021 waiting for it
+gfx_replay: pass 4: 212.08 ms running the kicks (42.416 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 283.71 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-NVIDIA-kept-6
+gfx_replay: pass 4: GPU 6.133 ms a frame running batches, 15.815 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.354 ms a frame on the command processor's thread, 46.879 on the renderer's, 41.739 waiting for it
+gfx_replay: pass 4: 215.46 ms running the kicks (43.093 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 282.06 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-NVIDIA-kept-7
+gfx_replay: pass 4: GPU 6.130 ms a frame running batches, 15.878 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.387 ms a frame on the command processor's thread, 49.961 on the renderer's, 44.500 waiting for it
+gfx_replay: pass 4: 229.44 ms running the kicks (45.887 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 306.63 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-NVIDIA-kept-8
+gfx_replay: pass 4: GPU 6.140 ms a frame running batches, 16.177 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 2.022 ms a frame on the command processor's thread, 49.594 on the renderer's, 42.493 waiting for it
+gfx_replay: pass 4: 222.58 ms running the kicks (44.516 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 290.44 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-NVIDIA-read-1
+gfx_replay: pass 4: GPU 6.188 ms a frame running batches, 16.525 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.375 ms a frame on the command processor's thread, 56.826 on the renderer's, 51.580 waiting for it
+gfx_replay: pass 4: 264.77 ms running the kicks (52.955 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-NVIDIA-read-2
+gfx_replay: pass 4: GPU 6.182 ms a frame running batches, 16.164 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.364 ms a frame on the command processor's thread, 47.075 on the renderer's, 41.824 waiting for it
+gfx_replay: pass 4: 215.94 ms running the kicks (43.188 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-NVIDIA-read-3
+gfx_replay: pass 4: GPU 6.138 ms a frame running batches, 16.465 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.309 ms a frame on the command processor's thread, 47.797 on the renderer's, 42.799 waiting for it
+gfx_replay: pass 4: 220.54 ms running the kicks (44.108 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-NVIDIA-read-4
+gfx_replay: pass 4: GPU 6.146 ms a frame running batches, 16.328 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.442 ms a frame on the command processor's thread, 47.111 on the renderer's, 41.668 waiting for it
+gfx_replay: pass 4: 215.55 ms running the kicks (43.109 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-NVIDIA-read-5
+gfx_replay: pass 4: GPU 6.143 ms a frame running batches, 16.110 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.366 ms a frame on the command processor's thread, 46.729 on the renderer's, 41.481 waiting for it
+gfx_replay: pass 4: 214.24 ms running the kicks (42.847 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-NVIDIA-read-6
+gfx_replay: pass 4: GPU 6.136 ms a frame running batches, 16.016 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.378 ms a frame on the command processor's thread, 47.768 on the renderer's, 42.367 waiting for it
+gfx_replay: pass 4: 218.73 ms running the kicks (43.745 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-NVIDIA-read-7
+gfx_replay: pass 4: GPU 6.117 ms a frame running batches, 16.015 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.246 ms a frame on the command processor's thread, 48.995 on the renderer's, 44.101 waiting for it
+gfx_replay: pass 4: 226.73 ms running the kicks (45.347 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-NVIDIA-read-8
+gfx_replay: pass 4: GPU 6.130 ms a frame running batches, 15.890 copying 348.21 MB of guest memory (613 of 613 copies timed)
+gfx_replay: pass 4: 1.386 ms a frame on the command processor's thread, 48.753 on the renderer's, 43.117 waiting for it
+gfx_replay: pass 4: 222.51 ms running the kicks (44.503 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 5.96 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-Radeon-kept-1
+gfx_replay: pass 4: GPU 61.059 ms a frame running batches, 47.444 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.500 ms a frame on the command processor's thread, 117.983 on the renderer's, 129.616 waiting for it
+gfx_replay: pass 4: 655.58 ms running the kicks (131.117 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 844.27 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-Radeon-kept-2
+gfx_replay: pass 4: GPU 61.299 ms a frame running batches, 49.304 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.418 ms a frame on the command processor's thread, 119.967 on the renderer's, 132.496 waiting for it
+gfx_replay: pass 4: 669.57 ms running the kicks (133.915 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 865.05 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-Radeon-kept-3
+gfx_replay: pass 4: GPU 60.149 ms a frame running batches, 49.221 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 3.452 ms a frame on the command processor's thread, 120.559 on the renderer's, 132.185 waiting for it
+gfx_replay: pass 4: 678.18 ms running the kicks (135.637 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 862.29 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-Radeon-kept-4
+gfx_replay: pass 4: GPU 57.019 ms a frame running batches, 46.606 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 2.701 ms a frame on the command processor's thread, 113.193 on the renderer's, 124.370 waiting for it
+gfx_replay: pass 4: 635.35 ms running the kicks (127.070 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 814.01 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-Radeon-kept-5
+gfx_replay: pass 4: GPU 56.733 ms a frame running batches, 50.772 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 2.065 ms a frame on the command processor's thread, 116.775 on the renderer's, 128.095 waiting for it
+gfx_replay: pass 4: 650.80 ms running the kicks (130.160 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 849.70 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-Radeon-kept-6
+gfx_replay: pass 4: GPU 57.119 ms a frame running batches, 51.602 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 2.204 ms a frame on the command processor's thread, 121.197 on the renderer's, 132.099 waiting for it
+gfx_replay: pass 4: 671.52 ms running the kicks (134.304 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 874.14 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-Radeon-kept-7
+gfx_replay: pass 4: GPU 57.123 ms a frame running batches, 53.861 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.600 ms a frame on the command processor's thread, 122.117 on the renderer's, 133.058 waiting for it
+gfx_replay: pass 4: 673.29 ms running the kicks (134.657 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 881.62 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-Radeon-kept-8
+gfx_replay: pass 4: GPU 56.964 ms a frame running batches, 55.433 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.445 ms a frame on the command processor's thread, 123.801 on the renderer's, 134.165 waiting for it
+gfx_replay: pass 4: 678.05 ms running the kicks (135.610 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 439 signals on 132 batches, 890.49 ms from the first signal held on a batch to its end
+== on-Split-Second_captures_ss_race-Radeon-read-1
+gfx_replay: pass 4: GPU 61.030 ms a frame running batches, 46.661 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.488 ms a frame on the command processor's thread, 127.086 on the renderer's, 139.117 waiting for it
+gfx_replay: pass 4: 703.03 ms running the kicks (140.605 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-Radeon-read-2
+gfx_replay: pass 4: GPU 60.812 ms a frame running batches, 51.456 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 2.126 ms a frame on the command processor's thread, 123.632 on the renderer's, 136.759 waiting for it
+gfx_replay: pass 4: 694.42 ms running the kicks (138.885 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-Radeon-read-3
+gfx_replay: pass 4: GPU 60.158 ms a frame running batches, 48.831 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.247 ms a frame on the command processor's thread, 120.712 on the renderer's, 132.488 waiting for it
+gfx_replay: pass 4: 668.68 ms running the kicks (133.735 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-Radeon-read-4
+gfx_replay: pass 4: GPU 57.940 ms a frame running batches, 46.763 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.949 ms a frame on the command processor's thread, 114.608 on the renderer's, 127.882 waiting for it
+gfx_replay: pass 4: 649.15 ms running the kicks (129.831 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-Radeon-read-5
+gfx_replay: pass 4: GPU 57.758 ms a frame running batches, 52.628 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.450 ms a frame on the command processor's thread, 122.864 on the renderer's, 132.602 waiting for it
+gfx_replay: pass 4: 670.26 ms running the kicks (134.052 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-Radeon-read-6
+gfx_replay: pass 4: GPU 56.983 ms a frame running batches, 51.416 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 2.102 ms a frame on the command processor's thread, 120.054 on the renderer's, 130.523 waiting for it
+gfx_replay: pass 4: 663.13 ms running the kicks (132.625 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-Radeon-read-7
+gfx_replay: pass 4: GPU 57.120 ms a frame running batches, 53.832 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.420 ms a frame on the command processor's thread, 121.481 on the renderer's, 132.423 waiting for it
+gfx_replay: pass 4: 669.21 ms running the kicks (133.843 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-Split-Second_captures_ss_race-Radeon-read-8
+gfx_replay: pass 4: GPU 56.865 ms a frame running batches, 51.727 copying 348.21 MB of guest memory (606 of 613 copies timed)
+gfx_replay: pass 4: 1.395 ms a frame on the command processor's thread, 118.199 on the renderer's, 129.918 waiting for it
+gfx_replay: pass 4: 656.57 ms running the kicks (131.314 ms a frame over 5 frames)
+gfx_replay: a frame over every pass: 124.76 batches, 6.00 layers loaded, 3.92 copied back; 7.92 depth and stencil draws, 3.96 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-NVIDIA-kept-1
+gfx_replay: pass 4: GPU 10.484 ms a frame running batches, 1.753 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.571 ms a frame on the command processor's thread, 14.701 on the renderer's, 14.623 waiting for it
+gfx_replay: pass 4: 16.19 ms running the kicks (16.195 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 15.17 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-NVIDIA-kept-2
+gfx_replay: pass 4: GPU 3.656 ms a frame running batches, 0.884 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.738 ms a frame on the command processor's thread, 13.159 on the renderer's, 12.254 waiting for it
+gfx_replay: pass 4: 13.99 ms running the kicks (13.992 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 6.85 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-NVIDIA-kept-3
+gfx_replay: pass 4: GPU 9.574 ms a frame running batches, 1.786 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.616 ms a frame on the command processor's thread, 14.882 on the renderer's, 16.239 waiting for it
+gfx_replay: pass 4: 17.85 ms running the kicks (17.855 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 14.87 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-NVIDIA-kept-4
+gfx_replay: pass 4: GPU 9.577 ms a frame running batches, 1.768 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.652 ms a frame on the command processor's thread, 13.511 on the renderer's, 15.348 waiting for it
+gfx_replay: pass 4: 17.00 ms running the kicks (16.999 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 14.84 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-NVIDIA-kept-5
+gfx_replay: pass 4: GPU 3.688 ms a frame running batches, 0.838 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.633 ms a frame on the command processor's thread, 12.733 on the renderer's, 9.216 waiting for it
+gfx_replay: pass 4: 10.85 ms running the kicks (10.849 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 6.80 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-NVIDIA-kept-6
+gfx_replay: pass 4: GPU 3.750 ms a frame running batches, 1.062 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.758 ms a frame on the command processor's thread, 12.557 on the renderer's, 9.112 waiting for it
+gfx_replay: pass 4: 10.87 ms running the kicks (10.870 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 7.47 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-NVIDIA-kept-7
+gfx_replay: pass 4: GPU 3.801 ms a frame running batches, 0.926 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.918 ms a frame on the command processor's thread, 12.144 on the renderer's, 8.735 waiting for it
+gfx_replay: pass 4: 10.65 ms running the kicks (10.652 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 7.14 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-NVIDIA-kept-8
+gfx_replay: pass 4: GPU 3.634 ms a frame running batches, 0.832 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.681 ms a frame on the command processor's thread, 12.877 on the renderer's, 8.736 waiting for it
+gfx_replay: pass 4: 10.42 ms running the kicks (10.417 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 9.74 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-NVIDIA-read-1
+gfx_replay: pass 4: GPU 3.731 ms a frame running batches, 0.917 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.736 ms a frame on the command processor's thread, 12.788 on the renderer's, 9.635 waiting for it
+gfx_replay: pass 4: 11.37 ms running the kicks (11.371 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-NVIDIA-read-2
+gfx_replay: pass 4: GPU 10.289 ms a frame running batches, 1.795 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.794 ms a frame on the command processor's thread, 13.585 on the renderer's, 16.118 waiting for it
+gfx_replay: pass 4: 17.91 ms running the kicks (17.912 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-NVIDIA-read-3
+gfx_replay: pass 4: GPU 3.600 ms a frame running batches, 0.858 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.643 ms a frame on the command processor's thread, 12.346 on the renderer's, 8.746 waiting for it
+gfx_replay: pass 4: 10.39 ms running the kicks (10.389 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-NVIDIA-read-4
+gfx_replay: pass 4: GPU 10.256 ms a frame running batches, 1.761 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 4.795 ms a frame on the command processor's thread, 13.739 on the renderer's, 14.292 waiting for it
+gfx_replay: pass 4: 19.09 ms running the kicks (19.087 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-NVIDIA-read-5
+gfx_replay: pass 4: GPU 10.230 ms a frame running batches, 1.779 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.764 ms a frame on the command processor's thread, 14.221 on the renderer's, 16.566 waiting for it
+gfx_replay: pass 4: 18.33 ms running the kicks (18.331 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-NVIDIA-read-6
+gfx_replay: pass 4: GPU 3.596 ms a frame running batches, 0.865 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.633 ms a frame on the command processor's thread, 12.510 on the renderer's, 8.919 waiting for it
+gfx_replay: pass 4: 10.55 ms running the kicks (10.553 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-NVIDIA-read-7
+gfx_replay: pass 4: GPU 10.235 ms a frame running batches, 1.754 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.696 ms a frame on the command processor's thread, 13.785 on the renderer's, 16.228 waiting for it
+gfx_replay: pass 4: 17.92 ms running the kicks (17.924 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-NVIDIA-read-8
+gfx_replay: pass 4: GPU 9.305 ms a frame running batches, 1.776 copying 5.33 MB of guest memory (12 of 12 copies timed)
+gfx_replay: pass 4: 1.719 ms a frame on the command processor's thread, 13.321 on the renderer's, 14.952 waiting for it
+gfx_replay: pass 4: 16.67 ms running the kicks (16.671 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 2.40 depth and stencil draws, 11.60 colour draws, 0.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-Radeon-kept-1
+gfx_replay: pass 4: GPU 54.746 ms a frame running batches, 0.114 copying 5.33 MB of guest memory (5 of 12 copies timed)
+gfx_replay: pass 4: 1.783 ms a frame on the command processor's thread, 21.999 on the renderer's, 67.697 waiting for it
+gfx_replay: pass 4: 69.48 ms running the kicks (69.480 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 81.53 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-Radeon-kept-2
+gfx_replay: pass 4: GPU 55.322 ms a frame running batches, 0.110 copying 5.33 MB of guest memory (5 of 12 copies timed)
+gfx_replay: pass 4: 1.567 ms a frame on the command processor's thread, 17.946 on the renderer's, 61.135 waiting for it
+gfx_replay: pass 4: 62.70 ms running the kicks (62.702 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 80.82 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-Radeon-kept-3
+gfx_replay: pass 4: GPU 54.627 ms a frame running batches, 0.127 copying 5.33 MB of guest memory (5 of 12 copies timed)
+gfx_replay: pass 4: 2.007 ms a frame on the command processor's thread, 17.191 on the renderer's, 61.196 waiting for it
+gfx_replay: pass 4: 63.20 ms running the kicks (63.203 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 81.57 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-Radeon-kept-4
+gfx_replay: pass 4: GPU 54.703 ms a frame running batches, 0.119 copying 5.33 MB of guest memory (5 of 12 copies timed)
+gfx_replay: pass 4: 2.019 ms a frame on the command processor's thread, 17.525 on the renderer's, 59.659 waiting for it
+gfx_replay: pass 4: 61.68 ms running the kicks (61.679 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 80.96 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-Radeon-kept-5
+gfx_replay: pass 4: GPU 53.670 ms a frame running batches, 0.108 copying 5.33 MB of guest memory (5 of 12 copies timed)
+gfx_replay: pass 4: 1.994 ms a frame on the command processor's thread, 21.140 on the renderer's, 63.139 waiting for it
+gfx_replay: pass 4: 65.13 ms running the kicks (65.133 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 79.85 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-Radeon-kept-6
+gfx_replay: pass 4: GPU 53.597 ms a frame running batches, 0.119 copying 5.33 MB of guest memory (5 of 12 copies timed)
+gfx_replay: pass 4: 1.771 ms a frame on the command processor's thread, 17.100 on the renderer's, 61.437 waiting for it
+gfx_replay: pass 4: 63.21 ms running the kicks (63.207 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 80.52 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-Radeon-kept-7
+gfx_replay: pass 4: GPU 53.219 ms a frame running batches, 0.120 copying 5.33 MB of guest memory (5 of 12 copies timed)
+gfx_replay: pass 4: 1.784 ms a frame on the command processor's thread, 17.654 on the renderer's, 55.607 waiting for it
+gfx_replay: pass 4: 57.39 ms running the kicks (57.391 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 74.68 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-Radeon-kept-8
+gfx_replay: pass 4: GPU 54.609 ms a frame running batches, 0.119 copying 5.33 MB of guest memory (5 of 12 copies timed)
+gfx_replay: pass 4: 1.619 ms a frame on the command processor's thread, 17.187 on the renderer's, 58.978 waiting for it
+gfx_replay: pass 4: 60.60 ms running the kicks (60.597 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 26.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+gfx_replay: held for small resolves, the last pass: 44 signals on 9 batches, 78.75 ms from the first signal held on a batch to its end
+== on-TDU_captures_drive-Radeon-read-1
+gfx_replay: pass 4: GPU 52.927 ms a frame running batches, 0.967 copying 5.33 MB of guest memory (6 of 12 copies timed)
+gfx_replay: pass 4: 1.788 ms a frame on the command processor's thread, 16.864 on the renderer's, 58.368 waiting for it
+gfx_replay: pass 4: 60.16 ms running the kicks (60.156 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-Radeon-read-2
+gfx_replay: pass 4: GPU 53.517 ms a frame running batches, 1.052 copying 5.33 MB of guest memory (6 of 12 copies timed)
+gfx_replay: pass 4: 1.988 ms a frame on the command processor's thread, 16.336 on the renderer's, 59.198 waiting for it
+gfx_replay: pass 4: 61.19 ms running the kicks (61.186 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-Radeon-read-3
+gfx_replay: pass 4: GPU 53.638 ms a frame running batches, 1.313 copying 5.33 MB of guest memory (6 of 12 copies timed)
+gfx_replay: pass 4: 1.569 ms a frame on the command processor's thread, 15.583 on the renderer's, 51.900 waiting for it
+gfx_replay: pass 4: 53.47 ms running the kicks (53.469 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-Radeon-read-4
+gfx_replay: pass 4: GPU 54.342 ms a frame running batches, 0.494 copying 5.33 MB of guest memory (6 of 12 copies timed)
+gfx_replay: pass 4: 1.758 ms a frame on the command processor's thread, 28.773 on the renderer's, 74.580 waiting for it
+gfx_replay: pass 4: 76.34 ms running the kicks (76.338 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-Radeon-read-5
+gfx_replay: pass 4: GPU 54.156 ms a frame running batches, 0.967 copying 5.33 MB of guest memory (6 of 12 copies timed)
+gfx_replay: pass 4: 1.602 ms a frame on the command processor's thread, 19.762 on the renderer's, 70.106 waiting for it
+gfx_replay: pass 4: 71.71 ms running the kicks (71.707 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-Radeon-read-6
+gfx_replay: pass 4: GPU 55.676 ms a frame running batches, 1.219 copying 5.33 MB of guest memory (6 of 12 copies timed)
+gfx_replay: pass 4: 2.227 ms a frame on the command processor's thread, 19.310 on the renderer's, 66.637 waiting for it
+gfx_replay: pass 4: 68.86 ms running the kicks (68.864 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-Radeon-read-7
+gfx_replay: pass 4: GPU 56.721 ms a frame running batches, 0.556 copying 5.33 MB of guest memory (6 of 12 copies timed)
+gfx_replay: pass 4: 1.697 ms a frame on the command processor's thread, 24.289 on the renderer's, 63.181 waiting for it
+gfx_replay: pass 4: 64.88 ms running the kicks (64.877 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)
+== on-TDU_captures_drive-Radeon-read-8
+gfx_replay: pass 4: GPU 54.074 ms a frame running batches, 0.572 copying 5.33 MB of guest memory (6 of 12 copies timed)
+gfx_replay: pass 4: 1.579 ms a frame on the command processor's thread, 16.025 on the renderer's, 55.045 waiting for it
+gfx_replay: pass 4: 56.62 ms running the kicks (56.624 ms a frame over 1 frames)
+gfx_replay: a frame over every pass: 25.60 batches, 6.60 layers loaded, 7.40 copied back; 4.40 depth and stencil draws, 5.60 colour draws, 6.00 through the buffer (0.00 with the pool full)

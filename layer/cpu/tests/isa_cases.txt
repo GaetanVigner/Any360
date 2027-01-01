@@ -57,6 +57,10 @@ bdnzt 7C8903A6 7F032800 41180008 38C00001 4E800020
 bdzf 7C8903A6 7F032800 405A0008 38C00001 4E800020
 # mtctr r4; bdzlr; li r6,1; blr
 bdzlr 7C8903A6 4E400020 38C00001 4E800020
+# mtctr r4; bdnzlr; li r6,1; blr
+bdnzlr 7C8903A6 4E000020 38C00001 4E800020
+# mtocrf 0x80,r4; mtocrf 0x01,r5; blr
+mtocrf 7C980120 7CB01120 4E800020
 # cmplwi cr0,r4,0; beqlr; addi r4,r4,-1; addi r3,r3,1; bl -16; blr
 bl_self 28040000 4D820020 3884FFFF 38630001 4BFFFFF1 4E800020
 # lbz r3,1(r4); lhz r5,2(r4); stb r3,7(r4); sth r5,10(r4); blr
@@ -83,6 +87,8 @@ fabs FCA00A10 4E800020
 frsp FCC00818 4E800020
 # fcmpu cr6,f1,f2; fcmpu cr0,f2,f1; blr
 fcmpu FF011000 FC020800 4E800020
+# fcmpo cr6,f1,f2; fcmpo cr0,f2,f1; blr
+fcmpo FF011040 FC020840 4E800020
 # fadds f3,f1,f2; blr
 fadds EC61102A 4E800020
 # fsubs f3,f1,f2; blr
@@ -429,6 +435,8 @@ vector_pack_saturate 102219CE 1401168A 14642F4A 14C747CA 108421CE 4E800020
 vector_pack_unsigned 1022188E 1084288E 10C7308E 1108408E 112A58CE 118C68CE 11CF70CE 16108F4A 1653974A 1694AFCA 16D7B7CA 4E800020
 # li r6,2; li r7,13; stvehx v8,r4,r6; stvehx v9,r4,r7; stvehx v10,r0,r4; blr
 stvehx 38C00002 38E0000D 7D04314E 7D24394E 7D40214E 4E800020
+# li r6,2; li r7,13; stvebx v8,r4,r6; stvebx v9,r4,r7; stvebx v10,r0,r4; blr
+stvebx 38C00002 38E0000D 7D04310E 7D24390E 7D40210E 4E800020
 # vaddsws v1,v2,v3; vsubshs v4,v5,v6; vaddsws v7,v7,v8; vsubshs v9,v10,v9; blr
 vector_saturate_signed 10221B80 10853740 10E74380 112A4F40 4E800020
 # li r6,2; li r7,13; lvehx v1,r4,r6; lvehx v2,r4,r7; lvehx v3,r0,r4; blr
@@ -451,3 +459,7 @@ fpscr_bits FF80210C FC20048E FFE0004C FC40048E FFC0008C FC60048E FC60004C FC00F1
 vscr 10600604 10001E44 10002644 10A00604 4E800020
 # vslh v3,v4,v5; vsrh v4,v4,v5; vsrah v5,v3,v5; vrlh v6,v4,v5; blr
 half_shift 10642944 10842A44 10A32B44 10C42844 4E800020
+# li r6,64; dst r4,r6,1; dstt r4,r6,2; dstst r4,r6,1; dststt r4,r6,2; dss 1; dssall; isync; blr
+stream_hints 38C00040 7C2432AC 7E4432AC 7C2432EC 7E4432EC 7C20066C 7E00066C 4C00012C 4E800020
+# li r6,3; li r7,13; li r8,69; lvlxl128 v70,r4,r7; lvrxl128 v101,r4,r6; stvrxl128 v90,r4,r7; stvxl128 v127,r4,r8; blr
+vmx128_lru 38C00003 38E0000D 39000045 10C43E0B 10A4364F 13443F4B 13E443CF 4E800020

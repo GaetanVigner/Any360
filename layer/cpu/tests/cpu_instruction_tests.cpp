@@ -264,7 +264,7 @@ bool ConsoleVectorMemory(const std::string& name, uint32_t w, PPCContext& out, c
   const bool load = Starts(base, "lv"), store = Starts(base, "stv");
   if (!load && !store) return false;
   std::string kind = base.substr(load ? 2 : 3);
-  if (kind.size() > 2 && kind.back() == 'l' && kind[kind.size() - 2] == 'x') kind.pop_back();
+  if (kind.size() > 1 && kind.back() == 'l' && kind[kind.size() - 2] == 'x') kind.pop_back();
   auto& v = model::VrOf(out, d).u8;
   const uint32_t block = ea & ~15u, at = ea & 15;
   uint32_t first = 0, count = 16, shift = 0;  // register byte i + shift - first ... of memory byte block + i
@@ -389,7 +389,7 @@ int main(int argc, char** argv) {
     const Row& row = kTable[i];
     const std::string name = row.name;
     // Rows of the table for the bench only: cpu_isa_tests has their results (isa_cases.txt).
-    if (std::string_view(" lmw stmw lswi stswi lswx stswx mtfsb0 mtfsb1 mtfsfi mcrfs mfvscr mtvscr ")
+    if (std::string_view(" lmw stmw lswi stswi lswx stswx mtfsb0 mtfsb1 mtfsfi mcrfs mfvscr mtvscr dst dstt dstst dststt dss dssall isync ")
             .find(" " + name + " ") != std::string_view::npos)
       continue;
     const Fields f(row.word);

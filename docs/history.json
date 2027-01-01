@@ -1169,9 +1169,9 @@
   },
   "instructions": {
    "native": 0,
-   "translated": 482,
-   "translated_unknown": 75,
-   "reference": 64,
+   "translated": 587,
+   "translated_unknown": 78,
+   "reference": 7,
    "total": 1842
   },
   "xdk": {

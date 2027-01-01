@@ -40,6 +40,11 @@ class AsyncRenderer : public Renderer {
   void Swap(uint32_t frontbuffer, uint32_t width, uint32_t height, const uint32_t* registers) override;
   void Flush() override;
   void WhenDone(std::function<void()> action) override;
+  void WaitUntilSeen(uint32_t value) override;
+  void SignalSeen(Signal signal, bool after_draws) override;
+  void WhenCopied(std::function<void()> action, bool after_draws) override;
+  void SignalGiven(Signal signal, bool held) override;
+  void Note(const std::string& line) override { target_.Note(line); }
   void Invalidate(uint32_t base, uint32_t size) override;
   uint64_t CpuWriteMark() const override { return target_.CpuWriteMark(); }
   void CpuWritesVisible(uint64_t mark) override;
@@ -58,7 +63,7 @@ class AsyncRenderer : public Renderer {
   }
 
  private:
-  enum class Op : uint32_t { kWrap, kRegisters, kShaderLoaded, kDraw, kCopy, kSwap, kFlush, kWhenDone, kInvalidate, kGammaRamp, kQuery, kCpuWritesVisible };
+  enum class Op : uint32_t { kWrap, kRegisters, kShaderLoaded, kDraw, kCopy, kSwap, kFlush, kWhenDone, kWaitUntilSeen, kSignalSeen, kWhenCopied, kSignal, kInvalidate, kGammaRamp, kQuery, kCpuWritesVisible };
   struct Header {
     Op op;
     uint32_t bytes;  // the payload's, after the header

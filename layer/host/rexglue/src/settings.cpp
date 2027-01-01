@@ -26,6 +26,7 @@
 #include "any360/sys/frame_pacer.h"
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/precise_wait.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/threading.h"
 #include "any360/sys/stop_signals.h"
@@ -85,6 +86,9 @@ REXCVAR_DEFINE_INT32(any360_hitch_trace_ms, 0, "GPU",
 REXCVAR_DEFINE_BOOL(any360_slow_frames, false, "GPU",
                     "Any360: each frame report also splits its three slowest frames by cause: the threads' work and waits, "
                     "the card's time for that frame, our own screenshots apart (any360/gfx/slow_frames.h)");
+REXCVAR_DEFINE_BOOL(any360_count_waits, false, "GPU",
+                    "Any360: each frame report also counts the waits the title asks of the GPU (WAIT_UNTIL, by value), those "
+                    "with a small image drawn for the CPU not in memory yet, and the signals the CPU got before it was there");
 REXCVAR_DEFINE_BOOL(any360_fps_overlay, false, "GPU",
                     "Any360: a frame counter drawn by Any360 over the title's picture, top left (frames per second, frame "
                     "time and its slowest, median and 10% / 1% lows, GPU time a frame, command processor idle share); "
@@ -113,6 +117,10 @@ REXCVAR_DEFINE_STRING(any360_guest_msaa_one_sample, "", "GPU",
                       "Any360: the title's own 2x MSAA drawn as one sample: faster on a small GPU, but the edges are no "
                       "longer smoothed; on, off, or empty for the title's choice (off unless it sets one). "
                       "ANY360_GUEST_MSAA_ONE_SAMPLE=1 turns it on over this");
+REXCVAR_DEFINE_STRING(any360_wait_until_idle, "", "GPU",
+                      "Any360: the CPU told of the GPU's progress only once the small images drawn for it are in memory, where "
+                      "the title waits for the GPU before telling it; on, off, or empty for the title's choice (off unless it "
+                      "sets one)");
 REXCVAR_DEFINE_INT32(any360_profile_seconds, 0, "GPU",
                      "Any360: samples where every thread spends its processor time for this many seconds and writes "
                      "profile.txt and profile.csv, function by function (any360/host/profiler.h); 0: off");
@@ -166,6 +174,10 @@ REXCVAR_DEFINE_BOOL(any360_sys_idle_backoff, true, "Kernel",
                     "(polling memory for work, as a render thread waits for its commands) sleeps in slices once a wait "
                     "has gone on for 2 ms (1/8 of what it has waited, 100-500 us asked: 0.5-1 ms with Windows' timer) "
                     "instead of yielding; the work is seen at most a slice later");
+REXCVAR_DEFINE_BOOL(any360_sys_hires_sleep, false, "Kernel",
+                    "Any360 threads group: delays and object waits with a time-out sleep on a high-resolution waitable "
+                    "timer, one a thread (Windows; a 1 ms sleep ends near 1.5 ms instead of 2), never before their "
+                    "time; off: the C++ runtime's sleeps");
 REXCVAR_DEFINE_BOOL(any360_sys_yield_pacing, true, "Kernel",
                     "Any360 threads group, with any360_sys_spin_pacing: NtYieldExecution (XAPI SwitchToThread, a "
                     "lock's spin) goes through the same pacer as Sleep(0), so a thread that keeps yielding with nothing "
@@ -796,6 +808,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
       any360::sys::Threads().SetDefaultStackSize(uint32_t(std::max(0, REXCVAR_GET(any360_sys_default_stack_kb))) * 1024);
       any360::sys::SetSectionLog([](const std::string& line) { REXLOG_WARN("Any360 system: {}", line); });
       any360::sys::Threads().SetIdleBackoff(REXCVAR_GET(any360_sys_idle_backoff));
+      any360::sys::SetHiresSleep(REXCVAR_GET(any360_sys_hires_sleep));
       any360::sys::Threads().SetYieldPacing(REXCVAR_GET(any360_sys_yield_pacing));
       any360::sys::Threads().SetSpinPacing(REXCVAR_GET(any360_sys_spin_pacing),
                                            [](const std::string& line) { REXLOG_INFO("Any360 system: {}", line); });
@@ -961,7 +974,9 @@ int32_t RenderScaleSetting() { return REXCVAR_GET(any360_render_scale); }
 int32_t MsaaSamplesSetting() { return REXCVAR_GET(any360_msaa_samples); }
 
 std::string GuestMsaaOneSampleSetting() { return REXCVAR_GET(any360_guest_msaa_one_sample); }
+std::string WaitUntilIdleSetting() { return REXCVAR_GET(any360_wait_until_idle); }
 bool SlowFramesSetting() { return REXCVAR_GET(any360_slow_frames); }
+bool CountWaitsSetting() { return REXCVAR_GET(any360_count_waits); }
 int HitchTraceMs() { return REXCVAR_GET(any360_hitch_trace_ms); }
 int HitchTraceAfterSeconds() { return REXCVAR_GET(any360_hitch_trace_after); }
 std::string HitchTraceFolder() { return REXCVAR_GET(any360_hitch_trace_folder); }

@@ -137,6 +137,36 @@ class FlowRows(unittest.TestCase):
             self.assertIn('bench', missing[ids[name]], name)
 
 
+class Aliases(unittest.TestCase):
+    def setUp(self):
+        sdk = reference_sdk()
+        if not sdk:
+            self.skipTest('no reference SDK sources')
+        self.ids = cpu_tested.coverage.sdk_instructions(sdk)[0]
+        self.rows = cpu_tested.alias_rows(sdk)
+        self.words = {row['name']: row['word'] for row in cpu_tested.flow_bench.rows()}
+
+    def timed_as(self, *timed):
+        out = cpu_tested.timed_as(self.rows, self.ids, {self.ids[name] for name in timed}, self.words)
+        names = {ident: name for name, ident in self.ids.items()}
+        return {names[ident]: row for ident, row in out.items()}
+
+    def test_an_alias_takes_the_row_of_its_own_code(self):
+        out = self.timed_as('twge', 'mftb')
+        self.assertEqual((out.get('tge'), out.get('mftbl')), ('twge', 'mftb'))
+
+    def test_the_decoded_instruction_is_not_enough(self):
+        out = self.timed_as('tw', 'td', 'mftb')
+        for name in ('tge', 'tdlng', 'mftbu'):
+            self.assertNotIn(name, out)
+
+    def test_an_id_with_several_codes_takes_no_row(self):
+        out = self.timed_as(*(name for name in self.words if name in self.ids and name.startswith(('tw', 'td'))))
+        for name in ('t', 'ti'):
+            self.assertNotIn(name, out)
+        self.assertEqual((out['teq'], out['tdlng']), ('tweq', 'tdlle'))
+
+
 def reference_sdk():
     config = json.loads((ROOT / 'titles' / 'mirrorsedge' / 'pipeline.json').read_text(encoding='utf-8'))
     sdk = Path(config['sdk'])

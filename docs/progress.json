@@ -26,22 +26,20 @@
   "total": 1842,
   "used_by_titles": 400,
   "native": 0,
-  "translated": 482,
-  "translated_unknown": 75,
-  "reference": 64,
+  "translated": 587,
+  "translated_unknown": 78,
+  "reference": 7,
   "not_xenon": 761,
   "by_family": {
    "VMX / VMX128": {
-    "reference": 3,
-    "translated_unknown": 40,
-    "translated": 184,
-    "missing": 12
+    "translated_unknown": 42,
+    "translated": 191,
+    "missing": 6
    },
    "branch / trap": {
-    "translated": 34,
-    "missing": 187,
-    "not_xenon": 15,
-    "reference": 48
+    "translated": 90,
+    "missing": 179,
+    "not_xenon": 15
    },
    "compare / CR": {
     "missing": 8,
@@ -49,32 +47,32 @@
     "translated": 16
    },
    "floating point": {
-    "translated": 35,
+    "translated": 37,
     "translated_unknown": 23,
-    "reference": 4,
     "not_xenon": 28,
-    "missing": 13
+    "missing": 13,
+    "reference": 2
    },
    "integer": {
-    "missing": 69,
+    "missing": 34,
     "not_xenon": 420,
-    "translated": 130,
+    "translated": 165,
     "reference": 1,
     "translated_unknown": 6
    },
    "load / store / cache": {
-    "missing": 12,
+    "missing": 11,
     "not_xenon": 72,
-    "translated": 71,
-    "reference": 4,
-    "translated_unknown": 5
+    "translated": 74,
+    "translated_unknown": 5,
+    "reference": 2
    },
    "system": {
-    "translated": 12,
+    "translated": 14,
     "not_xenon": 225,
-    "missing": 159,
-    "reference": 4,
-    "translated_unknown": 1
+    "missing": 158,
+    "reference": 2,
+    "translated_unknown": 2
    }
   }
  },

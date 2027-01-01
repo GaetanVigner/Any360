@@ -1,4 +1,5 @@
 #include "any360/sys/objects.h"
+#include "any360/sys/precise_wait.h"
 #include "any360/sys/activity.h"
 #include "any360/sys/wait_lanes.h"
 #include "any360/sys/guest_writes.h"
@@ -1005,13 +1006,22 @@ class ObjectManager::WaitRegistration {
   static void Alert(const WaitRegistration* wait, uint32_t thread) {
     while (wait && wait->thread_ != thread) wait = wait->next_;
     if (!wait) return;
-    wait->mine_->woken = true;
-    wait->mine_->ready.notify_one();
+    wait->mine_->Notify();
   }
-  // Until a signal on one of the objects or an APC to the thread wakes it, or `until`. True when woken.
-  bool Sleep(std::unique_lock<std::recursive_mutex>& lock, std::chrono::steady_clock::time_point until) const {
+  // Until a signal on one of the objects or an APC to the thread wakes it, or `until`. True when woken. `timed`: the
+  // wait has a time-out, so it may sleep on the thread's timer (HiresSleep).
+  bool Sleep(std::unique_lock<std::recursive_mutex>& lock, std::chrono::steady_clock::time_point until, bool timed) const {
     waiter_.woken = false;
-    waiter_.ready.wait_until(lock, until);
+    if (void* const event = timed && HiresSleep() ? ThreadWakeEvent() : nullptr) {
+      ResetWakeEvent(event);
+      waiter_.event = event;
+      lock.unlock();
+      WaitEventUntil(event, until);
+      lock.lock();
+      waiter_.event = nullptr;
+    } else {
+      waiter_.ready.wait_until(lock, until);
+    }
     if (ShuttingDown()) {  // the title is ending: the wait never comes back to its objects
       lock.unlock();
       ParkIfShuttingDown();
@@ -1035,10 +1045,18 @@ class ObjectManager::WaitRegistration {
 
 thread_local ObjectManager::Waiter ObjectManager::WaitRegistration::waiter_;
 
+void ObjectManager::Waiter::Notify() {
+  woken = true;
+  if (event) {
+    SignalWakeEvent(event);
+  } else {
+    ready.notify_one();
+  }
+}
+
 void ObjectManager::Wake(uint32_t object) {
   for (WaitNode* node = On(object, ListOf(object).first); node; node = On(object, node->next)) {
-    node->waiter->woken = true;
-    node->waiter->ready.notify_one();
+    node->waiter->Notify();
   }
 }
 
@@ -1069,8 +1087,7 @@ bool ObjectManager::Release(Guest g, Waiter& waiter, uint32_t signalled, uint32_
   if (index < 0) return false;
   const bool with_object = waiter.wait_type != kWaitAny || waiter.objects[index] == object;
   waiter.released.store(index, std::memory_order_release);
-  waiter.woken = true;
-  waiter.ready.notify_one();
+  waiter.Notify();
   return with_object;
 }
 
@@ -1093,8 +1110,7 @@ bool ObjectManager::SignalEvent(Guest g, uint32_t event, bool& taken) {
       Waiter& waiter = *node->waiter;
       if (waiter.released >= 0) continue;
       if (!Waiting(g, waiter)) {
-        waiter.woken = true;
-        waiter.ready.notify_one();
+        waiter.Notify();
       } else if (every) {
         Release(g, waiter, event, event);
       } else if ((!oldest || waiter.order < oldest->order) && Satisfied(g, waiter, event) >= 0) {
@@ -1110,6 +1126,19 @@ bool ObjectManager::SignalEvent(Guest g, uint32_t event, bool& taken) {
 void ObjectManager::AlertThread(uint32_t kthread) {
   std::lock_guard lock(dispatcher_mutex_);
   if (kthread) WaitRegistration::Alert(thread_waits_, kthread);
+}
+
+uint32_t ObjectManager::DelayAlertable(Guest g, uint32_t thread, std::chrono::steady_clock::time_point deadline) {
+  const HeaderScope headers;
+  std::unique_lock lock(dispatcher_mutex_);
+  const WaitRegistration registration(*this, nullptr, 0, kWaitAny, thread, true);
+  for (;;) {
+    Poll(g);  // a timer expiring may queue an APC on this thread
+    if (Threads().PendingApcs(thread)) return kStatusUserApc;
+    if (std::chrono::steady_clock::now() >= deadline) return kStatusSuccess;
+    std::chrono::microseconds look = std::chrono::hours(1);
+    SleepInWait(g, lock, registration, look, &deadline);
+  }
 }
 
 void ObjectManager::SetWaitLook(std::chrono::microseconds longest, std::chrono::microseconds first) {
@@ -1150,7 +1179,7 @@ bool ObjectManager::SleepInWait(Guest g, std::unique_lock<std::recursive_mutex>&
     const auto at = now + std::chrono::nanoseconds(ahead * 100);
     if (at < until) until = at;
   }
-  const bool woken = registration.Sleep(lock, until);
+  const bool woken = registration.Sleep(lock, until, deadline != nullptr);
   ++wait_counts_.looks;
   look = woken ? first_look_ : std::min(look * 2, longest_look_);
   return woken;

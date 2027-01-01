@@ -1,0 +1,17 @@
+COD_BO_captures_ref_black-NVIDIA: 0 signals on 0 batches, 0.00 ms from the first signal held on a batch to its end
+COD_BO_captures_ref_debris-NVIDIA: 4 signals on 2 batches, 2.85 ms from the first signal held on a batch to its end
+COD_BO_captures_ref_lamp-NVIDIA: 4 signals on 2 batches, 3.13 ms from the first signal held on a batch to its end
+COD_BO_captures_ref_spawn3-NVIDIA: 2 signals on 1 batches, 2.67 ms from the first signal held on a batch to its end
+Crackdown_captures_city-NVIDIA: 531 signals on 81 batches, 53.61 ms from the first signal held on a batch to its end
+Crackdown_captures_interior-NVIDIA: 1646 signals on 253 batches, 158.24 ms from the first signal held on a batch to its end
+FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025-NVIDIA: 2279 signals on 230 batches, 648.20 ms from the first signal held on a batch to its end
+FarCry3_captures_fc3-0.1.1450_trails-NVIDIA: 11230 signals on 1111 batches, 3293.30 ms from the first signal held on a batch to its end
+FarCry3_captures_fc3-0.1.942_fc3_ingame_0.1.942-NVIDIA: 2780 signals on 280 batches, 697.50 ms from the first signal held on a batch to its end
+FarCry3_captures_fc3-0.1.968_fc3_ingame_0.1.968-NVIDIA: 2409 signals on 233 batches, 663.10 ms from the first signal held on a batch to its end
+Forza2_captures_forza2_race-NVIDIA: 2 signals on 1 batches, 4.30 ms from the first signal held on a batch to its end
+Split-Second_captures_ss_carselect_0.1.761-NVIDIA: 12 signals on 6 batches, 3.66 ms from the first signal held on a batch to its end
+Split-Second_captures_ss_mainmenu-NVIDIA: 363 signals on 43 batches, 188.48 ms from the first signal held on a batch to its end
+Split-Second_captures_ss_mainmenu_0.1.761_natives_off-NVIDIA: 619 signals on 81 batches, 210.41 ms from the first signal held on a batch to its end
+Split-Second_captures_ss_menu-NVIDIA: 0 signals on 0 batches, 0.00 ms from the first signal held on a batch to its end
+Split-Second_captures_ss_race-NVIDIA: 349 signals on 117 batches, 580.99 ms from the first signal held on a batch to its end
+TDU_captures_drive-NVIDIA: 27 signals on 7 batches, 20.15 ms from the first signal held on a batch to its end

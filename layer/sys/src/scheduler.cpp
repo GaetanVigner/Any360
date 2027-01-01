@@ -17,6 +17,7 @@
 #include "any360/sys/ldi.h"
 #include "any360/sys/xmem_stream.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/precise_wait.h"
 #include "any360/sys/spin_pacer.h"
 #include "any360/sys/threading.h"
 #include "any360/sys/variables.h"
@@ -345,13 +346,16 @@ void Scheduler::KeInitializeApc(Guest g, uint32_t apc, uint32_t kthread, uint32_
 uint32_t Scheduler::KeInsertQueueApc(Guest g, uint32_t apc, uint32_t arg1, uint32_t arg2) {
   const uint32_t kthread = g.Load32(apc + kApcThread);
   if (!kthread) return 0;
-  std::lock_guard lock(apc_mutex_);
-  if (!g.Load8(kthread + kMayQueueApcs) || g.Load8(apc + kApcEnqueued)) return 0;
-  g.Store32(apc + kApcArg1, arg1);
-  g.Store32(apc + kApcArg2, arg2);
-  g.Store8(apc + kApcEnqueued, 1);
-  apcs_.push_back({kthread, 0, 0, 0, 0, apc, g.Load8(apc + kApcMode) != 0});
-  apc_count_.store(apcs_.size(), std::memory_order_release);
+  {
+    std::lock_guard lock(apc_mutex_);
+    if (!g.Load8(kthread + kMayQueueApcs) || g.Load8(apc + kApcEnqueued)) return 0;
+    g.Store32(apc + kApcArg1, arg1);
+    g.Store32(apc + kApcArg2, arg2);
+    g.Store8(apc + kApcEnqueued, 1);
+    apcs_.push_back({kthread, 0, 0, 0, 0, apc, g.Load8(apc + kApcMode) != 0});
+    apc_count_.store(apcs_.size(), std::memory_order_release);
+  }
+  if (HiresSleep()) Objects().AlertThread(kthread);
   return 1;
 }
 
@@ -763,15 +767,21 @@ uint32_t Scheduler::Delay(Guest g, uint32_t pcr, int64_t interval, bool alertabl
     }
   } else if (!alertable) {
     const WaitScope waits(WaitCause::kDelay);
-    std::this_thread::sleep_for(duration);
+    if (HiresSleep()) {
+      SleepUntil(std::chrono::steady_clock::now() + duration);
+    } else {
+      std::this_thread::sleep_for(duration);
+    }
   } else {
     const WaitScope waits(WaitCause::kDelay);
-    // Sleeps in slices short enough for a queued APC to end the delay.
     const auto end = std::chrono::steady_clock::now() + duration;
+    if (kthread && HiresSleep() && ThreadWakeEvent()) return Objects().DelayAlertable(g, kthread, end);
+    // Sleeps in slices short enough for a queued APC to end the delay.
     for (auto now = std::chrono::steady_clock::now(); now < end; now = std::chrono::steady_clock::now()) {
       Objects().Poll(g);  // a timer expiring may queue an APC on this thread
       if (PendingApcs(kthread)) return kStatusUserApc;
-      std::this_thread::sleep_for(std::min<std::chrono::nanoseconds>(end - now, std::chrono::milliseconds(1)));
+      const auto slice = std::min<std::chrono::nanoseconds>(end - now, std::chrono::milliseconds(1));
+      std::this_thread::sleep_for(slice);
     }
   }
   return kStatusSuccess;

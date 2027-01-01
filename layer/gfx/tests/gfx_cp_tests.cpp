@@ -9,7 +9,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -602,6 +604,208 @@ void CaptureWaitsForRenderer() {
   std::filesystem::remove(path, error);
 }
 
+// WAIT_UNTIL (register 05C8) and the signals after it told to the renderer, in stream order, with SetCountWaits alone: the
+// register written alone, inside a run and by a record.
+void CountWaits() {
+  struct Seen : Renderer {
+    std::vector<std::pair<uint32_t, bool>> calls;  // a wait's value; or 0x100 + the signal, and whether through WhenDone
+    void WaitUntilSeen(uint32_t value) override { calls.emplace_back(value, false); }
+    void SignalSeen(Signal signal, bool after_draws) override { calls.emplace_back(0x100 + uint32_t(signal), after_draws); }
+  };
+  for (const bool on : {false, true}) {
+    for (const bool writes_after : {false, true}) {
+      CommandProcessor cp(g_physical.data());
+      Ring ring{cp};
+      Fresh(cp, ring);
+      Seen seen;
+      cp.SetRenderer(&seen);
+      cp.SetInterruptHandler([](uint32_t, uint32_t) {});
+      cp.SetWritesAfterDraws(writes_after);
+      cp.SetCountWaits(on);
+      ring.Put({Type0(reg::WAIT_UNTIL, 1), 0x20000});
+      ring.Put({Type0(reg::WAIT_UNTIL - 1, 3), 0x11, 0x30000, 0x22});
+      ring.Put(record::Header(record::RegistersWords(3)));
+      for (uint32_t v : {record::KindWord(record::kRegisters, reg::WAIT_UNTIL - 1), 0x33u, 0x8000u, 0x44u}) ring.Put(std::byteswap(v));
+      ring.Put({Type3(pm4::MEM_WRITE, 2), (kData + 0x200) | 2, 0x1234, Type3(pm4::INTERRUPT, 1), 4});
+      ring.Put({Type3(pm4::EVENT_WRITE_SHD, 3), 0x14, (kData + 0x300) | 2, 0x55});
+      ring.Run();
+      CHECK(cp.reg(reg::WAIT_UNTIL) == 0x8000 && cp.reg(reg::WAIT_UNTIL - 1) == 0x33 && cp.reg(reg::WAIT_UNTIL + 1) == 0x44);
+      // The plain registers between the scratch registers and it.
+      constexpr uint32_t kBetween = reg::SCRATCH_REG0 + 8;
+      ring.Put({Type0(kBetween, 3), 0x61, 0x62, 0x63, Type0(reg::WAIT_UNTIL - 2, 1), 0x64});
+      ring.Put(record::Header(record::RegistersWords(2)));
+      for (uint32_t v : {record::KindWord(record::kRegisters, kBetween + 3), 0x65u, 0x66u}) ring.Put(std::byteswap(v));
+      ring.Run();
+      for (uint32_t i = 0; i < 3; ++i) CHECK(cp.reg(kBetween + i) == 0x61 + i);
+      CHECK(cp.reg(reg::WAIT_UNTIL - 2) == 0x64 && cp.reg(kBetween + 3) == 0x65 && cp.reg(kBetween + 4) == 0x66);
+      CHECK(Big(kData + 0x200) == 0x1234 && Big(kData + 0x300) == 0x55);
+      const std::vector<std::pair<uint32_t, bool>> expected = {
+          {0x20000, false}, {0x30000, false}, {0x8000, false},
+          {0x100 + uint32_t(Renderer::Signal::kMemoryWrite), writes_after},
+          {0x100 + uint32_t(Renderer::Signal::kInterrupt), writes_after},
+          {0x100 + uint32_t(Renderer::Signal::kFence), true}};
+      CHECK(on ? seen.calls == expected : seen.calls.empty());
+      cp.SetRenderer(nullptr);
+    }
+  }
+}
+
+// WAIT_UNTIL (register 05C8) after a small resolve: the memory writes, mirrored scratch registers, fences and interrupts
+// that follow wait for the resolve and keep their order, a wait in the stream on one of them passes, and the signals after
+// the last held one come at once again. Without the setting, the idle-and-clean bit or a small resolve: at once. The
+// register written alone, inside a run and by a record. Bits it does not handle are told once.
+void WaitUntilIdle() {
+  struct Holder : Renderer {
+    std::vector<std::function<void()>> held;
+    std::vector<std::string> notes;
+    std::vector<std::pair<Signal, bool>> signals;
+    void WhenCopied(std::function<void()> action, bool) override { held.push_back(std::move(action)); }
+    void WhenDone(std::function<void()> action) override { action(); }
+    void SignalGiven(Signal signal, bool on) override { signals.emplace_back(signal, on); }
+    void Note(const std::string& line) override { notes.push_back(line); }
+  };
+  enum Write { kAlone, kInRun, kRecord };
+  struct Case {
+    const char* name;
+    bool on;
+    Write write;
+    uint32_t value, pitch, height;
+    bool holds, counted = true;
+  };
+  constexpr uint32_t kClean = 1u << 17;
+  const Case cases[] = {{"alone", true, kAlone, kClean, 80, 48, true},
+                        {"in a run", true, kInRun, kClean, 80, 48, true},
+                        {"by a record", true, kRecord, kClean, 80, 48, true},
+                        {"with other bits", true, kAlone, kClean | 1u << 15, 80, 48, true},
+                        {"off", false, kAlone, kClean, 80, 48, false},
+                        {"off, not counted", false, kAlone, kClean | 1u << 15, 80, 48, false, false},
+                        {"not counted", true, kAlone, kClean, 80, 48, true, false},
+                        {"without its bit", true, kAlone, 1u << 15, 80, 48, false},
+                        {"after a large resolve", true, kAlone, kClean, 1280, 720, false}};
+  const uint32_t scratch = kData + 0x100, word = kData + 0x200, fence = kData + 0x300, later = kData + 0x400;
+  for (const Case& c : cases) {
+    CommandProcessor cp(g_physical.data());
+    Ring ring{cp};
+    Fresh(cp, ring);
+    Holder holder;
+    cp.SetRenderer(&holder);
+    cp.SetWritesAfterDraws(false);
+    cp.SetWaitUntilIdle(c.on);
+    cp.SetCountWaits(c.counted);
+    uint32_t interrupts = 0, seen = 0;
+    bool from_renderer = false;
+    cp.SetInterruptHandler([&](uint32_t, uint32_t) {
+      ++interrupts;
+      seen = Big(scratch) == 7 && Big(word) == 0x1234;  // the writes before it are there
+      from_renderer = in_renderer_signal;
+    });
+    const uint32_t mode = 6;  // the EDRAM's copy mode
+    ring.Put({Type0(reg::SCRATCH_UMSK, 2), 1, scratch, Type0(reg::RB_MODECONTROL, 1), mode});
+    ring.Put({Type0(0x2318, 4), 0, 0x100000, c.pitch | c.height << 16, 31u << 7});
+    ring.Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 8});
+    for (int again = 0; again < 2; ++again) {
+      if (again) ring.Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 8});
+      if (c.write == kAlone) ring.Put({Type0(reg::WAIT_UNTIL, 1), c.value});
+      if (c.write == kInRun) ring.Put({Type0(reg::WAIT_UNTIL - 1, 3), 0x11, c.value, 0x22});
+      if (c.write == kRecord) {
+        ring.Put(record::Header(record::RegistersWords(3)));
+        for (uint32_t v : {record::KindWord(record::kRegisters, reg::WAIT_UNTIL - 1), 0x11u, c.value, 0x22u}) ring.Put(std::byteswap(v));
+      }
+      if (again) break;
+      ring.Put({Type0(reg::SCRATCH_REG0, 1), 7});
+      ring.Put({Type3(pm4::WAIT_REG_MEM, 5), 0x13, scratch | 2, 7, 0xFFFFFFFF, 0x100});  // equal, memory
+      ring.Put({Type3(pm4::MEM_WRITE, 2), word | 2, 0x1234, Type3(pm4::INTERRUPT, 1), 4});
+      ring.Put({Type3(pm4::EVENT_WRITE_SHD, 3), 0x14, fence | 2, 0x55});
+      ring.Run();
+      CHECK(cp.reg(reg::WAIT_UNTIL) == c.value);
+      CHECK(holder.held.size() == (c.holds ? 4u : 0u) && interrupts == (c.holds ? 0u : 1u));
+      CHECK((Big(scratch) == 7 && Big(word) == 0x1234 && Big(fence) == 0x55) == !c.holds);
+      // One held is still to run: a later signal waits too.
+      for (size_t i = 0; i + 1 < holder.held.size(); ++i) holder.held[i]();
+      ring.Put({Type3(pm4::MEM_WRITE, 2), later | 2, 0x99});
+      ring.Run();
+      CHECK((Big(later) == 0x99) == !c.holds && holder.held.size() == (c.holds ? 5u : 0u));
+      if (c.holds) holder.held[3](), holder.held[4]();
+      CHECK(interrupts == 1 && seen && from_renderer == c.holds && Big(fence) == 0x55 && Big(later) == 0x99);
+      CHECK(!in_renderer_signal);
+      holder.held.clear();
+      // None is left: at once.
+      ring.Put({Type3(pm4::MEM_WRITE, 2), later | 2, 0x9A});
+      ring.Run();
+      CHECK(Big(later) == 0x9A && holder.held.empty());
+    }
+    const uint32_t unknown = c.value & ~kClean;
+    ring.Run();
+    const bool told = unknown && (c.on || c.counted);
+    CHECK(holder.notes.size() == (told ? 1u : 0u));
+    CHECK(!told || holder.notes[0].find("bits 00008000") != std::string::npos);
+    // Each kind of signal told once after a small resolve (the second resolve has none yet).
+    CHECK(holder.signals.size() == (c.counted && c.pitch == 80 ? 3u : 0u));
+    for (const auto& [signal, on] : holder.signals) CHECK(on == c.holds);
+    std::printf("gfx_cp_tests: WAIT_UNTIL %s: %s, %zu lines in the log\n", c.name, c.holds ? "holds the signals" : "holds none",
+                holder.notes.size());
+    cp.SetRenderer(nullptr);
+  }
+}
+
+// The interrupt queue with room for two, its runner's first callback waiting for what the raiser does after its raises,
+// as a title's callback waits for the batches behind its interrupt: in a renderer signal no raise waits; outside one,
+// the raise over the bound waits for room; a request not posted returns once served. And the command processor marks the
+// signals the renderer gives back, not those it gives as it reads the stream.
+void InterruptsDoNotStopTheRenderer() {
+  constexpr auto kLimit = std::chrono::seconds(5);
+  for (const bool renderer : {true, false}) {
+    InterruptQueue<uint32_t> queue(2);
+    std::atomic<bool> behind{false}, seen_in_time{false};
+    std::atomic<uint32_t> ran{0}, full{0}, waits{0};
+    std::thread runner([&] {
+      uint32_t request;
+      while (queue.Take(request)) {
+        if (request == 1) {
+          // Outside a renderer signal the raiser is stuck over the bound: the callback gives up once it is there.
+          const auto limit = std::chrono::steady_clock::now() + kLimit;
+          while (!(renderer ? behind.load() : full.load() != 0) && std::chrono::steady_clock::now() < limit) std::this_thread::yield();
+          seen_in_time = behind.load();
+        }
+        ++ran;
+        queue.Served();
+      }
+    });
+    const auto count = [&](bool w) { ++full, waits += w; };
+    {
+      std::unique_ptr<RendererSignalScope> scope;
+      if (renderer) scope = std::make_unique<RendererSignalScope>();
+      queue.Raise(1, true, count);
+      while (queue.queued()) std::this_thread::yield();  // the runner holds the first
+      for (uint32_t i = 2; i <= 4; ++i) queue.Raise(i, true, count);
+      behind = true;
+    }
+    CHECK(!in_renderer_signal);
+    queue.Raise(5, false, count);
+    CHECK(ran == 5);
+    CHECK(renderer ? seen_in_time && full == 1 && waits == 0 : !seen_in_time && full == 1 && waits == 1);
+    queue.Stop();
+    runner.join();
+  }
+  struct Inline : Renderer {
+    void WhenDone(std::function<void()> action) override { action(); }
+  };
+  for (const bool writes_after : {false, true}) {
+    CommandProcessor cp(g_physical.data());
+    Ring ring{cp};
+    Fresh(cp, ring);
+    Inline inline_renderer;
+    cp.SetRenderer(&inline_renderer);
+    cp.SetWritesAfterDraws(writes_after);
+    bool from_renderer = !writes_after;
+    cp.SetInterruptHandler([&](uint32_t, uint32_t) { from_renderer = in_renderer_signal; });
+    ring.Put({Type3(pm4::INTERRUPT, 1), 4});
+    ring.Run();
+    CHECK(from_renderer == writes_after && !in_renderer_signal);
+    cp.SetRenderer(nullptr);
+  }
+}
+
 // Any360's records (any360/xdk/d3d_records.h) against the PM4 they replace: the same registers and draws, in order with PM4 around
 // them, in the ring and in an indirect buffer, across the ring's end.
 void Records() {
@@ -1085,6 +1289,9 @@ int main() {
   Kernel();
   CaptureWhileBusy();
   CaptureWaitsForRenderer();
+  CountWaits();
+  WaitUntilIdle();
+  InterruptsDoNotStopTheRenderer();
   Records();
   DirectSubmission();
   CpuWriteMarks();

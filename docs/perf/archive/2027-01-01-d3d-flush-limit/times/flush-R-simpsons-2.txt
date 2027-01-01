@@ -1,0 +1,207 @@
+simpsons 8245FA00, ns a call: average, median, 10% low, 1% low over batches of 256; 50000 calls, 8 states a kind
+  no dirty bit              0 title                47.9     47.7     48.8     49.2
+  no dirty bit              0 native               34.2     34.4     34.4     34.8
+  no dirty bit              0 the least work        5.9      5.9      5.9      7.8
+  no dirty bit              0 the loop alone        1.8      2.0      2.0      2.0
+  LEAST|simpsons|8245FA00|no dirty bit|0|9 fetches, 1 elements, 432 dwords, 4 outputs|read 14 words, 7 loads|written 12 words, 3 stores, 44 bytes of PM4|1.76 ns alone, 3.91 in the loop|title 45.7 ns, at most 26.0x|native 32.4 ns, 1.41x, 18.4 times the least
+  no dirty bit              1 title                55.6     56.2     56.6     72.3
+  no dirty bit              1 native               41.9     41.8     42.2     54.7
+  no dirty bit              1 the least work        9.5      9.4      9.8      9.8
+  no dirty bit              1 the loop alone        7.3      7.4      7.4      7.8
+  LEAST|simpsons|8245FA00|no dirty bit|1|15 fetches, 8 elements, 291 dwords, 3 outputs|read 13 words, 7 loads|written 19 words, 5 stores, 64 bytes of PM4|4.98 ns alone, 1.95 in the loop|title 48.8 ns, at most 9.8x|native 34.4 ns, 1.42x, 6.9 times the least
+  no dirty bit              2 title                56.1     56.2     59.4     59.4
+  no dirty bit              2 native               44.3     44.1     45.3     53.9
+  no dirty bit              2 the least work        7.1      7.0      7.4      8.6
+  no dirty bit              2 the loop alone        5.0      5.1      5.1      7.4
+  LEAST|simpsons|8245FA00|no dirty bit|2|22 fetches, 5 elements, 420 dwords, 2 outputs|read 14 words, 8 loads|written 21 words, 5 stores, 76 bytes of PM4|4.30 ns alone, 1.95 in the loop|title 51.2 ns, at most 11.9x|native 39.1 ns, 1.31x, 9.1 times the least
+  no dirty bit              3 title                49.2     48.8     50.4     56.6
+  no dirty bit              3 native               35.4     35.5     35.5     35.9
+  no dirty bit              3 the least work        6.0      5.9      6.2      6.2
+  no dirty bit              3 the loop alone        2.4      2.3      2.3      2.7
+  LEAST|simpsons|8245FA00|no dirty bit|3|25 fetches, 5 elements, 363 dwords, 7 outputs|read 13 words, 8 loads|written 14 words, 3 stores, 52 bytes of PM4|1.76 ns alone, 3.52 in the loop|title 46.5 ns, at most 26.4x|native 33.2 ns, 1.40x, 18.9 times the least
+  no dirty bit              4 title                56.3     55.5     56.2     93.4
+  no dirty bit              4 native               43.7     43.4     43.4     70.3
+  no dirty bit              4 the least work        7.6      7.4      7.8      9.8
+  no dirty bit              4 the loop alone        5.1      5.1      5.1      7.4
+  LEAST|simpsons|8245FA00|no dirty bit|4|3 fetches, 2 elements, 192 dwords, 3 outputs|read 13 words, 8 loads|written 20 words, 5 stores, 72 bytes of PM4|4.10 ns alone, 2.34 in the loop|title 50.4 ns, at most 12.3x|native 38.3 ns, 1.32x, 9.3 times the least
+  no dirty bit              5 title                59.6     54.3     66.4     98.4
+  no dirty bit              5 native               45.1     41.0     50.4     75.4
+  no dirty bit              5 the least work        7.6      7.0      9.0     12.5
+  no dirty bit              5 the loop alone        4.1      3.5      5.1      7.8
+  LEAST|simpsons|8245FA00|no dirty bit|5|25 fetches, 3 elements, 156 dwords, 0 outputs|read 14 words, 8 loads|written 18 words, 4 stores, 64 bytes of PM4|4.05 ns alone, 3.52 in the loop|title 50.8 ns, at most 12.5x|native 37.5 ns, 1.35x, 9.3 times the least
+  no dirty bit              6 title                34.1     34.0     34.0     54.7
+  no dirty bit              6 native               23.5     23.4     23.4     33.6
+  no dirty bit              6 the least work        4.4      4.3      4.7      4.7
+  no dirty bit              6 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|simpsons|8245FA00|no dirty bit|6|2 fetches, 5 elements, 315 dwords, 7 outputs|read 6 words, 5 loads|written 1 words, 1 stores, 0 bytes of PM4|1.56 ns alone, 1.95 in the loop|title 31.6 ns, at most 20.2x|native 21.1 ns, 1.50x, 13.5 times the least
+  no dirty bit              7 title                48.7     48.4     48.8     64.5
+  no dirty bit              7 native               34.3     34.0     34.4     48.8
+  no dirty bit              7 the least work        6.3      6.2      6.2      6.2
+  no dirty bit              7 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|simpsons|8245FA00|no dirty bit|7|1 fetches, 5 elements, 264 dwords, 3 outputs|read 14 words, 8 loads|written 11 words, 3 stores, 40 bytes of PM4|1.90 ns alone, 3.91 in the loop|title 46.1 ns, at most 24.2x|native 31.6 ns, 1.46x, 16.6 times the least
+  RANGE|simpsons|8245FA00|no dirty bit|8 states|at most 9.8 to 26.4x|title / native 1.31 to 1.50x|native 6.9 to 18.9 times the least
+  shader control            0 title                69.5     69.1     69.9     85.5
+  shader control            0 native               49.4     48.8     49.2     74.2
+  shader control            0 the least work       10.2      9.8      9.8      9.8
+  shader control            0 the loop alone        7.8      7.4      7.8     29.7
+  LEAST|simpsons|8245FA00|shader control|0|25 fetches, 6 elements, 105 dwords, 1 outputs|read 15 words, 8 loads|written 21 words, 6 stores, 72 bytes of PM4|4.54 ns alone, 2.34 in the loop|title 61.7 ns, at most 13.6x|native 41.4 ns, 1.49x, 9.1 times the least
+  shader control            1 title                68.8     68.0     69.1     92.2
+  shader control            1 native               46.1     45.7     46.1     66.8
+  shader control            1 the least work       12.5     12.1     12.5     32.4
+  shader control            1 the loop alone        9.9      9.8     10.2     10.2
+  LEAST|simpsons|8245FA00|shader control|1|19 fetches, 0 elements, 87 dwords, 4 outputs|read 12 words, 9 loads|written 19 words, 6 stores, 60 bytes of PM4|5.37 ns alone, 2.34 in the loop|title 58.2 ns, at most 10.8x|native 35.9 ns, 1.62x, 6.7 times the least
+  shader control            2 title                63.4     62.5     65.6     80.9
+  shader control            2 native               55.9     38.7     39.5     81.6
+  shader control            2 the least work        6.4      6.2      6.6     12.9
+  shader control            2 the loop alone        4.0      3.9      3.9      7.8
+  LEAST|simpsons|8245FA00|shader control|2|13 fetches, 4 elements, 363 dwords, 4 outputs|read 13 words, 7 loads|written 13 words, 4 stores, 44 bytes of PM4|1.90 ns alone, 2.34 in the loop|title 58.6 ns, at most 30.8x|native 34.8 ns, 1.69x, 18.3 times the least
+  shader control            3 title                53.0     51.2     51.6    103.9
+  shader control            3 native               28.4     28.1     28.5     43.4
+  shader control            3 the least work        4.2      4.3      4.3      5.1
+  shader control            3 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|simpsons|8245FA00|shader control|3|5 fetches, 2 elements, 420 dwords, 6 outputs|read 7 words, 6 loads|written 1 words, 1 stores, 0 bytes of PM4|1.56 ns alone, 1.95 in the loop|title 48.8 ns, at most 31.2x|native 25.8 ns, 1.89x, 16.5 times the least
+  shader control            4 title                61.9     60.9     61.3     97.3
+  shader control            4 native               39.5     39.1     39.5     64.8
+  shader control            4 the least work        7.2      7.0      7.4      9.0
+  shader control            4 the loop alone        5.2      5.1      5.1      7.4
+  LEAST|simpsons|8245FA00|shader control|4|28 fetches, 3 elements, 495 dwords, 8 outputs|read 15 words, 7 loads|written 13 words, 4 stores, 44 bytes of PM4|1.90 ns alone, 1.95 in the loop|title 55.9 ns, at most 29.3x|native 34.0 ns, 1.64x, 17.8 times the least
+  shader control            5 title                70.5     69.9     70.3     92.2
+  shader control            5 native               47.5     46.5     46.9     74.6
+  shader control            5 the least work       12.3     12.1     12.5     12.5
+  shader control            5 the loop alone       10.0      9.8     10.2     10.2
+  LEAST|simpsons|8245FA00|shader control|5|18 fetches, 4 elements, 69 dwords, 0 outputs|read 11 words, 7 loads|written 20 words, 6 stores, 64 bytes of PM4|4.98 ns alone, 2.34 in the loop|title 60.2 ns, at most 12.1x|native 36.7 ns, 1.64x, 7.4 times the least
+  shader control            6 title                68.8     68.0     68.8     94.1
+  shader control            6 native               49.3     48.8     49.2     82.8
+  shader control            6 the least work        7.6      7.4      7.8     10.2
+  shader control            6 the loop alone        5.4      5.1      5.5      7.8
+  LEAST|simpsons|8245FA00|shader control|6|24 fetches, 5 elements, 270 dwords, 8 outputs|read 11 words, 8 loads|written 21 words, 6 stores, 72 bytes of PM4|4.05 ns alone, 2.34 in the loop|title 62.9 ns, at most 15.5x|native 43.8 ns, 1.44x, 10.8 times the least
+  shader control            7 title                57.9     49.2     50.0     63.3
+  shader control            7 native               28.5     28.5     28.5     33.2
+  shader control            7 the least work        4.2      4.3      4.3      4.3
+  shader control            7 the loop alone        1.8      2.0      2.0      2.0
+  LEAST|simpsons|8245FA00|shader control|7|8 fetches, 7 elements, 204 dwords, 2 outputs|read 5 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.61 ns alone, 2.34 in the loop|title 47.3 ns, at most 29.3x|native 26.6 ns, 1.78x, 16.5 times the least
+  RANGE|simpsons|8245FA00|shader control|8 states|at most 10.8 to 31.2x|title / native 1.44 to 1.89x|native 6.7 to 18.3 times the least
+  both shaders              0 title               258.0    112.9    172.7  11860.2
+  both shaders              0 native              206.6     83.2    123.8   5314.1
+  both shaders              0 the least work       17.2     16.8     21.5     47.3
+  both shaders              0 the loop alone       13.6     13.7     17.6     21.9
+  LEAST|simpsons|8245FA00|both shaders|0|11 fetches, 8 elements, 75 dwords, 7 outputs|read 46 words, 16 loads|written 25 words, 8 stores, 56 bytes of PM4|6.05 ns alone, 3.12 in the loop|title 99.2 ns, at most 16.4x|native 69.5 ns, 1.43x, 11.5 times the least
+  both shaders              1 title               113.8    104.3    105.1    132.4
+  both shaders              1 native               82.3     80.1     81.2    100.8
+  both shaders              1 the least work       23.5     15.2     15.6     19.1
+  both shaders              1 the loop alone       12.8     12.5     12.9     21.1
+  LEAST|simpsons|8245FA00|both shaders|1|7 fetches, 3 elements, 216 dwords, 7 outputs|read 32 words, 12 loads|written 25 words, 8 stores, 72 bytes of PM4|2.78 ns alone, 2.73 in the loop|title 91.8 ns, at most 33.0x|native 67.6 ns, 1.36x, 24.3 times the least
+  both shaders              2 title                95.9     92.6     94.1    160.2
+  both shaders              2 native               82.7     79.7     87.9    140.6
+  both shaders              2 the least work        9.0      9.0      9.0     15.2
+  both shaders              2 the loop alone        6.4      6.2      6.6      7.0
+  LEAST|simpsons|8245FA00|both shaders|2|9 fetches, 7 elements, 120 dwords, 2 outputs|read 32 words, 13 loads|written 19 words, 5 stores, 56 bytes of PM4|2.64 ns alone, 2.73 in the loop|title 86.3 ns, at most 32.7x|native 73.4 ns, 1.18x, 27.9 times the least
+  both shaders              3 title               131.1    124.6    155.1    187.9
+  both shaders              3 native              101.5     98.0    119.5    147.3
+  both shaders              3 the least work       20.2     20.3     21.5     41.0
+  both shaders              3 the loop alone       17.3     16.8     17.2     43.4
+  LEAST|simpsons|8245FA00|both shaders|3|6 fetches, 8 elements, 258 dwords, 7 outputs|read 52 words, 18 loads|written 34 words, 10 stores, 88 bytes of PM4|6.54 ns alone, 3.52 in the loop|title 107.8 ns, at most 16.5x|native 81.2 ns, 1.33x, 12.4 times the least
+  both shaders              4 title               103.5    102.3    103.5    136.3
+  both shaders              4 native               89.0     87.1     87.5    132.0
+  both shaders              4 the least work       15.5     15.2     15.2     41.4
+  both shaders              4 the loop alone       11.9     11.7     12.1     13.3
+  LEAST|simpsons|8245FA00|both shaders|4|6 fetches, 8 elements, 207 dwords, 5 outputs|read 35 words, 15 loads|written 26 words, 9 stores, 72 bytes of PM4|3.12 ns alone, 3.52 in the loop|title 90.6 ns, at most 29.0x|native 75.4 ns, 1.20x, 24.1 times the least
+  both shaders              5 title               111.0    109.8    110.5    138.7
+  both shaders              5 native              105.9    104.7    105.5    145.3
+  both shaders              5 the least work       11.0     10.5     10.9     22.3
+  both shaders              5 the loop alone        8.3      8.2      8.2     17.6
+  LEAST|simpsons|8245FA00|both shaders|5|23 fetches, 2 elements, 462 dwords, 3 outputs|read 35 words, 14 loads|written 41 words, 9 stores, 140 bytes of PM4|5.32 ns alone, 2.34 in the loop|title 101.6 ns, at most 19.1x|native 96.5 ns, 1.05x, 18.1 times the least
+  both shaders              6 title               345.0    121.5    204.3   9773.0
+  both shaders              6 native              120.6    103.1    161.7    193.8
+  both shaders              6 the least work       82.3     18.0     19.9     23.4
+  both shaders              6 the loop alone       91.5     13.3     15.6     70.7
+  LEAST|simpsons|8245FA00|both shaders|6|28 fetches, 7 elements, 273 dwords, 2 outputs|read 39 words, 14 loads|written 38 words, 10 stores, 120 bytes of PM4|3.22 ns alone, 4.69 in the loop|title 108.2 ns, at most 33.6x|native 89.8 ns, 1.20x, 27.9 times the least
+  both shaders              7 title               148.8    144.1    145.7    218.4
+  both shaders              7 native              119.6    115.6    127.0    173.0
+  both shaders              7 the least work       17.4     16.8     17.6     26.2
+  both shaders              7 the loop alone       14.0     13.7     14.5     21.1
+  LEAST|simpsons|8245FA00|both shaders|7|8 fetches, 8 elements, 69 dwords, 0 outputs|read 57 words, 18 loads|written 49 words, 11 stores, 152 bytes of PM4|5.52 ns alone, 3.12 in the loop|title 130.5 ns, at most 23.6x|native 102.0 ns, 1.28x, 18.5 times the least
+  RANGE|simpsons|8245FA00|both shaders|8 states|at most 16.4 to 33.6x|title / native 1.05 to 1.43x|native 11.5 to 27.9 times the least
+  both shaders, copy busy   0 title              1373.3   1355.1   1399.2   1766.4
+  both shaders, copy busy   0 native              383.6    380.1    390.2    475.8
+  both shaders, copy busy   0 the least work       25.6     25.4     25.8     32.4
+  both shaders, copy busy   0 the loop alone       10.9     10.2     12.1     14.1
+  LEAST|simpsons|8245FA00|both shaders, copy busy|0|26 fetches, 0 elements, 420 dwords, 6 outputs|read 497 words, 75 loads|written 472 words, 63 stores, 1848 bytes of PM4|17.43 ns alone, 15.23 in the loop|title 1344.9 ns, at most 77.2x|native 369.9 ns, 3.64x, 21.2 times the least
+  both shaders, copy busy   1 title               729.4    716.0    734.0    960.9
+  both shaders, copy busy   1 native              229.9    225.8    231.6    286.3
+  both shaders, copy busy   1 the least work       19.7     19.5     20.3     23.8
+  both shaders, copy busy   1 the loop alone       13.7     13.7     13.7     18.0
+  LEAST|simpsons|8245FA00|both shaders, copy busy|1|7 fetches, 4 elements, 207 dwords, 5 outputs|read 273 words, 49 loads|written 274 words, 39 stores, 1052 bytes of PM4|11.13 ns alone, 5.86 in the loop|title 702.3 ns, at most 63.1x|native 212.1 ns, 3.31x, 19.1 times the least
+  both shaders, copy busy   2 title              1666.1   1511.7   1592.2   2280.1
+  both shaders, copy busy   2 native              380.5    373.0    385.5    511.3
+  both shaders, copy busy   2 the least work       30.8     30.1     31.2     49.2
+  both shaders, copy busy   2 the loop alone       10.2      9.8     11.3     16.8
+  LEAST|simpsons|8245FA00|both shaders, copy busy|2|28 fetches, 6 elements, 357 dwords, 8 outputs|read 445 words, 70 loads|written 387 words, 53 stores, 1508 bytes of PM4|15.28 ns alone, 20.31 in the loop|title 1502.0 ns, at most 98.3x|native 363.3 ns, 4.13x, 23.8 times the least
+  both shaders, copy busy   3 title               197.7    124.6    137.5    189.8
+  both shaders, copy busy   3 native              124.8    110.5    124.2    312.9
+  both shaders, copy busy   3 the least work       12.9     12.5     12.9     18.8
+  both shaders, copy busy   3 the loop alone       10.2      9.8     10.5     14.8
+  LEAST|simpsons|8245FA00|both shaders, copy busy|3|29 fetches, 3 elements, 366 dwords, 1 outputs|read 41 words, 14 loads|written 45 words, 9 stores, 156 bytes of PM4|3.03 ns alone, 2.73 in the loop|title 114.8 ns, at most 37.9x|native 100.8 ns, 1.14x, 33.3 times the least
+  both shaders, copy busy   4 title               116.1    115.2    117.6    138.3
+  both shaders, copy busy   4 native               98.8     98.4     98.8    117.6
+  both shaders, copy busy   4 the least work       15.4     15.2     15.6     26.2
+  both shaders, copy busy   4 the loop alone       12.4     12.5     12.5     18.0
+  LEAST|simpsons|8245FA00|both shaders, copy busy|4|10 fetches, 3 elements, 105 dwords, 5 outputs|read 36 words, 14 loads|written 43 words, 10 stores, 144 bytes of PM4|5.47 ns alone, 2.73 in the loop|title 102.7 ns, at most 18.8x|native 85.9 ns, 1.20x, 15.7 times the least
+  both shaders, copy busy   5 title               581.9    577.3    594.1    630.5
+  both shaders, copy busy   5 native              140.0    139.5    140.2    155.5
+  both shaders, copy busy   5 the least work       33.6     33.2     34.8     56.6
+  both shaders, copy busy   5 the loop alone       14.3     14.1     14.5     17.2
+  LEAST|simpsons|8245FA00|both shaders, copy busy|5|1 fetches, 2 elements, 390 dwords, 8 outputs|read 431 words, 68 loads|written 431 words, 59 stores, 1680 bytes of PM4|16.21 ns alone, 19.14 in the loop|title 563.3 ns, at most 34.7x|native 125.4 ns, 4.49x, 7.7 times the least
+  both shaders, copy busy   6 title               119.5    113.7    121.5    203.1
+  both shaders, copy busy   6 native              102.1     97.7    106.6    167.2
+  both shaders, copy busy   6 the least work       12.7     12.5     12.9     15.6
+  both shaders, copy busy   6 the loop alone       10.2      9.8     10.2     11.7
+  LEAST|simpsons|8245FA00|both shaders, copy busy|6|0 fetches, 6 elements, 54 dwords, 0 outputs|read 38 words, 13 loads|written 36 words, 8 stores, 120 bytes of PM4|2.93 ns alone, 2.73 in the loop|title 103.9 ns, at most 35.5x|native 87.9 ns, 1.18x, 30.0 times the least
+  both shaders, copy busy   7 title               590.4    584.8    595.7    808.2
+  both shaders, copy busy   7 native              175.9    173.8    178.9    234.0
+  both shaders, copy busy   7 the least work       17.1     17.2     17.6     25.0
+  both shaders, copy busy   7 the loop alone       11.8     11.7     12.1     13.3
+  LEAST|simpsons|8245FA00|both shaders, copy busy|7|6 fetches, 6 elements, 174 dwords, 5 outputs|read 233 words, 46 loads|written 201 words, 30 stores, 760 bytes of PM4|9.67 ns alone, 5.47 in the loop|title 573.0 ns, at most 59.3x|native 162.1 ns, 3.53x, 16.8 times the least
+  RANGE|simpsons|8245FA00|both shaders, copy busy|8 states|at most 18.8 to 98.3x|title / native 1.14 to 4.49x|native 7.7 to 33.3 times the least
+  both shaders, linked      0 title              1392.2   1290.2   1394.1   1944.9
+  both shaders, linked      0 native              339.4    330.5    350.8    467.2
+  both shaders, linked      0 the least work       24.3     23.4     24.2     37.9
+  both shaders, linked      0 the loop alone        8.3      8.2      8.2     21.5
+  LEAST|simpsons|8245FA00|both shaders, linked|0|15 fetches, 7 elements, 411 dwords, 7 outputs|read 484 words, 74 loads|written 448 words, 59 stores, 1756 bytes of PM4|16.80 ns alone, 15.23 in the loop|title 1282.0 ns, at most 76.3x|native 322.3 ns, 3.98x, 19.2 times the least
+  both shaders, linked      1 title               758.0    745.7    772.7   1121.1
+  both shaders, linked      1 native              202.3    197.7    216.8    300.4
+  both shaders, linked      1 the least work       37.2     36.7     37.5     55.9
+  both shaders, linked      1 the loop alone       12.5     11.7     14.1     18.0
+  LEAST|simpsons|8245FA00|both shaders, linked|1|3 fetches, 8 elements, 363 dwords, 7 outputs|read 416 words, 71 loads|written 386 words, 53 stores, 1500 bytes of PM4|15.87 ns alone, 25.00 in the loop|title 734.0 ns, at most 46.3x|native 185.9 ns, 3.95x, 11.7 times the least
+  both shaders, linked      2 title               572.4    539.1    593.4   2102.7
+  both shaders, linked      2 native              168.6    162.5    191.0    243.8
+  both shaders, linked      2 the least work       21.8     21.1     22.3     30.9
+  both shaders, linked      2 the loop alone       14.3     13.7     14.1     37.5
+  LEAST|simpsons|8245FA00|both shaders, linked|2|2 fetches, 2 elements, 294 dwords, 0 outputs|read 343 words, 58 loads|written 347 words, 49 stores, 1340 bytes of PM4|12.55 ns alone, 7.42 in the loop|title 525.4 ns, at most 41.9x|native 148.8 ns, 3.53x, 11.9 times the least
+  both shaders, linked      3 title              1129.4   1050.8   1081.2   1196.5
+  both shaders, linked      3 native              300.9    296.9    312.9    403.5
+  both shaders, linked      3 the least work       17.8     17.6     18.0     42.6
+  both shaders, linked      3 the loop alone       12.0     11.7     12.1     23.8
+  LEAST|simpsons|8245FA00|both shaders, linked|3|16 fetches, 0 elements, 198 dwords, 5 outputs|read 247 words, 42 loads|written 244 words, 35 stores, 936 bytes of PM4|8.11 ns alone, 5.86 in the loop|title 1039.1 ns, at most 128.2x|native 285.2 ns, 3.64x, 35.2 times the least
+  both shaders, linked      4 title              1292.8   1206.2   1245.3   1843.4
+  both shaders, linked      4 native              394.0    320.7    328.1    505.9
+  both shaders, linked      4 the least work       24.1     22.7     23.0     92.2
+  both shaders, linked      4 the loop alone        9.5      9.4      9.8     14.5
+  LEAST|simpsons|8245FA00|both shaders, linked|4|25 fetches, 4 elements, 273 dwords, 0 outputs|read 360 words, 59 loads|written 314 words, 43 stores, 1220 bytes of PM4|13.28 ns alone, 13.28 in the loop|title 1196.9 ns, at most 90.1x|native 311.3 ns, 3.84x, 23.4 times the least
+  both shaders, linked      5 title              1221.0   1200.8   1238.7   1658.6
+  both shaders, linked      5 native              375.9    351.6    377.3   1902.0
+  both shaders, linked      5 the least work       25.9     25.0     26.6     43.8
+  both shaders, linked      5 the loop alone       13.6     13.7     13.7     17.2
+  LEAST|simpsons|8245FA00|both shaders, linked|5|17 fetches, 1 elements, 342 dwords, 4 outputs|read 408 words, 67 loads|written 411 words, 57 stores, 1596 bytes of PM4|16.41 ns alone, 11.33 in the loop|title 1187.1 ns, at most 72.4x|native 337.9 ns, 3.51x, 20.6 times the least
+  both shaders, linked      6 title              2170.0   1925.4   2368.4  17386.7
+  both shaders, linked      6 native              507.4    487.5    561.3    880.9
+  both shaders, linked      6 the least work       21.6     20.3     27.3     34.4
+  both shaders, linked      6 the loop alone        8.1      8.2      8.6     11.3
+  LEAST|simpsons|8245FA00|both shaders, linked|6|28 fetches, 7 elements, 309 dwords, 8 outputs|read 404 words, 67 loads|written 350 words, 47 stores, 1364 bytes of PM4|14.75 ns alone, 12.11 in the loop|title 1917.2 ns, at most 130.0x|native 479.3 ns, 4.00x, 32.5 times the least
+  both shaders, linked      7 title              1328.7   1291.8   1334.0   2248.4
+  both shaders, linked      7 native              324.0    306.6    334.8    657.0
+  both shaders, linked      7 the least work       20.9     19.9     21.1     52.0
+  both shaders, linked      7 the loop alone       12.6     11.7     14.5     18.0
+  LEAST|simpsons|8245FA00|both shaders, linked|7|23 fetches, 3 elements, 261 dwords, 3 outputs|read 326 words, 55 loads|written 296 words, 42 stores, 1140 bytes of PM4|12.94 ns alone, 8.20 in the loop|title 1280.1 ns, at most 98.9x|native 294.9 ns, 4.34x, 22.8 times the least
+  RANGE|simpsons|8245FA00|both shaders, linked|8 states|at most 41.9 to 130.0x|title / native 3.51 to 4.34x|native 11.7 to 35.2 times the least
+host_d3d_flush_shaders_tests simpsons bench: 0 failing

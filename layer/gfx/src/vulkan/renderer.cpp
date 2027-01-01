@@ -5944,6 +5944,7 @@ VkCommandBuffer VulkanRenderer::Record() {
     recorded_.valid = false;  // a new command buffer has no state
     recorded_.query = UINT32_MAX;
     batch_open_ = true;
+    b.serial = ++batch_serial_;
     b.pieces_used = 0;
     order_.clear();
     order_.push_back({b.cb, -1});
@@ -6272,7 +6273,9 @@ void VulkanRenderer::TakeReleased() {
   // In submission order: those in flight, then the one being submitted if Flush has not listed it yet.
   auto release = [&](uint32_t i) {
     Batch& b = batches_[i];
-    if (b.done || b.released) return true;
+    if (b.done) return true;
+    if (b.held) return false;
+    if (b.released) return true;
     // Colour resolves it reads back into guest memory do not hold it (they land when the batch has run; the runtime
     // never writes them back at all). Depth resolves do: a title reading depth on the CPU must see this frame's.
     if (!b.submitted || !b.captured) return false;
@@ -6671,7 +6674,8 @@ void VulkanRenderer::WhenDone(std::function<void()> action) {
     // Nothing recorded since the last submission: after that one, or now if it has run (after what is still running of
     // the batches before: a later fence lands after an earlier one).
     std::lock_guard lock(done_mutex_);
-    if (last_submitted_ >= 0 && !batches_[last_submitted_].done && !batches_[last_submitted_].released) {
+    if (last_submitted_ >= 0 && !batches_[last_submitted_].done &&
+        (!batches_[last_submitted_].released || batches_[last_submitted_].held)) {
       batches_[last_submitted_].actions.push_back(std::move(action));
       return;
     }
@@ -6679,6 +6683,119 @@ void VulkanRenderer::WhenDone(std::function<void()> action) {
     ++actions_queued_;
   }
   RunActions(false);
+}
+
+void VulkanRenderer::WaitUntilSeen(uint32_t value) {
+  uint32_t i = 0;
+  while (i + 1 < RendererStats::kWaitUntilValues && stats_.wait_until[i].count && stats_.wait_until[i].value != value) ++i;
+  RendererStats::WaitUntil& w = stats_.wait_until[i];
+  if (!w.count) w.value = value;
+  const bool on_its_way = small_copy_serial_ > written_serial_.load(std::memory_order_acquire);
+  ++w.count;
+  w.on_its_way += on_its_way;
+  w.kept += small_copy_kept_;
+  asked_serial_ = on_its_way ? small_copy_serial_ : 0;
+  asked_kept_ = small_copy_kept_ || (asked_kept_ && !asked_signals_);  // two writes in a row: the signal is both's
+  asked_signals_ = 0;
+  small_copy_kept_ = false;
+}
+
+void VulkanRenderer::SignalSeen(Signal signal, bool after_draws) {
+  const uint32_t kind = uint32_t(signal);
+  if (asked_signals_ & (1u << kind)) return;
+  asked_signals_ |= 1u << kind;
+  if (asked_kept_) ++stats_.kept_signals[kind];
+  if (!asked_serial_) return;
+  auto count = [this, kind, serial = asked_serial_] {
+    if (serial > written_serial_.load(std::memory_order_acquire)) {
+      std::atomic_ref<uint32_t>(stats_.early_signals[kind]).fetch_add(1, std::memory_order_relaxed);
+    }
+  };
+  if (after_draws) {
+    WhenDone(count);  // where the signal itself runs
+  } else {
+    count();
+  }
+}
+
+std::string WaitUntilReport(const RendererStats& now, const RendererStats& before, double frames) {
+  std::string line = "Any360: waits asked of the GPU (WAIT_UNTIL) per frame:";
+  char text[200];
+  bool any = false;
+  for (uint32_t i = 0; i < RendererStats::kWaitUntilValues; ++i) {
+    const RendererStats::WaitUntil& w = now.wait_until[i];
+    const RendererStats::WaitUntil& b = before.wait_until[i];
+    if (w.count == b.count) continue;
+    const bool others = i + 1 == RendererStats::kWaitUntilValues;
+    std::snprintf(text, sizeof(text), "%s %s%08X %.2f (small resolve on its way %.2f, kept on the GPU %.2f)", any ? "," : "",
+                  others ? "others, the first " : "", w.value, (w.count - b.count) / frames,
+                  (w.on_its_way - b.on_its_way) / frames, (w.kept - b.kept) / frames);
+    line += text;
+    any = true;
+  }
+  if (!any) return line + " none";
+  line += "; then the CPU told before that resolve is in guest memory (a risk, not a read seen), on its way / kept:";
+  static const char* const kKinds[] = {"interrupt", "memory write", "fence"};
+  for (uint32_t k = 0; k < 3; ++k) {
+    std::snprintf(text, sizeof(text), "%s %s %.2f / %.2f", k ? "," : "", kKinds[k],
+                  (now.early_signals[k] - before.early_signals[k]) / frames, (now.kept_signals[k] - before.kept_signals[k]) / frames);
+    line += text;
+  }
+  return line;
+}
+
+void VulkanRenderer::HoldBatch(Batch& b) {
+  std::atomic_ref<uint32_t>(stats_.signals_held).fetch_add(1, std::memory_order_relaxed);
+  if (b.held) return;
+  b.held = true;
+  b.held_since = SteadyNs();
+  std::atomic_ref<uint32_t>(stats_.batches_held).fetch_add(1, std::memory_order_relaxed);
+}
+
+void VulkanRenderer::WhenCopied(std::function<void()> action, bool after_draws) {
+  if (copy_serial_ > landed_serial_.load(std::memory_order_acquire)) {
+    if (batch_open_) {
+      Batch& b = batch();
+      {
+        std::lock_guard lock(done_mutex_);
+        HoldBatch(b);
+      }
+      b.actions.push_back(std::move(action));
+      copy_serial_ = b.serial;
+      Flush();
+      return;
+    }
+    std::lock_guard lock(done_mutex_);
+    if (last_submitted_ >= 0 && !batches_[last_submitted_].done) {
+      Batch& b = batches_[last_submitted_];
+      HoldBatch(b);
+      b.actions.push_back(std::move(action));
+      copy_serial_ = b.serial;
+      return;
+    }
+  }
+  if (after_draws) return WhenDone(std::move(action));
+  action();
+}
+
+void VulkanRenderer::SignalGiven(Signal signal, bool held) {
+  const uint64_t landed = landed_serial_.load(std::memory_order_acquire);
+  static const char* const kSignals[] = {"interrupt", "memory write", "fence"};
+  std::erase_if(small_copies_, [&](const SmallCopy& c) {
+    if (c.written && c.serial <= landed) return true;
+    // A fence waits for a depth resolve's write-back, and for every one unless it follows the batch's submission.
+    if (c.written && (held || (signal == Signal::kFence && (c.depth || !fences_when_captured_)))) return false;
+    if (small_copies_noted_.size() < kSmallCopiesNoted) {
+      small_copies_noted_.push_back(c.base);
+      char line[192];
+      std::snprintf(line, sizeof(line), "Any360: small resolve %ux%u format %u at %08X: %s when the CPU may see the %s after it",
+                    c.width, c.height, c.format, c.base,
+                    c.written ? "not in guest memory yet" : "kept on the GPU, not written into guest memory,",
+                    kSignals[uint32_t(signal)]);
+      Note(line);
+    }
+    return true;
+  });
 }
 
 void VulkanRenderer::WaitBatch(uint32_t index, sys::WaitCause cause) {
@@ -6820,6 +6937,9 @@ void VulkanRenderer::Complete() {
         std::lock_guard lock(done_mutex_);
         if (b.actions.empty()) {
           b.done = true;
+          if (b.held) std::atomic_ref<uint64_t>(stats_.held_ns).fetch_add(uint64_t(SteadyNs() - b.held_since), std::memory_order_relaxed);
+          b.held = false;
+          landed_serial_.store(b.serial, std::memory_order_release);
           in_flight_.pop_front();
           TakeReleased();  // the captured batches that waited behind this one
           break;
@@ -7027,6 +7147,7 @@ void VulkanRenderer::FinishBatch(Batch& b) {
   CompleteAt(4, 4);
   FinishWriteBacks(b);
   CompleteAt(4, 5);
+  written_serial_.store(b.serial, std::memory_order_release);
   if (textures_) {
     textures_->RecycleStaging(b.staging);  // for later uploads
   } else {
@@ -7740,12 +7861,18 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                               (dest_format == 3 && gpu_format == VK_FORMAT_R16_UINT) ||
                               (dest_format == 26 && gpu_format == VK_FORMAT_R16G16B16A16_UNORM) ||
                               (fixed_target && (dest_format == 32 || dest_format == 6) && gpu_format != VK_FORMAT_UNDEFINED);
+  const bool small = (small_copies_written_ || count_waits_) && on_gpu && writes &&
+                     uint64_t(width) * height * (is_depth ? 4 : ResolveTexelBytes(gpu_format)) <= kReadBackMaxBytes;
   const bool read_back = writes &&
-      (!on_gpu || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : dest_format == 2 ? 1 : dest_format == 3 ? 2 : 4) <= kReadBackMaxBytes ||
+      (!on_gpu || (small && small_copies_written_) || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : dest_format == 2 ? 1 : dest_format == 3 ? 2 : 4) <= kReadBackMaxBytes ||
                                      (front_buffers_.count(dest_base) && !front_on_gpu_.count(dest_base)))));
   if (read_back && on_gpu) {
     // Its write into guest memory recorded in the batch, done when the batch has run (no wait here).
-    QueueWriteBack(dest_base, resolved_[dest_base]);
+    const bool queued = QueueWriteBack(dest_base, resolved_[dest_base]);
+    if (small && queued) small_copy_serial_ = copy_serial_ = batch().serial;
+    small_copy_kept_ |= small && !queued;
+  } else if (small) {
+    small_copy_kept_ = true;
   } else if (read_back) {
     // An earlier resolve kept on the GPU over this memory, not yet written back, is older than this one: into guest
     // memory first (landed by the wait below), else its write-back, when a texture reads there, would put its texels
@@ -7757,6 +7884,12 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     // undefined (Call of Duty: Black Ops's first resolve on this path hung the renderer there for good).
     Flush();
     WaitIdle();
+  }
+  if (count_waits_ && small && std::find(small_copies_noted_.begin(), small_copies_noted_.end(), dest_base) == small_copies_noted_.end()) {
+    std::erase_if(small_copies_, [&](const SmallCopy& c) { return c.base == dest_base; });
+    if (small_copies_.size() < kSmallCopiesNoted) {
+      small_copies_.push_back({dest_base, width, height, dest_format, is_depth, read_back, batch_open_ ? batch().serial : batch_serial_});
+    }
   }
   if (!on_gpu && writes && textures_) textures_->DropGpuSources(dest_base, dest_base + 1, "written by a resolve on the CPU", true);
   if (on_gpu || !writes) {

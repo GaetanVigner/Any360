@@ -1,0 +1,207 @@
+burnoutparadise 825C9F28, ns a call: average, median, 10% low, 1% low over batches of 256; 50000 calls, 8 states a kind
+  no dirty bit              0 title                46.8     46.5     47.7     53.5
+  no dirty bit              0 native               31.8     31.6     32.0     40.2
+  no dirty bit              0 the least work        5.9      5.9      5.9      6.2
+  no dirty bit              0 the loop alone        2.4      2.3      2.3      2.7
+  LEAST|burnoutparadise|825C9F28|no dirty bit|0|9 fetches, 1 elements, 114 dwords, 4 outputs|read 12 words, 6 loads|written 9 words, 2 stores, 32 bytes of PM4|1.81 ns alone, 3.52 in the loop|title 44.1 ns, at most 24.4x|native 29.3 ns, 1.51x, 16.2 times the least
+  no dirty bit              1 title                58.9     58.6     59.0     75.4
+  no dirty bit              1 native               44.6     44.5     44.5     50.0
+  no dirty bit              1 the least work       24.6     23.0     23.4     76.6
+  no dirty bit              1 the loop alone        1.9      2.0      2.3      2.7
+  LEAST|burnoutparadise|825C9F28|no dirty bit|1|15 fetches, 8 elements, 189 dwords, 3 outputs|read 17 words, 9 loads|written 19 words, 4 stores, 72 bytes of PM4|1.95 ns alone, 21.09 in the loop|title 56.6 ns, at most 29.0x|native 42.6 ns, 1.33x, 21.8 times the least
+  no dirty bit              2 title                56.7     55.9     57.8     69.9
+  no dirty bit              2 native               44.2     44.1     44.5     44.9
+  no dirty bit              2 the least work        7.3      7.4      7.8      8.6
+  no dirty bit              2 the loop alone        5.2      5.1      5.5      7.4
+  LEAST|burnoutparadise|825C9F28|no dirty bit|2|2 fetches, 2 elements, 321 dwords, 3 outputs|read 14 words, 8 loads|written 20 words, 5 stores, 72 bytes of PM4|4.05 ns alone, 2.34 in the loop|title 50.8 ns, at most 12.5x|native 39.1 ns, 1.30x, 9.6 times the least
+  no dirty bit              3 title                55.0     54.7     55.1     65.2
+  no dirty bit              3 native               48.2     48.0     48.4     64.1
+  no dirty bit              3 the least work        7.6      7.4      7.8      8.6
+  no dirty bit              3 the loop alone        5.2      5.1      5.5      7.4
+  LEAST|burnoutparadise|825C9F28|no dirty bit|3|8 fetches, 1 elements, 192 dwords, 2 outputs|read 13 words, 8 loads|written 20 words, 5 stores, 72 bytes of PM4|4.10 ns alone, 2.34 in the loop|title 49.6 ns, at most 12.1x|native 43.0 ns, 1.15x, 10.5 times the least
+  no dirty bit              4 title                53.5     53.1     53.9     59.8
+  no dirty bit              4 native               41.8     41.4     41.8     53.1
+  no dirty bit              4 the least work        9.1      9.0      9.4     12.9
+  no dirty bit              4 the loop alone        7.8      7.8      7.8      8.2
+  LEAST|burnoutparadise|825C9F28|no dirty bit|4|24 fetches, 2 elements, 381 dwords, 0 outputs|read 10 words, 7 loads|written 19 words, 5 stores, 64 bytes of PM4|4.93 ns alone, 1.17 in the loop|title 45.3 ns, at most 9.2x|native 33.6 ns, 1.35x, 6.8 times the least
+  no dirty bit              5 title                54.7     54.7     55.1     55.1
+  no dirty bit              5 native               48.7     47.7     48.0     64.5
+  no dirty bit              5 the least work        7.3      7.4      7.8      8.6
+  no dirty bit              5 the loop alone        5.3      5.1      5.5      7.4
+  LEAST|burnoutparadise|825C9F28|no dirty bit|5|0 fetches, 0 elements, 237 dwords, 3 outputs|read 10 words, 7 loads|written 20 words, 5 stores, 72 bytes of PM4|3.96 ns alone, 2.34 in the loop|title 49.6 ns, at most 12.5x|native 42.6 ns, 1.17x, 10.8 times the least
+  no dirty bit              6 title                54.9     54.3     55.1     71.1
+  no dirty bit              6 native               47.4     46.9     47.3     61.7
+  no dirty bit              6 the least work        7.5      7.4      7.8      9.0
+  no dirty bit              6 the loop alone        4.2      3.9      4.3      7.4
+  LEAST|burnoutparadise|825C9F28|no dirty bit|6|27 fetches, 7 elements, 375 dwords, 1 outputs|read 12 words, 8 loads|written 20 words, 5 stores, 72 bytes of PM4|4.05 ns alone, 3.52 in the loop|title 50.4 ns, at most 12.4x|native 43.0 ns, 1.17x, 10.6 times the least
+  no dirty bit              7 title                34.4     34.0     34.4     46.5
+  no dirty bit              7 native               23.6     23.4     23.4     26.6
+  no dirty bit              7 the least work        1.8      2.0      2.0      2.0
+  no dirty bit              7 the loop alone        0.3      0.4      0.4      0.4
+  LEAST|burnoutparadise|825C9F28|no dirty bit|7|9 fetches, 8 elements, 153 dwords, 4 outputs|read 7 words, 4 loads|written 0 words, 0 stores, 0 bytes of PM4|1.56 ns alone, 1.56 in the loop|title 33.6 ns, at most 21.5x|native 23.0 ns, 1.46x, 14.8 times the least
+  RANGE|burnoutparadise|825C9F28|no dirty bit|8 states|at most 9.2 to 29.0x|title / native 1.15 to 1.51x|native 6.8 to 21.8 times the least
+  shader control            0 title                53.2     52.7     53.5     77.7
+  shader control            0 native               39.7     31.2     32.0     56.6
+  shader control            0 the least work        6.9      6.6      7.0     15.6
+  shader control            0 the loop alone        5.4      5.1      5.5      8.2
+  LEAST|burnoutparadise|825C9F28|shader control|0|26 fetches, 8 elements, 294 dwords, 4 outputs|read 11 words, 8 loads|written 4 words, 3 stores, 8 bytes of PM4|2.10 ns alone, 1.56 in the loop|title 47.7 ns, at most 22.7x|native 26.2 ns, 1.82x, 12.5 times the least
+  shader control            1 title                71.9     71.1     71.5     98.4
+  shader control            1 native               47.7     47.3     47.7     68.8
+  shader control            1 the least work        9.1      9.0      9.4      9.4
+  shader control            1 the loop alone        7.9      7.8      8.2      8.2
+  LEAST|burnoutparadise|825C9F28|shader control|1|1 fetches, 5 elements, 114 dwords, 3 outputs|read 14 words, 8 loads|written 19 words, 5 stores, 64 bytes of PM4|4.10 ns alone, 1.17 in the loop|title 63.3 ns, at most 15.4x|native 39.5 ns, 1.60x, 9.6 times the least
+  shader control            2 title                65.3     65.2     65.6     78.1
+  shader control            2 native               40.8     40.2     40.6     55.5
+  shader control            2 the least work        6.7      6.6      6.6      9.0
+  shader control            2 the loop alone        5.3      5.1      5.5      7.4
+  LEAST|burnoutparadise|825C9F28|shader control|2|27 fetches, 2 elements, 351 dwords, 3 outputs|read 16 words, 9 loads|written 13 words, 4 stores, 44 bytes of PM4|4.25 ns alone, 1.56 in the loop|title 60.2 ns, at most 14.2x|native 35.2 ns, 1.71x, 8.3 times the least
+  shader control            3 title                66.8     66.0     67.2     86.7
+  shader control            3 native               44.1     43.4     44.1     67.6
+  shader control            3 the least work        7.1      7.0      7.4      9.0
+  shader control            3 the loop alone        4.0      3.9      4.3      7.4
+  LEAST|burnoutparadise|825C9F28|shader control|3|13 fetches, 5 elements, 237 dwords, 1 outputs|read 11 words, 8 loads|written 17 words, 4 stores, 60 bytes of PM4|5.57 ns alone, 3.12 in the loop|title 62.1 ns, at most 11.2x|native 39.5 ns, 1.57x, 7.1 times the least
+  shader control            4 title                47.0     46.5     48.4     62.5
+  shader control            4 native               27.6     27.3     28.1     56.2
+  shader control            4 the least work        5.3      5.1      5.5      5.9
+  shader control            4 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|burnoutparadise|825C9F28|shader control|4|18 fetches, 1 elements, 135 dwords, 1 outputs|read 6 words, 5 loads|written 1 words, 1 stores, 0 bytes of PM4|4.00 ns alone, 2.73 in the loop|title 44.1 ns, at most 11.0x|native 25.0 ns, 1.77x, 6.2 times the least
+  shader control            5 title                55.8     46.9     49.6     69.5
+  shader control            5 native               28.1     27.3     28.5     53.9
+  shader control            5 the least work        3.4      3.5      3.5      3.5
+  shader control            5 the loop alone        1.8      2.0      2.0      2.3
+  LEAST|burnoutparadise|825C9F28|shader control|5|11 fetches, 4 elements, 249 dwords, 1 outputs|read 7 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.56 ns alone, 1.56 in the loop|title 44.9 ns, at most 28.8x|native 25.4 ns, 1.77x, 16.2 times the least
+  shader control            6 title                50.9     48.8     49.6    111.7
+  shader control            6 native               30.2     28.9     29.7     54.3
+  shader control            6 the least work        6.0      5.9      6.2     12.5
+  shader control            6 the loop alone        4.1      3.9      4.3      7.8
+  LEAST|burnoutparadise|825C9F28|shader control|6|13 fetches, 0 elements, 306 dwords, 8 outputs|read 9 words, 6 loads|written 2 words, 2 stores, 0 bytes of PM4|1.76 ns alone, 1.95 in the loop|title 44.9 ns, at most 25.6x|native 25.0 ns, 1.80x, 14.2 times the least
+  shader control            7 title                60.1     59.4     60.2     82.8
+  shader control            7 native               38.0     37.9     38.3     38.3
+  shader control            7 the least work        6.8      6.6      7.0     13.3
+  shader control            7 the loop alone        5.3      5.1      5.5      7.8
+  LEAST|burnoutparadise|825C9F28|shader control|7|14 fetches, 1 elements, 342 dwords, 5 outputs|read 11 words, 7 loads|written 12 words, 4 stores, 40 bytes of PM4|4.00 ns alone, 1.56 in the loop|title 54.3 ns, at most 13.6x|native 32.8 ns, 1.65x, 8.2 times the least
+  RANGE|burnoutparadise|825C9F28|shader control|8 states|at most 11.0 to 28.8x|title / native 1.57 to 1.82x|native 6.2 to 16.2 times the least
+  both shaders              0 title               118.6    116.8    117.6    172.7
+  both shaders              0 native              104.5    103.5    104.7    149.6
+  both shaders              0 the least work       19.3     19.1     19.5     23.0
+  both shaders              0 the loop alone       18.5     18.4     18.8     21.9
+  LEAST|burnoutparadise|825C9F28|both shaders|0|19 fetches, 2 elements, 150 dwords, 2 outputs|read 35 words, 15 loads|written 44 words, 12 stores, 140 bytes of PM4|6.20 ns alone, 0.78 in the loop|title 98.4 ns, at most 15.9x|native 85.2 ns, 1.16x, 13.7 times the least
+  both shaders              1 title               133.3    132.0    134.0    167.2
+  both shaders              1 native              125.4    124.6    127.0    152.0
+  both shaders              1 the least work       19.8     19.1     19.5     31.2
+  both shaders              1 the loop alone       18.5     18.4     18.8     20.7
+  LEAST|burnoutparadise|825C9F28|both shaders|1|20 fetches, 0 elements, 309 dwords, 7 outputs|read 42 words, 16 loads|written 56 words, 13 stores, 188 bytes of PM4|6.64 ns alone, 0.78 in the loop|title 113.7 ns, at most 17.1x|native 106.2 ns, 1.07x, 16.0 times the least
+  both shaders              2 title               104.4    103.9    105.5    118.4
+  both shaders              2 native               92.3     91.8     93.0    111.7
+  both shaders              2 the least work        9.4      9.4      9.4      9.8
+  both shaders              2 the loop alone        8.1      7.8      8.2     12.5
+  LEAST|burnoutparadise|825C9F28|both shaders|2|29 fetches, 7 elements, 123 dwords, 2 outputs|read 36 words, 13 loads|written 27 words, 6 stores, 88 bytes of PM4|2.64 ns alone, 1.56 in the loop|title 96.1 ns, at most 36.4x|native 84.0 ns, 1.14x, 31.9 times the least
+  both shaders              3 title                93.3     92.6     93.4    113.7
+  both shaders              3 native               75.6     74.6     75.4     96.1
+  both shaders              3 the least work       24.6     24.6     24.6     31.2
+  both shaders              3 the loop alone       15.8     15.6     16.0     16.0
+  LEAST|burnoutparadise|825C9F28|both shaders|3|23 fetches, 1 elements, 342 dwords, 2 outputs|read 30 words, 15 loads|written 18 words, 8 stores, 40 bytes of PM4|3.37 ns alone, 8.98 in the loop|title 77.0 ns, at most 22.8x|native 59.0 ns, 1.30x, 17.5 times the least
+  both shaders              4 title               116.9    116.0    117.2    132.8
+  both shaders              4 native               93.8     93.0     93.8    129.3
+  both shaders              4 the least work       24.5     24.2     24.6     30.9
+  both shaders              4 the loop alone        9.9      9.8     10.2     14.5
+  LEAST|burnoutparadise|825C9F28|both shaders|4|6 fetches, 4 elements, 408 dwords, 4 outputs|read 49 words, 16 loads|written 31 words, 7 stores, 88 bytes of PM4|4.79 ns alone, 14.45 in the loop|title 106.2 ns, at most 22.2x|native 83.2 ns, 1.28x, 17.4 times the least
+  both shaders              5 title               107.6    106.6    107.0    141.8
+  both shaders              5 native               93.8     93.0     93.8    122.7
+  both shaders              5 the least work       14.1     14.1     14.1     16.8
+  both shaders              5 the loop alone       13.1     12.9     13.3     13.7
+  LEAST|burnoutparadise|825C9F28|both shaders|5|3 fetches, 8 elements, 144 dwords, 2 outputs|read 35 words, 12 loads|written 29 words, 8 stores, 88 bytes of PM4|2.73 ns alone, 1.17 in the loop|title 93.8 ns, at most 34.3x|native 80.1 ns, 1.17x, 29.3 times the least
+  both shaders              6 title               116.5    115.6    116.4    144.9
+  both shaders              6 native               84.6     84.4     85.2     85.5
+  both shaders              6 the least work       24.9     24.6     25.0     40.2
+  both shaders              6 the loop alone       10.3      9.8     10.2     21.1
+  LEAST|burnoutparadise|825C9F28|both shaders|6|4 fetches, 3 elements, 342 dwords, 5 outputs|read 48 words, 16 loads|written 27 words, 7 stores, 72 bytes of PM4|4.83 ns alone, 14.84 in the loop|title 105.9 ns, at most 21.9x|native 74.6 ns, 1.42x, 15.4 times the least
+  both shaders              7 title               135.4    134.0    136.3    152.0
+  both shaders              7 native              193.8    124.2    126.6    171.5
+  both shaders              7 the least work       15.6     16.4     16.8     25.4
+  both shaders              7 the loop alone       14.4     15.6     16.0     16.0
+  LEAST|burnoutparadise|825C9F28|both shaders|7|20 fetches, 3 elements, 378 dwords, 2 outputs|read 42 words, 15 loads|written 56 words, 12 stores, 192 bytes of PM4|5.47 ns alone, 0.78 in the loop|title 118.4 ns, at most 21.6x|native 108.6 ns, 1.09x, 19.9 times the least
+  RANGE|burnoutparadise|825C9F28|both shaders|8 states|at most 15.9 to 36.4x|title / native 1.07 to 1.42x|native 13.7 to 31.9 times the least
+  both shaders, copy busy   0 title              1051.0   1041.4   1072.7   1197.3
+  both shaders, copy busy   0 native              646.6    643.4    658.6    718.0
+  both shaders, copy busy   0 the least work       33.2     33.2     34.0     44.1
+  both shaders, copy busy   0 the loop alone       12.5     12.5     12.9     13.7
+  LEAST|burnoutparadise|825C9F28|both shaders, copy busy|0|16 fetches, 6 elements, 267 dwords, 3 outputs|read 351 words, 60 loads|written 323 words, 45 stores, 1252 bytes of PM4|22.51 ns alone, 20.70 in the loop|title 1028.9 ns, at most 45.7x|native 630.9 ns, 1.63x, 28.0 times the least
+  both shaders, copy busy   1 title               770.0    745.3    782.8   1498.4
+  both shaders, copy busy   1 native              303.3    299.6    313.3    370.7
+  both shaders, copy busy   1 the least work       26.8     26.6     27.0     38.3
+  both shaders, copy busy   1 the loop alone       10.9     10.5     10.9     16.8
+  LEAST|burnoutparadise|825C9F28|both shaders, copy busy|1|5 fetches, 7 elements, 414 dwords, 7 outputs|read 468 words, 74 loads|written 444 words, 60 stores, 1736 bytes of PM4|25.98 ns alone, 16.02 in the loop|title 734.8 ns, at most 28.3x|native 289.1 ns, 2.54x, 11.1 times the least
+  both shaders, copy busy   2 title               106.9    105.5    105.9    159.0
+  both shaders, copy busy   2 native               86.1     85.5     86.3    102.0
+  both shaders, copy busy   2 the least work       11.7     11.7     11.7     12.1
+  both shaders, copy busy   2 the loop alone       10.7     10.5     10.9     10.9
+  LEAST|burnoutparadise|825C9F28|both shaders, copy busy|2|20 fetches, 8 elements, 138 dwords, 3 outputs|read 34 words, 14 loads|written 29 words, 8 stores, 88 bytes of PM4|2.98 ns alone, 1.17 in the loop|title 94.9 ns, at most 31.9x|native 75.0 ns, 1.27x, 25.2 times the least
+  both shaders, copy busy   3 title               532.1    504.7    537.5    861.7
+  both shaders, copy busy   3 native              256.3    244.1    265.6    398.4
+  both shaders, copy busy   3 the least work       52.0     54.7     55.1     56.2
+  both shaders, copy busy   3 the loop alone       11.1     10.9     11.3     19.9
+  LEAST|burnoutparadise|825C9F28|both shaders, copy busy|3|5 fetches, 0 elements, 414 dwords, 2 outputs|read 461 words, 69 loads|written 444 words, 60 stores, 1736 bytes of PM4|24.12 ns alone, 43.75 in the loop|title 493.8 ns, at most 20.5x|native 233.2 ns, 2.12x, 9.7 times the least
+  both shaders, copy busy   4 title               130.6    129.7    130.9    152.7
+  both shaders, copy busy   4 native              123.5    122.3    123.0    128.9
+  both shaders, copy busy   4 the least work       19.4     19.1     19.1     30.5
+  both shaders, copy busy   4 the loop alone       18.4     18.4     18.4     18.8
+  LEAST|burnoutparadise|825C9F28|both shaders, copy busy|4|7 fetches, 2 elements, 240 dwords, 1 outputs|read 40 words, 15 loads|written 56 words, 13 stores, 188 bytes of PM4|6.15 ns alone, 0.78 in the loop|title 111.3 ns, at most 18.1x|native 103.9 ns, 1.07x, 16.9 times the least
+  both shaders, copy busy   5 title              1906.1   1569.9   1616.4   3207.8
+  both shaders, copy busy   5 native             1075.8   1063.3   1095.7   1385.5
+  both shaders, copy busy   5 the least work       28.9     28.5     28.9     43.4
+  both shaders, copy busy   5 the loop alone       11.8     11.7     12.1     18.4
+  LEAST|burnoutparadise|825C9F28|both shaders, copy busy|5|29 fetches, 5 elements, 435 dwords, 3 outputs|read 525 words, 79 loads|written 473 words, 63 stores, 1852 bytes of PM4|20.36 ns alone, 16.80 in the loop|title 1558.2 ns, at most 76.5x|native 1051.6 ns, 1.48x, 51.6 times the least
+  both shaders, copy busy   6 title               127.4    129.7    130.9    141.0
+  both shaders, copy busy   6 native              107.8    107.0    108.2    123.0
+  both shaders, copy busy   6 the least work       24.5     23.8     24.2     37.5
+  both shaders, copy busy   6 the loop alone        9.9     10.2     10.5     10.5
+  LEAST|burnoutparadise|825C9F28|both shaders, copy busy|6|6 fetches, 3 elements, 126 dwords, 3 outputs|read 42 words, 15 loads|written 44 words, 9 stores, 152 bytes of PM4|3.52 ns alone, 13.67 in the loop|title 119.5 ns, at most 34.0x|native 96.9 ns, 1.23x, 27.6 times the least
+  both shaders, copy busy   7 title               789.9    784.8    801.2    932.4
+  both shaders, copy busy   7 native              365.2    363.3    370.7    416.4
+  both shaders, copy busy   7 the least work       28.6     28.5     28.9     29.3
+  both shaders, copy busy   7 the loop alone       12.9     12.9     12.9     19.5
+  LEAST|burnoutparadise|825C9F28|both shaders, copy busy|7|7 fetches, 7 elements, 399 dwords, 3 outputs|read 469 words, 74 loads|written 442 words, 60 stores, 1724 bytes of PM4|24.12 ns alone, 15.62 in the loop|title 771.9 ns, at most 32.0x|native 350.4 ns, 2.20x, 14.5 times the least
+  RANGE|burnoutparadise|825C9F28|both shaders, copy busy|8 states|at most 18.1 to 76.5x|title / native 1.07 to 2.54x|native 9.7 to 51.6 times the least
+  both shaders, linked      0 title              1103.0   1093.4   1116.4   1448.0
+  both shaders, linked      0 native              769.7    685.2    704.3    810.5
+  both shaders, linked      0 the least work       25.6     25.4     26.2     40.2
+  both shaders, linked      0 the loop alone       15.0     14.8     15.2     22.7
+  LEAST|burnoutparadise|825C9F28|both shaders, linked|0|15 fetches, 4 elements, 132 dwords, 5 outputs|read 199 words, 43 loads|written 201 words, 31 stores, 756 bytes of PM4|13.38 ns alone, 10.55 in the loop|title 1078.5 ns, at most 80.6x|native 670.3 ns, 1.61x, 50.1 times the least
+  both shaders, linked      1 title              1932.1   1848.0   1936.3   4291.4
+  both shaders, linked      1 native             1222.5   1145.3   1198.0   1751.6
+  both shaders, linked      1 the least work       30.6     30.1     30.9     45.7
+  both shaders, linked      1 the loop alone       15.1     15.2     15.2     15.6
+  LEAST|burnoutparadise|825C9F28|both shaders, linked|1|27 fetches, 7 elements, 405 dwords, 4 outputs|read 500 words, 80 loads|written 464 words, 63 stores, 1812 bytes of PM4|24.95 ns alone, 14.84 in the loop|title 1832.8 ns, at most 73.5x|native 1130.1 ns, 1.62x, 45.3 times the least
+  both shaders, linked      2 title               970.8    967.6    982.0   1109.8
+  both shaders, linked      2 native              614.3    611.7    622.7    662.1
+  both shaders, linked      2 the least work       32.1     30.9     38.3     44.1
+  both shaders, linked      2 the loop alone       17.7     17.6     18.0     23.4
+  LEAST|burnoutparadise|825C9F28|both shaders, linked|2|15 fetches, 3 elements, 324 dwords, 4 outputs|read 389 words, 63 loads|written 373 words, 53 stores, 1444 bytes of PM4|22.36 ns alone, 13.28 in the loop|title 950.0 ns, at most 42.5x|native 594.1 ns, 1.60x, 26.6 times the least
+  both shaders, linked      3 title               927.2    920.3    942.2   1070.3
+  both shaders, linked      3 native              413.8    410.5    420.7    469.9
+  both shaders, linked      3 the least work       26.2     26.2     26.6     27.3
+  both shaders, linked      3 the loop alone       12.8     12.9     12.9     15.6
+  LEAST|burnoutparadise|825C9F28|both shaders, linked|3|10 fetches, 0 elements, 339 dwords, 3 outputs|read 388 words, 62 loads|written 370 words, 51 stores, 1436 bytes of PM4|22.85 ns alone, 13.28 in the loop|title 907.4 ns, at most 39.7x|native 397.7 ns, 2.28x, 17.4 times the least
+  both shaders, linked      4 title              1541.2   1459.4   1492.6   3335.9
+  both shaders, linked      4 native              893.6    834.0    862.1   2531.2
+  both shaders, linked      4 the least work       28.5     27.3     28.1     50.4
+  both shaders, linked      4 the loop alone        9.6      9.4     10.2     13.3
+  LEAST|burnoutparadise|825C9F28|both shaders, linked|4|24 fetches, 2 elements, 429 dwords, 0 outputs|read 502 words, 74 loads|written 466 words, 62 stores, 1828 bytes of PM4|25.68 ns alone, 17.97 in the loop|title 1450.0 ns, at most 56.5x|native 824.6 ns, 1.76x, 32.1 times the least
+  both shaders, linked      5 title              2129.4   2098.4   2209.4   2470.3
+  both shaders, linked      5 native             1325.1   1316.0   1335.2   1656.6
+  both shaders, linked      5 the least work       23.4     23.4     23.8     27.0
+  both shaders, linked      5 the loop alone        8.6      8.6      8.6     11.3
+  LEAST|burnoutparadise|825C9F28|both shaders, linked|5|22 fetches, 6 elements, 114 dwords, 4 outputs|read 211 words, 42 loads|written 159 words, 23 stores, 600 bytes of PM4|13.67 ns alone, 14.84 in the loop|title 2089.8 ns, at most 152.9x|native 1307.4 ns, 1.60x, 95.6 times the least
+  both shaders, linked      6 title               655.8    527.0    547.3  12505.9
+  both shaders, linked      6 native              385.9    382.8    397.3    435.9
+  both shaders, linked      6 the least work       25.1     24.6     25.4     37.1
+  both shaders, linked      6 the loop alone       12.8     12.9     12.9     17.2
+  LEAST|burnoutparadise|825C9F28|both shaders, linked|6|7 fetches, 8 elements, 48 dwords, 4 outputs|read 109 words, 29 loads|written 117 words, 20 stores, 424 bytes of PM4|7.76 ns alone, 11.72 in the loop|title 514.1 ns, at most 66.2x|native 369.9 ns, 1.39x, 47.6 times the least
+  both shaders, linked      7 title              1439.5   1409.0   1437.9   2930.5
+  both shaders, linked      7 native              835.4    787.5    814.8   2335.9
+  both shaders, linked      7 the least work       29.8     29.3     29.7     45.3
+  both shaders, linked      7 the loop alone       15.9     14.8     15.2     39.5
+  LEAST|burnoutparadise|825C9F28|both shaders, linked|7|19 fetches, 6 elements, 363 dwords, 3 outputs|read 455 words, 71 loads|written 412 words, 57 stores, 1604 bytes of PM4|23.54 ns alone, 14.45 in the loop|title 1394.1 ns, at most 59.2x|native 772.7 ns, 1.80x, 32.8 times the least
+  RANGE|burnoutparadise|825C9F28|both shaders, linked|8 states|at most 39.7 to 152.9x|title / native 1.39 to 2.28x|native 17.4 to 95.6 times the least
+host_d3d_flush_shaders_tests burnoutparadise/default bench: 0 failing

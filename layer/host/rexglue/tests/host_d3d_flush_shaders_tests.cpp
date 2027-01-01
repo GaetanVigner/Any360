@@ -9,12 +9,14 @@
 // States: each set of the dirty bits 17-20, byte 8's low bits at 7 or not, a vertex and a pixel shader or none, no patch
 // set or a copy cached, still read by the GPU or to be patched again, constant lists or none, shaders that match or not,
 // the shader control's event held or not where the title has it.
-// Run: host_d3d_flush_shaders_tests <title>[/<module>] check | control | bench [calls]
+// Run: host_d3d_flush_shaders_tests <title>[/<module>] check | control | bench [calls] [states]
 // check: a line a group, RESULT|title|address|case|compared|declined|verdict; then the copy run directly with the link
 // asked for, and the link run directly against the one FlushShaders holds. control: the native given a wrong field of
 // the device's layout, a wrong bit or another title's form, each in turn: every one must be seen. bench: ns a call of
-// the title's code and of the native, by state, and the least work of that call (d3d_least_work.h). 77 without the title's code and image on this machine.
+// the title's code, of the native and of the least work of that call (d3d_least_work.h), on several states of each kind.
+// 77 without the title's code and image on this machine.
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -154,6 +156,7 @@ struct State {
   uint32_t dirty = 0;  // the bits 17-20
   bool no_link = false, vertex = true, pixel = true, lists = true, mismatch = false;
   enum Patch { kNone, kCached, kBusy, kToPatch } patch = kNone;
+  bool long_exports = false;  // the last output written by more instructions than the native keeps of a link
   bool link_path = false;  // set by Setup: the shaders go through a copy in the command buffer
 };
 
@@ -190,6 +193,12 @@ uint64_t Setup(State& s) {
   PutByte(part + 8, (Get(part + 8) >> 24 & 0xF8) | (s.no_link ? 7 : Random(7)));
   d3d::state::PutLinkInputs(g_setup, g_rng, part, s.pixel ? kPixelPart : 0, indexes);
   const uint32_t mine = Get(part + 20), theirs = Get(kPixelPart + 20);
+  if (const uint32_t outputs = mine >> 5 & 0x1F; s.long_exports && outputs) {
+    constexpr uint32_t kLong = dd::detail::LinkEdits::kMost + 28;
+    const uint32_t at = part + 4 * (Get(part + 28) + Get(part + 24) + 9 + outputs + 3 * (outputs - 1));
+    for (uint32_t k = 0; k < kLong; ++k)
+      Put(at + 4 * k, (uint32_t(g_rng()) & 0xFFFFE000u) | (k + 1 == kLong ? 0x1000u : 0) | Random(indexes));
+  }
   if (s.pixel && !s.mismatch) Put(kPixelPart + 20, (theirs & ~0x7FFFFu) | (mine & 0x7FFFF));
   if (s.pixel && s.mismatch && !((mine ^ theirs) & 0x7FFFF)) Put(part + 20, mine ^ 0x400);
   if (!s.pixel) Put(part + 20, s.mismatch ? (mine | 1) : (mine & ~0x1Fu));
@@ -267,6 +276,8 @@ void Canonical(const Memory& m) {
   d3d::state::CanonicalCommands(g_setup);
 }
 
+uint32_t WhichOf(const State& s) { return !s.pixel && (Get(kVs + 872) & 0x20) ? 1 : 0; }
+
 enum class Outcome { kSame, kDeclined, kDifferent };
 struct Seen {
   uint32_t at = 0;  // the first byte that differs; 0: a register
@@ -323,6 +334,7 @@ void EachState(uint32_t dirty, bool no_link, F&& f) {
     s.dirty = dirty, s.no_link = no_link;
     s.pixel = i & 1, s.lists = i & 2, s.mismatch = i & 4, s.patch = State::Patch(i >> 3 & 3);
     s.vertex = !(i & 32) || Random(8) != 0;
+    s.long_exports = Random(16) == 0;
     f(s);
   }
 }
@@ -350,6 +362,8 @@ uint32_t GroupOf(uint32_t dirty) {
 void CheckFlush(uint32_t rounds) {
   Count all;
   Count pieces[kPieces];  // calls of each, in the flushes compared
+  uint32_t long_links = 0;  // calls compared whose link wrote more instructions than the native keeps
+  const size_t link = size_t(&PieceOf("D3D_LinkShaders") - g_model->pieces);
   uint32_t shown = 0, paths[4][2] = {};  // calls compared by the patch set's state, through the linked copy or not
   for (bool records : {false, true}) {
     for (bool no_link : {false, true}) {
@@ -367,6 +381,8 @@ void CheckFlush(uint32_t rounds) {
               return;
             }
             ++c.compared, ++paths[s.patch][s.link_path];
+            long_links += s.long_exports && g_ran[link] && !NoLink(g_title, kVs + (WhichOf(s) ? 0xA00 : 0x500) + 872) &&
+                          (Get(kVs + (WhichOf(s) ? 0xA00 : 0x500) + 872 + 20) & 0x403E0u) - 1 < 0x3FFFFu;
             for (size_t i = 0; i < kPieces; ++i) (o == Outcome::kSame ? pieces[i].compared : pieces[i].different) += g_ran[i];
             if (o == Outcome::kSame) return;
             ++c.different;
@@ -395,7 +411,9 @@ void CheckFlush(uint32_t rounds) {
   g_failures += int(all.different);
   std::printf("  compared: no patch set %u; copy cached %u; copy busy %u; copy to patch, not needed %u; linked copy path %u\n",
               paths[0][0], paths[1][0], paths[2][0], paths[3][0], paths[0][1] + paths[1][1] + paths[2][1] + paths[3][1]);
+  std::printf("  compared with an export list longer than the native keeps: %u\n", long_links);
   for (uint32_t p : {0u, 1u, 2u}) CHECK(paths[p][0] > 0);
+  CHECK(long_links > 0);
   const Calls& n = g_calls;
   std::printf("  the copy %08X called by %08X %llu times, with the link asked for %llu (byte 8 not 7) and %llu (at 7); it "
               "called the link %08X %llu times (not 7) and %llu (at 7)\n",
@@ -411,7 +429,6 @@ State LinkState(bool no_link) {
   s.dirty = 4, s.no_link = no_link, s.mismatch = true, s.pixel = Random(4) != 0, s.patch = State::kCached;
   return s;
 }
-uint32_t WhichOf(const State& s) { return !s.pixel && (Get(kVs + 872) & 0x20) ? 1 : 0; }
 
 // The copy itself, the link asked for.
 void CheckCopy(uint32_t calls) {
@@ -651,93 +668,154 @@ void Control() {
   CHECK(right.different == 0);
 }
 
-// A call of the title's code and of the native on the same state, the bytes a call changes put back before each batch.
-void Bench(int calls) {
-  constexpr int kBatch = 64;
-  struct Named {
-    const char* name;
-    uint32_t dirty;
-    bool mismatch;
-  };
-  std::printf("%s %08X, ns a call: average, median, 10%% low, 1%% low over batches of %d; %d calls\n", g_model->title,
-              g_model->function, kBatch, calls);
+// The title's code, the native and the least work on the same states, all in one loop: the words a call changes outside the
+// command buffer put back, the call, the next one. A batch of each in turn, one pair of clock reads a batch, the same
+// loop without a call taken off. The bound is the least work's time alone, one call after the other with no word to put
+// back: in the loop it overlaps the words put back, and its time there is printed beside.
+struct BenchKind {
+  const char* name;
+  uint32_t dirty;
+  bool mismatch;
+  State::Patch patch;
+};
+constexpr BenchKind kBenchKinds[] = {{"no dirty bit", 0, false, State::kCached},
+                                     {"shader control", 1, false, State::kCached},
+                                     {"both shaders", 12, false, State::kCached},
+                                     {"both shaders, copy busy", 12, false, State::kBusy},
+                                     {"both shaders, linked", 12, true, State::kCached}};
+// The vertex part's lists as a shader has them: each fetch and each export an instruction of its own, in order, the
+// microcode long enough for all of them, a control flow and 0 to 127 more. Setup's lists name an instruction more than
+// once.
+void OwnInstructions() {
+  const uint32_t part = kVs + 0x500 + 872, fetches = Get(part + 28), list = part + 4 * (Get(part + 24) + 9),
+                 outputs = Get(part + 20) >> 5 & 0x1F;
+  uint32_t next = 1;
+  const auto name = [&](uint32_t at) { Put(at, (Get(at) & ~0xFFFu) | next++); };
+  for (uint32_t k = 0; k < fetches; ++k) name(list + 4 * k);
+  for (uint32_t i = 0; i < outputs; ++i)
+    for (uint32_t at = list + 4 * (fetches + outputs + 3 * i);; at += 4) {
+      name(at);
+      if (Get(at) & 0x1000) break;
+    }
+  Put(kVs + 0x500 + 876, 12 * (next + Random(128)));
+}
+struct Run {
+  uint32_t at;
+  std::vector<uint8_t> bytes;
+};
+// The runs of `words` outside the command buffer, with what `m` holds there.
+std::vector<Run> RunsOf(const Memory& m, const std::vector<uint32_t>& words) {
+  std::vector<Run> runs;
+  for (uint32_t at : words) {
+    if (at >= kCommands && at < kScratch + kScratchUsed) continue;
+    if (runs.empty() || runs.back().at + runs.back().bytes.size() != at) runs.push_back({at, {}});
+    runs.back().bytes.insert(runs.back().bytes.end(), m.Host(at), m.Host(at) + 4);
+  }
+  return runs;
+}
+void Bench(int calls, int states) {
+  constexpr int kBatch = 256;
+  std::printf("%s %08X, ns a call: average, median, 10%% low, 1%% low over batches of %d; %d calls, %d states a kind\n",
+              g_model->title, g_model->function, kBatch, calls, states);
   dd::g_runtime.constant_list = &NativeConstantList, g_records = false;
-  for (const Named& n : {Named{"no dirty bit", 0, false}, Named{"shader control", 1, false}, Named{"both shaders", 12, false},
-                         Named{"both shaders, linked", 12, true}}) {
-    std::vector<uint8_t> before(kDeviceSize), scratch(kScratchUsed);
-    uint64_t bits = 0;
-    bool found = false;
-    for (int tries = 0; tries < 4096 && !found; ++tries) {
-      State s;
-      s.dirty = n.dirty, s.mismatch = n.mismatch, s.patch = State::kCached;
-      bits = Setup(s);
-      if (s.link_path != n.mismatch) continue;
-      std::memcpy(before.data(), g_title.Host(kDevice), kDeviceSize), std::memcpy(scratch.data(), g_title.Host(kScratch), kScratchUsed);
-      CopyToNative();
-      PPCContext c{};
-      Registers(c, bits);
-      found = g_model->native(c, g_native.base, g_native, false);
-    }
-    CHECK(found);
-    if (!found) continue;
-    CopyToNative();
-    static uint64_t least_bits;
-    least_bits = bits;
-    const least_work::Work work = least_work::Find(
-        g_title, {{kDevice, kDeviceSize, true}, {kScratch, kScratchUsed, true}, {kCode, kCodeSize, true}, {kStackLow, kStackSize, false}},
-        kCommands, kScratch + kScratchUsed, [](void*) {
-          Ctx c{};
-          Registers(c, least_bits);
-          g_model->whole(c, g_title);
-          return c.r3.u64;
-        }, nullptr);
-    const least_work::Program least(g_title, work);
-    CHECK(work.steady && least.Ready());
-    if (!work.steady || !least.Ready()) continue;
-    // A batch of each side in turn, so that a change of the processor's speed falls on all of them.
-    std::vector<double> times[4];
-    const auto batch = [&](int side, const Memory& m, auto&& call) {
-      double spent = 0;
-      for (int i = 0; i < kBatch; ++i) {
-        std::memcpy(m.Host(kDevice), before.data(), kDeviceSize), std::memcpy(m.Host(kScratch), scratch.data(), 0x8000);
-        const auto from = std::chrono::steady_clock::now();
-        call();
-        spent += std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - from).count();
+  for (const BenchKind& n : kBenchKinds) {
+    double ceiling[2] = {1e30, 0}, gain[2] = {1e30, 0}, gap[2] = {1e30, 0};
+    int measured = 0;
+    for (int state = 0; state < states; ++state) {
+      static uint64_t bits;
+      bool found = false;
+      for (int tries = 0; tries < 4096 && !found; ++tries) {
+        State s;
+        s.dirty = n.dirty, s.mismatch = n.mismatch, s.patch = n.patch;
+        bits = Setup(s);
+        if (s.link_path != n.mismatch) continue;
+        OwnInstructions();
+        CopyToNative();
+        PPCContext c{};
+        Registers(c, bits);
+        found = g_model->native(c, g_native.base, g_native, false);
       }
-      times[side].push_back(spent / kBatch);
-    };
-    for (int done = 0; done < calls; done += kBatch) {
-      batch(0, g_title, [&] {
-        Ctx c{};
-        Registers(c, bits);
-        g_model->whole(c, g_title);
-      });
-      batch(1, g_native, [&] {
-        PPCContext c{};
-        Registers(c, bits);
-        g_model->native(c, g_native.base, g_native, false);
-      });
-      batch(2, g_title, [&] { least(); });
-      batch(3, g_native, [&] {
-        PPCContext c{};
-        Registers(c, bits);
-      });
+      CHECK(found);
+      if (!found) continue;
+      CopyToNative();
+      const uint32_t part = kVs + 0x500 + 872;
+      const uint32_t fetches = Get(part + 28), elements = Get(kPatch + 24), dwords = Get(kVs + 0x500 + 876) / 4,
+                     outputs = Get(part + 20) >> 5 & 0x1F;
+      const least_work::Work work = least_work::Find(
+          g_title, {{kDevice, kDeviceSize, true}, {kScratch, kScratchUsed, true}, {kCode, kCodeSize, true}, {kStackLow, kStackSize, false}},
+          kCommands, kScratch + kScratchUsed, [](void*) {
+            Ctx c{};
+            Registers(c, bits);
+            g_model->whole(c, g_title);
+            return c.r3.u64;
+          }, nullptr);
+      const least_work::Program least(g_title, work);
+      CHECK(work.steady && least.Ready());
+      if (!work.steady || !least.Ready()) continue;
+      const std::vector<Run> runs = RunsOf(g_title, work.written);
+      std::vector<Run> around;  // what the least work's 32-byte stores cover
+      for (uint32_t at : work.stores) around.push_back({at, {g_title.Host(at), g_title.Host(at) + 32}});
+      Ctx title{};
+      PPCContext native{};
+      Registers(title, bits), Registers(native, bits);
+      g_model->whole(title, g_title), g_model->native(native, g_native.base, g_native, false);
+      const uint64_t left = title.r3.u64;
+      CHECK(left == native.r3.u64 && !FirstDifference(false));
+      uint64_t wrong = 0;
+      std::vector<double> times[4];
+      const auto batch = [&](int side, const Memory& m, auto&& call) {
+        const auto from = std::chrono::steady_clock::now();
+        for (int i = 0; i < kBatch; ++i) {
+          for (const Run& r : runs) std::memcpy(m.Host(r.at), r.bytes.data(), r.bytes.size());
+          call();
+        }
+        times[side].push_back(std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - from).count() / kBatch);
+      };
+      for (int done = 0; done < calls; done += kBatch) {
+        batch(0, g_title, [&] {
+          title.r1.u64 = kStack, title.r3.u64 = kDevice, title.r4.u64 = bits;
+          g_model->whole(title, g_title);
+          wrong += title.r3.u64 != left;
+        });
+        batch(1, g_native, [&] {
+          native.r1.u64 = kStack, native.r3.u64 = kDevice, native.r4.u64 = bits;
+          g_model->native(native, g_native.base, g_native, false);
+          wrong += native.r3.u64 != left;
+        });
+        batch(2, g_title, [&] { least(); });
+        for (const Run& r : around) std::memcpy(g_title.Host(r.at), r.bytes.data(), r.bytes.size());
+        batch(3, g_title, [&] { std::atomic_signal_fence(std::memory_order_seq_cst); });
+      }
+      for (const Memory& m : {g_title, g_native})
+        for (const Run& r : runs) std::memcpy(m.Host(r.at), r.bytes.data(), r.bytes.size());
+      title.r3.u64 = native.r3.u64 = kDevice, title.r4.u64 = native.r4.u64 = bits;
+      g_model->whole(title, g_title), g_model->native(native, g_native.base, g_native, false);
+      CHECK(!wrong && !FirstDifference(false) && title.r3.u64 == left && native.r3.u64 == left);
+      const auto stats = [](std::vector<double>& out) {
+        std::sort(out.begin(), out.end());
+        double sum = 0;
+        for (double v : out) sum += v;
+        return std::vector<double>{sum / double(out.size()), out[out.size() / 2], out[out.size() * 9 / 10], out[out.size() * 99 / 100]};
+      };
+      const std::vector<double> own = stats(times[0]), fast = stats(times[1]), there = stats(times[2]), loop = stats(times[3]);
+      const std::pair<const char*, const std::vector<double>*> sides[] = {{"title", &own}, {"native", &fast}, {"the least work", &there}, {"the loop alone", &loop}};
+      for (const auto& [side, v] : sides)
+        std::printf("  %-24s %2d %-16s %8.1f %8.1f %8.1f %8.1f\n", n.name, state, side, (*v)[0], (*v)[1], (*v)[2], (*v)[3]);
+      const double alone = least.Fastest(), in_loop = there[1] - loop[1];
+      const double title_ns = own[1] - loop[1], native_ns = fast[1] - loop[1];
+      std::printf("  LEAST|%s|%08X|%s|%d|%u fetches, %u elements, %u dwords, %u outputs|read %zu words, %zu loads|written %zu words, "
+                  "%zu stores, %u bytes of PM4|%.2f ns alone, %.2f in the loop|title %.1f ns, at most %.1fx|native %.1f ns, %.2fx, "
+                  "%.1f times the least\n",
+                  g_model->title, g_model->function, n.name, state, fetches, elements, dwords, outputs, work.read.size(),
+                  work.loads.size(), work.written.size(), work.stores.size(), work.commands, alone, in_loop, title_ns,
+                  title_ns / alone, native_ns, title_ns / native_ns, native_ns / alone);
+      const auto widen = [](double (&range)[2], double v) { range[0] = std::min(range[0], v), range[1] = std::max(range[1], v); };
+      widen(ceiling, title_ns / alone), widen(gain, title_ns / native_ns), widen(gap, native_ns / alone);
+      ++measured;
     }
-    const auto stats = [](std::vector<double>& out) {
-      std::sort(out.begin(), out.end());
-      double sum = 0;
-      for (double v : out) sum += v;
-      return std::vector<double>{sum / double(out.size()), out[out.size() / 2], out[out.size() * 9 / 10], out[out.size() * 99 / 100]};
-    };
-    const std::vector<double> own = stats(times[0]), fast = stats(times[1]), least_there = stats(times[2]), clock = stats(times[3]);
-    const std::pair<const char*, const std::vector<double>*> sides[] = {{"title", &own}, {"native", &fast}, {"the least work", &least_there}, {"the clock and the registers", &clock}};
-    for (const auto& [side, v] : sides)
-      std::printf("  %-22s %-28s %8.1f %8.1f %8.1f %8.1f\n", n.name, side, (*v)[0], (*v)[1], (*v)[2], (*v)[3]);
-    const double alone = least.Fastest(), title = own[1] - clock[1], native = fast[1] - clock[1];
-    std::printf("  LEAST|%s|%08X|%s|read %zu words, %zu loads|written %zu words, %zu stores, %u bytes of PM4|%.2f ns|title %.1f ns, "
-                "at most %.1fx|native %.1f ns, %.1f times the least\n",
-                g_model->title, g_model->function, n.name, work.read.size(), work.loads.size(), work.written.size(),
-                work.stores.size(), work.commands, alone, title, title / alone, native, native / alone);
+    if (measured)
+      std::printf("  RANGE|%s|%08X|%s|%d states|at most %.1f to %.1fx|title / native %.2f to %.2fx|native %.1f to %.1f times the least\n",
+                  g_model->title, g_model->function, n.name, measured, ceiling[0], ceiling[1], gain[0], gain[1], gap[0], gap[1]);
   }
 }
 
@@ -758,7 +836,7 @@ bool Reserve(Memory& m, const std::vector<uint8_t>& image) {
 int main(int argc, char** argv) {
   const std::string title = argc > 1 ? argv[1] : "", mode = argc > 2 ? argv[2] : "";
   if (mode != "check" && mode != "control" && mode != "bench") {
-    std::printf("host_d3d_flush_shaders_tests <title>[/<module>] check | control | bench [calls]\n");
+    std::printf("host_d3d_flush_shaders_tests <title>[/<module>] check | control | bench [calls] [states]\n");
     return 2;
   }
   for (const D3dFlushShadersModel* m = kD3dFlushShadersModels; m->title; ++m)
@@ -793,7 +871,7 @@ int main(int argc, char** argv) {
   if (mode == "control") {
     Control();
   } else if (mode == "bench") {
-    Bench(std::clamp(argc > 3 ? std::atoi(argv[3]) : 100000, 2560, 4000000));
+    Bench(std::clamp(argc > 3 ? std::atoi(argv[3]) : 100000, 2560, 4000000), std::clamp(argc > 4 ? std::atoi(argv[4]) : 8, 1, 64));
   } else {
     // The fetches' swizzles, whose bit 0 is the only place the unset halfword the patch reads could show.
     for (uint32_t i = 0; i < 8; ++i) CHECK(!(g_title.Host(g_model->swizzles)[2 * i + 1] & 1));

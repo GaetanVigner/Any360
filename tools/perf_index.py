@@ -44,6 +44,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   symbols, with its lower bound (xdk_zlib_123_builds_tests_<title> bench; the other titles' files are the notes').
 - *bench.txt: the lines "<test>: <function>[, <case>]: <n> ns a call, <n> allocations and <n> bytes a call" the input and
   glyph tests print with --bench: no original to compare with.
+- times/flush-*.txt: the shader flush against each title's recompiled code (host_d3d_flush_shaders_tests <title> bench),
+  one row a kind of call, the medians of its states.
 - lionhead_huffman_bench_run*.txt: the Lionhead engine's Huffman block image decoders against the title's recompiled
   code through the ABI (lionhead_huffman_image_builds_tests_<title> bench), one row an image size.
 - lionhead_noise_shaping_bench_run*.txt: the Lionhead engine's dither and noise-shaping block against the title's
@@ -56,6 +58,7 @@ of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 """
 import json
 import re
+import statistics
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -443,6 +446,22 @@ def own_draw_rows(path):
             case = None
 
 
+# host_d3d_flush_shaders_tests <title> bench: a kind of call's states, each with the title's time and the native's.
+FLUSH_LEAST = re.compile(rf'^\s+LEAST\|(\w+)\|([0-9A-F]{{8}})\|([^|]+)\|\d+\|.*\|title {NUMBER} ns,[^|]*\|native {NUMBER} ns')
+
+
+def flush_rows(path):
+    kinds = {}
+    for line in path.read_text(encoding='utf-8-sig', errors='replace').splitlines():
+        m = FLUSH_LEAST.match(line)
+        if m:
+            title, address, kind, title_ns, ns = m.groups()
+            kinds.setdefault((f'D3D_FlushShaders ({title} {address})', kind), []).append((float(title_ns), float(ns)))
+    for key, states in kinds.items():
+        yield key, {'ns': statistics.median(ns for _, ns in states), 'bytes': None, 'allocs': None,
+                    'versus': "the title's code", 'versus_ns': statistics.median(title for title, _ in states)}
+
+
 SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows), ('host_d3d_limit_bench_run*.txt', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows), ('xdk_xaudio_mix_bench_run*.txt', crt_limit_rows),
@@ -455,7 +474,7 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('xdk_xmem_stream_run*.txt', abi_rows),
            ('*bench.txt', call_rows), ('lionhead_huffman_bench_run*.txt', abi_rows),
            ('lionhead_noise_shaping_bench_run*.txt', abi_rows), ('draws-[0-9]*.txt', own_draw_rows),
-           ('times/draws-[0-9]*.txt', own_draw_rows)]
+           ('times/draws-[0-9]*.txt', own_draw_rows), ('times/flush-*.txt', flush_rows)]
 
 
 def limit_rows(path):

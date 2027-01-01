@@ -77,7 +77,7 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `slw`, `srw`, `srawi` | X, opcode 31 | the low word shifted, 0 for amounts 32-63; `srawi` sets CA when a negative value loses one bits |
 | record forms (`.`) of the above | Rc = 1 | cr0 from the low word as a signed compare with 0, so from XER |
 | `sync` | X, opcode 31 | a full fence (a `lock or` of nothing on the stack): x86-64 alone lets a later load pass a store |
-| `dcbt`, `dcbf`, `lwsync`, `eieio` | X, opcode 31 | nothing (cache hints; x86-64's order covers both barriers, a compiler barrier is emitted) |
+| `dcbt`, `dcbf`, `dst`, `dstt`, `dstst`, `dststt`, `dss`, `dssall`, `lwsync`, `eieio`, `isync` | X, opcode 31 | nothing (cache and stream hints; for the barriers, `isync` included, x86-64's order covers them and a compiler barrier is emitted) |
 | `fmr`, `fneg`, `fabs`, `frsp` | X, opcode 63 | the bits, the sign flipped or cleared; rounded to single |
 | `fcmpu` | X, opcode 63 xo 0 | lt / gt / eq, so set when unordered (a NaN) |
 | `fadds`, `fsubs`, `fmuls`, `fdivs`, `fadd`, `fsub`, `fmul`, `fdiv` | A, opcodes 59 / 63 | the double result, rounded to single for the `s` forms |
@@ -112,7 +112,7 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `bnectr` (conditional `bcctr` without the count decrement) | XL, opcode 19 xo 528 | the condition of BO / BI, then the tail call above |
 | `blrl` | XL, opcode 19 xo 16, LK 1 | the old lr kept, lr set, then `ANY360_CPU_CALL_INDIRECT(ctx, base, old lr)` |
 | `lvx`, `stvx`, `lvx128`, `stvx128` | X opcode 31 xo 103 / 231; VX128_1 opcode 4 | the 16-byte block at (rA + rB) & ~15, its bytes reversed into the host register (`VectorMaskL`) |
-| `lvlx`, `lvrx`, `lvlx128`, `lvrx128` | X opcode 31 xo 519 / 551; VX128_1 | the bytes from the address to its block's end, then zeros (`lvlx`); zeros, then the bytes from the block's start up to the address (`lvrx`, all zeros when aligned) |
+| `lvlx`, `lvrx`, `lvlx128`, `lvrx128`, `lvlxl128`, `lvrxl128` | X opcode 31 xo 519 / 551; VX128_1 | the bytes from the address to its block's end, then zeros (`lvlx`); zeros, then the bytes from the block's start up to the address (`lvrx`, all zeros when aligned) |
 | `stvewx`, `stvewx128`, `stvlx`, `stvlx128` | X opcode 31 xo 199 / 647; VX128_1 | the element the address selects, at the address & ~3; the first bytes up to the block's end |
 | `vaddfp`, `vsubfp`, `vaddfp128`, `vsubfp128`, `vmulfp128` | VX opcode 4; VX128 opcode 5 | per element, flush mode on |
 | `vmaddfp`, `vnmsubfp`, `vmaddfp128`, `vmaddcfp128`, `vnmsubfp128` | VA opcode 4; VX128 opcode 5 | per element, rounded once (`Vmaddfp`: FMA3, or its emulation rounded to odd); `vnmsubfp` the sign of `vA * vC - vB` flipped; the 128 forms accumulate in vD (`vmaddcfp128`: vA * vD + vB) |
@@ -123,7 +123,7 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `vpermwi128`, `vrlimi128` | VX128_P / VX128_4 opcode 6 | elements picked by an 8-bit selector; vB rotated by whole elements and inserted where the 4-bit mask says |
 | `vsldoi`, `vsldoi128`, `vperm`, `vperm128` | VA opcode 4; VX128_5 opcode 4, VX128_2 opcode 5 | 16 bytes of vA then vB, from a byte offset or by a control vector (`PermEpi8`) |
 | `lvsl`, `lvsr` and their 128 forms | X opcode 31 xo 6 / 38; VX128_1 | the permute control for the address's low four bits (`VectorShiftTableL` / `R`) |
-| `stvrx`, `stvrx128` | X opcode 31 xo 679; VX128_1 | the last bytes of vS, from the block's start up to the address (none when aligned) |
+| `stvrx`, `stvrx128`, `stvrxl128` | X opcode 31 xo 679; VX128_1 | the last bytes of vS, from the block's start up to the address (none when aligned) |
 | `vspltisb`, `vspltish` | VX opcode 4 | a sign-extended 5-bit value in every byte or halfword |
 | `vrefp`, `vrsqrtefp` and their 128 forms | VX opcode 4; VX128_3 opcode 6 | 1 / x rounded once; the vector unit's reciprocal square root estimate table (`Vrsqrtefp`) |
 | `vmaxfp`, `vminfp` and their 128 forms | VX opcode 4; VX128 opcode 6 | the host's `maxps` / `minps` |
@@ -282,7 +282,7 @@ ReXGlue as expected only when a reference written apart from both (`float_refere
 
 Where the ISA leaves a result undefined, the translation gives the recompilation's, which the tests take as expected:
 the quotient of a division by zero or of the most negative value by -1 (0), the high words of `divw`, `divwu`,
-`mulhw`, `mulhwu`, `fctiw`, `fctiwz`, the bits of `mfocrf` outside its field (0). `fres` and `frsqrte` give the exact
+`mulhw`, `mulhwu`, `fctiw`, `fctiwz`, the bits of `mfocrf` outside its field (0). An `mtocrf` whose mask does not name exactly one field writes every field it names, as `mtcrf`. `fres` and `frsqrte` give the exact
 result rounded to single, an estimate the ISA allows (the console's own estimate tables give other values).
 
 

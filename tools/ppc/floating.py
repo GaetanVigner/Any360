@@ -103,7 +103,7 @@ def decode(instr):
     if op == 63 and not rc:
         xo, frc = (w >> 1) & 0x3FF, (w >> 6) & 31
         instr.fpu = True
-        if xo == 0 and not (w >> 21) & 3:
+        if xo in (0, 32) and not (w >> 21) & 3:
             return [f'ctx.cr{(w >> 23) & 7}.compare(ctx.f{ra}.f64, ctx.f{rb}.f64);']
         if xo == 12 and ra == 0:
             return [f'ctx.f{rd}.f64 = double(float(ctx.f{rb}.f64));']

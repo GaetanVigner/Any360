@@ -234,11 +234,41 @@ void AsyncRenderer::Swap(uint32_t frontbuffer, uint32_t width, uint32_t height, 
 
 void AsyncRenderer::Flush() { Publish(Reserve(sizeof(Header)), Op::kFlush, 0); }
 
+void AsyncRenderer::WaitUntilSeen(uint32_t value) {
+  const uint32_t p[2] = {value, 0};
+  uint8_t* at = Reserve(Align8(sizeof(Header) + sizeof(p)));
+  std::memcpy(at + sizeof(Header), p, sizeof(p));
+  Publish(at, Op::kWaitUntilSeen, sizeof(p));
+}
+
+void AsyncRenderer::SignalSeen(Signal signal, bool after_draws) {
+  const uint32_t p[2] = {uint32_t(signal), uint32_t(after_draws)};
+  uint8_t* at = Reserve(Align8(sizeof(Header) + sizeof(p)));
+  std::memcpy(at + sizeof(Header), p, sizeof(p));
+  Publish(at, Op::kSignalSeen, sizeof(p));
+}
+
 void AsyncRenderer::WhenDone(std::function<void()> action) {
   auto* held = new std::function<void()>(std::move(action));
   uint8_t* at = Reserve(Align8(sizeof(Header) + sizeof(held)));
   std::memcpy(at + sizeof(Header), &held, sizeof(held));
   Publish(at, Op::kWhenDone, sizeof(held));
+}
+
+void AsyncRenderer::WhenCopied(std::function<void()> action, bool after_draws) {
+  auto* held = new std::function<void()>(std::move(action));
+  const uint64_t after = after_draws;
+  uint8_t* at = Reserve(Align8(sizeof(Header) + sizeof(held) + sizeof(after)));
+  std::memcpy(at + sizeof(Header), &held, sizeof(held));
+  std::memcpy(at + sizeof(Header) + sizeof(held), &after, sizeof(after));
+  Publish(at, Op::kWhenCopied, sizeof(held) + sizeof(after));
+}
+
+void AsyncRenderer::SignalGiven(Signal signal, bool held) {
+  const uint32_t p[2] = {uint32_t(signal), uint32_t(held)};
+  uint8_t* at = Reserve(Align8(sizeof(Header) + sizeof(p)));
+  std::memcpy(at + sizeof(Header), p, sizeof(p));
+  Publish(at, Op::kSignal, sizeof(p));
 }
 
 void AsyncRenderer::Invalidate(uint32_t base, uint32_t size) {
@@ -369,11 +399,37 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
     case Op::kFlush:
       target_.Flush();
       break;
+    case Op::kWaitUntilSeen:
+    case Op::kSignalSeen: {
+      uint32_t p[2];
+      std::memcpy(p, payload, sizeof(p));
+      if (op == Op::kWaitUntilSeen) {
+        target_.WaitUntilSeen(p[0]);
+      } else {
+        target_.SignalSeen(Signal(p[0]), p[1] != 0);
+      }
+      break;
+    }
     case Op::kWhenDone: {
       std::function<void()>* held;
       std::memcpy(&held, payload, sizeof(held));
       target_.WhenDone(std::move(*held));
       delete held;
+      break;
+    }
+    case Op::kWhenCopied: {
+      std::function<void()>* held;
+      std::memcpy(&held, payload, sizeof(held));
+      uint64_t after;
+      std::memcpy(&after, payload + sizeof(held), sizeof(after));
+      target_.WhenCopied(std::move(*held), after != 0);
+      delete held;
+      break;
+    }
+    case Op::kSignal: {
+      uint32_t p[2];
+      std::memcpy(p, payload, sizeof(p));
+      target_.SignalGiven(Signal(p[0]), p[1] != 0);
       break;
     }
     case Op::kInvalidate: {

@@ -127,6 +127,8 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     CHECK(OnOffSetting("", true, known) && known && !OnOffSetting("", false, known) && known);
     CHECK(OnOffSetting("yes", true, known) && !known && !OnOffSetting("yes", false, known) && !known);
     CHECK(GuestMsaaOneSampleSetting().empty());
+    CHECK(!CountWaitsSetting());
+    CHECK(WaitUntilIdleSetting().empty());
   }
   {  // the scale and MSAA settings over the title's choice: 0 and a value they do not take leave it
     bool known = false;

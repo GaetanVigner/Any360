@@ -1,0 +1,20 @@
+| run | capture | card | runs | medians | change | p |
+|---|---|---|---|---|---|---|
+| off | Crackdown_captures_interior | NVIDIA | 8/8, higher in 4 of 8 pairs | 7.04 / 7.00 | -0.6% | 1.000 |
+| off | Crackdown_captures_interior | Radeon | 8/8, higher in 7 of 8 pairs | 49.88 / 50.01 | +0.3% | 0.234 |
+| off | FarCry3_captures_fc3-0.1.1450_trails | NVIDIA | 8/8, higher in 3 of 8 pairs | 16.10 / 15.96 | -0.9% | 0.878 |
+| off | FarCry3_captures_fc3-0.1.1450_trails | Radeon | 8/8, higher in 4 of 8 pairs | 56.89 / 56.84 | -0.1% | 0.959 |
+| on | Crackdown_captures_city | NVIDIA | 8/8, higher in 5 of 8 pairs | 6.83 / 6.80 | -0.4% | 0.936 |
+| on | Crackdown_captures_city | Radeon | 8/8, higher in 4 of 8 pairs | 51.49 / 51.70 | +0.4% | 0.317 |
+| on | Crackdown_captures_interior | NVIDIA | 8/8, higher in 6 of 8 pairs | 7.10 / 7.25 | +2.1% | 0.028 |
+| on | Crackdown_captures_interior | Radeon | 8/8, higher in 2 of 8 pairs | 50.75 / 50.69 | -0.1% | 0.721 |
+| on | FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025 | NVIDIA | 8/8, higher in 3 of 8 pairs | 21.20 / 20.34 | -4.0% | 0.195 |
+| on | FarCry3_captures_fc3-0.1.1025_fc3_ingame_0.1.1025 | Radeon | 8/8, higher in 2 of 8 pairs | 65.50 / 64.19 | -2.0% | 0.105 |
+| on | FarCry3_captures_fc3-0.1.1450_trails | NVIDIA | 8/8, higher in 1 of 8 pairs | 18.92 / 18.47 | -2.3% | 0.382 |
+| on | FarCry3_captures_fc3-0.1.1450_trails | Radeon | 8/8, higher in 3 of 8 pairs | 59.50 / 59.39 | -0.2% | 0.425 |
+| on | Split-Second_captures_ss_mainmenu_0.1.761_natives_off | NVIDIA | 8/8, higher in 6 of 8 pairs | 7.86 / 7.99 | +1.6% | 0.798 |
+| on | Split-Second_captures_ss_mainmenu_0.1.761_natives_off | Radeon | 8/8, higher in 5 of 8 pairs | 42.10 / 42.01 | -0.2% | 0.645 |
+| on | Split-Second_captures_ss_race | NVIDIA | 8/8, higher in 3 of 8 pairs | 43.93 / 43.14 | -1.8% | 0.234 |
+| on | Split-Second_captures_ss_race | Radeon | 8/8, higher in 4 of 8 pairs | 133.79 / 134.11 | +0.2% | 0.959 |
+| on | TDU_captures_drive | NVIDIA | 3/5, fast mode only (slow runs left out: 5 and 3) | 10.55 / 10.85 | +2.8% | 0.571 |
+| on | TDU_captures_drive | Radeon | 8/8, higher in 4 of 8 pairs | 63.03 / 62.95 | -0.1% | 1.000 |

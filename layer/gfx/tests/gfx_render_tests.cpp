@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <map>
+#include <memory>
 #include <cstring>
 #include <filesystem>
 #include <chrono>
@@ -275,6 +276,213 @@ void TestMemoryRefused(vk::Device& device) {
   CHECK(total() == before);
 }
 
+// A small resolve and then WAIT_UNTIL (idle and clean): kSize x kSize of (x, y) in a colour target's format at `resolved`.
+struct SmallResolve {
+  const char* name;
+  uint32_t target, dest, endian;
+  float x, y;
+  void Put(Scene& s, uint32_t resolved, uint32_t wait = 1u << 17) const {
+    constexpr uint32_t rectangle = kVertices + 0x800;
+    const float corners[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      for (uint32_t c = 0; c < 2; ++c) SetBig(rectangle + 8 * i + 4 * c, Bits(corners[i][c]));
+    }
+    s.Defaults();
+    s.Reg(0x2001, target << 16 | 1536);
+    s.Vertices(0);
+    s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(x), Bits(y), Bits(0.0f), Bits(1.0f)});
+    s.DrawAuto(kTriangleStrip, 4);
+    s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rectangle | 3, 2u | 6u << 2});
+    s.Put({Type0(0x2318, 4), 0u, resolved, kSize | kSize << 16, endian | dest << 7});
+    s.Reg(0x2208, 6);
+    s.DrawAuto(8, 3);
+    s.Reg(0x2208, 4);
+    s.Reg(reg::WAIT_UNTIL, wait);
+  }
+};
+
+// The counts of SetCountWaits, the batches held 200 ms after their submission: a request with a small k_32_FLOAT resolve on
+// its way, the interrupt and memory write given at once early, the fence behind the batch not; once it has landed, none; a
+// k_16_16_FLOAT resolve kept on the GPU; no resolve; the report's line. Straight and through the asynchronous renderer.
+void TestCountWaits(vk::Device& device) {
+  const SmallResolve written{"k_32_FLOAT", 14, 36, 2, -1234.5f, 0.0f}, kept{"k_16_16_FLOAT", 6, 31, 1, 1.5f, -0.25f};
+  for (const bool threaded : {false, true}) {
+    std::memset(g_memory, 0, kMemory);
+    vk::VulkanRenderer renderer(device, g_memory, kMemory);
+    CHECK(renderer.Initialize());
+    renderer.SetFencesWhenCaptured(false);
+    renderer.SetCountWaits(true);
+    CommandProcessor cp(g_memory);
+    std::unique_ptr<AsyncRenderer> async;
+    if (threaded) async = std::make_unique<AsyncRenderer>(cp, renderer);
+    cp.SetRenderer(threaded ? static_cast<Renderer*>(async.get()) : &renderer);
+    cp.SetWritesAfterDraws(false);
+    cp.SetCountWaits(true);
+    cp.SetInterruptHandler([](uint32_t, uint32_t) {});
+    cp.InitializeRingBuffer({}, kRing, 12);
+    Scene s{cp};
+    WriteQuad(0, 0.5f);
+    s.Shader(0, t::BuildFetchPositionShader());
+    s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+    renderer.SetCompletionDelay(std::chrono::milliseconds(200));
+    const auto signals = [&] {
+      s.Put({Type3(pm4::MEM_WRITE, 2), 0xD0000 | 2, 0x600D, Type3(pm4::INTERRUPT, 1), 4, Type3(pm4::INTERRUPT, 1), 4});
+      s.Put({Type3(pm4::EVENT_WRITE_SHD, 3), 0x14, 0xD0004 | 2, 0xF00D});
+      s.Run();
+    };
+    const auto land = [&] {
+      if (async) async->Drain();
+      renderer.Flush();
+      renderer.WaitIdle();
+    };
+    const vk::RendererStats start = renderer.stats();
+    written.Put(s, 0xE0000);
+    signals();
+    land();
+    s.Reg(reg::WAIT_UNTIL, 1u << 17);  // landed
+    signals();
+    land();
+    const vk::RendererStats first = renderer.stats();
+    CHECK(first.wait_until[0].value == 1u << 17 && first.wait_until[0].count == 2);
+    CHECK(first.wait_until[0].on_its_way == 1 && first.wait_until[0].kept == 0);
+    CHECK(first.early_signals[0] == 1 && first.early_signals[1] == 1 && first.early_signals[2] == 0);
+    CHECK(first.kept_signals[0] == 0 && first.kept_signals[1] == 0 && first.kept_signals[2] == 0);
+    kept.Put(s, 0xE8000, 1u << 17 | 1u << 15);
+    signals();
+    signals();  // counted once
+    land();
+    s.Reg(reg::WAIT_UNTIL, 1u << 17);  // none since
+    signals();
+    land();
+    const vk::RendererStats second = renderer.stats();
+    CHECK(second.wait_until[1].value == (1u << 17 | 1u << 15) && second.wait_until[1].count == 1);
+    CHECK(second.wait_until[1].on_its_way == 0 && second.wait_until[1].kept == 1);
+    CHECK(second.wait_until[0].count == 3 && second.wait_until[0].on_its_way == 1 && second.wait_until[0].kept == 0);
+    for (uint32_t k = 0; k < 3; ++k) CHECK(second.kept_signals[k] == 1 && second.early_signals[k] == first.early_signals[k]);
+    for (uint32_t i = 0; i < 9; ++i) s.Reg(reg::WAIT_UNTIL, 1u << i);  // more values than are kept apart
+    s.Run();
+    land();
+    const vk::RendererStats third = renderer.stats();
+    CHECK(third.wait_until[6].value == 1u << 4 && third.wait_until[7].count == 4);
+    const std::string line = vk::WaitUntilReport(first, start, 1.0);
+    std::printf("gfx_render_tests: %s: %s\n", threaded ? "asynchronous" : "straight", line.c_str());
+    CHECK(line.find("00020000 2.00 (small resolve on its way 1.00, kept on the GPU 0.00)") != std::string::npos);
+    CHECK(line.find("interrupt 1.00 / 0.00, memory write 1.00 / 0.00, fence 0.00 / 0.00") != std::string::npos);
+    CHECK(vk::WaitUntilReport(first, first, 1.0).ends_with(" none"));
+    CHECK(renderer.stats().failed == 0 && renderer.stats().skipped == 0);
+    cp.SetRenderer(nullptr);
+  }
+  std::memset(g_memory, 0, kMemory);
+}
+
+// A small resolve on its way, the stream's wait for the 3D engine (WAIT_UNTIL, idle and clean), then a memory write, an
+// interrupt and a fence, as Far Cry 3's callback: its texels are in guest memory when the interrupt comes and when the
+// fence is seen, the batch held 200 ms after its submission (SetCompletionDelay). Without SetWaitUntilIdle they are not
+// there at the interrupt; with SetCountWaits the log says so, without it nothing is followed. k_32_FLOAT is written back either way; k_16_16_FLOAT and k_16_16 only with
+// SetSmallCopiesWritten. Straight and through the asynchronous renderer.
+void TestWaitUntilIdle(vk::Device& device) {
+  enum Mode { kOff, kCounted, kKept };
+  static const char* const kModes[] = {"off", "counted", "the wait kept"};
+  struct Format {
+    SmallResolve resolve;
+    uint32_t word;
+  };
+  const Format formats[] = {{{"k_32_FLOAT", 14, 36, 2, -1234.5f, 0.0f}, Bits(-1234.5f)},
+                            {{"k_16_16_FLOAT", 6, 31, 1, 1.5f, -0.25f}, 0x3E00B400u},
+                            {{"k_16_16", 4, 25, 1, 32.0f, -32.0f}, 0x7FFF8001u}};
+  for (const bool threaded : {false, true}) {
+    std::memset(g_memory, 0, kMemory);
+    std::mutex log_mutex;
+    std::vector<std::string> log;
+    vk::VulkanRenderer renderer(device, g_memory, kMemory);
+    CHECK(renderer.Initialize());
+    renderer.SetStallLog([&](const std::string& line) {
+      std::lock_guard lock(log_mutex);
+      log.push_back(line);
+    });
+    CommandProcessor cp(g_memory);
+    std::unique_ptr<AsyncRenderer> async;
+    if (threaded) async = std::make_unique<AsyncRenderer>(cp, renderer);
+    cp.SetRenderer(threaded ? static_cast<Renderer*>(async.get()) : &renderer);
+    cp.SetWritesAfterDraws(false);
+    cp.InitializeRingBuffer({}, kRing, 12);
+    Scene s{cp};
+    WriteQuad(0, 0.5f);
+    s.Shader(0, t::BuildFetchPositionShader());
+    s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+    renderer.SetCompletionDelay(std::chrono::milliseconds(200));
+    uint32_t number = 0;
+    for (const Format& format : formats) {
+      for (const Mode mode : {kOff, kCounted, kKept}) {
+        const bool on = mode == kKept;
+        const uint32_t resolved = 0xE0000 + 0x8000 * number, marker = 0xD0000 + 16 * number, fence = marker + 4;
+        ++number;
+        std::memset(g_memory + resolved, 0xCD, kSize * kSize * 4);
+        cp.SetWaitUntilIdle(on);
+        renderer.SetSmallCopiesWritten(on);
+        cp.SetCountWaits(mode == kCounted);
+        renderer.SetCountWaits(mode == kCounted);
+        const uint32_t held_before = renderer.stats().signals_held;
+        const auto wrong = [&] {
+          uint32_t n = 0;
+          for (uint32_t y = 0; y < kSize; ++y) {
+            for (uint32_t x = 0; x < kSize; ++x) {
+              const uint8_t* p = g_memory + resolved + vk::TiledOffset2D(int32_t(x), int32_t(y), kSize, 2);
+              n += (uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]) != format.word;
+            }
+          }
+          return n;
+        };
+        const auto load = [&](uint32_t address) {
+          return std::byteswap(std::atomic_ref<uint32_t>(*reinterpret_cast<uint32_t*>(g_memory + address)).load());
+        };
+        std::atomic<uint32_t> interrupts{0}, at_interrupt{0}, marked{0};
+        cp.SetInterruptHandler([&](uint32_t, uint32_t) {
+          at_interrupt = wrong();
+          marked = load(marker) == 0x600D;
+          ++interrupts;
+        });
+        format.resolve.Put(s, resolved, reg::WAIT_UNTIL_3D_IDLECLEAN);
+        s.Put({Type3(pm4::MEM_WRITE, 2), marker | 2, 0x600D, Type3(pm4::INTERRUPT, 1), 4});
+        s.Put({Type3(pm4::EVENT_WRITE_SHD, 3), 0x14, fence | 2, 0xF00D});
+        s.Run();
+        const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while ((load(fence) != 0xF00D || !interrupts) && std::chrono::steady_clock::now() < limit) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        const uint32_t at_fence = wrong();
+        CHECK(load(fence) == 0xF00D && interrupts == 1 && marked == 1);
+        if (async) async->Drain();
+        renderer.WaitIdle();
+        const uint32_t at_end = wrong();
+        const uint32_t held = renderer.stats().signals_held - held_before;
+        uint32_t told = 0;
+        {
+          char address[48];
+          std::snprintf(address, sizeof(address), "format %u at %08X:", format.resolve.dest, resolved);
+          std::lock_guard lock(log_mutex);
+          for (const std::string& line : log) told += line.find("small resolve 64x64") != std::string::npos &&
+                                                      line.find(address) != std::string::npos;
+        }
+        std::printf("gfx_render_tests: small %s resolve, %s, %s: %u wrong texels at the interrupt, %u at the fence, "
+                    "%u at the end, %u signals held, %u lines in the log\n", format.resolve.name,
+                    threaded ? "asynchronous" : "straight", kModes[mode], at_interrupt.load(), at_fence, at_end, held, told);
+        if (on) {
+          CHECK(at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0);
+        } else {
+          CHECK(at_interrupt == kSize * kSize && told == (mode == kCounted ? 1u : 0u) && held == 0);
+          CHECK(at_end == (format.resolve.dest == 36 ? 0 : kSize * kSize));
+        }
+      }
+    }
+    CHECK(renderer.stats().failed == 0 && renderer.stats().skipped == 0);
+    renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+    cp.SetInterruptHandler([](uint32_t, uint32_t) {});
+    cp.SetRenderer(nullptr);
+  }
+  std::memset(g_memory, 0, kMemory);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -297,6 +505,8 @@ int main(int argc, char** argv) {
   }
   TestUnsampleableFormats(device);
   TestMemoryRefused(device);
+  TestCountWaits(device);
+  TestWaitUntilIdle(device);
   vk::VulkanRenderer renderer(device, g_memory, kMemory);
   CHECK(renderer.Initialize());
   // A lost device's fault (its address and the allocation it is in or near, ANY360_GPU_CHECKPOINTS=1 for the names)

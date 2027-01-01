@@ -1,0 +1,207 @@
+gta4 829DAD70, ns a call: average, median, 10% low, 1% low over batches of 256; 50000 calls, 8 states a kind
+  no dirty bit              0 title                47.2     46.5     50.4     50.8
+  no dirty bit              0 native               30.9     30.9     31.2     41.0
+  no dirty bit              0 the least work        5.8      5.9      5.9      6.2
+  no dirty bit              0 the loop alone        2.4      2.3      2.3      2.7
+  LEAST|gta4|829DAD70|no dirty bit|0|9 fetches, 1 elements, 114 dwords, 4 outputs|read 12 words, 6 loads|written 9 words, 2 stores, 32 bytes of PM4|1.81 ns alone, 3.52 in the loop|title 44.1 ns, at most 24.4x|native 28.5 ns, 1.55x, 15.8 times the least
+  no dirty bit              1 title                60.3     61.3     61.7     74.2
+  no dirty bit              1 native               46.6     46.1     46.5     62.5
+  no dirty bit              1 the least work        6.2      6.2      6.2      6.6
+  no dirty bit              1 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|gta4|829DAD70|no dirty bit|1|15 fetches, 8 elements, 189 dwords, 3 outputs|read 17 words, 9 loads|written 22 words, 4 stores, 84 bytes of PM4|2.15 ns alone, 3.91 in the loop|title 59.0 ns, at most 27.5x|native 43.8 ns, 1.35x, 20.4 times the least
+  no dirty bit              2 title                57.8     57.0     59.0     85.5
+  no dirty bit              2 native               44.9     44.5     46.1     68.8
+  no dirty bit              2 the least work        7.2      7.0      7.4      9.0
+  no dirty bit              2 the loop alone        5.2      5.1      5.5      7.8
+  LEAST|gta4|829DAD70|no dirty bit|2|2 fetches, 2 elements, 321 dwords, 3 outputs|read 14 words, 8 loads|written 20 words, 5 stores, 72 bytes of PM4|4.05 ns alone, 1.95 in the loop|title 52.0 ns, at most 12.8x|native 39.5 ns, 1.32x, 9.7 times the least
+  no dirty bit              3 title                57.0     56.6     59.8     78.5
+  no dirty bit              3 native               43.8     43.0     44.1     66.8
+  no dirty bit              3 the least work        7.3      7.0      7.4      9.0
+  no dirty bit              3 the loop alone        5.1      5.1      5.1      7.4
+  LEAST|gta4|829DAD70|no dirty bit|3|8 fetches, 1 elements, 192 dwords, 2 outputs|read 13 words, 8 loads|written 20 words, 5 stores, 72 bytes of PM4|4.10 ns alone, 1.95 in the loop|title 51.6 ns, at most 12.6x|native 37.9 ns, 1.36x, 9.2 times the least
+  no dirty bit              4 title               136.9     51.6     62.5     97.3
+  no dirty bit              4 native               39.3     37.1     39.1     65.2
+  no dirty bit              4 the least work        8.6      9.4      9.8     10.5
+  no dirty bit              4 the loop alone        6.3      7.0      7.4      8.6
+  LEAST|gta4|829DAD70|no dirty bit|4|24 fetches, 2 elements, 381 dwords, 0 outputs|read 9 words, 6 loads|written 16 words, 5 stores, 52 bytes of PM4|4.74 ns alone, 2.34 in the loop|title 44.5 ns, at most 9.4x|native 30.1 ns, 1.48x, 6.4 times the least
+  no dirty bit              5 title                56.9     54.3     67.2     97.7
+  no dirty bit              5 native               45.4     42.6     52.7     70.3
+  no dirty bit              5 the least work        7.3      7.0      8.6     14.1
+  no dirty bit              5 the loop alone        4.0      3.9      4.3      7.4
+  LEAST|gta4|829DAD70|no dirty bit|5|0 fetches, 0 elements, 237 dwords, 3 outputs|read 10 words, 7 loads|written 20 words, 5 stores, 72 bytes of PM4|4.00 ns alone, 3.12 in the loop|title 50.4 ns, at most 12.6x|native 38.7 ns, 1.30x, 9.7 times the least
+  no dirty bit              6 title                58.1     55.9     56.2    102.3
+  no dirty bit              6 native               48.1     46.9     47.3     82.0
+  no dirty bit              6 the least work        7.4      7.0      7.4     14.5
+  no dirty bit              6 the loop alone        5.2      5.1      5.1      7.8
+  LEAST|gta4|829DAD70|no dirty bit|6|27 fetches, 7 elements, 375 dwords, 1 outputs|read 12 words, 8 loads|written 23 words, 5 stores, 84 bytes of PM4|4.05 ns alone, 1.95 in the loop|title 50.8 ns, at most 12.5x|native 41.8 ns, 1.21x, 10.3 times the least
+  no dirty bit              7 title                34.2     34.0     34.4     44.5
+  no dirty bit              7 native               23.6     23.0     23.4     48.0
+  no dirty bit              7 the least work        1.6      1.6      1.6      2.0
+  no dirty bit              7 the loop alone        0.3      0.4      0.4      0.4
+  LEAST|gta4|829DAD70|no dirty bit|7|9 fetches, 8 elements, 153 dwords, 4 outputs|read 7 words, 4 loads|written 0 words, 0 stores, 0 bytes of PM4|1.56 ns alone, 1.17 in the loop|title 33.6 ns, at most 21.5x|native 22.7 ns, 1.48x, 14.5 times the least
+  RANGE|gta4|829DAD70|no dirty bit|8 states|at most 9.4 to 27.5x|title / native 1.21 to 1.55x|native 6.4 to 20.4 times the least
+  shader control            0 title                48.1     47.7     48.0     66.8
+  shader control            0 native               27.4     27.0     27.3     43.0
+  shader control            0 the least work        4.1      3.9      4.3      4.3
+  shader control            0 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|gta4|829DAD70|shader control|0|26 fetches, 8 elements, 294 dwords, 4 outputs|read 8 words, 5 loads|written 1 words, 1 stores, 0 bytes of PM4|1.56 ns alone, 1.56 in the loop|title 45.3 ns, at most 29.0x|native 24.6 ns, 1.84x, 15.8 times the least
+  shader control            1 title                74.3     73.0     73.4    105.1
+  shader control            1 native               51.8     51.6     52.0     69.5
+  shader control            1 the least work        7.3      7.0      7.4     14.1
+  shader control            1 the loop alone        5.2      5.1      5.1      7.8
+  LEAST|gta4|829DAD70|shader control|1|1 fetches, 5 elements, 114 dwords, 3 outputs|read 16 words, 10 loads|written 23 words, 5 stores, 84 bytes of PM4|2.54 ns alone, 1.95 in the loop|title 68.0 ns, at most 26.8x|native 46.5 ns, 1.46x, 18.3 times the least
+  shader control            2 title                65.7     65.2     65.6     98.0
+  shader control            2 native               39.9     39.5     39.5     55.1
+  shader control            2 the least work        7.2      7.0      7.4      9.0
+  shader control            2 the loop alone        5.1      5.1      5.1      7.4
+  LEAST|gta4|829DAD70|shader control|2|27 fetches, 2 elements, 351 dwords, 3 outputs|read 16 words, 9 loads|written 13 words, 4 stores, 44 bytes of PM4|4.10 ns alone, 1.95 in the loop|title 60.2 ns, at most 14.7x|native 34.4 ns, 1.75x, 8.4 times the least
+  shader control            3 title                66.5     66.4     66.8     84.8
+  shader control            3 native               43.8     43.0     43.4     80.5
+  shader control            3 the least work        7.2      7.0      7.4      9.0
+  shader control            3 the loop alone        5.2      5.1      5.1     10.2
+  LEAST|gta4|829DAD70|shader control|3|13 fetches, 5 elements, 237 dwords, 1 outputs|read 11 words, 8 loads|written 17 words, 4 stores, 60 bytes of PM4|5.57 ns alone, 1.95 in the loop|title 61.3 ns, at most 11.0x|native 37.9 ns, 1.62x, 6.8 times the least
+  shader control            4 title                49.1     48.4     49.2     75.0
+  shader control            4 native               27.6     27.0     27.3     53.5
+  shader control            4 the least work        5.1      5.1      5.1      5.5
+  shader control            4 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|gta4|829DAD70|shader control|4|18 fetches, 1 elements, 135 dwords, 1 outputs|read 7 words, 6 loads|written 1 words, 1 stores, 0 bytes of PM4|4.05 ns alone, 2.73 in the loop|title 46.1 ns, at most 11.4x|native 24.6 ns, 1.87x, 6.1 times the least
+  shader control            5 title                52.4     52.3     52.7     66.4
+  shader control            5 native               28.2     28.1     28.5     28.9
+  shader control            5 the least work        4.0      3.9      4.3      4.3
+  shader control            5 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|gta4|829DAD70|shader control|5|11 fetches, 4 elements, 249 dwords, 1 outputs|read 8 words, 5 loads|written 1 words, 1 stores, 0 bytes of PM4|1.56 ns alone, 1.56 in the loop|title 50.0 ns, at most 32.0x|native 25.8 ns, 1.94x, 16.5 times the least
+  shader control            6 title                52.4     52.0     52.3     73.4
+  shader control            6 native               29.2     28.9     29.3     43.0
+  shader control            6 the least work        7.1      7.0      7.0      9.0
+  shader control            6 the loop alone        5.1      5.1      5.1      7.4
+  LEAST|gta4|829DAD70|shader control|6|13 fetches, 0 elements, 306 dwords, 8 outputs|read 10 words, 7 loads|written 2 words, 2 stores, 0 bytes of PM4|4.10 ns alone, 1.95 in the loop|title 46.9 ns, at most 11.4x|native 23.8 ns, 1.97x, 5.8 times the least
+  shader control            7 title                59.1     58.2     60.5     81.6
+  shader control            7 native               36.1     35.5     37.1     48.4
+  shader control            7 the least work        7.0      6.2      6.2     10.5
+  shader control            7 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|gta4|829DAD70|shader control|7|14 fetches, 1 elements, 342 dwords, 5 outputs|read 12 words, 8 loads|written 11 words, 3 stores, 40 bytes of PM4|1.90 ns alone, 3.91 in the loop|title 55.9 ns, at most 29.3x|native 33.2 ns, 1.68x, 17.4 times the least
+  RANGE|gta4|829DAD70|shader control|8 states|at most 11.0 to 32.0x|title / native 1.46 to 1.97x|native 5.8 to 18.3 times the least
+  both shaders              0 title               113.0    111.7    114.1    142.2
+  both shaders              0 native               93.7     92.6     93.8    134.8
+  both shaders              0 the least work       14.7     14.5     14.8     21.5
+  both shaders              0 the loop alone       11.7     11.7     11.7     16.4
+  LEAST|gta4|829DAD70|both shaders|0|19 fetches, 2 elements, 150 dwords, 2 outputs|read 33 words, 13 loads|written 38 words, 10 stores, 120 bytes of PM4|5.27 ns alone, 2.73 in the loop|title 100.0 ns, at most 19.0x|native 80.9 ns, 1.24x, 15.3 times the least
+  both shaders              1 title               132.9    131.2    133.2    163.3
+  both shaders              1 native              126.3    125.0    126.2    159.0
+  both shaders              1 the least work       18.1     17.2     20.3     21.1
+  both shaders              1 the loop alone       14.6     13.7     17.2     18.4
+  LEAST|gta4|829DAD70|both shaders|1|20 fetches, 0 elements, 309 dwords, 7 outputs|read 42 words, 16 loads|written 56 words, 13 stores, 188 bytes of PM4|6.30 ns alone, 3.52 in the loop|title 117.6 ns, at most 18.7x|native 111.3 ns, 1.06x, 17.7 times the least
+  both shaders              2 title               105.4    103.5    106.6    133.6
+  both shaders              2 native               93.7     92.2     94.1    128.5
+  both shaders              2 the least work        9.4      9.0     10.2     28.1
+  both shaders              2 the loop alone        6.8      6.2      7.8      7.8
+  LEAST|gta4|829DAD70|both shaders|2|29 fetches, 7 elements, 123 dwords, 2 outputs|read 35 words, 12 loads|written 27 words, 6 stores, 88 bytes of PM4|2.54 ns alone, 2.73 in the loop|title 97.3 ns, at most 38.3x|native 85.9 ns, 1.13x, 33.8 times the least
+  both shaders              3 title               110.2     90.6    149.2    158.2
+  both shaders              3 native               86.9     71.1    115.2    124.2
+  both shaders              3 the least work       14.4     14.1     15.2     32.0
+  both shaders              3 the loop alone       11.1     10.5     12.5     12.5
+  LEAST|gta4|829DAD70|both shaders|3|23 fetches, 1 elements, 342 dwords, 2 outputs|read 28 words, 13 loads|written 17 words, 7 stores, 40 bytes of PM4|3.17 ns alone, 3.52 in the loop|title 80.1 ns, at most 25.2x|native 60.5 ns, 1.32x, 19.1 times the least
+  both shaders              4 title               116.9    116.0    119.5    144.1
+  both shaders              4 native               95.5     93.4     96.5    134.0
+  both shaders              4 the least work       12.1     12.1     12.1     12.9
+  both shaders              4 the loop alone        9.4      9.4      9.4     10.2
+  LEAST|gta4|829DAD70|both shaders|4|6 fetches, 4 elements, 408 dwords, 4 outputs|read 49 words, 16 loads|written 31 words, 7 stores, 88 bytes of PM4|4.88 ns alone, 2.73 in the loop|title 106.6 ns, at most 21.8x|native 84.0 ns, 1.27x, 17.2 times the least
+  both shaders              5 title               116.6    107.4    108.2    123.0
+  both shaders              5 native              104.2     96.1     96.9    110.9
+  both shaders              5 the least work       15.5     15.2     15.6     25.4
+  both shaders              5 the loop alone       12.5     12.5     12.5     18.0
+  LEAST|gta4|829DAD70|both shaders|5|3 fetches, 8 elements, 144 dwords, 2 outputs|read 35 words, 12 loads|written 29 words, 8 stores, 88 bytes of PM4|2.78 ns alone, 2.73 in the loop|title 94.9 ns, at most 34.1x|native 83.6 ns, 1.14x, 30.0 times the least
+  both shaders              6 title               115.7    114.8    115.6    138.7
+  both shaders              6 native               85.4     84.0     84.4    118.4
+  both shaders              6 the least work       12.0     12.1     12.1     12.5
+  both shaders              6 the loop alone        9.4      9.4      9.4      9.8
+  LEAST|gta4|829DAD70|both shaders|6|4 fetches, 3 elements, 342 dwords, 5 outputs|read 48 words, 16 loads|written 27 words, 7 stores, 72 bytes of PM4|4.93 ns alone, 2.73 in the loop|title 105.5 ns, at most 21.4x|native 74.6 ns, 1.41x, 15.1 times the least
+  both shaders              7 title               138.9    137.1    138.7    185.5
+  both shaders              7 native              131.9    130.9    132.4    159.4
+  both shaders              7 the least work       20.8     20.7     20.7     21.1
+  both shaders              7 the loop alone       17.9     17.2     17.6     46.9
+  LEAST|gta4|829DAD70|both shaders|7|20 fetches, 3 elements, 378 dwords, 2 outputs|read 43 words, 16 loads|written 60 words, 14 stores, 204 bytes of PM4|6.54 ns alone, 3.52 in the loop|title 119.9 ns, at most 18.3x|native 113.7 ns, 1.05x, 17.4 times the least
+  RANGE|gta4|829DAD70|both shaders|8 states|at most 18.3 to 38.3x|title / native 1.05 to 1.41x|native 15.1 to 33.8 times the least
+  both shaders, copy busy   0 title              1129.9   1052.3   1088.7   1203.9
+  both shaders, copy busy   0 native              282.6    279.7    291.4    394.1
+  both shaders, copy busy   0 the least work       22.2     21.9     22.3     38.3
+  both shaders, copy busy   0 the loop alone       12.0     11.7     12.1     15.2
+  LEAST|gta4|829DAD70|both shaders, copy busy|0|16 fetches, 6 elements, 267 dwords, 3 outputs|read 351 words, 60 loads|written 323 words, 45 stores, 1252 bytes of PM4|14.36 ns alone, 10.16 in the loop|title 1040.6 ns, at most 72.5x|native 268.0 ns, 3.88x, 18.7 times the least
+  both shaders, copy busy   1 title               774.3    762.1    793.8   1123.8
+  both shaders, copy busy   1 native              326.4    177.3    195.7  13828.9
+  both shaders, copy busy   1 the least work       28.1     27.7     28.5     44.5
+  both shaders, copy busy   1 the loop alone       12.2     11.7     12.1     21.9
+  LEAST|gta4|829DAD70|both shaders, copy busy|1|5 fetches, 7 elements, 414 dwords, 7 outputs|read 470 words, 76 loads|written 445 words, 61 stores, 1736 bytes of PM4|17.63 ns alone, 16.02 in the loop|title 750.4 ns, at most 42.6x|native 165.6 ns, 4.53x, 9.4 times the least
+  both shaders, copy busy   2 title               106.5    105.5    106.2    134.0
+  both shaders, copy busy   2 native               88.5     87.5     89.5    120.3
+  both shaders, copy busy   2 the least work       15.3     15.2     15.2     25.4
+  both shaders, copy busy   2 the loop alone       12.3     12.5     12.5     12.9
+  LEAST|gta4|829DAD70|both shaders, copy busy|2|20 fetches, 8 elements, 138 dwords, 3 outputs|read 34 words, 14 loads|written 29 words, 8 stores, 88 bytes of PM4|2.98 ns alone, 2.73 in the loop|title 93.0 ns, at most 31.2x|native 75.0 ns, 1.24x, 25.2 times the least
+  both shaders, copy busy   3 title               517.1    512.1    530.9    577.7
+  both shaders, copy busy   3 native              161.0    159.4    160.9    182.8
+  both shaders, copy busy   3 the least work       25.6     25.4     25.8     40.2
+  both shaders, copy busy   3 the loop alone       10.0     10.2     10.2     12.1
+  LEAST|gta4|829DAD70|both shaders, copy busy|3|5 fetches, 0 elements, 414 dwords, 2 outputs|read 461 words, 69 loads|written 444 words, 60 stores, 1736 bytes of PM4|16.36 ns alone, 15.23 in the loop|title 502.0 ns, at most 30.7x|native 149.2 ns, 3.36x, 9.1 times the least
+  both shaders, copy busy   4 title               137.3    130.5    154.3    284.4
+  both shaders, copy busy   4 native              126.9    119.9    137.1    256.6
+  both shaders, copy busy   4 the least work       18.1     17.6     18.4     27.7
+  both shaders, copy busy   4 the loop alone       14.8     14.5     14.8     22.7
+  LEAST|gta4|829DAD70|both shaders, copy busy|4|7 fetches, 2 elements, 240 dwords, 1 outputs|read 39 words, 14 loads|written 52 words, 12 stores, 176 bytes of PM4|5.62 ns alone, 3.12 in the loop|title 116.0 ns, at most 20.7x|native 105.5 ns, 1.10x, 18.8 times the least
+  both shaders, copy busy   5 title              1817.7   1585.2   1666.0  14928.5
+  both shaders, copy busy   5 native              391.1    381.6    406.6    546.1
+  both shaders, copy busy   5 the least work       28.9     27.7     28.9     55.9
+  both shaders, copy busy   5 the loop alone       11.8     11.7     12.1     14.8
+  LEAST|gta4|829DAD70|both shaders, copy busy|5|29 fetches, 5 elements, 435 dwords, 3 outputs|read 527 words, 81 loads|written 474 words, 64 stores, 1852 bytes of PM4|18.31 ns alone, 16.02 in the loop|title 1573.4 ns, at most 85.9x|native 369.9 ns, 4.25x, 20.2 times the least
+  both shaders, copy busy   6 title               181.4    123.8    127.7    288.3
+  both shaders, copy busy   6 native              110.5    108.6    111.7    144.9
+  both shaders, copy busy   6 the least work       12.8     12.9     12.9     13.3
+  both shaders, copy busy   6 the loop alone       10.0      9.8     10.2     10.5
+  LEAST|gta4|829DAD70|both shaders, copy busy|6|6 fetches, 3 elements, 126 dwords, 3 outputs|read 42 words, 15 loads|written 44 words, 9 stores, 152 bytes of PM4|3.22 ns alone, 3.12 in the loop|title 114.1 ns, at most 35.4x|native 98.8 ns, 1.15x, 30.7 times the least
+  both shaders, copy busy   7 title               798.3    792.2    817.6    938.7
+  both shaders, copy busy   7 native              197.4    195.3    198.8    234.8
+  both shaders, copy busy   7 the least work       25.2     25.0     25.4     28.9
+  both shaders, copy busy   7 the loop alone       10.0      9.8     10.2     10.2
+  LEAST|gta4|829DAD70|both shaders, copy busy|7|7 fetches, 7 elements, 399 dwords, 3 outputs|read 467 words, 72 loads|written 441 words, 59 stores, 1724 bytes of PM4|15.53 ns alone, 15.23 in the loop|title 782.4 ns, at most 50.4x|native 185.5 ns, 4.22x, 11.9 times the least
+  RANGE|gta4|829DAD70|both shaders, copy busy|8 states|at most 20.7 to 85.9x|title / native 1.10 to 4.53x|native 9.1 to 30.7 times the least
+  both shaders, linked      0 title              1116.3   1103.1   1129.7   1640.2
+  both shaders, linked      0 native              338.6    335.2    343.8    486.3
+  both shaders, linked      0 the least work       21.5     21.5     21.9     28.5
+  both shaders, linked      0 the loop alone       16.7     16.8     16.8     21.1
+  LEAST|gta4|829DAD70|both shaders, linked|0|15 fetches, 4 elements, 132 dwords, 5 outputs|read 199 words, 43 loads|written 201 words, 31 stores, 756 bytes of PM4|9.18 ns alone, 4.69 in the loop|title 1086.3 ns, at most 118.3x|native 318.4 ns, 3.41x, 34.7 times the least
+  both shaders, linked      1 title              1886.3   1879.3   1921.9   2276.6
+  both shaders, linked      1 native              521.4    449.2    470.3    577.0
+  both shaders, linked      1 the least work       28.8     28.5     28.9     47.3
+  both shaders, linked      1 the loop alone       11.9     11.7     12.1     18.0
+  LEAST|gta4|829DAD70|both shaders, linked|1|27 fetches, 7 elements, 405 dwords, 4 outputs|read 500 words, 80 loads|written 464 words, 63 stores, 1812 bytes of PM4|19.04 ns alone, 16.80 in the loop|title 1867.6 ns, at most 98.1x|native 437.5 ns, 4.27x, 23.0 times the least
+  both shaders, linked      2 title              1024.8    980.5   1021.1   1711.3
+  both shaders, linked      2 native              292.2    278.9    307.0    455.9
+  both shaders, linked      2 the least work       26.9     26.2     32.0     40.2
+  both shaders, linked      2 the loop alone       12.7     11.7     12.1     30.5
+  LEAST|gta4|829DAD70|both shaders, linked|2|15 fetches, 3 elements, 324 dwords, 4 outputs|read 387 words, 61 loads|written 367 words, 51 stores, 1424 bytes of PM4|14.60 ns alone, 14.45 in the loop|title 968.8 ns, at most 66.4x|native 267.2 ns, 3.63x, 18.3 times the least
+  both shaders, linked      3 title               971.1    929.3    955.5   2489.8
+  both shaders, linked      3 native              222.1    219.9    223.0    275.4
+  both shaders, linked      3 the least work       21.6     21.5     21.9     33.2
+  both shaders, linked      3 the loop alone       10.8     10.9     11.3     13.3
+  LEAST|gta4|829DAD70|both shaders, linked|3|10 fetches, 0 elements, 339 dwords, 3 outputs|read 385 words, 59 loads|written 369 words, 50 stores, 1436 bytes of PM4|13.87 ns alone, 10.55 in the loop|title 918.4 ns, at most 66.2x|native 209.0 ns, 4.39x, 15.1 times the least
+  both shaders, linked      4 title              1803.3   1505.5   1587.1  15406.6
+  both shaders, linked      4 native              361.7    340.2    371.9   1084.0
+  both shaders, linked      4 the least work       25.9     25.4     26.6     40.2
+  both shaders, linked      4 the loop alone        9.1      9.0      9.8     13.7
+  LEAST|gta4|829DAD70|both shaders, linked|4|24 fetches, 2 elements, 429 dwords, 0 outputs|read 502 words, 74 loads|written 466 words, 62 stores, 1828 bytes of PM4|17.58 ns alone, 16.41 in the loop|title 1496.5 ns, at most 85.1x|native 331.2 ns, 4.52x, 18.8 times the least
+  both shaders, linked      5 title              2146.9   2134.4   2237.1   2337.5
+  both shaders, linked      5 native              555.2    550.8    574.6    604.3
+  both shaders, linked      5 the least work       14.3     14.1     15.6     23.0
+  both shaders, linked      5 the loop alone        8.2      8.2      8.2     10.5
+  LEAST|gta4|829DAD70|both shaders, linked|5|22 fetches, 6 elements, 114 dwords, 4 outputs|read 211 words, 42 loads|written 159 words, 23 stores, 600 bytes of PM4|8.50 ns alone, 5.86 in the loop|title 2126.2 ns, at most 250.3x|native 542.6 ns, 3.92x, 63.9 times the least
+  both shaders, linked      6 title               546.5    541.0    557.0    710.9
+  both shaders, linked      6 native              215.7    213.3    219.1    274.6
+  both shaders, linked      6 the least work       21.0     21.1     21.1     26.6
+  both shaders, linked      6 the loop alone       17.1     16.8     16.8     32.0
+  LEAST|gta4|829DAD70|both shaders, linked|6|7 fetches, 8 elements, 48 dwords, 4 outputs|read 110 words, 30 loads|written 121 words, 21 stores, 436 bytes of PM4|7.62 ns alone, 4.30 in the loop|title 524.2 ns, at most 68.8x|native 196.5 ns, 2.67x, 25.8 times the least
+  both shaders, linked      7 title              1591.4   1428.9   1480.1  15723.4
+  both shaders, linked      7 native              404.1    328.9    350.4    606.6
+  both shaders, linked      7 the least work       27.3     27.0     28.1     39.5
+  both shaders, linked      7 the loop alone       13.5     13.7     14.5     27.3
+  LEAST|gta4|829DAD70|both shaders, linked|7|19 fetches, 6 elements, 363 dwords, 3 outputs|read 455 words, 71 loads|written 412 words, 57 stores, 1604 bytes of PM4|16.41 ns alone, 13.28 in the loop|title 1415.2 ns, at most 86.3x|native 315.2 ns, 4.49x, 19.2 times the least
+  RANGE|gta4|829DAD70|both shaders, linked|8 states|at most 66.2 to 250.3x|title / native 2.67 to 4.52x|native 15.1 to 63.9 times the least
+host_d3d_flush_shaders_tests gta4 bench: 0 failing

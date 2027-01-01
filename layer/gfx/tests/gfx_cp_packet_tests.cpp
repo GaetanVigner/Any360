@@ -887,6 +887,7 @@ void Benches(bool long_run, const std::string& only_case = "", const std::string
     for (uint32_t i = 0; i < 16; ++i) b.ib.push_back(p + i);
     b.Put({Type3(pm4::DRAW_INDX, 4), 0, 3u << 16 | 0u << 6 | 4, 0x1000000u + 64 * (p % 64), 2u << 30 | 3});
   }, true);
+  run("type-0 WAIT_UNTIL (no-op renderer)", 2, [](Bench& b, uint32_t) { b.Put({Type0(0x05C8, 1), 0x20000}); }, false);
   std::printf("gfx_cp_packet_tests: micro-benches (ns a packet, minimum of %u passes; timers off / on):\n", passes);
   for (const BenchRow& r : rows) {
     std::printf("  %-52s %7.2f  %7.2f   (%u dwords, %.2f ns a dword)\n", r.name.c_str(), r.ns_off, r.ns_on, r.dwords,

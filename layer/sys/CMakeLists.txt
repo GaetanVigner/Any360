@@ -85,6 +85,13 @@ target_link_libraries(sys_blocked_wait_tests PRIVATE any360_sys)
 target_compile_options(sys_blocked_wait_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_blocked_wait_tests COMMAND sys_blocked_wait_tests)
 set_tests_properties(sys_blocked_wait_tests PROPERTIES TIMEOUT 300)
+
+# Delays and timed waits on the high-resolution timer, off and on.
+add_executable(sys_hires_sleep_tests tests/sys_hires_sleep_tests.cpp)
+target_link_libraries(sys_hires_sleep_tests PRIVATE any360_sys)
+target_compile_options(sys_hires_sleep_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_hires_sleep_tests COMMAND sys_hires_sleep_tests)
+set_tests_properties(sys_hires_sleep_tests PROPERTIES TIMEOUT 300)
 # Critical sections between real threads: the hand-over to a waiter, the states on the way (--bench: waits, ns a call).
 add_executable(sys_section_tests tests/sys_section_tests.cpp)
 target_link_libraries(sys_section_tests PRIVATE any360_sys)

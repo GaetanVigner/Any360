@@ -244,6 +244,7 @@ def build_instructions(sdk, known, native):
         for item in k['coverage'].get('instructions', []):
             counts[t][item['id']] += item['count']
     states, bound = cpu_tested.states(sdk), native.get('instructions', [])
+    aliases = cpu_tested.flow_times(sdk)[1]
     answers = xenon_isa.load(sdk, {ident for c in counts.values() for ident in c})
     rows = []
     for ident, mnemonic in sorted(mnemonics.items()):
@@ -253,6 +254,7 @@ def build_instructions(sdk, known, native):
                                'not_xenon' if answers[ident]['answer'] == 'other' else 'todo',
                      'xenon': answers[ident]['answer'],
                      **{k: mnemonics[answers[ident][k]] for k in ('of', 'reads', 'invalid_form_of') if k in answers[ident]},
+                     **({'timed_as': aliases[ident]} if ident in aliases else {}),
                      'titles': {t: counts[t][ident] for t in known if counts[t][ident]}})
     return rows
 

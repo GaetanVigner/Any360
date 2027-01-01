@@ -1,0 +1,24 @@
+linux | sleep_for                    |  1 ms |  1 threads | median   1.060 ms | p99   1.481 ms | early 0
+linux | sleep_for                    |  1 ms |  4 threads | median   1.059 ms | p99   1.477 ms | early 0
+linux | sleep_for                    |  1 ms | 16 threads | median   1.065 ms | p99   1.407 ms | early 0
+linux | sleep_for                    |  2 ms |  1 threads | median   2.070 ms | p99   2.454 ms | early 0
+linux | sleep_for                    |  2 ms |  4 threads | median   2.065 ms | p99   2.447 ms | early 0
+linux | sleep_for                    |  2 ms | 16 threads | median   2.065 ms | p99   3.883 ms | early 0
+linux | sleep_for                    |  5 ms |  1 threads | median   5.067 ms | p99   8.583 ms | early 0
+linux | sleep_for                    |  5 ms |  4 threads | median   5.062 ms | p99   7.311 ms | early 0
+linux | sleep_for                    |  5 ms | 16 threads | median   5.063 ms | p99   7.259 ms | early 0
+linux | sleep_for                    | 16 ms |  1 threads | median  16.074 ms | p99  20.446 ms | early 0
+linux | sleep_for                    | 16 ms |  4 threads | median  16.074 ms | p99  18.989 ms | early 0
+linux | sleep_for                    | 16 ms | 16 threads | median  16.062 ms | p99  21.540 ms | early 0
+linux | condition variable time-out  |  1 ms |  1 threads | median   1.051 ms | p99   1.430 ms | early 0
+linux | condition variable time-out  |  1 ms |  4 threads | median   1.051 ms | p99   1.453 ms | early 0
+linux | condition variable time-out  |  1 ms | 16 threads | median   1.059 ms | p99   1.456 ms | early 0
+linux | condition variable time-out  |  2 ms |  1 threads | median   2.107 ms | p99   2.504 ms | early 0
+linux | condition variable time-out  |  2 ms |  4 threads | median   2.104 ms | p99   2.492 ms | early 0
+linux | condition variable time-out  |  2 ms | 16 threads | median   2.109 ms | p99   4.392 ms | early 0
+linux | condition variable time-out  |  5 ms |  1 threads | median   5.043 ms | p99   6.419 ms | early 0
+linux | condition variable time-out  |  5 ms |  4 threads | median   5.047 ms | p99   8.282 ms | early 0
+linux | condition variable time-out  |  5 ms | 16 threads | median   5.064 ms | p99   7.441 ms | early 0
+linux | condition variable time-out  | 16 ms |  1 threads | median  16.066 ms | p99  17.258 ms | early 0
+linux | condition variable time-out  | 16 ms |  4 threads | median  16.260 ms | p99  18.592 ms | early 0
+linux | condition variable time-out  | 16 ms | 16 threads | median  16.065 ms | p99  20.115 ms | early 0

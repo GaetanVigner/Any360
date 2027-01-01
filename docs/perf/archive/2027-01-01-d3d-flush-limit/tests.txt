@@ -1,0 +1,555 @@
+RESULT|codbo|824A3CD8|DrawVertices, PM4|20000|0|proven
+RESULT|crackdown|826B9C08|DrawVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|825BBC58|DrawVertices, PM4|20000|0|proven
+RESULT|codbo|824A3CD8|DrawVertices, records|20000|0|proven
+RESULT|crackdown|826B9C08|DrawVertices, records|20000|0|proven
+RESULT|burnoutparadise|825BBC58|DrawVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+  control: the bit 0x01 in its place: 499 of 2000 calls different
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+RESULT|codbo|824A40C8|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|crackdown|826B9FF8|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|825BC040|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|crackdown|826B9FF8|DrawIndexedVertices, records|20000|0|proven
+RESULT|codbo|824A40C8|DrawIndexedVertices, records|20000|0|proven
+RESULT|burnoutparadise|825BC040|DrawIndexedVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 497 of 2000 calls different
+  control: the bit 0x01 in its place: 473 of 2000 calls different
+  control: the bit 0x02 in its place: 497 of 2000 calls different
+RESULT|codbo|824BDB70|SetPredication, PM4|20000|0|proven
+RESULT|crackdown|826BD300|SetPredication, PM4|20000|0|proven
+RESULT|burnoutparadise|825C3860|SetPredication, PM4|20000|0|proven
+RESULT|codbo|824BDB70|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+host_d3d_own_draw_tests: 3 functions, 0 failing
+RESULT|crackdown|826BD300|SetPredication, records|20000|0|proven
+  control: the bit 0x01 in its place: 1503 of 2000 calls different
+host_d3d_own_draw_tests: 3 functions, 0 failing
+RESULT|burnoutparadise|825C3860|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+RESULT|farcry3|836697E0|SetPredication, PM4|20000|0|proven
+RESULT|farcry3|836697E0|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1524 of 2000 calls different
+RESULT|burnoutparadise|8868C0A8|DrawVertices, PM4|20000|0|proven
+RESULT|fable2|8221C518|DrawVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|8868C0A8|DrawVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 504 of 2000 calls different
+RESULT|fable2|8221C518|DrawVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+RESULT|farcry3|8366A878|DrawVertices, PM4|20000|0|proven
+RESULT|farcry3|8366A878|DrawVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 538 of 2000 calls different
+  control: the other titles' build: 993 of 2000 calls different
+RESULT|burnoutparadise|8868C490|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|fable2|8221E0F0|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|8868C490|DrawIndexedVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 520 of 2000 calls different
+RESULT|fable2|8221E0F0|DrawIndexedVertices, records|20000|0|proven
+RESULT|burnoutparadise|88691BD0|SetPredication, PM4|20000|0|proven
+  control: the bit 0x02 in its place: 497 of 2000 calls different
+RESULT|farcry3|8366AC90|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|fable2|822655B0|SetPredication, PM4|20000|0|proven
+RESULT|burnoutparadise|88691BD0|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+host_d3d_own_draw_tests: 6 functions, 0 failing
+RESULT|farcry3|8366AC90|DrawIndexedVertices, records|20000|0|proven
+RESULT|fable2|822655B0|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+host_d3d_own_draw_tests: 3 functions, 0 failing
+  control: the bit 0x02 in its place: 484 of 2000 calls different
+  control: the other titles' build: 942 of 2000 calls different
+host_d3d_own_draw_tests: 3 functions, 0 failing
+RESULT|forza2|827313B0|DrawVertices, PM4|20000|0|proven
+RESULT|gta4|829CCB10|DrawVertices, PM4|20000|0|proven
+RESULT|forza2|827313B0|DrawVertices, records|20000|0|proven
+  control: the bit 0x01 in its place: 499 of 2000 calls different
+RESULT|mirrorsedge|82805338|DrawVertices, PM4|20000|0|proven
+RESULT|gta4|829CCB10|DrawVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+RESULT|mirrorsedge|82805338|DrawVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+RESULT|mirrorsedge|8280C280|SetPredication, PM4|20000|0|proven
+RESULT|forza2|827317A0|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|mirrorsedge|8280C280|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1476 of 2000 calls different
+host_d3d_own_draw_tests: 2 functions, 0 failing
+RESULT|gta4|829CCEF8|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|forza2|827317A0|DrawIndexedVertices, records|20000|0|proven
+  control: the bit 0x01 in its place: 473 of 2000 calls different
+RESULT|gta4|829CCEF8|DrawIndexedVertices, records|20000|0|proven
+RESULT|forza2|827321E0|SetPredication, PM4|20000|0|proven
+  control: the bit 0x02 in its place: 497 of 2000 calls different
+RESULT|simpsons|8244CF78|DrawVertices, PM4|20000|0|proven
+RESULT|gta4|829CD350|SetPredication, PM4|20000|0|proven
+RESULT|forza2|827321E0|SetPredication, records|20000|0|proven
+  control: the bit 0x01 in its place: 1503 of 2000 calls different
+host_d3d_own_draw_tests: 3 functions, 0 failing
+RESULT|gta4|829CD350|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+host_d3d_own_draw_tests: 3 functions, 0 failing
+RESULT|simpsons|8244CF78|DrawVertices, records|20000|0|proven
+RESULT|sonic06|82558E00|SetPredication, PM4|20000|0|proven
+  control: the bit 0x02 in its place: 496 of 2000 calls different
+RESULT|splitsecond|980591F8|SetPredication, PM4|20000|0|proven
+RESULT|sonic06|82558E00|SetPredication, records|20000|0|proven
+  control: the bit 0x01 in its place: 1491 of 2000 calls different
+host_d3d_own_draw_tests: 1 functions, 0 failing
+RESULT|splitsecond|980591F8|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1495 of 2000 calls different
+RESULT|svr2009|8225E518|SetPredication, PM4|20000|0|proven
+RESULT|splitsecond|888D7510|SetPredication, PM4|20000|0|proven
+RESULT|svr2009|8225E518|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1495 of 2000 calls different
+RESULT|simpsons|8244D360|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|splitsecond|888D7510|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1480 of 2000 calls different
+RESULT|simpsons|8244D360|DrawIndexedVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 497 of 2000 calls different
+RESULT|simpsons|82467450|SetPredication, PM4|20000|0|proven
+RESULT|svr2009|825A4340|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|simpsons|82467450|SetPredication, records|20000|0|proven
+  control: the bit 0x02 in its place: 1490 of 2000 calls different
+host_d3d_own_draw_tests: 3 functions, 0 failing
+RESULT|splitsecond|888E4A18|DrawVertices, PM4|20000|0|proven
+RESULT|svr2009|825A4340|DrawIndexedVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 508 of 2000 calls different
+host_d3d_own_draw_tests: 2 functions, 0 failing
+RESULT|splitsecond|888E4A18|DrawVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 476 of 2000 calls different
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 17|1974|74|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 18|1976|72|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 19|1908|140|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, bit 20|1926|122|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 not 7, several of 17-20|5269|363|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, no dirty bit|1972|76|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 17|1977|71|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 18|1992|56|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 19|1931|117|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, bit 20|1946|102|proven
+RESULT|burnoutparadise|88698678|FlushShaders PM4, byte 8 at 7, several of 17-20|5247|385|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, no dirty bit|1979|69|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 17|1979|69|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 18|1978|70|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 19|1906|142|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, bit 20|1917|131|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 not 7, several of 17-20|5289|343|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, no dirty bit|1973|75|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 17|1987|61|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 18|1983|65|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 19|1925|123|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, bit 20|1946|102|proven
+RESULT|burnoutparadise|88698678|FlushShaders records, byte 8 at 7, several of 17-20|5266|366|proven
+RESULT|burnoutparadise|88698678|FlushShaders, every state|60220|3268|proven
+RESULT|burnoutparadise|88696FA8|D3D_UpdateShaderControl, its calls in the flushes compared|21349|0|proven
+RESULT|burnoutparadise|88698488|D3D_LoadShaderLiterals, its calls in the flushes compared|47389|0|proven
+RESULT|burnoutparadise|88698538|D3D_PatchedShaderCache, its calls in the flushes compared|3290|0|proven
+RESULT|burnoutparadise|88697A40|D3D_PatchVertexFetches, its calls in the flushes compared|27477|0|proven
+RESULT|burnoutparadise|88698328|D3D_CopyPatchedShader, its calls in the flushes compared|27477|0|proven
+RESULT|burnoutparadise|886981D8|D3D_LinkShaders, its calls in the flushes compared|20740|0|proven
+RESULT|burnoutparadise|88698050|D3D_EmptyShaderExports, its calls in the flushes compared|30776|0|proven
+RESULT|burnoutparadise|88698120|D3D_RemapShaderExports, its calls in the flushes compared|6867|0|proven
+  compared with an export list longer than the native keeps: 538
+RESULT|burnoutparadise|886981D8|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|burnoutparadise|886981D8|the link alone, called directly, byte 8 at 7|2000|0|proven
+RESULT|burnoutparadise|88698678|the in-port self-test's case, PM4|6000|0|proven
+RESULT|burnoutparadise|88698678|the in-port self-test's case, records|6000|0|proven
+RESULT|splitsecond|888E4E08|DrawIndexedVertices, PM4|20000|0|proven
+RESULT|burnoutparadise|88698488|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+  control: another data base or copy: 1988 different
+RESULT|burnoutparadise|88698488|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+  control: another data base or copy: 1994 different
+RESULT|splitsecond|888E4E08|DrawIndexedVertices, records|20000|0|proven
+  control: the bit 0x02 in its place: 500 of 2000 calls different
+host_d3d_own_draw_tests: 4 functions, 0 failing
+RESULT|burnoutparadise|88697A40|D3D_PatchVertexFetches, called directly|17500|0|proven
+  control: another data base or copy: 1239 different
+host_d3d_flush_shaders_tests burnoutparadise check: 0 failing
+  control: vertex_shader moved by 8:        1461 of 2128 calls different, 1968 declined
+  control: pixel_shader moved by 8:         2938 of 3675 calls different, 421 declined
+  control: index_buffer moved by 8:         1464 of 3594 calls different, 502 declined
+host_d3d_flush_shaders_tests burnoutparadise bench: 0 failing
+  control: stream_stride moved by 8:        2056 of 3735 calls different, 361 declined
+  control: shader_stream_stride moved by 8: 2217 of 3871 calls different, 225 declined
+  control: tiling_flags moved by 8:         1794 of 3756 calls different, 340 declined
+  control: shader_flags moved by 8:         2338 of 3913 calls different, 183 declined
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 17|1974|74|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 18|1976|72|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 19|1908|140|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, bit 20|1926|122|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 not 7, several of 17-20|5269|363|proven
+  control: depth_flags moved by 8:          2729 of 3843 calls different, 253 declined
+  control: depth_control moved by 8:        3212 of 3832 calls different, 264 declined
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, no dirty bit|1972|76|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 17|1977|71|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 18|1992|56|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 19|1931|117|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, bit 20|1946|102|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders PM4, byte 8 at 7, several of 17-20|5247|385|proven
+  control: color_control moved by 8:        117 of 3842 calls different, 254 declined
+  control: depth_word moved by 8:           1814 of 3853 calls different, 243 declined
+  control: blend_flags moved by 8:          738 of 3856 calls different, 240 declined
+  control: mirror_2180 moved by 8:          3129 of 3849 calls different, 247 declined
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, no dirty bit|1979|69|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 17|1979|69|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 18|1978|70|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 19|1906|142|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, bit 20|1917|131|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 not 7, several of 17-20|5289|343|proven
+  control: shader_interpolation moved by 8: 1804 of 3863 calls different, 233 declined
+  control: tile_bins moved by 8:            1874 of 3866 calls different, 230 declined
+  control: resource_fence moved by 8:       788 of 3879 calls different, 217 declined
+  control: gpu_done_frame moved by 8:       58 of 3901 calls different, 195 declined
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, no dirty bit|1973|75|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 17|1987|61|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 18|1983|65|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 19|1925|123|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, bit 20|1946|102|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders records, byte 8 at 7, several of 17-20|5266|366|proven
+RESULT|burnoutparadise|825C9F28|FlushShaders, every state|60220|3268|proven
+RESULT|burnoutparadise|825C8858|D3D_UpdateShaderControl, its calls in the flushes compared|21349|0|proven
+RESULT|burnoutparadise|825C9D38|D3D_LoadShaderLiterals, its calls in the flushes compared|47389|0|proven
+RESULT|burnoutparadise|825C9DE8|D3D_PatchedShaderCache, its calls in the flushes compared|3290|0|proven
+RESULT|burnoutparadise|825C92F0|D3D_PatchVertexFetches, its calls in the flushes compared|27477|0|proven
+RESULT|burnoutparadise|825C9BD8|D3D_CopyPatchedShader, its calls in the flushes compared|27477|0|proven
+RESULT|burnoutparadise|825C9A88|D3D_LinkShaders, its calls in the flushes compared|20740|0|proven
+RESULT|burnoutparadise|825C9900|D3D_EmptyShaderExports, its calls in the flushes compared|30776|0|proven
+RESULT|burnoutparadise|825C99D0|D3D_RemapShaderExports, its calls in the flushes compared|6867|0|proven
+  compared with an export list longer than the native keeps: 538
+RESULT|burnoutparadise|825C9A88|the link alone, called directly, byte 8 not 7|2000|0|proven
+  control: shader_flag_mask another bit:    2344 of 3928 calls different, 168 declined
+RESULT|burnoutparadise|825C9A88|the link alone, called directly, byte 8 at 7|2000|0|proven
+  control: depth_word_mask another bit:     509 of 3877 calls different, 219 declined
+RESULT|burnoutparadise|825C9F28|the in-port self-test's case, PM4|6000|0|proven
+  control: query_flags moved by 8:          410 of 3853 calls different, 243 declined
+  control: tiling_options moved by 8:       1182 of 3860 calls different, 236 declined
+RESULT|burnoutparadise|825C9F28|the in-port self-test's case, records|6000|0|proven
+  control: color_info moved by 8:           1734 of 3857 calls different, 239 declined
+  control: surfaces moved by 8:             267 of 3880 calls different, 216 declined
+  control: target_format_mask another bit:  1188 of 3855 calls different, 241 declined
+host_d3d_own_draw_tests: 36 functions, 0 failing
+  control: another form, hold:              164 of 3933 calls different, 163 declined
+RESULT|burnoutparadise|825C9D38|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+  control: another data base or copy: 1988 different
+  control: vertex_shader moved by 8:        1461 of 2127 calls different, 1969 declined
+  control: another form, hold_state:        31 of 3851 calls different, 245 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests burnoutparadise control: 0 failing
+  control: pixel_shader moved by 8:         2936 of 3675 calls different, 421 declined
+  control: index_buffer moved by 8:         1463 of 3595 calls different, 501 declined
+  control: stream_stride moved by 8:        2056 of 3735 calls different, 361 declined
+RESULT|burnoutparadise|825C9D38|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+  control: another data base or copy: 1994 different
+  control: shader_stream_stride moved by 8: 2217 of 3871 calls different, 225 declined
+  control: tiling_flags moved by 8:         1794 of 3756 calls different, 340 declined
+host_d3d_flush_shaders_tests burnoutparadise/default bench: 0 failing
+  control: shader_flags moved by 8:         2338 of 3913 calls different, 183 declined
+  control: depth_flags moved by 8:          2729 of 3843 calls different, 253 declined
+RESULT|burnoutparadise|825C92F0|D3D_PatchVertexFetches, called directly|17500|0|proven
+  control: another data base or copy: 1239 different
+host_d3d_flush_shaders_tests burnoutparadise/default check: 0 failing
+  control: depth_control moved by 8:        3212 of 3832 calls different, 264 declined
+  control: color_control moved by 8:        117 of 3842 calls different, 254 declined
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, no dirty bit|2013|35|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 17|2011|37|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 18|2020|28|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 19|1948|100|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, bit 20|1983|65|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 not 7, several of 17-20|5397|235|proven
+  control: vertex_shader moved by 8:        1430 of 2096 calls different, 2000 declined
+  control: depth_word moved by 8:           1814 of 3853 calls different, 243 declined
+  control: pixel_shader moved by 8:         3010 of 3766 calls different, 330 declined
+  control: blend_flags moved by 8:          738 of 3856 calls different, 240 declined
+  control: index_buffer moved by 8:         1454 of 3666 calls different, 430 declined
+  control: mirror_2180 moved by 8:          3129 of 3849 calls different, 247 declined
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, no dirty bit|2017|31|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 17|2010|38|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 18|2012|36|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 19|1951|97|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, bit 20|1983|65|proven
+RESULT|crackdown|826C6C48|FlushShaders PM4, byte 8 at 7, several of 17-20|5381|251|proven
+  control: stream_stride moved by 8:        2105 of 3823 calls different, 273 declined
+  control: shader_interpolation moved by 8: 1804 of 3863 calls different, 233 declined
+  control: shader_stream_stride moved by 8: 2205 of 3936 calls different, 160 declined
+  control: tile_bins moved by 8:            1874 of 3866 calls different, 230 declined
+  control: tiling_flags moved by 8:         1791 of 3820 calls different, 276 declined
+  control: resource_fence moved by 8:       788 of 3879 calls different, 217 declined
+  control: shader_flags moved by 8:         2616 of 4005 calls different, 91 declined
+  control: gpu_done_frame moved by 8:       58 of 3901 calls different, 195 declined
+  control: depth_flags moved by 8:          2818 of 3933 calls different, 163 declined
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, no dirty bit|2012|36|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 17|2014|34|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 18|2008|40|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 19|1942|106|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, bit 20|1974|74|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 not 7, several of 17-20|5409|223|proven
+  control: shader_flag_mask another bit:    2344 of 3928 calls different, 168 declined
+  control: depth_control moved by 8:        3264 of 3921 calls different, 175 declined
+  control: depth_word_mask another bit:     509 of 3877 calls different, 219 declined
+  control: color_control moved by 8:        103 of 3942 calls different, 154 declined
+  control: query_flags moved by 8:          410 of 3853 calls different, 243 declined
+  control: depth_word moved by 8:           1832 of 3944 calls different, 152 declined
+  control: tiling_options moved by 8:       1182 of 3860 calls different, 236 declined
+  control: blend_flags moved by 8:          752 of 3956 calls different, 140 declined
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, no dirty bit|2020|28|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 17|2008|40|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 18|2022|26|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 19|1943|105|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, bit 20|1985|63|proven
+RESULT|crackdown|826C6C48|FlushShaders records, byte 8 at 7, several of 17-20|5379|253|proven
+RESULT|crackdown|826C6C48|FlushShaders, every state|61442|2046|proven
+RESULT|crackdown|826C5580|D3D_UpdateShaderControl, its calls in the flushes compared|21775|0|proven
+RESULT|crackdown|826C6A50|D3D_LoadShaderLiterals, its calls in the flushes compared|48530|0|proven
+RESULT|crackdown|826C6B00|D3D_PatchedShaderCache, its calls in the flushes compared|3326|0|proven
+RESULT|crackdown|826C6010|D3D_PatchVertexFetches, its calls in the flushes compared|28092|0|proven
+RESULT|crackdown|826C68E0|D3D_CopyPatchedShader, its calls in the flushes compared|28092|0|proven
+RESULT|crackdown|826C67A0|D3D_LinkShaders, its calls in the flushes compared|10549|0|proven
+RESULT|crackdown|826C6618|D3D_EmptyShaderExports, its calls in the flushes compared|30850|0|proven
+RESULT|crackdown|826C66E8|D3D_RemapShaderExports, its calls in the flushes compared|7190|0|proven
+  compared with an export list longer than the native keeps: 554
+  control: color_info moved by 8:           1734 of 3857 calls different, 239 declined
+  control: mirror_2180 moved by 8:          3213 of 3934 calls different, 162 declined
+RESULT|crackdown|826C67A0|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|crackdown|826C67A0|the link alone, called directly, byte 8 at 7|2000|0|1783 different
+  control: surfaces moved by 8:             267 of 3880 calls different, 216 declined
+  control: shader_interpolation moved by 8: 1844 of 3952 calls different, 144 declined
+RESULT|crackdown|826C6C48|the in-port self-test's case, PM4|8000|0|proven
+  control: target_format_mask another bit:  1188 of 3855 calls different, 241 declined
+  control: tile_bins moved by 8:            1834 of 3955 calls different, 141 declined
+  control: another form, hold:              164 of 3933 calls different, 163 declined
+RESULT|crackdown|826C6C48|the in-port self-test's case, records|8000|0|proven
+  control: resource_fence moved by 8:       118 of 3943 calls different, 153 declined
+  control: another form, hold_state:        31 of 3851 calls different, 245 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests burnoutparadise/default control: 0 failing
+  control: gpu_done_frame moved by 8:       61 of 3998 calls different, 98 declined
+  control: shader_flag_mask another bit:    2333 of 3984 calls different, 112 declined
+RESULT|crackdown|826C6A50|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+  control: another data base or copy: 2011 different
+  control: depth_word_mask another bit:     460 of 3954 calls different, 142 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests crackdown control: 0 failing
+host_d3d_flush_shaders_tests crackdown bench: 0 failing
+RESULT|crackdown|826C6A50|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+  control: another data base or copy: 1972 different
+  control: vertex_shader moved by 8:        1431 of 2097 calls different, 1999 declined
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, no dirty bit|2013|35|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 17|2011|37|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 18|2020|28|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 19|1948|100|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, bit 20|1983|65|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 not 7, several of 17-20|5397|235|proven
+  control: pixel_shader moved by 8:         3010 of 3766 calls different, 330 declined
+  control: index_buffer moved by 8:         1455 of 3667 calls different, 429 declined
+  control: stream_stride moved by 8:        2105 of 3823 calls different, 273 declined
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, no dirty bit|2017|31|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 17|2010|38|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 18|2012|36|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 19|1951|97|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, bit 20|1983|65|proven
+RESULT|forza2|82383A70|FlushShaders PM4, byte 8 at 7, several of 17-20|5381|251|proven
+RESULT|crackdown|826C6010|D3D_PatchVertexFetches, called directly|17500|0|proven
+  control: another data base or copy: 1258 different
+host_d3d_flush_shaders_tests crackdown check: 0 failing
+  control: shader_stream_stride moved by 8: 2205 of 3936 calls different, 160 declined
+  control: tiling_flags moved by 8:         1791 of 3820 calls different, 276 declined
+  control: shader_flags moved by 8:         2616 of 4005 calls different, 91 declined
+  control: depth_flags moved by 8:          2818 of 3933 calls different, 163 declined
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, no dirty bit|2012|36|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 17|2014|34|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 18|2008|40|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 19|1942|106|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, bit 20|1974|74|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 not 7, several of 17-20|5409|223|proven
+host_d3d_flush_shaders_tests forza2 bench: 0 failing
+  control: depth_control moved by 8:        3264 of 3921 calls different, 175 declined
+  control: color_control moved by 8:        103 of 3942 calls different, 154 declined
+  control: depth_word moved by 8:           1832 of 3944 calls different, 152 declined
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, no dirty bit|2020|28|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 17|2008|40|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 18|2022|26|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 19|1943|105|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, bit 20|1985|63|proven
+RESULT|forza2|82383A70|FlushShaders records, byte 8 at 7, several of 17-20|5379|253|proven
+RESULT|forza2|82383A70|FlushShaders, every state|61442|2046|proven
+RESULT|forza2|823823A8|D3D_UpdateShaderControl, its calls in the flushes compared|21775|0|proven
+RESULT|forza2|82383878|D3D_LoadShaderLiterals, its calls in the flushes compared|48530|0|proven
+RESULT|forza2|82383928|D3D_PatchedShaderCache, its calls in the flushes compared|3326|0|proven
+RESULT|forza2|82382E38|D3D_PatchVertexFetches, its calls in the flushes compared|28092|0|proven
+RESULT|forza2|82383718|D3D_CopyPatchedShader, its calls in the flushes compared|28092|0|proven
+RESULT|forza2|823835C8|D3D_LinkShaders, its calls in the flushes compared|21187|0|proven
+RESULT|forza2|82383440|D3D_EmptyShaderExports, its calls in the flushes compared|30850|0|proven
+RESULT|forza2|82383510|D3D_RemapShaderExports, its calls in the flushes compared|7190|0|proven
+  compared with an export list longer than the native keeps: 554
+  control: blend_flags moved by 8:          752 of 3956 calls different, 140 declined
+RESULT|forza2|823835C8|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, no dirty bit|1974|74|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 17|1974|74|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 18|1976|72|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 19|1908|140|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, bit 20|1927|121|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 not 7, several of 17-20|5278|354|proven
+RESULT|forza2|823835C8|the link alone, called directly, byte 8 at 7|2000|0|proven
+  control: mirror_2180 moved by 8:          3213 of 3934 calls different, 162 declined
+RESULT|forza2|82383A70|the in-port self-test's case, PM4|8000|0|proven
+  control: shader_interpolation moved by 8: 1844 of 3952 calls different, 144 declined
+  control: tile_bins moved by 8:            1834 of 3955 calls different, 141 declined
+RESULT|forza2|82383A70|the in-port self-test's case, records|8000|0|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, no dirty bit|1972|76|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 17|1977|71|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 18|1992|56|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 19|1931|117|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, bit 20|1945|103|proven
+RESULT|gta4|829DAD70|FlushShaders PM4, byte 8 at 7, several of 17-20|5249|383|proven
+  control: resource_fence moved by 8:       118 of 3943 calls different, 153 declined
+  control: gpu_done_frame moved by 8:       61 of 3998 calls different, 98 declined
+RESULT|forza2|82383878|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+  control: another data base or copy: 2011 different
+  control: shader_flag_mask another bit:    2333 of 3984 calls different, 112 declined
+  control: depth_word_mask another bit:     460 of 3954 calls different, 142 declined
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, no dirty bit|1979|69|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 17|1979|69|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 18|1978|70|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 19|1906|142|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, bit 20|1919|129|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 not 7, several of 17-20|5281|351|proven
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests forza2 control: 0 failing
+  control: vertex_shader moved by 8:        1457 of 2123 calls different, 1973 declined
+RESULT|forza2|82383878|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+  control: another data base or copy: 1972 different
+  control: pixel_shader moved by 8:         2945 of 3683 calls different, 413 declined
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, no dirty bit|1973|75|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 17|1987|61|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 18|1983|65|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 19|1925|123|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, bit 20|1945|103|proven
+RESULT|gta4|829DAD70|FlushShaders records, byte 8 at 7, several of 17-20|5260|372|proven
+RESULT|gta4|829DAD70|FlushShaders, every state|60218|3270|proven
+RESULT|gta4|829D96A0|D3D_UpdateShaderControl, its calls in the flushes compared|21338|0|proven
+RESULT|gta4|829DAB80|D3D_LoadShaderLiterals, its calls in the flushes compared|47385|0|proven
+RESULT|gta4|829DAC30|D3D_PatchedShaderCache, its calls in the flushes compared|3292|0|proven
+RESULT|gta4|829DA138|D3D_PatchVertexFetches, its calls in the flushes compared|27491|0|proven
+RESULT|gta4|829DAA20|D3D_CopyPatchedShader, its calls in the flushes compared|27491|0|proven
+RESULT|gta4|829DA8D0|D3D_LinkShaders, its calls in the flushes compared|20755|0|proven
+RESULT|gta4|829DA748|D3D_EmptyShaderExports, its calls in the flushes compared|30801|0|proven
+RESULT|gta4|829DA818|D3D_RemapShaderExports, its calls in the flushes compared|6891|0|proven
+  compared with an export list longer than the native keeps: 537
+RESULT|gta4|829DA8D0|the link alone, called directly, byte 8 not 7|2000|0|proven
+  control: index_buffer moved by 8:         1458 of 3593 calls different, 503 declined
+RESULT|gta4|829DA8D0|the link alone, called directly, byte 8 at 7|2000|0|proven
+  control: stream_stride moved by 8:        2054 of 3736 calls different, 360 declined
+RESULT|forza2|82382E38|D3D_PatchVertexFetches, called directly|17500|0|proven
+  control: another data base or copy: 1258 different
+host_d3d_flush_shaders_tests forza2 check: 0 failing
+RESULT|gta4|829DAD70|the in-port self-test's case, PM4|6000|0|proven
+  control: shader_stream_stride moved by 8: 2223 of 3877 calls different, 219 declined
+RESULT|gta4|829DAD70|the in-port self-test's case, records|6000|0|proven
+  control: tiling_flags moved by 8:         1798 of 3758 calls different, 338 declined
+  control: shader_flags moved by 8:         2336 of 3912 calls different, 184 declined
+  control: depth_flags moved by 8:          2734 of 3846 calls different, 250 declined
+  control: depth_control moved by 8:        3209 of 3834 calls different, 262 declined
+RESULT|gta4|829DAB80|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+  control: another data base or copy: 1988 different
+host_d3d_flush_shaders_tests gta4 bench: 0 failing
+  control: color_control moved by 8:        117 of 3840 calls different, 256 declined
+  control: depth_word moved by 8:           1815 of 3850 calls different, 246 declined
+  control: blend_flags moved by 8:          748 of 3866 calls different, 230 declined
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, no dirty bit|1987|61|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 17|1985|63|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 18|1980|68|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 19|1915|133|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, bit 20|1935|113|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 not 7, several of 17-20|5283|349|proven
+  control: mirror_2180 moved by 8:          3131 of 3851 calls different, 245 declined
+RESULT|gta4|829DAB80|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+  control: another data base or copy: 1994 different
+  control: shader_interpolation moved by 8: 1805 of 3862 calls different, 234 declined
+  control: tile_bins moved by 8:            1871 of 3867 calls different, 229 declined
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, no dirty bit|1971|77|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 17|1979|69|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 18|1965|83|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 19|1928|120|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, bit 20|1943|105|proven
+RESULT|simpsons|8245FA00|FlushShaders PM4, byte 8 at 7, several of 17-20|5272|360|proven
+  control: resource_fence moved by 8:       787 of 3878 calls different, 218 declined
+RESULT|gta4|829DA138|D3D_PatchVertexFetches, called directly|17500|0|proven
+  control: another data base or copy: 1239 different
+host_d3d_flush_shaders_tests gta4 check: 0 failing
+  control: gpu_done_frame moved by 8:       58 of 3900 calls different, 196 declined
+  control: shader_flag_mask another bit:    2344 of 3930 calls different, 166 declined
+  control: vertex_shader moved by 8:        1477 of 2141 calls different, 1955 declined
+  control: depth_word_mask another bit:     506 of 3868 calls different, 228 declined
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, no dirty bit|1987|61|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 17|1975|73|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 18|1974|74|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 19|1911|137|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, bit 20|1957|91|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 not 7, several of 17-20|5269|363|proven
+  control: pixel_shader moved by 8:         2932 of 3677 calls different, 419 declined
+  control: query_flags moved by 8:          397 of 3852 calls different, 244 declined
+  control: index_buffer moved by 8:         1473 of 3603 calls different, 493 declined
+  control: tiling_options moved by 8:       1121 of 3856 calls different, 240 declined
+  control: stream_stride moved by 8:        2026 of 3744 calls different, 352 declined
+  control: color_info moved by 8:           1708 of 3851 calls different, 245 declined
+  control: shader_stream_stride moved by 8: 2194 of 3861 calls different, 235 declined
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, no dirty bit|1972|76|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 17|1989|59|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 18|1993|55|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 19|1917|131|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, bit 20|1920|128|proven
+RESULT|simpsons|8245FA00|FlushShaders records, byte 8 at 7, several of 17-20|5268|364|proven
+RESULT|simpsons|8245FA00|FlushShaders, every state|60275|3213|proven
+RESULT|simpsons|8245E330|D3D_UpdateShaderControl, its calls in the flushes compared|21401|0|proven
+RESULT|simpsons|8245F810|D3D_LoadShaderLiterals, its calls in the flushes compared|47374|0|proven
+RESULT|simpsons|8245F8C0|D3D_PatchedShaderCache, its calls in the flushes compared|3248|0|proven
+RESULT|simpsons|8245EDC8|D3D_PatchVertexFetches, its calls in the flushes compared|27494|0|proven
+RESULT|simpsons|8245F6B0|D3D_CopyPatchedShader, its calls in the flushes compared|27494|0|proven
+RESULT|simpsons|8245F560|D3D_LinkShaders, its calls in the flushes compared|20688|0|proven
+RESULT|simpsons|8245F3D8|D3D_EmptyShaderExports, its calls in the flushes compared|30178|0|proven
+RESULT|simpsons|8245F4A8|D3D_RemapShaderExports, its calls in the flushes compared|6871|0|proven
+  compared with an export list longer than the native keeps: 540
+  control: surfaces moved by 8:             276 of 3880 calls different, 216 declined
+  control: tiling_flags moved by 8:         1758 of 3720 calls different, 376 declined
+RESULT|simpsons|8245F560|the link alone, called directly, byte 8 not 7|2000|0|proven
+RESULT|simpsons|8245F560|the link alone, called directly, byte 8 at 7|2000|0|proven
+  control: target_format_mask another bit:  1230 of 3855 calls different, 241 declined
+  control: shader_flags moved by 8:         2303 of 3907 calls different, 189 declined
+RESULT|simpsons|8245FA00|the in-port self-test's case, PM4|6000|0|proven
+  control: depth_flags moved by 8:          2820 of 3857 calls different, 239 declined
+  control: another form, hold:              158 of 3932 calls different, 164 declined
+  control: depth_control moved by 8:        3161 of 3839 calls different, 257 declined
+  control: another form, hold_state:        42 of 3853 calls different, 243 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests gta4 control: 0 failing
+RESULT|simpsons|8245FA00|the in-port self-test's case, records|6000|0|proven
+  control: color_control moved by 8:        99 of 3866 calls different, 230 declined
+  control: depth_word moved by 8:           1797 of 3873 calls different, 223 declined
+  control: blend_flags moved by 8:          727 of 3843 calls different, 253 declined
+RESULT|simpsons|8245F810|D3D_LoadShaderLiterals, called directly, PM4|17500|0|proven
+  control: another data base or copy: 1983 different
+  control: mirror_2180 moved by 8:          3120 of 3835 calls different, 261 declined
+host_d3d_flush_shaders_tests simpsons bench: 0 failing
+  control: shader_interpolation moved by 8: 1832 of 3866 calls different, 230 declined
+  control: tile_bins moved by 8:            1770 of 3861 calls different, 235 declined
+RESULT|simpsons|8245F810|D3D_LoadShaderLiterals, called directly, records|17500|0|proven
+  control: another data base or copy: 2014 different
+  control: resource_fence moved by 8:       757 of 3856 calls different, 240 declined
+  control: gpu_done_frame moved by 8:       62 of 3906 calls different, 190 declined
+  control: shader_flag_mask another bit:    2313 of 3916 calls different, 180 declined
+RESULT|simpsons|8245EDC8|D3D_PatchVertexFetches, called directly|17500|0|proven
+  control: another data base or copy: 1270 different
+host_d3d_flush_shaders_tests simpsons check: 0 failing
+  control: depth_word_mask another bit:     482 of 3862 calls different, 234 declined
+  control: query_flags moved by 8:          505 of 3848 calls different, 248 declined
+  control: tiling_options moved by 8:       1185 of 3865 calls different, 231 declined
+  control: color_info moved by 8:           1714 of 3877 calls different, 219 declined
+  control: surfaces moved by 8:             277 of 3882 calls different, 214 declined
+  control: target_format_mask another bit:  1202 of 3867 calls different, 229 declined
+  control: another form, hold:              204 of 3932 calls different, 164 declined
+  control: another form, hold_state:        117 of 3849 calls different, 247 declined
+  control: the right layout and form again: 0 different
+host_d3d_flush_shaders_tests simpsons control: 0 failing
+The following tests passed:
+100% tests passed, 0 tests failed out of 37

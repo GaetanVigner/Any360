@@ -1,0 +1,384 @@
+== NVIDIA-after-1
+host_rexglue_tests: kick to ring interrupt callback: median 15.0 us, 99th of 100 38.9 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 18.3 us, 99th of 100 40.6 us, max 3241.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.7 us, 99th of 100 55.7 us, max 6815.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.0 us, 99th of 100 346.6 us, max 4727.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 618.1 us, 99th of 100 3252.3 us, max 7676.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.5 us, 99th of 100 180.1 us, max 8519.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.4 us, 99th of 100 56.9 us, max 4194.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.8 us, 99th of 100 413.4 us, max 3505.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.4 us, 99th of 100 828.8 us, max 5502.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-after-2
+host_rexglue_tests: kick to ring interrupt callback: median 14.9 us, 99th of 100 34.7 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 18.2 us, 99th of 100 36.6 us, max 108.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.8 us, 99th of 100 44.8 us, max 5648.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.2 us, 99th of 100 379.9 us, max 8069.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 618.2 us, 99th of 100 3481.8 us, max 5318.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.0 us, 99th of 100 45.7 us, max 3709.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.2 us, 99th of 100 44.1 us, max 206.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 323.0 us, 99th of 100 447.3 us, max 2088.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.6 us, 99th of 100 3483.3 us, max 9781.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-after-3
+host_rexglue_tests: kick to ring interrupt callback: median 14.5 us, 99th of 100 87.4 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.7 us, 99th of 100 45.2 us, max 2385.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.3 us, 99th of 100 49.2 us, max 79.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.7 us, 99th of 100 358.3 us, max 2040.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 618.1 us, 99th of 100 3555.7 us, max 6955.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.1 us, 99th of 100 55.7 us, max 311.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 25.0 us, 99th of 100 90.3 us, max 7086.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.7 us, 99th of 100 456.6 us, max 3842.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.0 us, 99th of 100 3388.3 us, max 4351.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-after-4
+host_rexglue_tests: kick to ring interrupt callback: median 14.7 us, 99th of 100 32.1 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.9 us, 99th of 100 40.4 us, max 230.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.3 us, 99th of 100 48.9 us, max 3199.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.4 us, 99th of 100 333.4 us, max 8545.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 618.0 us, 99th of 100 3578.9 us, max 4262.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.2 us, 99th of 100 47.6 us, max 1696.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.5 us, 99th of 100 200.9 us, max 4384.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.6 us, 99th of 100 350.7 us, max 515.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.5 us, 99th of 100 810.6 us, max 17076.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-after-5
+host_rexglue_tests: kick to ring interrupt callback: median 15.0 us, 99th of 100 28.8 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.2 us, 99th of 100 33.2 us, max 45.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.3 us, 99th of 100 38.9 us, max 63.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.9 us, 99th of 100 698.8 us, max 2507.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.8 us, 99th of 100 3376.7 us, max 4331.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.3 us, 99th of 100 47.7 us, max 15311.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.2 us, 99th of 100 50.8 us, max 58.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 323.1 us, 99th of 100 435.6 us, max 11258.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 624.0 us, 99th of 100 3626.0 us, max 4315.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-after-6
+host_rexglue_tests: kick to ring interrupt callback: median 14.9 us, 99th of 100 34.8 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.7 us, 99th of 100 49.2 us, max 7948.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.1 us, 99th of 100 54.6 us, max 1882.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 316.9 us, 99th of 100 349.5 us, max 4982.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.4 us, 99th of 100 3745.4 us, max 5234.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.2 us, 99th of 100 38.6 us, max 63.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.9 us, 99th of 100 50.4 us, max 57.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.1 us, 99th of 100 350.1 us, max 2146.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.7 us, 99th of 100 770.5 us, max 11386.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-after-7
+host_rexglue_tests: kick to ring interrupt callback: median 15.4 us, 99th of 100 32.8 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.0 us, 99th of 100 45.4 us, max 107.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 18.7 us, 99th of 100 45.7 us, max 109.6 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.4 us, 99th of 100 354.7 us, max 397.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.5 us, 99th of 100 3733.2 us, max 5096.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.4 us, 99th of 100 50.8 us, max 185.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.6 us, 99th of 100 49.8 us, max 66.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.4 us, 99th of 100 381.6 us, max 2751.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.3 us, 99th of 100 3387.8 us, max 4168.6 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-after-8
+host_rexglue_tests: kick to ring interrupt callback: median 14.6 us, 99th of 100 28.7 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 18.0 us, 99th of 100 63.4 us, max 124.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.1 us, 99th of 100 47.6 us, max 107.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.1 us, 99th of 100 333.5 us, max 335.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.7 us, 99th of 100 3809.4 us, max 4199.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.3 us, 99th of 100 55.0 us, max 6430.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.3 us, 99th of 100 55.7 us, max 5166.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.6 us, 99th of 100 428.5 us, max 5920.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.1 us, 99th of 100 3518.6 us, max 7683.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-before-1
+host_rexglue_tests: kick to ring interrupt callback: median 14.6 us, 99th of 100 36.3 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.5 us, 99th of 100 38.8 us, max 109.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.7 us, 99th of 100 45.6 us, max 111.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.4 us, 99th of 100 334.9 us, max 634.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.7 us, 99th of 100 3858.3 us, max 5127.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.5 us, 99th of 100 57.8 us, max 1732.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.1 us, 99th of 100 47.1 us, max 267.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 324.1 us, 99th of 100 455.9 us, max 612.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.5 us, 99th of 100 3865.8 us, max 5068.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-before-2
+host_rexglue_tests: kick to ring interrupt callback: median 14.9 us, 99th of 100 29.0 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.4 us, 99th of 100 38.2 us, max 75.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 20.0 us, 99th of 100 75.6 us, max 6879.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.3 us, 99th of 100 349.4 us, max 3721.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.8 us, 99th of 100 3605.2 us, max 4268.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.0 us, 99th of 100 49.3 us, max 5736.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.3 us, 99th of 100 47.3 us, max 5284.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.3 us, 99th of 100 485.6 us, max 6798.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 622.9 us, 99th of 100 3156.1 us, max 7669.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-before-3
+host_rexglue_tests: kick to ring interrupt callback: median 14.7 us, 99th of 100 34.6 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.6 us, 99th of 100 50.4 us, max 6686.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 20.1 us, 99th of 100 53.7 us, max 211.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.5 us, 99th of 100 355.8 us, max 7515.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.9 us, 99th of 100 3665.8 us, max 5110.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 22.7 us, 99th of 100 53.4 us, max 8331.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.2 us, 99th of 100 51.3 us, max 14642.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 323.0 us, 99th of 100 339.9 us, max 11251.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 622.8 us, 99th of 100 3799.7 us, max 4690.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-before-4
+host_rexglue_tests: kick to ring interrupt callback: median 14.9 us, 99th of 100 34.8 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.7 us, 99th of 100 60.6 us, max 1902.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.8 us, 99th of 100 36.1 us, max 71.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.7 us, 99th of 100 331.8 us, max 365.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.7 us, 99th of 100 4288.8 us, max 6981.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.7 us, 99th of 100 46.0 us, max 300.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.8 us, 99th of 100 52.5 us, max 6703.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.6 us, 99th of 100 471.8 us, max 8158.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.5 us, 99th of 100 820.6 us, max 4191.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-before-5
+host_rexglue_tests: kick to ring interrupt callback: median 15.3 us, 99th of 100 34.6 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.7 us, 99th of 100 32.1 us, max 1572.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.5 us, 99th of 100 49.1 us, max 190.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.7 us, 99th of 100 344.4 us, max 3820.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.4 us, 99th of 100 668.2 us, max 7694.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.7 us, 99th of 100 51.2 us, max 59.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.6 us, 99th of 100 43.8 us, max 1896.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 323.3 us, 99th of 100 364.5 us, max 14286.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.4 us, 99th of 100 796.2 us, max 6488.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-before-6
+host_rexglue_tests: kick to ring interrupt callback: median 14.6 us, 99th of 100 31.9 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 18.2 us, 99th of 100 52.8 us, max 5277.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 19.8 us, 99th of 100 45.2 us, max 9502.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.7 us, 99th of 100 365.2 us, max 7652.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.8 us, 99th of 100 3655.4 us, max 4288.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.7 us, 99th of 100 53.1 us, max 5430.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.5 us, 99th of 100 53.1 us, max 215.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.9 us, 99th of 100 455.6 us, max 14981.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 623.8 us, 99th of 100 4126.4 us, max 5289.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-before-7
+host_rexglue_tests: kick to ring interrupt callback: median 14.2 us, 99th of 100 41.9 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 16.3 us, 99th of 100 48.7 us, max 4034.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 18.2 us, 99th of 100 54.1 us, max 5124.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 316.0 us, 99th of 100 338.0 us, max 3344.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 616.6 us, 99th of 100 3658.7 us, max 6487.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 22.5 us, 99th of 100 47.0 us, max 2058.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 23.6 us, 99th of 100 174.4 us, max 4676.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.8 us, 99th of 100 356.7 us, max 7362.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 622.5 us, 99th of 100 716.5 us, max 7154.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== NVIDIA-before-8
+host_rexglue_tests: kick to ring interrupt callback: median 14.4 us, 99th of 100 34.8 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 17.7 us, 99th of 100 49.1 us, max 107.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 18.9 us, 99th of 100 49.0 us, max 107.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 317.4 us, 99th of 100 347.9 us, max 399.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 617.8 us, 99th of 100 934.6 us, max 4359.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 23.3 us, 99th of 100 46.0 us, max 73.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 24.7 us, 99th of 100 49.7 us, max 6743.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 322.8 us, 99th of 100 398.8 us, max 3824.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 622.8 us, 99th of 100 894.7 us, max 4332.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device NVIDIA GeForce RTX 5070 Ti
+host_rexglue_tests: 0 failing checks
+== Radeon-after-1
+host_rexglue_tests: kick to ring interrupt callback: median 19.2 us, 99th of 100 62.8 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 27.0 us, 99th of 100 50.0 us, max 141.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 34.4 us, 99th of 100 208.1 us, max 3434.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 324.0 us, 99th of 100 650.6 us, max 3986.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 628.6 us, 99th of 100 7637.1 us, max 13976.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 34.2 us, 99th of 100 238.2 us, max 5134.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 37.8 us, 99th of 100 100.7 us, max 3704.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 333.9 us, 99th of 100 622.2 us, max 6329.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 639.9 us, 99th of 100 7638.4 us, max 12048.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-after-2
+host_rexglue_tests: kick to ring interrupt callback: median 20.5 us, 99th of 100 80.3 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 25.8 us, 99th of 100 96.7 us, max 6094.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 31.3 us, 99th of 100 146.4 us, max 7547.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 325.6 us, 99th of 100 748.8 us, max 4090.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 631.7 us, 99th of 100 4347.8 us, max 7269.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 33.0 us, 99th of 100 71.0 us, max 7092.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 33.9 us, 99th of 100 83.3 us, max 4231.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 331.5 us, 99th of 100 707.6 us, max 4308.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 637.3 us, 99th of 100 4922.0 us, max 11851.6 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-after-3
+host_rexglue_tests: kick to ring interrupt callback: median 20.2 us, 99th of 100 54.8 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 25.8 us, 99th of 100 66.5 us, max 3667.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 30.8 us, 99th of 100 240.8 us, max 6672.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 323.5 us, 99th of 100 3566.0 us, max 7559.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 630.5 us, 99th of 100 6922.4 us, max 7183.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 32.4 us, 99th of 100 66.0 us, max 2823.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 35.8 us, 99th of 100 97.9 us, max 5791.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 332.1 us, 99th of 100 687.8 us, max 4092.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 638.0 us, 99th of 100 7203.7 us, max 8852.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-after-4
+host_rexglue_tests: kick to ring interrupt callback: median 18.8 us, 99th of 100 50.5 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 24.7 us, 99th of 100 48.4 us, max 466.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 30.0 us, 99th of 100 69.2 us, max 75.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 324.2 us, 99th of 100 617.3 us, max 3603.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 629.1 us, 99th of 100 3993.9 us, max 7360.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 32.2 us, 99th of 100 70.4 us, max 283.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 34.1 us, 99th of 100 65.0 us, max 1131.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 333.1 us, 99th of 100 477.4 us, max 4251.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 637.0 us, 99th of 100 7288.8 us, max 10914.6 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-after-5
+host_rexglue_tests: kick to ring interrupt callback: median 21.1 us, 99th of 100 48.3 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 26.0 us, 99th of 100 69.7 us, max 459.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 31.1 us, 99th of 100 158.7 us, max 10086.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 324.5 us, 99th of 100 565.6 us, max 3652.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 631.9 us, 99th of 100 6880.0 us, max 7895.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 33.7 us, 99th of 100 294.4 us, max 3094.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 35.4 us, 99th of 100 290.8 us, max 8159.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 333.3 us, 99th of 100 602.0 us, max 9516.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 638.2 us, 99th of 100 8117.4 us, max 10688.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-after-6
+host_rexglue_tests: kick to ring interrupt callback: median 21.2 us, 99th of 100 83.3 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 26.7 us, 99th of 100 126.5 us, max 9727.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 32.7 us, 99th of 100 98.6 us, max 3312.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 324.5 us, 99th of 100 631.0 us, max 3477.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 632.8 us, 99th of 100 4125.2 us, max 8343.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 34.1 us, 99th of 100 71.2 us, max 3306.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 34.2 us, 99th of 100 92.2 us, max 9826.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 333.3 us, 99th of 100 454.9 us, max 5832.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 640.8 us, 99th of 100 5593.7 us, max 8999.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-after-7
+host_rexglue_tests: kick to ring interrupt callback: median 19.4 us, 99th of 100 64.0 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 26.3 us, 99th of 100 68.9 us, max 3428.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 31.8 us, 99th of 100 123.0 us, max 7559.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 325.5 us, 99th of 100 2701.0 us, max 3817.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 630.3 us, 99th of 100 6950.8 us, max 8436.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 33.9 us, 99th of 100 67.2 us, max 3500.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 36.7 us, 99th of 100 72.0 us, max 465.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 332.8 us, 99th of 100 751.4 us, max 4052.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 639.2 us, 99th of 100 4787.1 us, max 8687.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-after-8
+host_rexglue_tests: kick to ring interrupt callback: median 20.9 us, 99th of 100 50.4 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 26.5 us, 99th of 100 66.1 us, max 7096.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 30.9 us, 99th of 100 107.4 us, max 430.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 324.4 us, 99th of 100 1930.4 us, max 3915.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 632.7 us, 99th of 100 4241.0 us, max 10489.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 34.6 us, 99th of 100 72.2 us, max 4741.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 34.8 us, 99th of 100 102.8 us, max 6255.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 334.1 us, 99th of 100 473.4 us, max 4000.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 638.6 us, 99th of 100 5252.8 us, max 11159.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-before-1
+host_rexglue_tests: kick to ring interrupt callback: median 17.5 us, 99th of 100 41.5 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 23.6 us, 99th of 100 64.3 us, max 420.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 27.6 us, 99th of 100 66.7 us, max 8561.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 322.4 us, 99th of 100 597.9 us, max 1843.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 628.9 us, 99th of 100 6423.2 us, max 8173.6 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 34.3 us, 99th of 100 131.9 us, max 4569.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 40.0 us, 99th of 100 135.9 us, max 5619.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 333.5 us, 99th of 100 4313.9 us, max 9375.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 638.4 us, 99th of 100 5049.4 us, max 5268.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-before-2
+host_rexglue_tests: kick to ring interrupt callback: median 20.2 us, 99th of 100 93.2 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 26.4 us, 99th of 100 93.3 us, max 9928.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 31.0 us, 99th of 100 62.6 us, max 7784.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 324.4 us, 99th of 100 722.5 us, max 3993.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 632.0 us, 99th of 100 4132.6 us, max 7065.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 34.0 us, 99th of 100 76.9 us, max 306.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 34.3 us, 99th of 100 75.1 us, max 482.2 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 334.4 us, 99th of 100 765.4 us, max 10244.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 640.3 us, 99th of 100 5719.7 us, max 8583.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-before-3
+host_rexglue_tests: kick to ring interrupt callback: median 18.7 us, 99th of 100 60.1 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 25.5 us, 99th of 100 53.5 us, max 3993.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 28.4 us, 99th of 100 92.1 us, max 10339.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 323.9 us, 99th of 100 438.3 us, max 3685.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 629.1 us, 99th of 100 6862.9 us, max 7422.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 33.1 us, 99th of 100 353.3 us, max 5799.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 35.9 us, 99th of 100 83.7 us, max 8035.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 331.9 us, 99th of 100 602.3 us, max 6798.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 640.0 us, 99th of 100 4661.8 us, max 8352.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-before-4
+host_rexglue_tests: kick to ring interrupt callback: median 17.9 us, 99th of 100 49.0 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 25.5 us, 99th of 100 70.6 us, max 6485.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 31.6 us, 99th of 100 62.7 us, max 405.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 323.9 us, 99th of 100 503.4 us, max 680.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 629.3 us, 99th of 100 6626.7 us, max 10622.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 32.5 us, 99th of 100 70.2 us, max 14104.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 34.4 us, 99th of 100 103.7 us, max 8459.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 332.3 us, 99th of 100 359.8 us, max 586.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 637.8 us, 99th of 100 7196.5 us, max 9337.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-before-5
+host_rexglue_tests: kick to ring interrupt callback: median 19.5 us, 99th of 100 49.7 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 25.2 us, 99th of 100 64.3 us, max 6647.9 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 29.9 us, 99th of 100 74.1 us, max 5249.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 324.0 us, 99th of 100 723.5 us, max 3833.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 630.7 us, 99th of 100 5889.0 us, max 8295.0 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 33.8 us, 99th of 100 101.0 us, max 6769.5 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 36.1 us, 99th of 100 137.6 us, max 472.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 331.8 us, 99th of 100 657.8 us, max 4433.7 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 638.3 us, 99th of 100 5125.0 us, max 10636.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-before-6
+host_rexglue_tests: kick to ring interrupt callback: median 20.7 us, 99th of 100 62.6 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 26.2 us, 99th of 100 111.8 us, max 6916.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 30.6 us, 99th of 100 96.3 us, max 5599.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 325.6 us, 99th of 100 475.3 us, max 752.0 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 630.7 us, 99th of 100 4126.6 us, max 8539.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 34.0 us, 99th of 100 58.2 us, max 3238.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 36.9 us, 99th of 100 3351.2 us, max 11869.6 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 334.2 us, 99th of 100 699.7 us, max 4066.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 638.3 us, 99th of 100 7576.5 us, max 9102.9 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-before-7
+host_rexglue_tests: kick to ring interrupt callback: median 21.2 us, 99th of 100 63.0 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 26.0 us, 99th of 100 314.9 us, max 7542.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 30.6 us, 99th of 100 94.4 us, max 329.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 323.5 us, 99th of 100 736.9 us, max 3837.4 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 631.2 us, 99th of 100 5540.5 us, max 10191.5 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 32.9 us, 99th of 100 70.0 us, max 451.3 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 35.4 us, 99th of 100 173.0 us, max 9823.7 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 332.9 us, 99th of 100 361.6 us, max 709.2 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 638.8 us, 99th of 100 5281.8 us, max 8459.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks
+== Radeon-before-8
+host_rexglue_tests: kick to ring interrupt callback: median 20.1 us, 99th of 100 62.9 us
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 0 us: kick to the write after, median 26.7 us, 99th of 100 64.9 us, max 448.1 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 0 us: kick to the write after, median 30.4 us, 99th of 100 136.2 us, max 11896.1 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 1, callback work 300 us: kick to the write after, median 325.3 us, 99th of 100 491.5 us, max 6720.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 0 (samples passed 0), fences 2, callback work 300 us: kick to the write after, median 633.5 us, 99th of 100 4141.7 us, max 10058.8 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 0 us: kick to the write after, median 33.3 us, 99th of 100 281.4 us, max 7363.6 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 0 us: kick to the write after, median 35.1 us, 99th of 100 163.6 us, max 5776.3 us; acknowledged 602, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 1, callback work 300 us: kick to the write after, median 334.0 us, 99th of 100 715.6 us, max 9770.8 us; acknowledged 301, wrong 0
+host_rexglue_tests: draws 50 (samples passed 2867512), fences 2, callback work 300 us: kick to the write after, median 639.4 us, 99th of 100 6868.7 us, max 10580.4 us; acknowledged 602, wrong 0
+host_rexglue_tests: Vulkan device AMD Radeon(TM) Graphics
+host_rexglue_tests: 0 failing checks

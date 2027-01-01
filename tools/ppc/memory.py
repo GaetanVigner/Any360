@@ -69,6 +69,8 @@ def decode_x(instr):
     xo = (w >> 1) & 0x3FF
     if (xo == 246 or (xo == 54 and rd == 0)) and not rc:
         return []
+    if xo in (342, 374, 822) and not rc:  # dst(t), dstst(t), dss, dssall: prefetch hints
+        return []
     if xo in X_UPDATE_LOADS and not rc:
         load, cast = X_UPDATE_LOADS[xo]
         return update(ra, rd, f'ctx.r{ra}.u32 + ctx.r{rb}.u32', load_statement(rd, load, cast, 'ea'), True)

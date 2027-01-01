@@ -7,6 +7,8 @@ def decode(instr):
     w, op, rd, ra, rb, imm, rc = instr.fields
     if op == 19 and (w >> 1) & 0x3FF == 0 and not w & 0x0063F801:
         return [f'ctx.cr{(w >> 23) & 7} = ctx.cr{(w >> 18) & 7};']
+    if w == 0x4C00012C:  # isync
+        return ['__asm__ volatile("" ::: "memory");']
     if op == 31:
         return decode_x(instr)
     return None

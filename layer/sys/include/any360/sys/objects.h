@@ -178,6 +178,9 @@ class ObjectManager {
   void SignalChanged(uint32_t object);
   // An APC was queued to a thread: its wait, if it sleeps in one, looks again (an alertable wait ends on it).
   void AlertThread(uint32_t kthread);
+  // An alertable delay on the thread's wake event and timer (HiresSleep): kStatusUserApc once a user APC is pending
+  // (AlertThread ends the sleep), else kStatusSuccess at `deadline`.
+  uint32_t DelayAlertable(Guest g, uint32_t thread, std::chrono::steady_clock::time_point deadline);
   // The longest a sleeping wait goes without looking at its objects again. A wait is woken by what the layer knows
   // of (a signal through these routines, a timer coming due, an APC, its time-out); a signal state written straight
   // into guest memory is only found by looking. A wait first looks after `first`, then twice as long each time
@@ -315,6 +318,7 @@ class ObjectManager {
   }
   struct Waiter {
     std::condition_variable_any ready;
+    void* event = nullptr;  // set while it sleeps on its thread's event and timer instead of `ready`
     bool woken = false;  // a signal or an APC came while it slept (under dispatcher_mutex_)
     // The wait its thread sleeps in: an event's signal ends it from the signalling thread.
     bool alertable = false;
@@ -322,6 +326,7 @@ class ObjectManager {
     uint32_t count = 0, wait_type = 0, thread = 0;
     std::atomic<int32_t> released{-1};  // the index the wait ended with; read without the lock by a waiter that spins
     uint64_t order = 0;     // smaller: waiting for longer
+    void Notify();          // under dispatcher_mutex_: ends its sleep
   };
   void Wake(uint32_t object);                           // under dispatcher_mutex_
   // Odd while a wait takes several objects one after the other under the lock: a state read as 0 meanwhile may be one

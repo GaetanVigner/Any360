@@ -107,6 +107,47 @@ def trap(name, word, register, width, value):
                [f'ctx.r{register}.u64 = (state | 2u) & 0x7FFFFFFFu;'], 'trap')
 
 
+# TO of each condition of the extended mnemonics, '' the base mnemonics' (no extended name), and the jcc that takes it.
+TRAP_TO = {'': 3, 'eq': 4, 'ge': 12, 'gt': 8, 'le': 20, 'lt': 16, 'ne': 24, 'lge': 5, 'lgt': 1, 'lle': 6, 'llt': 2,
+           'lng': 6, 'lnl': 5, 'ng': 20, 'nl': 12}
+TRAP_JCC = {1: 'ja', 2: 'jb', 3: 'jne', 4: 'je', 5: 'jae', 6: 'jbe', 8: 'jg', 12: 'jge', 16: 'jl', 20: 'jle', 24: 'jne'}
+TRAP_NAMES = ['td', 'tdi', 'tw'] + [t + c for t in ('td', 'tw') for c in 'eq ge gt le lge lgt lle llt lt ne'.split()] + [
+    f'{t}{c}i' for t in ('td', 'tw') for c in 'eq ge gt le lge lgt lle llt lng lnl lt ne ng nl'.split()
+    if f'{t}{c}i' not in ('tdlgei', 'tdllei', 'twlgei', 'twllei')]
+
+
+def any_trap(name):
+    """A conditional trap of r11 against r10 or against 5, with operands that do not take it."""
+    width = 64 if name[1] == 'd' else 32
+    immediate = len(name) > 2 and name.endswith('i')
+    to = TRAP_TO[name[2:-1] if immediate else name[2:]]
+    if immediate:
+        word = (2 if width == 64 else 3) << 26 | to << 21 | 11 << 16 | 5
+    else:
+        word = 31 << 26 | to << 21 | 11 << 16 | 10 << 11 | (68 if width == 64 else 4) << 1
+
+    def taken(a, b):
+        return bool(to & 20 and a < b and to & 16) or bool(to & 8 and a > b) or bool(to & 4 and a == b) or \
+            bool(to & 2 and a < b) or bool(to & 1 and a > b)
+
+    a, b = next(pair for pair in ((5, 5), (4, 5), (6, 5)) if not taken(*pair))
+    signed, unsigned = f'ctx.r11.s{width}', f'ctx.r11.u{width}'
+    right = (f'5{"ll" if width == 64 else ""}', f'5{"ull" if width == 64 else "u"}') if immediate else \
+        (f'ctx.r10.s{width}', f'ctx.r10.u{width}')
+    tests = ((16, signed, '<', right[0]), (8, signed, '>', right[0]), (4, signed, '==', right[0]),
+             (2, unsigned, '<', right[1]), (1, unsigned, '>', right[1]))
+    condition = ' || '.join(f'{x} {op} {y}' for bit, x, op, y in tests if to & bit)
+    suffix, field = ('q', 'u64') if width == 64 else ('l', 'u32')
+    if immediate:
+        hand = jcc(f'cmp{suffix} $5, %0\\n\\t{TRAP_JCC[to]}', f'"m"(ctx.r11.{field})', 'trapped')
+        drive = [f'ctx.r11.u64 = {a}u;']
+    else:
+        hand = jcc(f'cmp{suffix} %1, %0\\n\\t{TRAP_JCC[to]}', f'"m"(ctx.r11.{field}), "r"(ctx.r10.{field})', 'trapped')
+        drive = [f'ctx.r11.u64 = {a}u;', f'ctx.r10.u64 = {b}u;']
+    return row(name, word, [f'if ({condition}) ppc_trap(ctx, base, 0);'], [hand],
+               {'trapped': ['ppc_trap(ctx, base, 0);']}, drive, 'trap')
+
+
 def jump_table():
     targets = [ADDRESS + 0x100 + 16 * k for k in range(8)]
     switch = Instruction(ADDRESS, BCTR)
@@ -152,6 +193,11 @@ def rows():
 
     out += [trap('twllei', 0x0CDD0000, 29, 32, 0), trap('twlgei', 0x0CABFFFF, 11, 32, -1),
             trap('tdllei', 0x08CA0000, 10, 64, 0), trap('tdlgei', 0x08ABFFFF, 11, 64, -1)]
+
+    out += [any_trap(name) for name in TRAP_NAMES]
+    out.append(row('mfctr', 0x7D2902A6, ['ctx.r9.u64 = ctx.ctr.u64;'],
+                   ['__asm__ volatile("movq %1, %%rax\\n\\tmovq %%rax, %0" : "=m"(ctx.r9.u64) : "m"(ctx.ctr.u64) : "rax");']))
+    out.append(conditional('bdnzlr', None, True, 'nz', to_return=True))
 
     # twi 31, r0, imm: it always traps.
     out.append(row('twi', 0x0FE00016, ['ppc_trap(ctx, base, 22);']))

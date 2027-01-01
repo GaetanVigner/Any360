@@ -13,6 +13,10 @@ constexpr uint32_t DC_LUT_RW_MODE = 0x1921, DC_LUT_RW_INDEX = 0x1922, DC_LUT_SEQ
 
 constexpr uint32_t CP_RB_BASE = 0x01C0, CP_RB_CNTL = 0x01C1, CP_RB_RPTR_ADDR = 0x01C3, CP_RB_RPTR = 0x01C4, CP_RB_WPTR = 0x01C5;
 constexpr uint32_t SCRATCH_UMSK = 0x01DC, SCRATCH_ADDR = 0x01DD, SCRATCH_REG0 = 0x0578;
+// A write asks the stream to stop until the engines named by its bits are idle; bit 17: the 3D engine idle and its caches
+// written back to memory.
+constexpr uint32_t WAIT_UNTIL = 0x05C8, WAIT_UNTIL_3D_IDLECLEAN = 1u << 17;
+constexpr uint32_t RB_COPY_DEST_PITCH = 0x231A, RB_COPY_DEST_INFO = 0x231B;
 constexpr uint32_t COHER_SIZE_HOST = 0x0A2F, COHER_BASE_HOST = 0x0A30, COHER_STATUS_HOST = 0x0A31;
 constexpr uint32_t RB_EDRAM_TIMING = 0x0F00, RB_BC_CONTROL = 0x0F01;
 constexpr uint32_t D1MODE_V_COUNTER = 0x194C, D1MODE_INTERRUPT_STATUS = 0x1951, D1MODE_VIEWPORT_SIZE = 0x1961;

@@ -1,0 +1,124 @@
+== render-after-NVIDIA
+gfx_render_tests: small k_32_FLOAT resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, straight, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: k_16_16_16_16 resolve, bias -4: 0 wrong words
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias 0, on the GPU: 51 153 255 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias -1, on the CPU: 26 77 128 43, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias 0, on the GPU: 255 153 51 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias -1, on the CPU: 128 77 26 43, 0 wrong
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 64x64 (1 on the GPU, 1 in one pass): 0 wrong halves
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 256x256 on the GPU (70 in one batch): 0 wrong halves
+gfx_render_tests: 2x k_16_16_16_16_FLOAT resolve, bias -3, from the layers: 0 of 4096 words differ from the copy through the rows at scale 1 (2026 of one colour, 1853 of the other, 217 averaged at edges); 1 resolves from the layers, 0 copies into the rows; at scale 2, 0 of 3176 texels away from the edges differ from scale 1 (0 failed)
+gfx_render_tests: 0 failing checks
+== render-after-Radeon
+gfx_render_tests: small k_32_FLOAT resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, straight, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, the wait kept: 0 wrong texels at the interrupt, 0 at the fence, 0 at the end, 3 signals held, 0 lines in the log
+gfx_render_tests: k_16_16_16_16 resolve, bias -4: 0 wrong words
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias 0, on the GPU: 51 153 255 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias -1, on the CPU: 26 76 128 43, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias 0, on the GPU: 255 153 51 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias -1, on the CPU: 128 76 26 43, 0 wrong
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 64x64 (1 on the GPU, 1 in one pass): 0 wrong halves
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 256x256 on the GPU (70 in one batch): 0 wrong halves
+gfx_render_tests: 2x k_16_16_16_16_FLOAT resolve, bias -3, from the layers: 0 of 4096 words differ from the copy through the rows at scale 1 (2026 of one colour, 1853 of the other, 217 averaged at edges); 1 resolves from the layers, 0 copies into the rows; at scale 2, 0 of 3176 texels away from the edges differ from scale 1 (0 failed)
+gfx_render_tests: 0 failing checks
+== render-nofix-NVIDIA
+gfx_render_tests: small k_32_FLOAT resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, straight, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_16_16 resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_16_16 resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: k_16_16_16_16 resolve, bias -4: 0 wrong words
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias 0, on the GPU: 51 153 255 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias -1, on the CPU: 26 77 128 43, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias 0, on the GPU: 255 153 51 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias -1, on the CPU: 128 77 26 43, 0 wrong
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 64x64 (1 on the GPU, 1 in one pass): 0 wrong halves
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 256x256 on the GPU (70 in one batch): 0 wrong halves
+gfx_render_tests: 2x k_16_16_16_16_FLOAT resolve, bias -3, from the layers: 0 of 4096 words differ from the copy through the rows at scale 1 (2026 of one colour, 1853 of the other, 217 averaged at edges); 1 resolves from the layers, 0 copies into the rows; at scale 2, 0 of 3176 texels away from the edges differ from scale 1 (0 failed)
+gfx_render_tests: 6 failing checks
+== render-nofix-Radeon
+gfx_render_tests: small k_32_FLOAT resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, straight, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, straight, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_16_16 resolve, straight, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16 resolve, straight, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_32_FLOAT resolve, asynchronous, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16_FLOAT resolve, asynchronous, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: small k_16_16 resolve, asynchronous, off: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 0 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, counted: 4096 wrong texels at the interrupt, 4096 at the fence, 4096 at the end, 0 signals held, 1 lines in the log
+gfx_render_tests: small k_16_16 resolve, asynchronous, the wait kept: 4096 wrong texels at the interrupt, 4096 at the fence, 0 at the end, 0 signals held, 0 lines in the log
+F:/Any360/any360-fn-drawbuild/layer/gfx/tests/gfx_render_tests.cpp:471: at_interrupt == 0 && at_fence == 0 && at_end == 0 && told == 0 && held > 0
+gfx_render_tests: k_16_16_16_16 resolve, bias -4: 0 wrong words
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias 0, on the GPU: 51 153 255 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias -1, on the CPU: 26 76 128 43, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias 0, on the GPU: 255 153 51 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias -1, on the CPU: 128 76 26 43, 0 wrong
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 64x64 (1 on the GPU, 1 in one pass): 0 wrong halves
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 256x256 on the GPU (70 in one batch): 0 wrong halves
+gfx_render_tests: 2x k_16_16_16_16_FLOAT resolve, bias -3, from the layers: 0 of 4096 words differ from the copy through the rows at scale 1 (2026 of one colour, 1853 of the other, 217 averaged at edges); 1 resolves from the layers, 0 copies into the rows; at scale 2, 0 of 3176 texels away from the edges differ from scale 1 (0 failed)
+gfx_render_tests: 6 failing checks

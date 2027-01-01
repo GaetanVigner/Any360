@@ -144,12 +144,18 @@ def unused_words(named):
 
 def status_words():
     """[(mnemonic, word, base registers)]: the multiple and string forms (r29 on, 12 bytes at r4, or r4 + r6), and the
-    FPSCR and VSCR forms. The bench gives lswx and stswx a byte count of 12."""
+    FPSCR and VSCR forms, the
+    stream hints, isync and the VMX128 forms that had no row. The bench gives lswx and stswx a byte count of 12."""
     at, indexed = [(4, SCRATCH)], [(4, SCRATCH), (6, 0x40)]
+    middle = [(4, SCRATCH), (6, 0x48)]
     return [('lmw', 0xBBA40000, at), ('stmw', 0xBFA40000, at), ('lswi', 0x7FA464AA, at), ('stswi', 0x7FA465AA, at),
             ('lswx', 0x7E84342A, indexed), ('stswx', 0x7E84352A, indexed), ('mtfsb0', 0xFFC0008C, []),
             ('mtfsb1', 0xFFE0004C, []), ('mtfsfi', 0xFF80210C, []), ('mcrfs', 0xFC9C0080, []),
-            ('mfvscr', 0x10600604, []), ('mtvscr', 0x10001E44, [])]
+            ('mfvscr', 0x10600604, []), ('mtvscr', 0x10001E44, []),
+            ('dst', 0x7C2432AC, []), ('dstt', 0x7E4432AC, []), ('dstst', 0x7C2432EC, []), ('dststt', 0x7E4432EC, []),
+            ('dss', 0x7C20066C, []), ('dssall', 0x7E00066C, []), ('isync', 0x4C00012C, []),
+            ('lvlxl128', 0x10C4360B, middle), ('lvrxl128', 0x10A4364F, middle), ('stvrxl128', 0x1344374B, middle),
+            ('stvxl128', 0x13E433CF, indexed), ('lvsl128', 0x10C4300B, middle), ('lvsr128', 0x1084304F, middle)]
 
 
 def ours(word):
@@ -160,10 +166,41 @@ def ours(word):
         return None
 
 
+# Instructions no title has, with the reference recompiler's statements for one word (its builders).
+def load_update(d, load):
+    return ['ea = ctx.r10.u32 + ctx.r11.u32;', f'ctx.r{d}.s64 = {load}(ea));', 'ctx.r10.u32 = ea;']
+
+
+def byte_swapped_block(v):
+    return [f'simde_mm_store_si128((simde__m128i*)ctx.{v}.u8, simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)'
+            'REX_RAW_ADDR(ea)), simde_mm_load_si128((simde__m128i*)VectorMaskL)));']
+
+
+def condition_field(field, register):
+    low = 28 - 4 * field
+    return [f'ctx.cr{field}.{name} = (ctx.r{register}.u32 & 0x{1 << (low + 3 - i):X}) != 0;'
+            for i, name in enumerate(('lt', 'gt', 'eq', 'so'))]
+
+
+UNUSED_STATEMENTS = {
+    'lhaux': ('7D2A5AEE', load_update(9, 'int16_t(REX_LOAD_U16')),
+    'lwaux': ('7D2A5AEA', load_update(9, 'int32_t(REX_LOAD_U32')),
+    'stfdux': ('7C2A5DEE', ['ea = ctx.r10.u32 + ctx.r11.u32;', 'REX_STORE_U64(ea, ctx.f1.u64);', 'ctx.r10.u32 = ea;']),
+    'lvebx': ('7D20500E', ['ea = (ctx.r10.u32) & ~0xF;'] + byte_swapped_block('v9')),
+    'stvebx': ('7D20510E', ['ea = ctx.r10.u32;', 'REX_STORE_U8(ea, ctx.v9.u8[15 - (ea & 0xF)]);']),
+    'vrfip': ('1120528A', ['simde_mm_store_ps(ctx.v9.f32, simde_mm_round_ps(simde_mm_load_ps(ctx.v10.f32), '
+                           'SIMDE_MM_FROUND_TO_POS_INF | SIMDE_MM_FROUND_NO_EXC));']),
+    'fcmpo': ('FF011040', ['ctx.cr6.compare(ctx.f1.f64, ctx.f2.f64);']),
+    'mtocrf': ('7D380120', condition_field(0, 9)),
+}
+
+
 def rows():
     """[(mnemonic, word, base registers, {form: statements})] of the instructions the harness runs."""
     out = []
-    for mnemonic, row in json.loads((TESTS / 'rexglue_statements.json').read_text(encoding='utf-8')).items():
+    table = json.loads((TESTS / 'rexglue_statements.json').read_text(encoding='utf-8'))
+    table.update({m: {'word': w, 'statements': s} for m, (w, s) in UNUSED_STATEMENTS.items() if m not in table})
+    for mnemonic, row in table.items():
         word = int(row['word'], 16)
         forms = {'rexglue': row['statements'], 'any360': ours(word), 'hand': hand(mnemonic, word)}
         text = '\n'.join(row['statements'] + (forms['any360'] or []))

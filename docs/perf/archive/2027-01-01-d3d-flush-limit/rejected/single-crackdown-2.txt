@@ -1,0 +1,207 @@
+crackdown 826C6C48, ns a call: average, median, 10% low, 1% low over batches of 256; 50000 calls, 8 states a kind
+  no dirty bit              0 title                42.7     42.6     42.6     57.4
+  no dirty bit              0 native               27.9     27.7     27.7     43.4
+  no dirty bit              0 the least work        6.0      5.9      6.2      6.2
+  no dirty bit              0 the loop alone        1.9      2.0      2.0      2.3
+  LEAST|crackdown|826C6C48|no dirty bit|0|9 fetches, 1 elements, 429 dwords, 4 outputs|read 10 words, 6 loads|written 9 words, 2 stores, 32 bytes of PM4|1.81 ns alone, 3.91 in the loop|title 40.6 ns, at most 22.5x|native 25.8 ns, 1.58x, 14.3 times the least
+  no dirty bit              1 title                46.8     46.9     46.9     49.6
+  no dirty bit              1 native               34.7     34.4     34.8     46.1
+  no dirty bit              1 the least work        7.1      7.0      7.4      8.6
+  no dirty bit              1 the loop alone        5.4      5.5      5.5      7.8
+  LEAST|crackdown|826C6C48|no dirty bit|1|8 fetches, 1 elements, 228 dwords, 1 outputs|read 10 words, 6 loads|written 15 words, 4 stores, 52 bytes of PM4|4.49 ns alone, 1.56 in the loop|title 41.4 ns, at most 9.2x|native 28.9 ns, 1.43x, 6.4 times the least
+  no dirty bit              2 title                33.1     32.8     33.2     39.1
+  no dirty bit              2 native               20.0     19.9     19.9     27.3
+  no dirty bit              2 the least work        4.3      4.3      4.3      8.2
+  no dirty bit              2 the loop alone        2.5      2.3      2.7      2.7
+  LEAST|crackdown|826C6C48|no dirty bit|2|23 fetches, 8 elements, 156 dwords, 4 outputs|read 5 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.61 ns alone, 1.95 in the loop|title 30.5 ns, at most 18.9x|native 17.6 ns, 1.73x, 10.9 times the least
+  no dirty bit              3 title                49.0     48.8     49.2     55.1
+  no dirty bit              3 native               35.7     35.5     35.9     35.9
+  no dirty bit              3 the least work        9.3      9.4      9.4      9.8
+  no dirty bit              3 the loop alone        8.0      8.2      8.2      8.2
+  LEAST|crackdown|826C6C48|no dirty bit|3|30 fetches, 3 elements, 435 dwords, 1 outputs|read 9 words, 6 loads|written 16 words, 5 stores, 52 bytes of PM4|4.64 ns alone, 1.17 in the loop|title 40.6 ns, at most 8.8x|native 27.3 ns, 1.49x, 5.9 times the least
+  no dirty bit              4 title                49.6     49.6     49.6     50.0
+  no dirty bit              4 native               38.6     38.3     38.7     49.6
+  no dirty bit              4 the least work        6.9      7.0      7.0      8.6
+  no dirty bit              4 the loop alone        5.4      5.5      5.5      7.8
+  LEAST|crackdown|826C6C48|no dirty bit|4|7 fetches, 6 elements, 240 dwords, 0 outputs|read 13 words, 8 loads|written 18 words, 4 stores, 64 bytes of PM4|4.39 ns alone, 1.56 in the loop|title 44.1 ns, at most 10.0x|native 32.8 ns, 1.35x, 7.5 times the least
+  no dirty bit              5 title                31.6     31.6     31.6     36.7
+  no dirty bit              5 native               18.9     18.8     19.1     27.0
+  no dirty bit              5 the least work        1.8      2.0      2.0      2.0
+  no dirty bit              5 the loop alone        0.3      0.4      0.4      0.4
+  LEAST|crackdown|826C6C48|no dirty bit|5|27 fetches, 7 elements, 495 dwords, 7 outputs|read 5 words, 4 loads|written 0 words, 0 stores, 0 bytes of PM4|1.61 ns alone, 1.56 in the loop|title 31.2 ns, at most 19.4x|native 18.4 ns, 1.70x, 11.4 times the least
+  no dirty bit              6 title                32.3     32.0     32.8     48.0
+  no dirty bit              6 native               19.1     19.1     19.5     20.3
+  no dirty bit              6 the least work        1.9      2.0      2.0      2.3
+  no dirty bit              6 the loop alone        0.3      0.4      0.4      0.4
+  LEAST|crackdown|826C6C48|no dirty bit|6|19 fetches, 3 elements, 462 dwords, 6 outputs|read 5 words, 4 loads|written 0 words, 0 stores, 0 bytes of PM4|1.61 ns alone, 1.56 in the loop|title 31.6 ns, at most 19.6x|native 18.8 ns, 1.69x, 11.6 times the least
+  no dirty bit              7 title                46.9     46.9     46.9     57.4
+  no dirty bit              7 native               33.9     34.0     34.0     39.8
+  no dirty bit              7 the least work        6.1      6.2      6.2      6.2
+  no dirty bit              7 the loop alone        2.4      2.3      2.7      2.7
+  LEAST|crackdown|826C6C48|no dirty bit|7|22 fetches, 4 elements, 447 dwords, 2 outputs|read 9 words, 6 loads|written 14 words, 3 stores, 52 bytes of PM4|1.81 ns alone, 3.91 in the loop|title 44.5 ns, at most 24.6x|native 31.6 ns, 1.41x, 17.5 times the least
+  RANGE|crackdown|826C6C48|no dirty bit|8 states|at most 8.8 to 24.6x|title / native 1.35 to 1.73x|native 5.9 to 17.5 times the least
+  shader control            0 title                46.8     46.5     47.3     57.8
+  shader control            0 native               24.3     24.2     24.6     24.6
+  shader control            0 the least work        6.8      6.6      7.0      7.0
+  shader control            0 the loop alone        5.4      5.5      5.5      7.4
+  LEAST|crackdown|826C6C48|shader control|0|3 fetches, 2 elements, 135 dwords, 6 outputs|read 7 words, 6 loads|written 2 words, 2 stores, 0 bytes of PM4|1.81 ns alone, 1.17 in the loop|title 41.0 ns, at most 22.7x|native 18.8 ns, 2.19x, 10.4 times the least
+  shader control            1 title                51.7     51.2     51.6     70.3
+  shader control            1 native               28.8     28.5     28.9     41.8
+  shader control            1 the least work        9.4      9.4      9.4     15.6
+  shader control            1 the loop alone        8.0      8.2      8.2      8.6
+  LEAST|crackdown|826C6C48|shader control|1|5 fetches, 2 elements, 411 dwords, 2 outputs|read 7 words, 6 loads|written 5 words, 4 stores, 8 bytes of PM4|1.95 ns alone, 1.17 in the loop|title 43.0 ns, at most 22.0x|native 20.3 ns, 2.12x, 10.4 times the least
+  shader control            2 title                50.8     50.8     51.2     61.7
+  shader control            2 native               24.4     24.2     24.6     24.6
+  shader control            2 the least work        4.1      3.9      4.3      4.3
+  shader control            2 the loop alone        2.5      2.3      2.7      2.7
+  LEAST|crackdown|826C6C48|shader control|2|14 fetches, 4 elements, 171 dwords, 2 outputs|read 5 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.61 ns alone, 1.56 in the loop|title 48.4 ns, at most 30.1x|native 21.9 ns, 2.21x, 13.6 times the least
+  shader control            3 title                52.3     51.2     51.6     80.9
+  shader control            3 native               29.9     28.5     28.9     49.6
+  shader control            3 the least work        9.4      9.4      9.4     11.7
+  shader control            3 the loop alone        8.1      8.2      8.2     10.9
+  LEAST|crackdown|826C6C48|shader control|3|18 fetches, 4 elements, 354 dwords, 2 outputs|read 7 words, 6 loads|written 5 words, 4 stores, 8 bytes of PM4|1.95 ns alone, 1.17 in the loop|title 43.0 ns, at most 22.0x|native 20.3 ns, 2.12x, 10.4 times the least
+  shader control            4 title                64.1     64.1     64.5     64.8
+  shader control            4 native               43.9     43.8     44.1     54.3
+  shader control            4 the least work       11.8     11.7     12.1     12.1
+  shader control            4 the loop alone       10.8     10.9     10.9     10.9
+  LEAST|crackdown|826C6C48|shader control|4|6 fetches, 3 elements, 165 dwords, 5 outputs|read 14 words, 8 loads|written 20 words, 6 stores, 64 bytes of PM4|4.88 ns alone, 0.78 in the loop|title 53.1 ns, at most 10.9x|native 32.8 ns, 1.62x, 6.7 times the least
+  shader control            5 title                44.7     44.9     44.9     44.9
+  shader control            5 native               22.4     22.3     22.3     32.8
+  shader control            5 the least work        1.9      2.0      2.0      2.0
+  shader control            5 the loop alone        0.3      0.4      0.4      0.4
+  LEAST|crackdown|826C6C48|shader control|5|18 fetches, 3 elements, 210 dwords, 1 outputs|read 6 words, 5 loads|written 0 words, 0 stores, 0 bytes of PM4|1.61 ns alone, 1.56 in the loop|title 44.5 ns, at most 27.6x|native 21.9 ns, 2.04x, 13.6 times the least
+  shader control            6 title                48.2     48.0     48.4     48.8
+  shader control            6 native               24.4     24.2     24.6     36.3
+  shader control            6 the least work        4.4      4.3      4.7      4.7
+  shader control            6 the loop alone        2.5      2.3      2.7      2.7
+  LEAST|crackdown|826C6C48|shader control|6|6 fetches, 8 elements, 57 dwords, 0 outputs|read 5 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.61 ns alone, 1.95 in the loop|title 45.7 ns, at most 28.4x|native 21.9 ns, 2.09x, 13.6 times the least
+  shader control            7 title                46.1     45.7     46.5     61.3
+  shader control            7 native               23.3     23.0     23.4     23.8
+  shader control            7 the least work        4.1      4.3      4.3      4.3
+  shader control            7 the loop alone        2.5      2.3      2.7      2.7
+  LEAST|crackdown|826C6C48|shader control|7|13 fetches, 4 elements, 321 dwords, 6 outputs|read 5 words, 4 loads|written 1 words, 1 stores, 0 bytes of PM4|1.61 ns alone, 1.95 in the loop|title 43.4 ns, at most 26.9x|native 20.7 ns, 2.09x, 12.8 times the least
+  RANGE|crackdown|826C6C48|shader control|8 states|at most 10.9 to 30.1x|title / native 1.62 to 2.21x|native 6.7 to 13.6 times the least
+  both shaders              0 title               120.8    120.7    121.5    140.6
+  both shaders              0 native              102.8    102.3    103.1    113.3
+  both shaders              0 the least work       14.1     14.1     14.5     14.5
+  both shaders              0 the loop alone       12.9     12.9     12.9     13.3
+  LEAST|crackdown|826C6C48|both shaders|0|9 fetches, 0 elements, 195 dwords, 6 outputs|read 47 words, 16 loads|written 40 words, 9 stores, 120 bytes of PM4|5.52 ns alone, 1.17 in the loop|title 107.8 ns, at most 19.5x|native 89.5 ns, 1.21x, 16.2 times the least
+  both shaders              1 title                85.5     84.0     87.5    104.7
+  both shaders              1 native              143.9     62.1     62.5    107.8
+  both shaders              1 the least work        9.0      9.4      9.8      9.8
+  both shaders              1 the loop alone        7.6      7.8      8.2      8.2
+  LEAST|crackdown|826C6C48|both shaders|1|11 fetches, 4 elements, 381 dwords, 1 outputs|read 27 words, 12 loads|written 15 words, 5 stores, 40 bytes of PM4|2.88 ns alone, 1.56 in the loop|title 76.2 ns, at most 26.4x|native 54.3 ns, 1.40x, 18.8 times the least
+  both shaders              2 title               206.8    154.3    288.3    302.0
+  both shaders              2 native              165.7    128.9    219.9    228.9
+  both shaders              2 the least work       20.0     19.1     21.5     28.5
+  both shaders              2 the loop alone       18.8     18.4     19.5     27.7
+  LEAST|crackdown|826C6C48|both shaders|2|28 fetches, 3 elements, 432 dwords, 8 outputs|read 57 words, 17 loads|written 62 words, 14 stores, 200 bytes of PM4|6.10 ns alone, 0.78 in the loop|title 135.9 ns, at most 22.3x|native 110.5 ns, 1.23x, 18.1 times the least
+  both shaders              3 title               119.4    119.5    119.9    133.6
+  both shaders              3 native               98.4     98.0     99.2    113.7
+  both shaders              3 the least work       12.0     12.1     12.1     12.1
+  both shaders              3 the loop alone       10.7     10.9     10.9     10.9
+  LEAST|crackdown|826C6C48|both shaders|3|0 fetches, 1 elements, 285 dwords, 5 outputs|read 38 words, 12 loads|written 40 words, 9 stores, 136 bytes of PM4|3.17 ns alone, 1.17 in the loop|title 108.6 ns, at most 34.2x|native 87.1 ns, 1.25x, 27.4 times the least
+  both shaders              4 title               139.1    138.3    139.8    156.2
+  both shaders              4 native              125.0    124.6    125.4    140.6
+  both shaders              4 the least work       10.4     10.5     10.5     10.9
+  both shaders              4 the loop alone        9.0      9.0      9.0     10.9
+  LEAST|crackdown|826C6C48|both shaders|4|16 fetches, 2 elements, 285 dwords, 4 outputs|read 43 words, 14 loads|written 60 words, 11 stores, 216 bytes of PM4|5.13 ns alone, 1.56 in the loop|title 129.3 ns, at most 25.2x|native 115.6 ns, 1.12x, 22.6 times the least
+  both shaders              5 title               148.9    148.0    150.0    160.9
+  both shaders              5 native              125.4    125.0    126.6    137.9
+  both shaders              5 the least work       18.9     18.8     19.1     19.1
+  both shaders              5 the loop alone       18.2     18.4     18.4     18.4
+  LEAST|crackdown|826C6C48|both shaders|5|24 fetches, 5 elements, 411 dwords, 8 outputs|read 56 words, 17 loads|written 58 words, 13 stores, 184 bytes of PM4|6.20 ns alone, 0.39 in the loop|title 129.7 ns, at most 20.9x|native 106.6 ns, 1.22x, 17.2 times the least
+  both shaders              6 title               127.8    127.3    128.1    139.8
+  both shaders              6 native              114.3    114.1    114.8    127.7
+  both shaders              6 the least work       12.3     12.1     12.5     21.9
+  both shaders              6 the loop alone       10.8     10.9     10.9     10.9
+  LEAST|crackdown|826C6C48|both shaders|6|10 fetches, 6 elements, 237 dwords, 8 outputs|read 42 words, 14 loads|written 53 words, 10 stores, 188 bytes of PM4|5.47 ns alone, 1.17 in the loop|title 116.4 ns, at most 21.3x|native 103.1 ns, 1.13x, 18.9 times the least
+  both shaders              7 title               105.7    105.1    105.9    122.3
+  both shaders              7 native               88.5     87.9     88.3    102.7
+  both shaders              7 the least work        9.1      9.4      9.8      9.8
+  both shaders              7 the loop alone        7.7      8.2      8.2      8.2
+  LEAST|crackdown|826C6C48|both shaders|7|20 fetches, 0 elements, 147 dwords, 1 outputs|read 34 words, 11 loads|written 31 words, 7 stores, 104 bytes of PM4|2.69 ns alone, 1.17 in the loop|title 96.9 ns, at most 36.1x|native 79.7 ns, 1.22x, 29.7 times the least
+  RANGE|crackdown|826C6C48|both shaders|8 states|at most 19.5 to 36.1x|title / native 1.12 to 1.40x|native 16.2 to 29.7 times the least
+  both shaders, copy busy   0 title               130.3    128.5    129.3    193.8
+  both shaders, copy busy   0 native              117.8    116.4    117.2    175.8
+  both shaders, copy busy   0 the least work        7.2      7.0      7.4     10.5
+  both shaders, copy busy   0 the loop alone        5.2      5.1      5.5      7.8
+  LEAST|crackdown|826C6C48|both shaders, copy busy|0|29 fetches, 4 elements, 354 dwords, 2 outputs|read 41 words, 13 loads|written 54 words, 9 stores, 200 bytes of PM4|3.08 ns alone, 1.95 in the loop|title 123.4 ns, at most 40.1x|native 111.3 ns, 1.11x, 36.2 times the least
+  both shaders, copy busy   1 title              1568.7   1558.6   1575.8   2077.0
+  both shaders, copy busy   1 native              458.8    455.5    459.8    688.3
+  both shaders, copy busy   1 the least work       15.1     14.8     15.6     22.7
+  both shaders, copy busy   1 the loop alone       11.0     10.9     10.9     16.8
+  LEAST|crackdown|826C6C48|both shaders, copy busy|1|24 fetches, 4 elements, 153 dwords, 4 outputs|read 236 words, 43 loads|written 207 words, 30 stores, 788 bytes of PM4|8.59 ns alone, 3.91 in the loop|title 1547.7 ns, at most 180.1x|native 444.5 ns, 3.48x, 51.7 times the least
+  both shaders, copy busy   2 title              1208.3   1205.1   1219.9   1294.5
+  both shaders, copy busy   2 native              335.4    334.4    337.5    363.3
+  both shaders, copy busy   2 the least work       18.1     18.0     18.4     18.8
+  both shaders, copy busy   2 the loop alone       12.8     12.9     12.9     12.9
+  LEAST|crackdown|826C6C48|both shaders, copy busy|2|15 fetches, 4 elements, 276 dwords, 6 outputs|read 352 words, 57 loads|written 338 words, 46 stores, 1312 bytes of PM4|11.87 ns alone, 5.08 in the loop|title 1192.2 ns, at most 100.5x|native 321.5 ns, 3.71x, 27.1 times the least
+  both shaders, copy busy   3 title               100.6     99.2    102.7    117.6
+  both shaders, copy busy   3 native               84.2     83.6     84.0    100.0
+  both shaders, copy busy   3 the least work        9.5      9.4      9.8      9.8
+  both shaders, copy busy   3 the loop alone        8.1      8.2      8.2      8.6
+  LEAST|crackdown|826C6C48|both shaders, copy busy|3|30 fetches, 3 elements, 219 dwords, 1 outputs|read 33 words, 12 loads|written 27 words, 6 stores, 88 bytes of PM4|2.88 ns alone, 1.17 in the loop|title 91.0 ns, at most 31.6x|native 75.4 ns, 1.21x, 26.2 times the least
+  both shaders, copy busy   4 title               610.5    610.2    621.5    657.0
+  both shaders, copy busy   4 native              186.8    185.9    187.1    202.7
+  both shaders, copy busy   4 the least work       15.5     15.2     17.2     18.0
+  both shaders, copy busy   4 the loop alone       13.4     12.9     15.6     15.6
+  LEAST|crackdown|826C6C48|both shaders, copy busy|4|6 fetches, 5 elements, 108 dwords, 8 outputs|read 157 words, 33 loads|written 151 words, 24 stores, 560 bytes of PM4|7.13 ns alone, 2.34 in the loop|title 597.3 ns, at most 83.8x|native 173.0 ns, 3.45x, 24.3 times the least
+  both shaders, copy busy   5 title                94.6     94.5     95.3    106.2
+  both shaders, copy busy   5 native               69.3     69.1     69.5     79.7
+  both shaders, copy busy   5 the least work       10.8     10.2     12.1     12.5
+  both shaders, copy busy   5 the loop alone        9.6      9.0     10.9     11.3
+  LEAST|crackdown|826C6C48|both shaders, copy busy|5|12 fetches, 4 elements, 93 dwords, 4 outputs|read 29 words, 11 loads|written 20 words, 6 stores, 56 bytes of PM4|2.83 ns alone, 1.17 in the loop|title 85.5 ns, at most 30.2x|native 60.2 ns, 1.42x, 21.2 times the least
+  both shaders, copy busy   6 title                85.9     83.2     84.4    133.6
+  both shaders, copy busy   6 native               52.7     50.4     50.8     98.4
+  both shaders, copy busy   6 the least work       12.2     12.1     12.1     22.7
+  both shaders, copy busy   6 the loop alone       11.0     10.9     10.9     15.2
+  LEAST|crackdown|826C6C48|both shaders, copy busy|6|2 fetches, 0 elements, 195 dwords, 2 outputs|read 24 words, 11 loads|written 12 words, 5 stores, 24 bytes of PM4|2.69 ns alone, 1.17 in the loop|title 72.3 ns, at most 26.9x|native 39.5 ns, 1.83x, 14.7 times the least
+  both shaders, copy busy   7 title               108.6    108.2    109.4    124.2
+  both shaders, copy busy   7 native              161.3     89.1     90.2    105.9
+  both shaders, copy busy   7 the least work       12.1     12.1     12.1     20.7
+  both shaders, copy busy   7 the loop alone       10.8     10.9     10.9     10.9
+  LEAST|crackdown|826C6C48|both shaders, copy busy|7|30 fetches, 7 elements, 162 dwords, 5 outputs|read 34 words, 12 loads|written 32 words, 8 stores, 104 bytes of PM4|2.98 ns alone, 1.17 in the loop|title 97.3 ns, at most 32.7x|native 78.1 ns, 1.25x, 26.2 times the least
+  RANGE|crackdown|826C6C48|both shaders, copy busy|8 states|at most 26.9 to 180.1x|title / native 1.11 to 3.71x|native 14.7 to 51.7 times the least
+  both shaders, linked      0 title               768.2    760.9    782.8   1098.8
+  both shaders, linked      0 native              253.5    251.6    255.1    316.8
+  both shaders, linked      0 the least work       17.6     17.6     17.6     18.0
+  both shaders, linked      0 the loop alone       15.7     15.6     15.6     19.9
+  LEAST|crackdown|826C6C48|both shaders, linked|0|10 fetches, 4 elements, 141 dwords, 0 outputs|read 205 words, 40 loads|written 192 words, 29 stores, 724 bytes of PM4|8.84 ns alone, 1.95 in the loop|title 745.3 ns, at most 84.3x|native 235.9 ns, 3.16x, 26.7 times the least
+  both shaders, linked      1 title              1906.0   1805.9   2089.8   3484.4
+  both shaders, linked      1 native              436.3    424.2    439.1    739.8
+  both shaders, linked      1 the least work       20.6     19.9     20.3     35.9
+  both shaders, linked      1 the loop alone       11.2     10.9     10.9     18.8
+  LEAST|crackdown|826C6C48|both shaders, linked|1|20 fetches, 2 elements, 339 dwords, 5 outputs|read 410 words, 64 loads|written 369 words, 50 stores, 1436 bytes of PM4|13.96 ns alone, 8.98 in the loop|title 1794.9 ns, at most 128.5x|native 413.3 ns, 4.34x, 29.6 times the least
+  both shaders, linked      2 title              1167.9   1164.1   1177.0   1262.9
+  both shaders, linked      2 native              347.9    346.1    350.4    373.4
+  both shaders, linked      2 the least work       16.7     16.4     17.2     27.0
+  both shaders, linked      2 the loop alone       13.1     12.9     13.3     16.8
+  LEAST|crackdown|826C6C48|both shaders, linked|2|14 fetches, 7 elements, 153 dwords, 1 outputs|read 217 words, 42 loads|written 192 words, 29 stores, 724 bytes of PM4|8.64 ns alone, 3.52 in the loop|title 1151.2 ns, at most 133.2x|native 333.2 ns, 3.45x, 38.6 times the least
+  both shaders, linked      3 title              1249.6   1145.3   1160.2   1724.6
+  both shaders, linked      3 native              282.9    277.3    286.3    430.1
+  both shaders, linked      3 the least work       16.2     16.0     16.4     24.2
+  both shaders, linked      3 the loop alone       11.9     10.9     12.9     18.8
+  LEAST|crackdown|826C6C48|both shaders, linked|3|8 fetches, 0 elements, 192 dwords, 6 outputs|read 263 words, 46 loads|written 242 words, 34 stores, 928 bytes of PM4|9.81 ns alone, 5.08 in the loop|title 1134.4 ns, at most 115.6x|native 266.4 ns, 4.26x, 27.1 times the least
+  both shaders, linked      4 title              1569.7   1483.6   1500.0   1855.5
+  both shaders, linked      4 native              425.1    423.8    434.0    448.8
+  both shaders, linked      4 the least work       14.6     14.5     15.2     21.5
+  both shaders, linked      4 the loop alone       11.6     10.9     12.9     12.9
+  LEAST|crackdown|826C6C48|both shaders, linked|4|25 fetches, 8 elements, 114 dwords, 0 outputs|read 199 words, 41 loads|written 160 words, 24 stores, 600 bytes of PM4|8.30 ns alone, 3.52 in the loop|title 1472.7 ns, at most 177.4x|native 412.9 ns, 3.57x, 49.7 times the least
+  both shaders, linked      5 title              1648.5   1646.1   1667.6   1750.4
+  both shaders, linked      5 native              415.4    413.3    425.8    447.7
+  both shaders, linked      5 the least work       13.9     14.1     14.5     14.8
+  both shaders, linked      5 the loop alone       10.9     10.9     10.9     11.3
+  LEAST|crackdown|826C6C48|both shaders, linked|5|15 fetches, 8 elements, 102 dwords, 7 outputs|read 178 words, 41 loads|written 144 words, 22 stores, 536 bytes of PM4|7.96 ns alone, 3.12 in the loop|title 1635.2 ns, at most 205.4x|native 402.3 ns, 4.06x, 50.6 times the least
+  both shaders, linked      6 title              1955.3   1936.3   1964.5   2517.2
+  both shaders, linked      6 native              434.5    430.5    439.1    652.0
+  both shaders, linked      6 the least work       24.4     24.2     24.6     36.3
+  both shaders, linked      6 the loop alone        6.9      6.6      7.0     10.2
+  LEAST|crackdown|826C6C48|both shaders, linked|6|28 fetches, 3 elements, 447 dwords, 1 outputs|read 526 words, 78 loads|written 471 words, 61 stores, 1852 bytes of PM4|19.04 ns alone, 17.58 in the loop|title 1929.7 ns, at most 101.3x|native 423.8 ns, 4.55x, 22.3 times the least
+  both shaders, linked      7 title               712.3    710.5    721.1    741.0
+  both shaders, linked      7 native              140.9    140.2    141.0    169.9
+  both shaders, linked      7 the least work       21.0     20.7     21.5     27.3
+  both shaders, linked      7 the loop alone        8.9      9.0      9.0      9.4
+  LEAST|crackdown|826C6C48|both shaders, linked|7|3 fetches, 5 elements, 414 dwords, 6 outputs|read 459 words, 73 loads|written 447 words, 59 stores, 1752 bytes of PM4|15.19 ns alone, 11.72 in the loop|title 701.6 ns, at most 46.2x|native 131.2 ns, 5.35x, 8.6 times the least
+  RANGE|crackdown|826C6C48|both shaders, linked|8 states|at most 46.2 to 205.4x|title / native 3.16 to 5.35x|native 8.6 to 50.6 times the least
+host_d3d_flush_shaders_tests crackdown bench: 0 failing

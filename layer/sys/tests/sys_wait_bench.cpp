@@ -4,7 +4,16 @@
 //   fast     calls that return at once, with the logs a title's host sets and without, and what they cannot do without
 //   threads  the same from 1 to 4 threads at once, on an event each and on one event
 //   timeout  a 1 ms time-out that expires
+//   sleep    delays and expiring waits of 1 to 16 ms from 1, 4 and 16 threads at once, HiresSleep off and on
 //   wake     a sleeping waiter released by another thread's NtSetEvent or NtPulseEvent, 1 to 8 pairs of threads
+//   alert    the alertable delays of `sleep` alone
+//   jitter   `alert` with 0 to 1 ms of spinning, not timed, before each delay: delays that do not start on the tick the
+//            previous one ended on
+//   apc      an alertable delay ended by an APC another thread queues, HiresSleep off and on
+//   prim     host primitives alone: a signalled thread's wake on a condition variable, on an event, and on an event
+//            beside a waitable timer, 1 and 2 pairs of threads, and 1 pair beside a spinning thread
+//   pair1    1 pair of `wake`, off and on in turn 8 times, each turn beside the host primitives of `prim`: the condition
+//            variable (off), the event beside the armed timer (on) and the event alone
 //   idle     waiters on events nobody signals
 //   limiter  a zero-delay loop to a 16.1 ms deadline after 5 ms of work
 //   poll     a zero-delay loop on a flag another thread sets 0.1-12 ms after it was consumed, with nothing or 0.5 ms of
@@ -23,6 +32,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -30,6 +40,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <random>
 #include <string>
 #include <thread>
@@ -39,6 +50,7 @@
 #include "any360/sys/exports.h"
 #include "any360/sys/guest.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/precise_wait.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/spin_pacer.h"
 #include "any360/sys/timer_resolution.h"
@@ -48,7 +60,7 @@
 #define WAIT_CALLS(X)                                                                                          \
   X(NtCreateEvent) X(NtSetEvent) X(NtPulseEvent) X(NtWaitForSingleObjectEx) X(KeWaitForMultipleObjects)        \
   X(ObReferenceObjectByHandle) X(KeDelayExecutionThread) X(NtYieldExecution) X(KeWaitForSingleObject)          \
-  X(NtCreateSemaphore) X(NtReleaseSemaphore) X(NtClose)
+  X(NtCreateSemaphore) X(NtReleaseSemaphore) X(NtClose) X(NtQueueApcThread)
 
 #define REFERENCE(name) extern "C" void __imp__##name(PPCContext& ctx, uint8_t* base);
 WAIT_CALLS(REFERENCE)
@@ -65,7 +77,8 @@ using std::chrono::microseconds;
 using std::chrono::milliseconds;
 using std::chrono::nanoseconds;
 
-constexpr uint32_t kEntry = 0x82000000, kWorker = 0x82000004, kPlace = 0x82001234;
+constexpr uint32_t kEntry = 0x82000000, kWorker = 0x82000004, kApcRoutine = 0x82000008, kPlace = 0x82001234;
+constexpr uint32_t kUserApcStatus = 0xC0;
 constexpr uint32_t kTimeoutStatus = 0x102;
 
 struct Calls {
@@ -335,6 +348,90 @@ void Timeouts() {
   }
 }
 
+// --- sleeps of 1 to 16 ms, HiresSleep off and on ---
+
+void Sleep(const Calls& calls, PPCContext& main, uint8_t* base, const char* side, int which, int ms, int count,
+           bool jitter) {
+  constexpr int kSamples = 400;
+  struct Sleeper {
+    Events e;
+    Spread achieved;
+    uint64_t cycles = 0, allocations = 0;
+    int early = 0, other = 0;
+  };
+  std::vector<std::unique_ptr<Sleeper>> sleepers;
+  std::vector<Job*> jobs;
+  std::atomic<int> ready{0};
+  for (int t = 0; t < count; ++t) {
+    sleepers.push_back(std::make_unique<Sleeper>());
+    sleepers.back()->e = MakeEvents(calls, main, base, 0, 0, -10000ll * ms);
+    sleepers.back()->achieved.values.reserve(kSamples);
+  }
+  const uint64_t timers = sys::PreciseTimersCreated();
+  for (int t = 0; t < count; ++t) {
+    Sleeper* s = sleepers[t].get();
+    jobs.push_back(Start([=, &calls, &ready](PPCContext& ctx, uint8_t* memory) {
+      ++ready;
+      while (ready.load() < count) std::this_thread::yield();
+      std::mt19937 random(5u + t);
+      std::uniform_int_distribution<int> apart(0, 1000);
+      AllocCounts before{};
+      for (int i = -4; i < kSamples; ++i) {
+        if (i == 0) before = ThreadAllocations();
+        if (jitter) {
+          for (const auto until = Clock::now() + microseconds(apart(random)); Clock::now() < until;) {
+          }
+        }
+        const auto start = Clock::now();
+        const uint64_t c = Cycles();
+        const uint32_t status = which == 2 ? WaitOne(calls, ctx, memory, s->e, s->e.timeout)
+                                           : Call(calls.KeDelayExecutionThread, ctx, memory, 1, which, s->e.timeout);
+        const uint64_t used = Cycles() - c;
+        const auto elapsed = Clock::now() - start;
+        if (i < 0) continue;
+        s->cycles += used;
+        s->early += elapsed < milliseconds(ms);
+        s->other += status != (which == 2 ? kTimeoutStatus : 0u);
+        s->achieved.values.push_back(Ns(elapsed) / 1e6);
+      }
+      s->allocations = (ThreadAllocations() - before).count;
+    }));
+  }
+  Join(jobs);
+  Spread all;
+  uint64_t cycles = 0, allocations = 0;
+  int early = 0, other = 0;
+  for (const auto& s : sleepers) {
+    all.values.insert(all.values.end(), s->achieved.values.begin(), s->achieved.values.end());
+    cycles += s->cycles, allocations += s->allocations, early += s->early, other += s->other;
+  }
+  const double sleeps = double(kSamples) * count;
+  const char* name = which == 0   ? "KeDelayExecutionThread"
+                     : which == 1 ? "KeDelayExecutionThread, alertable"
+                                  : "NtWaitForSingleObjectEx, time-out";
+  std::printf("sleep   | %-33s | %-10s | %2d ms | %2d threads | median %7.3f ms | p99 %7.3f ms | min %7.3f ms | early %d | "
+              "%6.1f us of processor a sleep | timers made %llu",
+              name, side, ms, count, all.At(0.5), all.At(0.99), all.At(0.0), early, CpuNs(cycles) / sleeps / 1e3,
+              (unsigned long long)(sys::PreciseTimersCreated() - timers));
+  if (calls.any360) std::printf(" | %.4f allocations", double(allocations) / sleeps);
+  std::printf(" | other status %d\n", other);
+}
+
+void Sleeps(PPCContext& main, uint8_t* base, std::initializer_list<int> kinds, bool jitter = false) {
+  for (const int which : kinds) {
+    for (const int ms : {1, 2, 5, 16}) {
+      for (const int count : {1, 4, 16}) {
+        Sleep(g_reference, main, base, "original", which, ms, count, jitter);
+        for (const bool on : {false, true}) {
+          sys::SetHiresSleep(on);
+          Sleep(g_native, main, base, on ? "Any360 on" : "Any360 off", which, ms, count, jitter);
+        }
+        sys::SetHiresSleep(false);
+      }
+    }
+  }
+}
+
 // --- a sleeping waiter released by another thread ---
 
 struct Pair {
@@ -420,6 +517,188 @@ void Wake(const Calls& calls, PPCContext& main, uint8_t* base, bool four, bool p
                 (unsigned long long)(after.on_signal - counts.on_signal));
   }
   std::printf("\n");
+}
+
+// --- an alertable delay ended by an APC ---
+
+void ApcRoutine(PPCContext&, uint8_t*) {}
+
+void Apc(const Calls& calls, const char* side, int ms) {
+  constexpr int kRounds = 300;
+  std::atomic<int> ready{0};
+  std::atomic<int64_t> queued{0};
+  std::atomic<uint32_t> kthread{0};
+  Spread latency;
+  latency.values.reserve(kRounds);
+  uint64_t cycles = 0, allocations = 0;
+  int other = 0;
+  Job* sleeper = Start([&](PPCContext& ctx, uint8_t* memory) {
+    const uint32_t interval = Block();
+    Guest{memory}.Store64(interval, uint64_t(-10000ll * ms));
+    kthread = Guest{memory}.Load32(ctx.r13.u32 + 0x100);
+    AllocCounts before{};
+    for (int i = -4; i < kRounds; ++i) {
+      if (i == 0) before = ThreadAllocations(), cycles = 0;
+      ready.store(i + 5);
+      const uint64_t c = Cycles();
+      const uint32_t status = Call(calls.KeDelayExecutionThread, ctx, memory, 1, 1, interval);
+      const int64_t back = Now();
+      cycles += Cycles() - c;
+      if (status != kUserApcStatus) {
+        ++other;
+      } else if (i >= 0) {
+        latency.values.push_back(double(back - queued.load()) / 1e3);
+      }
+    }
+    allocations = (ThreadAllocations() - before).count;
+  });
+  const uint32_t handle = g_threads.back()->handle();
+  Job* queuer = Start([&](PPCContext& ctx, uint8_t* memory) {
+    std::mt19937 random(99);
+    std::uniform_int_distribution<int> after(200, ms * 800);
+    for (int i = 0; i < kRounds + 4; ++i) {
+      while (ready.load() < i + 1) sys::PreciseSleep(microseconds(100));
+      for (const auto at = Clock::now() + microseconds(after(random)); Clock::now() < at;) {
+      }
+      queued.store(Now());
+      if (calls.any360) {
+        sys::Threads().QueueApcTo(kthread.load(), kApcRoutine, 0, 0, 0);
+      } else {
+        Call(calls.NtQueueApcThread, ctx, memory, handle, kApcRoutine);
+      }
+      while (ready.load() < i + 2 && i + 1 < kRounds + 4) sys::PreciseSleep(microseconds(100));
+    }
+  });
+  Join({sleeper, queuer});
+  std::printf("apc     | %-9s | %2d ms delay | latency median %7.1f us, p99 %7.1f us, max %7.1f us | %6.1f us of "
+              "processor a delay | other status %d",
+              side, ms, latency.At(0.5), latency.At(0.99), latency.At(1.0), CpuNs(cycles) / kRounds / 1e3, other);
+  if (calls.any360) std::printf(" | %.4f allocations", double(allocations) / kRounds);
+  std::printf("\n");
+}
+
+void Apcs() {
+  for (const int ms : {2, 5, 16}) {
+    Apc(g_reference, "original", ms);
+    for (const bool on : {false, true}) {
+      sys::SetHiresSleep(on);
+      Apc(g_native, on ? "Any360 on" : "Any360 off", ms);
+    }
+    sys::SetHiresSleep(false);
+  }
+}
+
+// --- host primitives: what a signalled thread's wake costs ---
+
+enum class Sleeper { kCondition, kEvent, kEventOrTimer, kArmedEventOrTimer, kArmedEvent };
+constexpr const char* kSleepers[] = {"condition variable", "event", "event or idle timer", "event or armed timer",
+                                     "event, timer armed"};
+
+struct PrimPair {
+  std::condition_variable_any condition;
+  HANDLE event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+  HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, 0x00000002 /* high resolution */, TIMER_ALL_ACCESS);
+  std::atomic<int> ready{0};
+  std::atomic<int64_t> signalled{0};
+  bool woken = false;
+  Spread latency;
+  uint64_t cycles = 0;
+  ~PrimPair() {
+    CloseHandle(event);
+    CloseHandle(timer);
+  }
+};
+
+void Prim(Sleeper sleeper, bool held, int count, bool spinner) {
+  constexpr int kWakes = 800;
+  std::recursive_mutex mutex;
+  std::vector<std::unique_ptr<PrimPair>> pairs;
+  std::vector<std::thread> threads;
+  std::atomic<bool> stop{false};
+  std::thread spin;
+  if (spinner) {
+    spin = std::thread([&] {
+      while (!stop.load(std::memory_order_relaxed)) {
+      }
+    });
+  }
+  for (int p = 0; p < count; ++p) {
+    pairs.push_back(std::make_unique<PrimPair>());
+    PrimPair* pair = pairs.back().get();
+    pair->latency.values.reserve(kWakes);
+    threads.emplace_back([=, &mutex] {
+      for (int i = 0; i < kWakes; ++i) {
+        std::unique_lock lock(mutex);
+        pair->woken = false;
+        const uint64_t c = Cycles();
+        if (sleeper == Sleeper::kCondition) {
+          pair->ready.store(i + 1);
+          while (!pair->woken) pair->condition.wait_until(lock, Clock::now() + milliseconds(100));
+        } else {
+          ResetEvent(pair->event);
+          pair->ready.store(i + 1);
+          lock.unlock();
+          if (sleeper == Sleeper::kArmedEventOrTimer || sleeper == Sleeper::kArmedEvent) {
+            LARGE_INTEGER due;
+            due.QuadPart = -1'000'000;
+            SetWaitableTimerEx(pair->timer, &due, 0, nullptr, nullptr, nullptr, 0);
+          }
+          if (sleeper == Sleeper::kEventOrTimer || sleeper == Sleeper::kArmedEventOrTimer) {
+            const HANDLE handles[2] = {pair->event, pair->timer};
+            WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+          } else {
+            WaitForSingleObject(pair->event, INFINITE);
+          }
+          lock.lock();
+        }
+        const int64_t back = Now();
+        pair->cycles += Cycles() - c;
+        pair->latency.values.push_back(double(back - pair->signalled.load()) / 1e3);
+      }
+    });
+    threads.emplace_back([=, &mutex] {
+      std::mt19937 random(1234u + p);
+      std::uniform_int_distribution<int> gap(1500, 2500);
+      for (int i = 0; i < kWakes; ++i) {
+        while (pair->ready.load() < i + 1) sys::PreciseSleep(microseconds(200));
+        sys::PreciseSleep(microseconds(gap(random)));
+        std::unique_lock lock(mutex);
+        pair->signalled.store(Now());
+        pair->woken = true;
+        if (!held) lock.unlock();
+        if (sleeper == Sleeper::kCondition) {
+          pair->condition.notify_one();
+        } else {
+          SetEvent(pair->event);
+        }
+      }
+    });
+  }
+  for (std::thread& t : threads) t.join();
+  stop = true;
+  if (spin.joinable()) spin.join();
+  Spread all;
+  uint64_t cycles = 0;
+  for (const auto& pair : pairs) {
+    all.values.insert(all.values.end(), pair->latency.values.begin(), pair->latency.values.end());
+    cycles += pair->cycles;
+  }
+  std::printf("prim    | %-20s | signal %-14s | %d pairs%-10s | latency median %6.1f us, p99 %7.1f us | waiter %5.1f us of "
+              "processor a wait\n",
+              kSleepers[int(sleeper)], held ? "under the lock" : "after unlock", count, spinner ? " + spinner" : "",
+              all.At(0.5), all.At(0.99), CpuNs(cycles) / double(kWakes) / count / 1e3);
+}
+
+void Primitives() {
+  struct Load {
+    int pairs;
+    bool spinner;
+  };
+  for (const Load load : {Load{1, false}, Load{2, false}, Load{1, true}}) {
+    for (const bool held : {true, false}) {
+      for (int sleeper = 0; sleeper < 5; ++sleeper) Prim(Sleeper(sleeper), held, load.pairs, load.spinner);
+    }
+  }
 }
 
 // --- waiters nothing wakes ---
@@ -642,6 +921,24 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     }
   }
   if (Wanted("timeout")) Timeouts();
+  if (Wanted("sleep")) Sleeps(ctx, base, {0, 1, 2});
+  if (Wanted("alert")) Sleeps(ctx, base, {1});
+  if (Wanted("jitter")) Sleeps(ctx, base, {1}, true);
+  if (Wanted("apc")) Apcs();
+  if (Wanted("prim")) Primitives();
+  if (Wanted("pair1")) {
+    Calls on = g_native;
+    on.name = "Any360 on";
+    for (int turn = 0; turn < 8; ++turn) {
+      Prim(Sleeper::kCondition, true, 1, false);
+      Prim(Sleeper::kEvent, true, 1, false);
+      Wake(g_native, ctx, base, false, false, 1);
+      Prim(Sleeper::kArmedEventOrTimer, true, 1, false);
+      sys::SetHiresSleep(true);
+      Wake(on, ctx, base, false, false, 1);
+      sys::SetHiresSleep(false);
+    }
+  }
   if (Wanted("wake")) {
     for (const int pairs : {1, 2, 4, 8}) {
       for (const Calls* calls : {&g_reference, &g_native}) {
@@ -649,6 +946,13 @@ void Entry(PPCContext& ctx, uint8_t* base) {
         Wake(*calls, ctx, base, true, false, pairs);
         Wake(*calls, ctx, base, false, true, pairs);
       }
+      Calls on = g_native;
+      on.name = "Any360 on";
+      sys::SetHiresSleep(true);
+      Wake(on, ctx, base, false, false, pairs);
+      Wake(on, ctx, base, true, false, pairs);
+      Wake(on, ctx, base, false, true, pairs);
+      sys::SetHiresSleep(false);
     }
   }
   if (Wanted("idle")) {
@@ -694,7 +998,8 @@ int main(int argc, char** argv) {
   };
   auto* dispatcher = runtime.function_dispatcher();
   if (!dispatcher->InitializeFunctionTable(kEntry, 0x10000, kEntry, 0x20000, true) ||
-      !dispatcher->SetFunction(kEntry, &Entry) || !dispatcher->SetFunction(kWorker, &Worker)) {
+      !dispatcher->SetFunction(kEntry, &Entry) || !dispatcher->SetFunction(kWorker, &Worker) ||
+      !dispatcher->SetFunction(kApcRoutine, &ApcRoutine)) {
     std::printf("sys_wait_bench: cannot register the entry functions\n");
     return 2;
   }

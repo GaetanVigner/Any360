@@ -138,6 +138,20 @@ def main():
         check(alone.get('ns') == 6.43 and alone.get('versus') is None and alone.get('versus_ns') is None,
               f'a row without an original: {alone}')
 
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'flush-G-crackdown-1.txt'
+        line = '  LEAST|crackdown|826C6C48|{}|{}|7 fetches|read 12 words|4.59 ns alone|title {} ns, at most 16.3x|native {} ns, 0.96x, 17.0 times the least\n'
+        path.write_text(line.format('no dirty bit', 0, 40.0, 20.0) + line.format('no dirty bit', 1, 50.0, 30.0) +
+                        line.format('no dirty bit', 2, 90.0, 70.0) + line.format('both shaders, linked', 0, 900.5, 300.5) +
+                        '  RANGE|crackdown|826C6C48|no dirty bit|3 states|at most 16.3 to 35.0x|title / native 0.70 to 1.73x|native 11.2 to 35.2 times the least\n',
+                        encoding='utf-8')
+        got = dict(perf_index.flush_rows(path))
+        check(len(got) == 2, f'a flush row a kind of call: {sorted(got)}')
+        idle = got.get(('D3D_FlushShaders (crackdown 826C6C48)', 'no dirty bit'), {})
+        check((idle.get('ns'), idle.get('versus_ns')) == (30.0, 50.0), f'the medians of the states: {idle}')
+        linked = got.get(('D3D_FlushShaders (crackdown 826C6C48)', 'both shaders, linked'), {})
+        check((linked.get('ns'), linked.get('versus_ns')) == (300.5, 900.5), f'a kind with a comma: {linked}')
+
     print(f'tools/test_perf_index.py: {"all checks passed" if not FAILURES else f"{len(FAILURES)} failing"}')
     return 1 if FAILURES else 0
 

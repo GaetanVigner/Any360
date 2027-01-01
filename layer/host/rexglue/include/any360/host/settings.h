@@ -115,6 +115,8 @@ int HitchTraceMs();
 int HitchTraceAfterSeconds();
 // The report's slowest frames split by cause (any360_slow_frames).
 bool SlowFramesSetting();
+// The report's WAIT_UNTIL line (any360_count_waits).
+bool CountWaitsSetting();
 std::string HitchTraceFolder();
 // The frame counter Any360 draws over every title's picture (any360_fps_overlay, gfx/frame_counter.h), on top of a
 // title's own GraphicsOptions::show_fps.
@@ -141,6 +143,9 @@ inline uint32_t MsaaSamplesOver(int32_t setting, uint32_t title, bool& known) {
 // The title's own 2x MSAA drawn as one sample, its edges not smoothed (any360_guest_msaa_one_sample: "on", "off", or
 // empty for the title's GraphicsOptions::guest_msaa_one_sample).
 std::string GuestMsaaOneSampleSetting();
+// The stream's waits for the 3D engine kept for small resolves (any360_wait_until_idle: "on", "off", or empty for the
+// title's GraphicsOptions::wait_until_idle).
+std::string WaitUntilIdleSetting();
 // What a setting of "on", "off" or empty gives over the title's choice; `known` is false for anything else, which
 // leaves the title's choice.
 inline bool OnOffSetting(const std::string& setting, bool title, bool& known) {

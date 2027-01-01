@@ -1,0 +1,704 @@
+== packets-LOAD_ALU_CONSTANT-after-1
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.00    19.15   (4 dwords, 3.00 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.48    22.40   (4 dwords, 3.87 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          11.98    19.14   (4 dwords, 2.99 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.85    23.21   (4 dwords, 4.21 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          11.99    19.06   (4 dwords, 3.00 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.31    22.31   (4 dwords, 3.83 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.46    20.48   (4 dwords, 3.12 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.41    22.40   (4 dwords, 4.10 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          11.98    19.18   (4 dwords, 2.99 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.96    22.40   (4 dwords, 4.49 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-after-2
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.04    19.35   (4 dwords, 3.01 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.54    22.72   (4 dwords, 3.89 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          11.98    19.21   (4 dwords, 2.99 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.67    22.71   (4 dwords, 4.42 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.44    19.09   (4 dwords, 3.11 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.72    23.07   (4 dwords, 4.43 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.20    19.12   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.41    22.78   (4 dwords, 3.85 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.13    19.10   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.58    22.43   (4 dwords, 4.15 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-after-3
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.05    19.18   (4 dwords, 3.01 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.61    22.33   (4 dwords, 4.40 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.04    19.21   (4 dwords, 3.01 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.80    23.42   (4 dwords, 4.20 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.15    19.29   (4 dwords, 3.04 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.70    22.44   (4 dwords, 3.92 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.05    19.10   (4 dwords, 3.01 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.15    22.57   (4 dwords, 4.29 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          11.98    19.05   (4 dwords, 3.00 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.52    22.70   (4 dwords, 3.88 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-after-4
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.12    19.04   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.55    22.66   (4 dwords, 3.89 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.14    19.14   (4 dwords, 3.04 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.44    22.42   (4 dwords, 3.86 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.16    19.24   (4 dwords, 3.04 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.43    22.80   (4 dwords, 3.86 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.34    19.20   (4 dwords, 3.09 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.05    22.59   (4 dwords, 4.26 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.11    19.19   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.44    22.34   (4 dwords, 3.86 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-after-5
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.44    20.34   (4 dwords, 3.11 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.92    23.54   (4 dwords, 3.98 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.64    20.47   (4 dwords, 3.16 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.63    23.87   (4 dwords, 3.91 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.58    20.52   (4 dwords, 3.15 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.02    22.82   (4 dwords, 4.01 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.39    20.11   (4 dwords, 3.10 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.16    22.71   (4 dwords, 4.04 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.08    20.41   (4 dwords, 3.02 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.06    24.12   (4 dwords, 4.01 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-after-6
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.62    20.40   (4 dwords, 3.15 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.11    23.70   (4 dwords, 4.03 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.49    20.13   (4 dwords, 3.12 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.55    24.29   (4 dwords, 4.14 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.91    19.78   (4 dwords, 3.23 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.42    24.05   (4 dwords, 4.10 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.37    20.42   (4 dwords, 3.09 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.12    22.79   (4 dwords, 4.03 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.08    20.14   (4 dwords, 3.02 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.97    23.25   (4 dwords, 3.99 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-after-7
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.77    20.38   (4 dwords, 3.19 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.31    23.91   (4 dwords, 4.08 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.78    20.04   (4 dwords, 3.19 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.50    23.71   (4 dwords, 4.12 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.47    20.19   (4 dwords, 3.12 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.62    23.58   (4 dwords, 4.15 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.46    20.21   (4 dwords, 3.12 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.52    23.20   (4 dwords, 4.13 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.80    20.05   (4 dwords, 3.20 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.30    23.40   (4 dwords, 4.08 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-after-8
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.86    19.99   (4 dwords, 3.21 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.14    23.62   (4 dwords, 4.04 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.45    20.03   (4 dwords, 3.11 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.62    22.72   (4 dwords, 4.16 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.57    20.56   (4 dwords, 3.14 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.89    23.88   (4 dwords, 4.22 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.69    20.11   (4 dwords, 3.17 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.26    23.42   (4 dwords, 4.07 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.73    20.07   (4 dwords, 3.18 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.43    23.40   (4 dwords, 4.11 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-before-1
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.17    19.24   (4 dwords, 3.04 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          18.37    24.38   (4 dwords, 4.59 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.22    19.16   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.86    23.01   (4 dwords, 4.22 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.26    19.20   (4 dwords, 3.07 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          18.91    22.56   (4 dwords, 4.73 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.14    19.15   (4 dwords, 3.04 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.92    22.91   (4 dwords, 4.48 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.19    19.20   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.39    22.77   (4 dwords, 4.10 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-before-2
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.21    20.19   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.89    23.02   (4 dwords, 3.97 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.25    19.17   (4 dwords, 3.06 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          18.67    23.91   (4 dwords, 4.67 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.16    19.11   (4 dwords, 3.04 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.98    24.87   (4 dwords, 4.25 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.12    19.16   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.02    24.14   (4 dwords, 4.01 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.59    19.82   (4 dwords, 3.15 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.36    24.41   (4 dwords, 4.09 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-before-3
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.21    19.07   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.62    24.25   (4 dwords, 4.16 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.13    19.07   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          18.22    25.11   (4 dwords, 4.55 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.53    21.73   (4 dwords, 3.13 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          22.27    31.75   (4 dwords, 5.57 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          14.19    27.54   (4 dwords, 3.55 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          24.94    32.43   (4 dwords, 6.23 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          13.31    20.32   (4 dwords, 3.33 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          25.36    31.04   (4 dwords, 6.34 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-before-4
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.18    19.24   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.69    23.01   (4 dwords, 4.17 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.20    19.20   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          18.42    22.90   (4 dwords, 4.61 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.13    19.87   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.68    23.34   (4 dwords, 4.17 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.21    19.14   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.32    23.79   (4 dwords, 4.33 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.22    19.14   (4 dwords, 3.05 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.37    22.83   (4 dwords, 4.09 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-before-5
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.24    19.13   (4 dwords, 3.06 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.17    23.81   (4 dwords, 4.29 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.10    19.11   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.47    22.70   (4 dwords, 4.12 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.13    19.18   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          18.33    23.16   (4 dwords, 4.58 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.16    19.13   (4 dwords, 3.04 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.34    23.61   (4 dwords, 4.33 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.14    19.11   (4 dwords, 3.04 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          18.26    22.93   (4 dwords, 4.56 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-before-6
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.67    20.23   (4 dwords, 3.17 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.59    23.80   (4 dwords, 4.15 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.57    20.82   (4 dwords, 3.14 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.16    23.93   (4 dwords, 4.29 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.61    20.04   (4 dwords, 3.15 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.30    24.26   (4 dwords, 4.07 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.74    21.00   (4 dwords, 3.19 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.33    23.66   (4 dwords, 4.33 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.57    20.86   (4 dwords, 3.14 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.72    24.02   (4 dwords, 4.43 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-before-7
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.95    20.45   (4 dwords, 3.24 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.07    24.51   (4 dwords, 4.27 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.95    20.19   (4 dwords, 3.24 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.41    24.21   (4 dwords, 4.10 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.68    19.76   (4 dwords, 3.17 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.73    23.19   (4 dwords, 4.43 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.33    19.91   (4 dwords, 3.08 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.99    24.19   (4 dwords, 4.25 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.27    20.11   (4 dwords, 3.07 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.22    23.71   (4 dwords, 4.31 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-LOAD_ALU_CONSTANT-before-8
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.88    20.75   (4 dwords, 3.22 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.93    24.16   (4 dwords, 4.23 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          13.02    21.10   (4 dwords, 3.25 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.50    23.90   (4 dwords, 4.12 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.47    20.41   (4 dwords, 3.12 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.96    24.65   (4 dwords, 4.49 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.82    20.31   (4 dwords, 3.20 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.83    23.19   (4 dwords, 4.46 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  LOAD_ALU_CONSTANT (16 dwords)                          12.83    20.28   (4 dwords, 3.21 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          17.92    24.67   (4 dwords, 4.48 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-after-1
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.42    17.68   (6 dwords, 1.57 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.16    17.61   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.50    21.07   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    64.44    68.98   (23 dwords, 2.80 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.76    17.36   (6 dwords, 1.63 ns a dword)
+  SET_CONSTANT (16 dwords)                               11.15    18.12   (18 dwords, 0.62 ns a dword)
+  SET_CONSTANT (64 dwords)                               15.29    21.59   (66 dwords, 0.23 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.15    68.41   (23 dwords, 2.66 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.69    16.71   (6 dwords, 1.62 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.98    17.91   (18 dwords, 0.61 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.74    21.73   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    64.68    69.00   (23 dwords, 2.81 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                10.44    17.00   (6 dwords, 1.74 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.59    17.93   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.64    22.05   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.23    68.72   (23 dwords, 2.71 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                10.68    16.97   (6 dwords, 1.78 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.67    18.14   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.60    22.22   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.62    69.46   (23 dwords, 2.72 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-after-2
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.30    16.57   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.18    17.51   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.39    20.76   (66 dwords, 0.20 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.93    66.79   (23 dwords, 2.61 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.20    16.53   (6 dwords, 1.53 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.12    17.39   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.13    20.79   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.79    67.30   (23 dwords, 2.60 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.23    16.51   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.15    17.32   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.08    20.75   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.72    67.96   (23 dwords, 2.60 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.27    16.56   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.20    17.30   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.50    20.86   (66 dwords, 0.20 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.24    67.18   (23 dwords, 2.66 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.29    16.78   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.73    17.40   (18 dwords, 0.60 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.14    20.77   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.31    66.82   (23 dwords, 2.62 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-after-3
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                11.99    18.35   (6 dwords, 2.00 ns a dword)
+  SET_CONSTANT (16 dwords)                               12.56    28.11   (18 dwords, 0.70 ns a dword)
+  SET_CONSTANT (64 dwords)                               20.14    33.80   (66 dwords, 0.31 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    71.06    91.26   (23 dwords, 3.09 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                10.47    18.14   (6 dwords, 1.74 ns a dword)
+  SET_CONSTANT (16 dwords)                               12.65    20.07   (18 dwords, 0.70 ns a dword)
+  SET_CONSTANT (64 dwords)                               18.13    21.17   (66 dwords, 0.27 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    75.00    67.68   (23 dwords, 3.26 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.30    17.95   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.00    17.53   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.66    20.87   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.58    69.80   (23 dwords, 2.63 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.22    16.72   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.99    17.63   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.08    20.82   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.75    67.01   (23 dwords, 2.60 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.15    16.69   (6 dwords, 1.53 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.96    17.54   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.07    20.75   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.14    66.53   (23 dwords, 2.61 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-after-4
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.14    16.46   (6 dwords, 1.52 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.08    17.27   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.87    21.12   (66 dwords, 0.23 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    64.62    68.02   (23 dwords, 2.81 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.10    16.57   (6 dwords, 1.52 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.96    17.44   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.48    20.78   (66 dwords, 0.20 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.61    66.37   (23 dwords, 2.59 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.11    17.19   (6 dwords, 1.52 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.93    17.49   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.64    20.92   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    65.20    71.46   (23 dwords, 2.83 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.14    16.37   (6 dwords, 1.52 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.64    17.34   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.52    20.92   (66 dwords, 0.20 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    56.37    70.10   (23 dwords, 2.45 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.21    16.46   (6 dwords, 1.53 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.94    17.40   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.69    20.76   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.39    66.90   (23 dwords, 2.67 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-after-5
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.22    16.72   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.01    17.64   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.17    21.02   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.15    68.48   (23 dwords, 2.70 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.30    17.51   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.21    17.63   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.59    21.06   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.13    69.07   (23 dwords, 2.66 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.29    17.39   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.07    17.86   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.55    21.03   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.12    69.16   (23 dwords, 2.66 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.31    17.69   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.00    17.69   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.99    21.19   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    57.96    69.00   (23 dwords, 2.52 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.29    17.32   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.02    17.79   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.67    21.20   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    57.95    69.02   (23 dwords, 2.52 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-after-6
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.33    16.97   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.00    17.71   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.68    21.05   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    63.22    68.05   (23 dwords, 2.75 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.31    17.70   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.10    17.83   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.68    21.29   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.83    71.17   (23 dwords, 2.69 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.33    17.01   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.08    17.82   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.54    21.24   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    65.47    71.37   (23 dwords, 2.85 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.33    17.47   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.10    17.88   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.42    21.14   (66 dwords, 0.20 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    63.18    69.12   (23 dwords, 2.75 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.31    17.53   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.05    17.90   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.44    21.21   (66 dwords, 0.20 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.60    68.63   (23 dwords, 2.72 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-after-7
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.35    16.81   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.04    17.81   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.62    21.50   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    63.02    68.79   (23 dwords, 2.74 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.28    17.51   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.10    17.90   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.89    21.41   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.29    68.90   (23 dwords, 2.58 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.33    17.72   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.07    17.90   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.65    21.46   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.46    68.62   (23 dwords, 2.72 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.30    17.93   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.09    17.78   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.44    21.25   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    63.30    69.64   (23 dwords, 2.75 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.37    17.48   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.13    17.87   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.75    21.36   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.60    71.24   (23 dwords, 2.68 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-after-8
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.35    16.90   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.02    17.89   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.48    21.34   (66 dwords, 0.20 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.07    69.34   (23 dwords, 2.70 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.36    17.59   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.01    17.94   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.86    21.35   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.47    73.44   (23 dwords, 2.72 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.40    16.88   (6 dwords, 1.57 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.05    17.66   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.55    21.37   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    65.24    69.31   (23 dwords, 2.84 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.29    17.44   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.05    17.79   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.85    21.26   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    63.91    69.49   (23 dwords, 2.78 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.41    17.55   (6 dwords, 1.57 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.07    17.85   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.57    21.28   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    63.48    69.77   (23 dwords, 2.76 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-before-1
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.15    16.48   (6 dwords, 1.52 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.69    17.33   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.70    21.47   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.90    67.11   (23 dwords, 2.65 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.17    16.46   (6 dwords, 1.53 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.72    17.40   (18 dwords, 0.60 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.05    21.05   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    57.96    66.56   (23 dwords, 2.52 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.23    16.58   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.17    17.63   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.98    20.84   (66 dwords, 0.23 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    56.27    68.75   (23 dwords, 2.45 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.25    16.84   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.94    17.42   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.55    21.08   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    56.32    68.04   (23 dwords, 2.45 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.76    16.53   (6 dwords, 1.63 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.14    17.53   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               15.15    21.87   (66 dwords, 0.23 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.93    67.20   (23 dwords, 2.61 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-before-2
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.46    16.54   (6 dwords, 1.58 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.57    17.35   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.93    21.26   (66 dwords, 0.23 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.02    67.20   (23 dwords, 2.61 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.15    16.45   (6 dwords, 1.53 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.94    17.35   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.54    21.45   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.25    66.76   (23 dwords, 2.58 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.26    16.47   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.20    17.30   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.03    21.22   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.64    66.39   (23 dwords, 2.59 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.61    17.41   (6 dwords, 1.60 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.45    17.68   (18 dwords, 0.58 ns a dword)
+  SET_CONSTANT (64 dwords)                               15.71    22.38   (66 dwords, 0.24 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.72    68.29   (23 dwords, 2.68 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.65    17.43   (6 dwords, 1.61 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.70    17.78   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.94    22.03   (66 dwords, 0.23 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.65    67.74   (23 dwords, 2.68 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-before-3
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.22    17.50   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.22    17.65   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.33    21.29   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.24    66.83   (23 dwords, 2.62 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.33    17.79   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.15    17.62   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.14    21.37   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.15    67.73   (23 dwords, 2.62 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.19    16.39   (6 dwords, 1.53 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.23    17.31   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.21    21.32   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    59.89    67.30   (23 dwords, 2.60 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.20    16.43   (6 dwords, 1.53 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.11    17.30   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.66    21.22   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.19    67.86   (23 dwords, 2.66 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.26    16.70   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.91    17.36   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.64    21.00   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.33    66.60   (23 dwords, 2.67 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-before-4
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.36    17.37   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.19    17.47   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.89    21.55   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.00    72.08   (23 dwords, 2.61 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.17    16.44   (6 dwords, 1.53 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.71    17.38   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               15.15    21.90   (66 dwords, 0.23 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.08    66.53   (23 dwords, 2.61 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.32    17.16   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.23    17.43   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.58    21.15   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    65.95    71.39   (23 dwords, 2.87 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.15    16.43   (6 dwords, 1.52 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.75    17.35   (18 dwords, 0.60 ns a dword)
+  SET_CONSTANT (64 dwords)                               15.53    22.29   (66 dwords, 0.24 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.83    67.54   (23 dwords, 2.64 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.24    16.64   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.70    17.29   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.50    21.55   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.78    67.38   (23 dwords, 2.73 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-before-5
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                10.47    16.80   (6 dwords, 1.74 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.62    17.83   (18 dwords, 0.59 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.79    22.15   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.39    67.36   (23 dwords, 2.63 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                10.32    16.65   (6 dwords, 1.72 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.81    17.73   (18 dwords, 0.60 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.78    21.91   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.46    67.06   (23 dwords, 2.63 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                10.59    16.68   (6 dwords, 1.77 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.75    17.76   (18 dwords, 0.60 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.55    22.09   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    66.04    68.61   (23 dwords, 2.87 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                10.54    16.91   (6 dwords, 1.76 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.76    17.77   (18 dwords, 0.60 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.34    22.16   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.24    67.79   (23 dwords, 2.71 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                10.57    16.81   (6 dwords, 1.76 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.39    17.70   (18 dwords, 0.58 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.74    21.86   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    66.61    67.80   (23 dwords, 2.90 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-before-6
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.73    17.08   (6 dwords, 1.62 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.24    17.99   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.71    21.22   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.36    69.75   (23 dwords, 2.67 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.29    17.81   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.16    17.87   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.11    21.29   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.55    69.52   (23 dwords, 2.68 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.26    17.44   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.08    17.79   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.97    21.20   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    64.92    69.07   (23 dwords, 2.82 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.26    17.51   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.07    17.96   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.66    21.25   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.49    69.41   (23 dwords, 2.67 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.32    17.58   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.05    17.87   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.82    21.36   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.32    72.61   (23 dwords, 2.71 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-before-7
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.34    17.78   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.09    17.84   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.72    21.31   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    60.04    68.91   (23 dwords, 2.61 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.27    17.49   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.06    17.80   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.61    21.86   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    64.67    71.72   (23 dwords, 2.81 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.31    17.09   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.12    17.83   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.79    21.39   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    64.38    69.45   (23 dwords, 2.80 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.34    17.37   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.10    18.04   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.71    21.54   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    66.01    69.94   (23 dwords, 2.87 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.32    17.39   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.03    17.76   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.27    21.32   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.15    69.30   (23 dwords, 2.70 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+== packets-SET_CONSTANT-before-8
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.39    16.80   (6 dwords, 1.57 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.09    17.86   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.69    21.28   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    65.28    69.18   (23 dwords, 2.84 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.37    17.91   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                                9.98    17.87   (18 dwords, 0.55 ns a dword)
+  SET_CONSTANT (64 dwords)                               13.89    21.50   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.17    69.42   (23 dwords, 2.66 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.39    17.33   (6 dwords, 1.56 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.05    17.75   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.40    21.25   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    61.09    69.15   (23 dwords, 2.66 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.25    17.50   (6 dwords, 1.54 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.12    17.82   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.02    21.45   (66 dwords, 0.21 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    62.85    68.80   (23 dwords, 2.73 ns a dword)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  SET_CONSTANT (4 dwords)                                 9.27    17.41   (6 dwords, 1.55 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.12    17.90   (18 dwords, 0.56 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.69    21.56   (66 dwords, 0.22 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    64.05    68.34   (23 dwords, 2.78 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
