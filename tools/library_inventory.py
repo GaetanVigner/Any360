@@ -405,7 +405,8 @@ def names(seed):
     for f in seed:
         for t, a in f['titles'].items():
             out[(t, int(a, 16))] = f['name']
-    for path in sorted(TITLES.glob('*/d3d_names.json')) + sorted(TITLES.glob('*/crt_names.json')):
+    for path in sorted(TITLES.glob('*/d3d_names.json')) + sorted(TITLES.glob('*/crt_names.json')) + sorted(
+            TITLES.glob('*/decomp_names.json')):
         for a, v in load(path, {}).items():
             if a.startswith('0x'):
                 out.setdefault((path.parent.name, int(a, 16)), v[0] if isinstance(v, list) else v)

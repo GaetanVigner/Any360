@@ -32,6 +32,12 @@ the parts carried here are the author's own SDK patches, host code and tools, re
 `0004-fused-vector-multiply-add` of `sdk/rexglue-sdk/patches` is Crackdown's 0095, adapted, and carries that notice. The Simpsons Game recomp (YesterMester/TheSimpsonsGameRecomp,
 GPL-3.0) is measured by the tools and cited in the documents; no code from it is included.
 
+## Function names from decompilation projects
+
+`titles/sonic06/decomp_names.json` holds function names taken from [rjkiv/sonic06](https://github.com/rjkiv/sonic06)
+(CC0 1.0 Universal), `config/534507D6/symbols.txt` at `0ac8eb00`. Names and addresses only; no code. CC0 covers the
+authors' own work, not the rights of the game's publisher.
+
 ## No game code or data
 
 The repository never contains data or binaries of any Xbox 360 title: no executable bytes, no disassembly, no assets, no
