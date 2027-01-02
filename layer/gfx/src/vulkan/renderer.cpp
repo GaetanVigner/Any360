@@ -6957,11 +6957,13 @@ void VulkanRenderer::Complete() {
     FinishBatch(b);
     ++batches_finished_;
     CompleteAt(5);
-    // Actions WhenDone attached while these ran, until none is left: then the batch is done.
+    // Queries ended after its submission, and actions WhenDone attached while these ran, until none is left: then the
+    // batch is done.
+    std::vector<Batch::Query> late;
     for (;;) {
       {
         std::lock_guard lock(done_mutex_);
-        if (b.actions.empty()) {
+        if (b.actions.empty() && b.late_queries.empty()) {
           b.done = true;
           if (b.held) std::atomic_ref<uint64_t>(stats_.held_ns).fetch_add(uint64_t(SteadyNs() - b.held_since), std::memory_order_relaxed);
           b.held = false;
@@ -6970,8 +6972,12 @@ void VulkanRenderer::Complete() {
           TakeReleased();  // the captured batches that waited behind this one
           break;
         }
+        late.swap(b.late_queries);
         QueueActions(b.actions);
       }
+      for (const Batch::Query& query : late) WriteQuery(query, submitted_at_[index], b.signalled);
+      if (!late.empty() && progress_listener_) progress_listener_();
+      late.clear();
       RunActions(true);
     }
     CompleteAt(6);
@@ -6994,12 +7000,19 @@ void VulkanRenderer::OcclusionQuery(bool end, uint32_t address) {
   if (batch_open_) {
     batch().queries.push_back(std::move(query));  // with the batch that holds its last draws
   } else {
-    // Its draws, if any, are in batches submitted already: after the last of them.
-    WhenDone([this, query = std::move(query)] {
-      const auto now = std::chrono::steady_clock::now();
-      WriteQuery(query, now, now);
-      if (progress_listener_) progress_listener_();
-    });
+    // Its draws, if any, are in batches submitted already: once the last of them has run. Not through WhenDone, whose
+    // actions run at a captured batch's submission (fences_when_captured): the counts read there were not ready yet
+    // and a visible object was answered with 0 samples.
+    {
+      std::lock_guard lock(done_mutex_);
+      if (last_submitted_ >= 0 && !batches_[last_submitted_].done) {
+        batches_[last_submitted_].late_queries.push_back(std::move(query));
+        return;
+      }
+    }
+    const auto now = std::chrono::steady_clock::now();
+    WriteQuery(query, now, now);
+    if (progress_listener_) progress_listener_();
   }
 }
 

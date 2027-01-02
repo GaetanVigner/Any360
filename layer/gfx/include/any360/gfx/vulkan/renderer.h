@@ -1094,6 +1094,9 @@ class VulkanRenderer : public gfx::Renderer {
       std::chrono::steady_clock::time_point ended{};
     };
     std::vector<Query> queries;
+    // Those ended after its submission, with nothing recorded since (guarded by done_mutex_): written once it has run
+    // too, not at its release, when the GPU has not counted them yet.
+    std::vector<Query> late_queries;
     std::chrono::steady_clock::time_point signalled{};  // when the completion thread saw its fence
     std::vector<PendingWriteBack> write_backs;
     std::vector<LoggedExport> memexport_logs;  // its logged exports, in order
