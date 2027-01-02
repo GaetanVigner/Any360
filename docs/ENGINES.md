@@ -22,7 +22,7 @@ What each title is built on, and how many of its functions have a name. A name s
 | Quazal (Net-Z / Rendez-Vous) | middleware | farcry3; splitsecond | 0 | 0 |
 | Scaleform GFx | middleware | splitsecond | 0 | 0 |
 | SpeedTree | middleware | mirrorsedge | 0 | 0 |
-| GTA IV script natives | library | gta4 | 2541 | 0 |
+| GTA IV script natives | library | gta4 | 2541 | 219 |
 | libpng | library | crackdown (1.0.5 / ?); fable2; farcry3 (1.2.15 / ?); forza2; mirrorsedge (1.0.5 / ?); simpsons; sonic06; splitsecond (1.2.35 / ?); svr2009 (1.2 / ?) | 102 | 144 |
 | Lua | library | burnoutparadise (5.1 and 5.1.3 / 5.1); farcry3 (5.1 / 5.1) | 0 | 0 |
 | zlib | library | burnoutparadise (1.1.3 / 1.2.5.f-ea); codbo (1.2.3 / ?); crackdown (1.1.4 and 1.2.3 / ?); fable2 (1.2.3 / ?); farcry3 (1.2.3 and 1.2.5 / 1.2.3 and 1.2.5); forza2 (1.2.3 / ?); gta4 (1.2.3 / 1.2.3); mirrorsedge (1.2.3 and 1.1.4 / 1.2.3); sonic06 (1.2.3 / ?); splitsecond (1.2.3 / 1.2.3); svr2009 (1.2.3 / ?); tdu (1.2.3 / ?) | 21 | 56 |
