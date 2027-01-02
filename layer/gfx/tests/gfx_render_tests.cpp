@@ -3719,6 +3719,38 @@ int main(int argc, char** argv) {
     renderer.TakeQueryLatencies(latencies, dropped);
     CHECK(latencies.empty() && dropped == 0);
   }
+  // An occlusion query whose end comes after its draws' batch was submitted (a fence between them), nothing recorded
+  // since: its counts are written once that batch has run (held 200 ms here), not at the batch's submission, where
+  // the GPU has not counted them yet and a visible object read 0 samples (Mirror's Edge's small models flickered).
+  if (renderer.CountsSamples()) {
+    const uint32_t begin = 0x1F0200, end = 0x1F0240, fence = 0x1F0300;
+    renderer.WaitIdle();
+    std::vector<vk::VulkanRenderer::QueryTiming> timings;
+    uint64_t dropped = 0;
+    renderer.TakeQueryTimings(timings, dropped);
+    std::memset(g_memory + begin, 0, 0x80);
+    for (uint32_t word = 8; word < 24; word += 4) SetBig(end + word, 0xFFFFFEED);
+    renderer.SetCompletionDelay(std::chrono::milliseconds(200));
+    scenario("occlusion query ended after its batch", nullptr, [&] {
+      s.Reg(0x2325, begin);
+      s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+      s.Vertices(0);
+      s.Color(90, 40, 200, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Put({Type3(pm4::EVENT_WRITE_SHD, 3), 0x14, fence, 1});
+      s.Reg(0x2325, end);
+      s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+    });
+    renderer.WaitIdle();
+    renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+    uint32_t count = 0;
+    std::memcpy(&count, g_memory + end + 16, 4);
+    renderer.TakeQueryTimings(timings, dropped);
+    std::printf("gfx_render_tests: occlusion query ended after its batch: %u samples, written %u us after its end\n", count,
+                timings.empty() ? 0u : timings[0].total);
+    CHECK(count == kSize * kSize);
+    CHECK(timings.size() == 1 && timings[0].total >= 100000);
+  }
   // An occlusion query polled as a title polls it (GetData: its batch's fence word, then its end block): the
   // command processor on its own thread, the renderer on another (AsyncRenderer), the kick a write of CP_RB_WPTR.
   // Shapes: "fence at once" (the end, then the fence) and "fence after 200 draws" (Fable II's: each run of query ends
