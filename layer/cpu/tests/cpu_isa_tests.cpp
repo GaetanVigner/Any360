@@ -18,6 +18,7 @@
 #include <thread>
 
 #include "any360/xdk/ppc_msr.h"
+#include "any360/xdk/ppc_status.h"
 #include "cpu_hooks.h"
 #ifdef ANY360_CPU_TEST_REX
 #include "cpu_bridge.h"
@@ -533,6 +534,192 @@ void ExpectImports(Ctx& c, const Memory& m) {
   ImportCall(c, m, c.cr0.eq ? "xam" : "xboxkrnl", c.cr0.eq ? 65 : 179);
 }
 
+// The conditional branch forms, interpreted from the words of their case as the PEM describes bc, bclr and bcctr
+// (chapter 8, BO Operand Encodings): LR takes the next address whenever LK is set, taken or not, as the PEM's text
+// says; its pseudo-code differs for a branch not taken (isa_differences.json, "unknown").
+bool CrBit(Ctx& c, uint32_t bi) {
+  Cr* fields[8] = {&c.cr0, &c.cr1, &c.cr2, &c.cr3, &c.cr4, &c.cr5, &c.cr6, &c.cr7};
+  Cr& f = *fields[bi >> 2];
+  const uint32_t bits[4] = {f.lt, f.gt, f.eq, f.so};
+  return bits[bi & 3] != 0;
+}
+bool BranchImport(Ctx& c, const Memory& m, uint32_t target) {
+  switch (target) {
+    case 0x100: ImportCall(c, m, "xboxkrnl", 10); break;
+    case 0x200: ImportCall(c, m, "xam", 11); break;
+    case 0x10100: ImportCall(c, m, "xboxkrnl", 304); break;
+    case 0x10180: ImportCall(c, m, "xboxkrnl", 179); break;
+    case 0x10200: ImportCall(c, m, "xam", 65); break;
+    default: return false;
+  }
+  return true;
+}
+template <size_t N>
+void RunBranches(Ctx& c, const Memory& m, const uint32_t (&words)[N]) {
+  for (size_t at = 0; at < N;) {
+    const uint32_t w = words[at], op = w >> 26, d = (w >> 21) & 31, a = (w >> 16) & 31;
+    const uint32_t cia = 0x10000 + 4 * uint32_t(at);
+    const bool link = w & 1, absolute = w & 2;
+    ++at;
+    if (op == 14) {
+      c.Gpr(d).u64 = (a ? c.Gpr(a).u64 : 0) + uint64_t(int64_t(int16_t(w)));
+      continue;
+    }
+    if (op == 24 || op == 25) {
+      c.Gpr(a).u64 = c.Gpr(d).u64 | (uint64_t(w & 0xFFFF) << (op == 25 ? 16 : 0));
+      continue;
+    }
+    if (op == 36) {
+      Store32(m, uint32_t(c.Gpr(a).u64 + uint64_t(int64_t(int16_t(w)))), uint32_t(c.Gpr(d).u64));
+      continue;
+    }
+    if (w == 0x7C8903A6) {
+      c.ctr.u64 = c.r4.u64;
+      continue;
+    }
+    if ((w & 0xFC1FFFFF) == 0x7C0802A6) {
+      c.Gpr(d).u64 = c.lr;
+      continue;
+    }
+    const uint32_t xo = (w >> 1) & 0x3FF;
+    const bool to_lr = op == 19 && xo == 16, to_ctr = op == 19 && xo == 528;
+    bool taken = true;
+    if (op == 16 || to_lr || to_ctr) {
+      if (!(d & 4) && !to_ctr) --c.ctr.u64;
+      const bool ctr_ok = to_ctr || (d & 4) || ((uint32_t(c.ctr.u64) != 0) != bool(d & 2));
+      taken = ctr_ok && ((d & 16) || CrBit(c, a) == bool(d & 8));
+    }
+    uint32_t target = 0;
+    if (op == 16) target = (absolute ? 0 : cia) + uint32_t(int32_t(int16_t(w & 0xFFFC)));
+    if (op == 18) target = (absolute ? 0 : cia) + uint32_t(int32_t((w & 0x03FFFFFC) << 6) >> 6);
+    if (to_lr) target = uint32_t(c.lr);
+    if (link) c.lr = cia + 4;
+    if (!taken) continue;
+    if (op == 19) {
+      if (to_lr && !link) return;
+      IndirectCall(c, m, to_ctr ? uint32_t(c.ctr.u64) : target);
+      if (!link) return;
+    } else if (BranchImport(c, m, target)) {  // an import's address wins over the case's own words
+      if (!link) return;
+    } else if (target > cia && target <= 0x10000 + 4 * uint32_t(N)) {
+      at = (target - 0x10000) / 4;
+    } else {
+      std::printf("FAILED branch interpreter: no target at %08X\n", target), ++g_failures;
+      return;
+    }
+  }
+}
+constexpr uint32_t k_branch_bc[] = {
+    0x7C8903A6, 0x42180008, 0x60A50001, 0x41580008, 0x60A50002, 0x43520008, 0x60A50004, 0x435C0008, 0x60A50008,
+    0x40CC0008, 0x60A50010, 0x41DE0008, 0x60A50020, 0x41D00008, 0x60A50040, 0x43450008, 0x60A50080, 0x43070008,
+    0x60A50100, 0x434F0008, 0x60A50200, 0x40030008, 0x60A50400, 0x40280008, 0x60A50800, 0x404D0008, 0x60A51000,
+    0x40720008, 0x60A52000, 0x40970008, 0x60A54000, 0x40BC0008, 0x60A58000, 0x40C10008, 0x64A50001, 0x40E60008,
+    0x64A50002, 0x410B0008, 0x64A50004, 0x41300008, 0x64A50008, 0x41550008, 0x64A50010, 0x417A0008, 0x64A50020,
+    0x419F0008, 0x64A50040, 0x41A40008, 0x64A50080, 0x41C90008, 0x64A50100, 0x41EE0008, 0x64A50200, 0x42130008,
+    0x64A50400, 0x42380008, 0x64A50800, 0x425D0008, 0x64A51000, 0x42620008, 0x64A52000, 0x42870008, 0x64A54000,
+    0x42AC0008, 0x64A58000, 0x42D10008, 0x60C60001, 0x42F60008, 0x60C60002, 0x431B0008, 0x60C60004, 0x43200008,
+    0x60C60008, 0x43450008, 0x60C60010, 0x436A0008, 0x60C60020, 0x438F0008, 0x60C60040, 0x43B40008, 0x60C60080,
+    0x43D90008, 0x60C60100, 0x43FE0008, 0x60C60200, 0x4E800020};
+constexpr uint32_t k_branch_bcl[] = {
+    0x7C8903A6, 0x421800FD, 0x7CE802A6, 0x90E1FFFC, 0x40180171, 0x7CE802A6, 0x90E1FFF8, 0x420001E5, 0x7CE802A6,
+    0x90E1FFF4, 0x411800D9, 0x7CE802A6, 0x90E1FFF0, 0x4058014D, 0x7CE802A6, 0x90E1FFEC, 0x424001C1, 0x7CE802A6,
+    0x90E1FFE8, 0x415800B5, 0x7CE802A6, 0x90E1FFE4, 0x419A0129, 0x7CE802A6, 0x90E1FFE0, 0x4098019D, 0x7CE802A6,
+    0x90E1FFDC, 0x41990091, 0x7CE802A6, 0x90E1FFD8, 0x40990105, 0x7CE802A6, 0x90E1FFD4, 0x41980179, 0x7CE802A6,
+    0x90E1FFD0, 0x409A006D, 0x7CE802A6, 0x90E1FFCC, 0x409B00E1, 0x7CE802A6, 0x90E1FFC8, 0x419B0155, 0x7CE802A6,
+    0x90E1FFC4, 0x43520049, 0x7CE802A6, 0x90E1FFC0, 0x435C00BD, 0x7CE802A6, 0x90E1FFBC, 0x40CC0131, 0x7CE802A6,
+    0x90E1FFB8, 0x41DE0025, 0x7CE802A6, 0x90E1FFB4, 0x41D00099, 0x7CE802A6, 0x90E1FFB0, 0x4345010D, 0x7CE802A6,
+    0x90E1FFAC, 0x43070001, 0x7CE802A6, 0x90E1FFA8, 0x434F0075, 0x7CE802A6, 0x90E1FFA4, 0x4E800020};
+constexpr uint32_t k_branch_bcla[] = {
+    0x7C8903A6, 0x42180103, 0x7CE802A6, 0x90E1FFFC, 0x40180203, 0x7CE802A6, 0x90E1FFF8, 0x42000103, 0x7CE802A6,
+    0x90E1FFF4, 0x41180203, 0x7CE802A6, 0x90E1FFF0, 0x40580103, 0x7CE802A6, 0x90E1FFEC, 0x42400203, 0x7CE802A6,
+    0x90E1FFE8, 0x41580103, 0x7CE802A6, 0x90E1FFE4, 0x419A0203, 0x7CE802A6, 0x90E1FFE0, 0x40980103, 0x7CE802A6,
+    0x90E1FFDC, 0x41990203, 0x7CE802A6, 0x90E1FFD8, 0x40990103, 0x7CE802A6, 0x90E1FFD4, 0x41980203, 0x7CE802A6,
+    0x90E1FFD0, 0x409A0103, 0x7CE802A6, 0x90E1FFCC, 0x409B0203, 0x7CE802A6, 0x90E1FFC8, 0x419B0103, 0x7CE802A6,
+    0x90E1FFC4, 0x43520203, 0x7CE802A6, 0x90E1FFC0, 0x435C0103, 0x7CE802A6, 0x90E1FFBC, 0x40CC0203, 0x7CE802A6,
+    0x90E1FFB8, 0x41DE0103, 0x7CE802A6, 0x90E1FFB4, 0x41D00203, 0x7CE802A6, 0x90E1FFB0, 0x43450103, 0x7CE802A6,
+    0x90E1FFAC, 0x43070203, 0x7CE802A6, 0x90E1FFA8, 0x434F0103, 0x7CE802A6, 0x90E1FFA4, 0x4E800020};
+constexpr uint32_t k_branch_bclrl[] = {
+    0x7C8903A6, 0x4E180021, 0x7CE802A6, 0x90E1FFFC, 0x4C180021, 0x7CE802A6, 0x90E1FFF8, 0x4E000021, 0x7CE802A6,
+    0x90E1FFF4, 0x4D180021, 0x7CE802A6, 0x90E1FFF0, 0x4C580021, 0x7CE802A6, 0x90E1FFEC, 0x4E400021, 0x7CE802A6,
+    0x90E1FFE8, 0x4D580021, 0x7CE802A6, 0x90E1FFE4, 0x4D9A0021, 0x7CE802A6, 0x90E1FFE0, 0x4C980021, 0x7CE802A6,
+    0x90E1FFDC, 0x4D990021, 0x7CE802A6, 0x90E1FFD8, 0x4C990021, 0x7CE802A6, 0x90E1FFD4, 0x4D980021, 0x7CE802A6,
+    0x90E1FFD0, 0x4C9A0021, 0x7CE802A6, 0x90E1FFCC, 0x4C9B0021, 0x7CE802A6, 0x90E1FFC8, 0x4D9B0021, 0x7CE802A6,
+    0x90E1FFC4, 0x4F720021, 0x7CE802A6, 0x90E1FFC0, 0x4F7C0021, 0x7CE802A6, 0x90E1FFBC, 0x4DE10021, 0x7CE802A6,
+    0x90E1FFB8, 0x4DF90021, 0x7CE802A6, 0x90E1FFB4, 0x4CEC0021, 0x7CE802A6, 0x90E1FFB0, 0x4DFE0021, 0x7CE802A6,
+    0x90E1FFAC, 0x4E710021, 0x7CE802A6, 0x90E1FFA8, 0x4DF00021, 0x7CE802A6, 0x90E1FFA4, 0x4E800020};
+constexpr uint32_t k_branch_bcctrl[] = {
+    0x7C8903A6, 0x4E980421, 0x7CE802A6, 0x90E1FFFC, 0x4D9A0421, 0x7CE802A6, 0x90E1FFF8, 0x4C980421, 0x7CE802A6,
+    0x90E1FFF4, 0x4D990421, 0x7CE802A6, 0x90E1FFF0, 0x4C990421, 0x7CE802A6, 0x90E1FFEC, 0x4D980421, 0x7CE802A6,
+    0x90E1FFE8, 0x4C9A0421, 0x7CE802A6, 0x90E1FFE4, 0x4C9B0421, 0x7CE802A6, 0x90E1FFE0, 0x4D9B0421, 0x7CE802A6,
+    0x90E1FFDC, 0x4DC10421, 0x7CE802A6, 0x90E1FFD8, 0x4E970421, 0x7CE802A6, 0x90E1FFD4, 0x4DD90421, 0x7CE802A6,
+    0x90E1FFD0, 0x4CCC0421, 0x7CE802A6, 0x90E1FFCC, 0x4E870421, 0x7CE802A6, 0x90E1FFC8, 0x4DDE0421, 0x7CE802A6,
+    0x90E1FFC4, 0x4DD00421, 0x7CE802A6, 0x90E1FFC0, 0x4C9D0421, 0x7CE802A6, 0x90E1FFBC, 0x4E800020};
+constexpr uint32_t k_branch_bclr_0[] = {
+    0x7C8903A6, 0x4E180020, 0x60A50001, 0x4C180020, 0x60A50002, 0x4D180020, 0x60A50004, 0x4C580020, 0x60A50008,
+    0x4D580020, 0x60A50010, 0x4F720020, 0x60A50020, 0x4E800020};
+constexpr uint32_t k_branch_bclr_1[] = {
+    0x7C8903A6, 0x4F7C0020, 0x60A50001, 0x4DE10020, 0x60A50002, 0x4DF90020, 0x60A50004, 0x4CEC0020, 0x60A50008,
+    0x4DFE0020, 0x60A50010, 0x4E710020, 0x60A50020, 0x4E800020};
+constexpr uint32_t k_branch_bclr_2[] = {
+    0x7C8903A6, 0x4DF00020, 0x60A50001, 0x4E800020};
+constexpr uint32_t k_branch_bcctr_0[] = {
+    0x7C8903A6, 0x4D9A0420, 0x60A50001, 0x4C980420, 0x60A50002, 0x4D990420, 0x60A50004, 0x4C990420, 0x60A50008,
+    0x4D980420, 0x60A50010, 0x4C9B0420, 0x60A50020, 0x4E980420, 0x60A50040, 0x4E800020};
+constexpr uint32_t k_branch_bcctr_1[] = {
+    0x7C8903A6, 0x4D9B0420, 0x60A50001, 0x4DC10420, 0x60A50002, 0x4DD90420, 0x60A50004, 0x4CCC0420, 0x60A50008,
+    0x4DDE0420, 0x60A50010, 0x4DD00420, 0x60A50020, 0x4E970420, 0x60A50040, 0x4E800020};
+constexpr uint32_t k_branch_bcctr_2[] = {
+    0x7C8903A6, 0x4C9D0420, 0x60A50001, 0x4E870420, 0x60A50002, 0x4E800020};
+constexpr uint32_t k_branch_bca_0[] = {
+    0x7C8903A6, 0x42180102, 0x60A50001, 0x42000202, 0x60A50002, 0x40180102, 0x60A50004, 0x41180202, 0x60A50008,
+    0x42400102, 0x60A50010, 0x40580202, 0x60A50020, 0x4E800020};
+constexpr uint32_t k_branch_bca_1[] = {
+    0x7C8903A6, 0x41580202, 0x60A50001, 0x419A0102, 0x60A50002, 0x40980202, 0x60A50004, 0x41990102, 0x60A50008,
+    0x40990202, 0x60A50010, 0x41980102, 0x60A50020, 0x4E800020};
+constexpr uint32_t k_branch_bca_2[] = {
+    0x7C8903A6, 0x409A0102, 0x60A50001, 0x409B0202, 0x60A50002, 0x419B0102, 0x60A50004, 0x43520202, 0x60A50008,
+    0x435C0102, 0x60A50010, 0x40CC0202, 0x60A50020, 0x4E800020};
+constexpr uint32_t k_branch_bca_3[] = {
+    0x7C8903A6, 0x41DE0202, 0x60A50001, 0x41D00102, 0x60A50002, 0x43450202, 0x60A50004, 0x43070102, 0x60A50008,
+    0x434F0202, 0x60A50010, 0x4E800020};
+constexpr uint32_t k_branch_tail_0[] = {
+    0x7C8903A6, 0x421800FC, 0x60A50001, 0x41580174, 0x60A50002, 0x435201EC, 0x60A50004, 0x435C00E4, 0x60A50008,
+    0x40CC015C, 0x60A50010, 0x41DE01D4, 0x60A50020, 0x4E800020};
+constexpr uint32_t k_branch_tail_1[] = {
+    0x7C8903A6, 0x41D0017C, 0x60A50001, 0x434501F4, 0x60A50002, 0x430700EC, 0x60A50004, 0x434F0164, 0x60A50008,
+    0x400301DC, 0x60A50010, 0x402800D4, 0x60A50020, 0x4E800020};
+constexpr uint32_t k_branch_tail_2[] = {
+    0x7C8903A6, 0x404D01FC, 0x60A50001, 0x407200F4, 0x60A50002, 0x4097016C, 0x60A50004, 0x40BC01E4, 0x60A50008,
+    0x40C100DC, 0x60A50010, 0x40E60154, 0x60A50020, 0x4E800020};
+constexpr uint32_t k_branch_ba[] = {
+    0x4801000A, 0x38600001, 0x38A00002, 0x4E800020};
+constexpr uint32_t k_branch_next[] = {
+    0x7C8903A6, 0x48000005, 0x7CE802A6, 0x42800005, 0x7D0802A6, 0x41820005, 0x7D2802A6, 0x42000005, 0x7D4802A6,
+    0x4E800020};
+constexpr uint32_t k_branch_bla[] = {
+    0x48000103, 0x7CE802A6, 0x90E1FFFC, 0x48000202, 0x4E800020};
+void Expect_branch_bc(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bc); }
+void Expect_branch_bcl(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bcl); }
+void Expect_branch_bcla(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bcla); }
+void Expect_branch_bclrl(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bclrl); }
+void Expect_branch_bcctrl(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bcctrl); }
+void Expect_branch_bclr_0(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bclr_0); }
+void Expect_branch_bclr_1(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bclr_1); }
+void Expect_branch_bclr_2(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bclr_2); }
+void Expect_branch_bcctr_0(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bcctr_0); }
+void Expect_branch_bcctr_1(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bcctr_1); }
+void Expect_branch_bcctr_2(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bcctr_2); }
+void Expect_branch_bca_0(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bca_0); }
+void Expect_branch_bca_1(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bca_1); }
+void Expect_branch_bca_2(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bca_2); }
+void Expect_branch_bca_3(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bca_3); }
+void Expect_branch_tail_0(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_tail_0); }
+void Expect_branch_tail_1(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_tail_1); }
+void Expect_branch_tail_2(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_tail_2); }
+void Expect_branch_ba(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_ba); }
+void Expect_branch_next(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_next); }
+void Expect_branch_bla(Ctx& c, const Memory& m) { RunBranches(c, m, k_branch_bla); }
+
 uint64_t Exts(uint64_t value, int bits) { return uint64_t(int64_t(value << (64 - bits)) >> (64 - bits)); }
 
 // The update forms: the access at EA = rA + d (rA + rB), then EA into rA.
@@ -922,6 +1109,15 @@ void ExpectCrLogic(Ctx& c, const Memory&) {
   bit(24) = bit(25) ^ bit(26);
   c.cr7 = c.cr0;
 }
+void ExpectRenamedForms(Ctx& c, const Memory&) {
+  c.r3.u64 = std::rotl(c.r4.u64, int(c.r5.u64 & 63));
+  c.r6.u64 = std::rotl(c.r4.u64, int(c.r7.u64 & 63));
+  Compare(c.cr0, int32_t(c.r6.u64), 0, c.xer.so);
+  CrBit(c, 6) = 0;
+  CrBit(c, 7) = 1;
+  CrBit(c, 8) = CrBit(c, 1);
+  CrBit(c, 9) = !CrBit(c, 2);
+}
 // mfocrf: the ISA leaves the bits outside the named field undefined; here 0.
 void ExpectCrMoves(Ctx& c, const Memory&) {
   c.r3.u64 = CrWord(c);
@@ -1003,14 +1199,27 @@ void ExpectConvertWord(Ctx& c, const Memory&) {
   c.f3.u64 = ConvertWord(c.f1.f64, kTruncate ? 1 : 0);
 }
 // mtfsf 255 writes the FPSCR from frB's low word, mffs reads it back; the host's rounding mode (MXCSR RC) follows RN.
+void ResetStatus() {
+  any360::xdk::ppc_status::t_fpscr = 0;
+  any360::xdk::ppc_status::t_vscr = 0x10000u;
+}
 uint32_t HostRounding(uint32_t rn) {
   static constexpr uint32_t kModes[] = {0x0000, 0x6000, 0x4000, 0x2000};
   return kModes[rn & 3];
 }
+// What mffs reads after mtfsf 255 of value: FEX and VX made from the other bits, the reserved bit 20 zero.
+uint32_t ConsoleFpscr(uint32_t value) {
+  const uint32_t kept = value & 0x9FFFF7FFu;
+  const bool vx = kept & 0x01F80700u;
+  const bool fex = (vx && (kept & 0x80u)) || ((kept & 0x10000000u) && (kept & 0x40u)) ||
+                   ((kept & 0x08000000u) && (kept & 0x20u)) || ((kept & 0x04000000u) && (kept & 0x10u)) ||
+                   ((kept & 0x02000000u) && (kept & 0x08u));
+  return kept | (fex ? 0x40000000u : 0u) | (vx ? 0x20000000u : 0u);
+}
 void ExpectRounding(Ctx& c, const Memory&) {
   const uint32_t fpscr = uint32_t(c.f1.u64), rn = fpscr & 3;
   c.fpscr.csr = (c.fpscr.csr & ~0x6000u) | HostRounding(rn);
-  c.f4.u64 = fpscr;
+  c.f4.u64 = ConsoleFpscr(fpscr);
   c.fpscr.csr &= ~any360::xdk::ppc_model::Fpscr::kFlushMask;
   c.f3.u64 = ConvertWord(c.f2.f64, int(rn));
 }
@@ -1379,7 +1588,14 @@ void ExpectStvrx(Ctx& c, const Memory& m) {
   ExpectStvrxAt(m, r4 + 40, c.v90);
   ExpectStvrxAt(m, r4, c.v4);
 }
+void ExpectStorePartialShifts(Ctx& c, const Memory& m) {
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  for (uint32_t k = 0; k < 16; ++k) ExpectStvrxAt(m, r4 + 17 * k, c.v3);
+  for (uint32_t k = 0; k < 16; ++k) ExpectStvlx(m, r4 + 512 + 17 * k, c.v4);
+  c.r6.u64 = c.r4.u64 + 255, c.r7.u64 = c.r4.u64 + 767;
+}
 void ExpectStreamHints(Ctx& c, const Memory&) { c.r6.u64 = 64; }
+void ExpectBlockHints(Ctx&, const Memory&) {}
 void ExpectVmx128Lru(Ctx& c, const Memory& m) {
   c.r6.u64 = 3, c.r7.u64 = 13, c.r8.u64 = 69;
   const uint32_t r4 = uint32_t(c.r4.u64);
@@ -2190,18 +2406,31 @@ void ExpectStswx(Ctx& c, const Memory& m) {
   c.r6.u64 = 41;
   StoreString(c, m, 7, c.r4.u32 + 41, 127);
 }
-// Only RN is kept: every other FPSCR bit reads 0.
+// The FPSCR from 0 in the moves' words: RN written and read, then FX and OX set and cleared by mcrfs.
 void ExpectFpscrBits(Ctx& c, const Memory&) {
   c.f1.u64 = 2, c.f2.u64 = 3, c.f3.u64 = 1, c.f4.u64 = 1;
   c.cr1.lt = 0, c.cr1.gt = 0, c.cr1.eq = 0, c.cr1.so = 1;
-  c.cr2.lt = 0, c.cr2.gt = 0, c.cr2.eq = 0, c.cr2.so = 0;
+  c.cr2.lt = 1, c.cr2.gt = 0, c.cr2.eq = 0, c.cr2.so = 1;
   c.cr3.lt = 0, c.cr3.gt = 0, c.cr3.eq = 1, c.cr3.so = 0;
   c.fpscr.storeFromGuest(1);
 }
-// VSCR reads as NJ set, SAT clear, in the low word; mtvscr changes nothing.
-void ExpectVscr(Ctx& c, const Memory&) {
-  for (auto* v : {&c.v3, &c.v5}) v->u64[0] = 0x10000, v->u64[1] = 0;
+// Summaries, FX on a new exception, mtfsfi and mtfsf by field, mcrfs clearing what it reads.
+void ExpectFpscrSticky(Ctx& c, const Memory&) {
+  c.f1.u64 = 0xE1000080u, c.f2.u64 = 0x61000080u, c.f3.u64 = 0x80u;
+  c.f4.u64 = 0x6F0000F0u, c.f5.u64 = 0xEF0000F0u, c.f6.u64 = 0xEF0001F0u;
+  c.cr1.lt = 0, c.cr1.gt = 0, c.cr1.eq = 0, c.cr1.so = 1;
+  c.cr2.lt = 1, c.cr2.gt = 1, c.cr2.eq = 1, c.cr2.so = 0;
+  c.cr3.lt = 0, c.cr3.gt = 0, c.cr3.eq = 0, c.cr3.so = 0;
+  c.fpscr.storeFromGuest(0);
 }
+// VSCR is NJ at first; mfvscr reads back what mtvscr wrote.
+void ExpectVscr(Ctx& c, const Memory&) {
+  c.v3.u64[0] = 0x10000, c.v3.u64[1] = 0;
+  c.v5.u64[0] = c.v4.u32[0], c.v5.u64[1] = 0;
+}
+
+// VRSAVE is 32 bits: mtvrsave keeps rS's low word, mfvrsave clears the high one.
+void ExpectVrsave(Ctx& c, const Memory&) { c.r5.u64 = uint32_t(c.r4.u64), c.r7.u64 = uint32_t(c.r6.u64); }
 
 const Case kCases[] = {
     {"addi_li", ANY360_CPU_TRANSLATED(&isa::addi_li), &ExpectAddiLi, Case::kAnyValue},
@@ -2312,6 +2541,7 @@ const Case kCases[] = {
     {"divide", ANY360_CPU_TRANSLATED(&isa::divide), &ExpectDivide, Case::kAnyValue},
     {"cr_logic", ANY360_CPU_TRANSLATED(&isa::cr_logic), &ExpectCrLogic, Case::kAnyValue},
     {"cr_moves", ANY360_CPU_TRANSLATED(&isa::cr_moves), &ExpectCrMoves, Case::kAnyValue},
+    {"renamed_forms", ANY360_CPU_TRANSLATED(&isa::renamed_forms), &ExpectRenamedForms, Case::kAnyValue},
     {"lfsu", ANY360_CPU_TRANSLATED(&isa::lfsu), &ExpectLfsu, Case::kPointer},
     {"lfdu", ANY360_CPU_TRANSLATED(&isa::lfdu), &ExpectLfdu, Case::kPointer},
     {"stfsu", ANY360_CPU_TRANSLATED(&isa::stfsu), &ExpectStfsu, Case::kPointer, Case::kSingle},
@@ -2363,6 +2593,7 @@ const Case kCases[] = {
     {"vmx128_lru", ANY360_CPU_TRANSLATED(&isa::vmx128_lru), &ExpectVmx128Lru, Case::kPointer},
     {"lvsl_lvsr", ANY360_CPU_TRANSLATED(&isa::lvsl_lvsr), &ExpectLvslLvsr, Case::kPointer},
     {"stvrx", ANY360_CPU_TRANSLATED(&isa::stvrx), &ExpectStvrx, Case::kPointer},
+    {"store_partial_shifts", ANY360_CPU_TRANSLATED(&isa::store_partial_shifts), &ExpectStorePartialShifts, Case::kPointer},
     {"vsplti", ANY360_CPU_TRANSLATED(&isa::vsplti), &ExpectVsplti, Case::kAnyValue},
     {"vrefp", ANY360_CPU_TRANSLATED(&isa::vrefp), &ExpectVrefp, Case::kAnyValue},
     {"vrefp128", ANY360_CPU_TRANSLATED(&isa::vrefp128), &ExpectVrefp128, Case::kAnyValue},
@@ -2423,6 +2654,33 @@ const Case kCases[] = {
     {"stswx", ANY360_CPU_TRANSLATED(&isa::stswx), &ExpectStswx, Case::kPointer},
     {"fpscr_bits", ANY360_CPU_TRANSLATED(&isa::fpscr_bits), &ExpectFpscrBits, Case::kAnyValue},
     {"vscr", ANY360_CPU_TRANSLATED(&isa::vscr), &ExpectVscr, Case::kAnyValue},
+    {"branch_bc", ANY360_CPU_TRANSLATED(&isa::branch_bc), &Expect_branch_bc, Case::kCount},
+    {"branch_bcl", ANY360_CPU_TRANSLATED(&isa::branch_bcl), &Expect_branch_bcl, Case::kCount},
+    {"branch_bcla", ANY360_CPU_TRANSLATED(&isa::branch_bcla), &Expect_branch_bcla, Case::kCount},
+    {"branch_bclrl", ANY360_CPU_TRANSLATED(&isa::branch_bclrl), &Expect_branch_bclrl, Case::kCount},
+    {"branch_bcctrl", ANY360_CPU_TRANSLATED(&isa::branch_bcctrl), &Expect_branch_bcctrl, Case::kCount},
+    {"branch_bclr_0", ANY360_CPU_TRANSLATED(&isa::branch_bclr_0), &Expect_branch_bclr_0, Case::kCount},
+    {"branch_bclr_1", ANY360_CPU_TRANSLATED(&isa::branch_bclr_1), &Expect_branch_bclr_1, Case::kCount},
+    {"branch_bclr_2", ANY360_CPU_TRANSLATED(&isa::branch_bclr_2), &Expect_branch_bclr_2, Case::kCount},
+    {"branch_bcctr_0", ANY360_CPU_TRANSLATED(&isa::branch_bcctr_0), &Expect_branch_bcctr_0, Case::kCount},
+    {"branch_bcctr_1", ANY360_CPU_TRANSLATED(&isa::branch_bcctr_1), &Expect_branch_bcctr_1, Case::kCount},
+    {"branch_bcctr_2", ANY360_CPU_TRANSLATED(&isa::branch_bcctr_2), &Expect_branch_bcctr_2, Case::kCount},
+    {"branch_bca_0", ANY360_CPU_TRANSLATED(&isa::branch_bca_0), &Expect_branch_bca_0, Case::kCount},
+    {"branch_bca_1", ANY360_CPU_TRANSLATED(&isa::branch_bca_1), &Expect_branch_bca_1, Case::kCount},
+    {"branch_bca_2", ANY360_CPU_TRANSLATED(&isa::branch_bca_2), &Expect_branch_bca_2, Case::kCount},
+    {"branch_bca_3", ANY360_CPU_TRANSLATED(&isa::branch_bca_3), &Expect_branch_bca_3, Case::kCount},
+    {"branch_tail_0", ANY360_CPU_TRANSLATED(&isa::branch_tail_0), &Expect_branch_tail_0, Case::kCount},
+    {"branch_tail_1", ANY360_CPU_TRANSLATED(&isa::branch_tail_1), &Expect_branch_tail_1, Case::kCount},
+    {"branch_tail_2", ANY360_CPU_TRANSLATED(&isa::branch_tail_2), &Expect_branch_tail_2, Case::kCount},
+    {"branch_ba", ANY360_CPU_TRANSLATED(&isa::branch_ba), &Expect_branch_ba, Case::kCount},
+    {"branch_next", ANY360_CPU_TRANSLATED(&isa::branch_next), &Expect_branch_next, Case::kCount},
+    {"branch_bla", ANY360_CPU_TRANSLATED(&isa::branch_bla), &Expect_branch_bla, Case::kCount},
+    {"fpscr_sticky", ANY360_CPU_TRANSLATED(&isa::fpscr_sticky), &ExpectFpscrSticky, Case::kAnyValue},
+    {"vrsave", ANY360_CPU_TRANSLATED(&isa::vrsave), &ExpectVrsave, Case::kAnyValue},
+    {"block_hints", ANY360_CPU_TRANSLATED(&isa::block_hints), &ExpectBlockHints, Case::kPointer},
+    {"lvlxl_lvrxl", ANY360_CPU_TRANSLATED(&isa::lvlxl_lvrxl), &ExpectLvlxLvrx, Case::kPointer},
+    {"stvrxl", ANY360_CPU_TRANSLATED(&isa::stvrxl), &ExpectStvrx, Case::kPointer},
+    {"store_partial_shifts_lru", ANY360_CPU_TRANSLATED(&isa::store_partial_shifts_lru), &ExpectStorePartialShifts, Case::kPointer},
 };
 
 uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }
@@ -2430,6 +2688,7 @@ uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }
 // Where the titles' recompilation, and so the translation, differs from the ISA: each checked against the
 // recompilation's value, the ISA's printed beside it.
 void KnownDifferences(const Memory& m) {
+  ResetStatus();
   Ctx c;
   c.fpscr.csr = _mm_getcsr();
   c.f1.f64 = 641.0, c.f2.f64 = std::ldexp(6700417.0, -56), c.f3.f64 = 1.0;
@@ -2512,6 +2771,8 @@ void KnownDifferences(const Memory& m) {
     }
     CHECK(callback.msr == 0x200A000u);
   }
+  // A thread's VRSAVE before its first mtvrsave.
+  std::thread([] { CHECK(any360::xdk::ppc_status::ReadVrsave() == 0); }).join();
   const std::pair<const char*, Translated> wide_converts[] = {{"fctidz", ANY360_CPU_TRANSLATED(&isa::fctidz)}, {"fctid", ANY360_CPU_TRANSLATED(&isa::fctid)}};
   for (const auto& [name, convert] : wide_converts) {
     c = Ctx{};
@@ -2588,9 +2849,10 @@ void KnownDifferences(const Memory& m) {
               "older recompiler's, Mirror's Edge's reference)\n", Word(c.v18, 0), std::bit_cast<uint32_t>(twice));
   c.f1.u64 = 0xF9, c.f2.f64 = 1.5;
   RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::rounding)(x, m); }, c);
-  CHECK(c.f4.u64 == 1);
-  std::printf("cpu_isa_tests: mtfsf 255 of 0xF9 then mffs: %llX (only RN kept), the ISA F9 (the enables kept)\n",
+  CHECK(c.f4.u64 == 0xF9);
+  std::printf("cpu_isa_tests: mtfsf 255 of 0xF9 then mffs: %llX, the enables kept as the ISA (ReXGlue 1)\n",
               (unsigned long long)c.f4.u64);
+  ResetStatus();
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   c.f1.u64 = 3;
@@ -2728,6 +2990,7 @@ int main() {
       if (c.vector_operands[0]) OneNanAmong(input, c.vector_operands, c.nan_once_in_all, s);
       Ctx translated = input, expected = input;
       ResetHooks(s);
+      ResetStatus();
       WriteCaseData(translated_memory);
       WriteCaseData(expected_memory);
       RunFrom([&](Ctx& x) { c.translated(x, translated_memory); }, translated);

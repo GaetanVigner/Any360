@@ -26,6 +26,7 @@ class Instruction:
         self.call = False       # bl
         self.indirect = False   # bctrl: a call through the count register
         self.ends = False       # blr, b, or a branch with no fall-through
+        self.conditional = False  # a linked branch that may not be taken
         self.fpu = False        # a floating-point instruction that runs with the flush mode off
         self.table = None       # bctr through a jump table: its targets, entry by entry
         self.mmio = False       # a load or store through ANY360_CPU_MM_LOADn / ANY360_CPU_MM_STOREn (mark_mmio)

@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "any360/sys/guest.h"
@@ -16,6 +17,10 @@ namespace any360::sys {
 // The title string (id 0x8000) of an XDBF database, in its default language (the XSTC section; English when it has
 // none), UTF-8 as stored. Empty when the bytes are not an XDBF database, have no such string or run past `size`.
 std::string XdbfTitleName(const uint8_t* data, size_t size);
+
+// The SPA of the executable loaded at `xex_header`: the resource named after `title_id`, as its guest address and size.
+// {0, 0} when the image has no such resource.
+std::pair<uint32_t, uint32_t> XexSpa(Guest g, uint32_t xex_header, uint32_t title_id);
 
 // The display name in the SPA of the executable loaded at `xex_header` (its XEX2 header in guest memory): the
 // resource named after `title_id`, read with XdbfTitleName. Empty when the image has no such resource.

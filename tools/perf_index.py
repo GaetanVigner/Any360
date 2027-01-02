@@ -526,6 +526,9 @@ def reference_stubs():
 
 # A row is at its limit only when its measure is within this factor of its bound; further off, it is open.
 LIMIT_FACTOR = 1.5
+# A measure this many times faster than its bound shows the bound is no lower bound (the rest is the two benches' noise).
+BEATEN_FACTOR = 1.1
+BEATEN_STATUS = 'open (faster than its bound)'
 
 # A bound that counts the console's own form is not a limit: its byte order, its registers and stack copied, its calling
 # convention, a host instruction a PowerPC instruction. Removing them is Any360's work, so the function stays open.
@@ -552,9 +555,13 @@ def limit_status(speed, ceiling, of_bound, versus=None, differs=''):
     if ceiling is None:
         if of_bound is None or speed is not None:
             return ''
+        if of_bound > 100 * BEATEN_FACTOR:
+            return BEATEN_STATUS
         return 'limit, no reference' if of_bound >= 100 / LIMIT_FACTOR else 'open'
     if of_bound is None or of_bound < 100 / LIMIT_FACTOR:
         return 'open'
+    if of_bound > 100 * BEATEN_FACTOR:
+        return BEATEN_STATUS
     return 'limit < 100x' if ceiling < 100 else 'at limit'
 
 
@@ -617,7 +624,8 @@ def index_row(name, measure, r, first, limits, stubs):
         measured = r['ns']
         of_bound = 100 * limit['bound_ns'] / measured if measured else None
         differs = limit.get('differs', '')
-        row.update(limit, ceiling=None if refused else ceiling, of_bound=of_bound)
+        beaten = of_bound is not None and of_bound > 100 * BEATEN_FACTOR
+        row.update(limit, ceiling=None if refused or beaten else ceiling, of_bound=of_bound)
     row['limit'] = limit_status(speed, ceiling, of_bound, r['versus'], differs)
     if row['limit'].startswith(('limit', 'at limit')) and refused:
         row['limit'] = CONSOLE_FORM_STATUS
@@ -670,7 +678,7 @@ def main():
           f'with; limit < 100x (ceiling under 100) or at limit (ceiling 100 or more) only with the measure within '
           f'{LIMIT_FACTOR}x of the bound; limit, no reference (a bound but nothing to compare with) within the same factor; '
           f'open otherwise. A bound that counts the console\'s form (its byte order, registers, stack, calling convention, '
-          f'or a host instruction a PowerPC instruction) is not a limit: no ceiling, and the function is open. retired: '
+          f'or a host instruction a PowerPC instruction) is not a limit, nor is one the measure beats by more than {BEATEN_FACTOR}x: no ceiling, and the function is open. retired: '
           f'listed in [retired_measures.txt](retired_measures.txt), replaced by another measure of the function, counted '
           f'nowhere.', '',
           f'{len({r["function"] for r in counted(rows)})} functions, {len(counted(rows))} measures; ' + status_counts(rows) + '.', '',

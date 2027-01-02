@@ -53,6 +53,21 @@ class Encodings(unittest.TestCase):
         self.assertEqual(self.name(0x7C832B78), 'or')
         self.assertEqual(self.name(0x7C862379), 'or.')
 
+    def test_a_row_no_word_is_named_by(self):
+        copy = ppc_encodings.Row('late', *(getattr(self.rows[1], s) for s in ('opcode', 'mask', 'flags', 'operands')),
+                                 'PPC_INST_LATE')
+        ids = {r.id for r in self.rows} | {copy.id}
+        found = cpu_tested.shadowed(self.rows + [copy], ids, 1)
+        self.assertEqual(found.get('PPC_INST_LATE'), 'PPC_INST_MR' if found.get('PPC_INST_OR') else 'PPC_INST_OR')
+
+    def test_loads_of_their_own_base(self):
+        self.assertTrue(cpu_tested.loads_base(46 << 26 | 25 << 21 | 27 << 16))
+        self.assertFalse(cpu_tested.loads_base(46 << 26 | 25 << 21 | 4 << 16))
+        lswi = 31 << 26 | 30 << 21 | 597 << 1
+        self.assertTrue(cpu_tested.loads_base(lswi | 31 << 16 | 12 << 11))
+        self.assertFalse(cpu_tested.loads_base(lswi | 4 << 16 | 12 << 11))
+        self.assertFalse(cpu_tested.loads_base(lswi | 12 << 11))
+
     def test_another_processors_row_names_nothing(self):
         self.assertIsNone(self.name(0x7C000034))
         self.assertEqual(self.name(0x7C000034, 0x401), 'old')
@@ -137,6 +152,23 @@ class FlowRows(unittest.TestCase):
             self.assertIn('bench', missing[ids[name]], name)
 
 
+class Renamed(unittest.TestCase):
+    def test_a_mnemonic_no_word_is_named_by(self):
+        sdk = reference_sdk()
+        if not sdk:
+            self.skipTest('no reference SDK sources')
+        ids = cpu_tested.coverage.sdk_instructions(sdk)[0]
+        names = {ident: name.rstrip('.') for name, ident in ids.items()}
+        out = cpu_tested.renamed(cpu_tested.alias_rows(sdk), cpu_tested.ppc_encodings.load(sdk),
+                                 cpu_tested.ppc_encodings.dialect(sdk), cpu_tested.xenon_isa.load(sdk))
+        out = {names[i]: sorted(names[t] for t in targets) for i, targets in out.items()}
+        self.assertEqual((out['sub'], out['cmp']), (['subf'], ['cmpd', 'cmpw']))
+        self.assertNotIn('subf', out)
+        self.assertNotIn('rotld', out)
+        missing = cpu_tested.lacks(sdk)
+        self.assertEqual(missing[ids['cmpl']], ())
+
+
 class Aliases(unittest.TestCase):
     def setUp(self):
         sdk = reference_sdk()
@@ -159,6 +191,25 @@ class Aliases(unittest.TestCase):
         out = self.timed_as('tw', 'td', 'mftb')
         for name in ('tge', 'tdlng', 'mftbu'):
             self.assertNotIn(name, out)
+
+    def test_a_branch_takes_the_row_of_its_own_condition(self):
+        out = self.timed_as('b', 'beq', 'beql', 'beqlr')
+        self.assertEqual([out.get(n) for n in ('ba', 'beqa', 'beqla', 'beqr')], ['b', 'beq', 'beql', 'beqlr'])
+        for name in ('bnela', 'bltl', 'bla', 'beqlrl', 'btl', 'bcl', 'bcr'):
+            self.assertNotIn(name, out)
+
+    def test_sampled_words_of_a_branch_alias_run_its_rows_code(self):
+        out = self.timed_as(*(name for name in self.words if name in self.ids))
+        rows = {}
+        for row in self.rows:
+            rows.setdefault(row.id, row)
+        names = [n for n in out if n.startswith('b')]
+        self.assertGreater(len(names), 40)
+        for name in names:
+            code = cpu_tested.statements(cpu_tested.shape(self.words[out[name]])[0])
+            words = cpu_tested.xenon_isa.samples(rows[self.ids[name]])
+            for word in words:
+                self.assertEqual(cpu_tested.statements(cpu_tested.shape(word)[0]), code, f'{name} {word:08X}')
 
     def test_an_id_with_several_codes_takes_no_row(self):
         out = self.timed_as(*(name for name in self.words if name in self.ids and name.startswith(('tw', 'td'))))

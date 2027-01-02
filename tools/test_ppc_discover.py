@@ -122,6 +122,11 @@ def main():
     found = t.discover(img, starts, F2)
     check(found == addresses(F2, 10) + addresses(cases, 4),
           f'F2 blocks with its case blocks: {[hex(a) for a in found]}')
+    # F2 with a bcctr that branches always under another BI and an ignored BO bit (0x4EA10420): still its jump table.
+    other = image({F2: f2[:7] + [0x4EA10420] + f2[8:]}, {F2: 10}, {TABLE: [cases, cases + 8, cases + 12]})
+    found = t.discover(other, starts, F2)
+    check(found == addresses(F2, 10) + addresses(cases, 4) and t.decode_at(other, found)[7].table,
+          f'F2 with another bctr word: {[hex(a) for a in found]}')
     found = t.discover(img, starts, F3)
     check(found == addresses(F3, 2), f'F3 bounded by its code region: {[hex(a) for a in found]}')
     found = t.discover(img, starts, F4)

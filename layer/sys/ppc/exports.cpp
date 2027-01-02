@@ -29,7 +29,6 @@
 #include "any360/sys/ldi.h"
 #include "any360/sys/memory.h"
 #include "any360/sys/net.h"
-#include "any360/sys/unknown_calls.h"
 #include "any360/sys/xhttp.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/rtl.h"
@@ -989,14 +988,24 @@ ANY360_SYS_EXPORT(NetDll_XNetGetEthernetLinkStatus) { ctx.r3.u64 = 0; }      // 
 ANY360_SYS_EXPORT(NetDll_XNetGetBroadcastVersionStatus) { ctx.r3.u64 = 0; }  // no newer title version heard
 ANY360_SYS_EXPORT(NetDll_XNetQosGetListenStats) { ctx.r3.u64 = 10022; }      // nothing listens (XNetQosListen fails)
 ANY360_SYS_EXPORT(NetDll_XNetGetOpt) { ctx.r3.u64 = XamState().XNetGetOpt({base}, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
-// unknown_calls.h.
-#define ANY360_SYS_UNKNOWN(name, code)                                                                          \
-  ANY360_SYS_EXPORT(name) {                                                                                     \
-    ctx.r3.u64 = UnknownCall(#name ": behaviour unknown, nothing done, " #code " returned", code);               \
+// The calls of unknown_calls.inc: no guest memory read or written, one log line a run.
+#define ANY360_SYS_UNKNOWN(name, code)                                                   \
+  ANY360_SYS_EXPORT(name) {                                                              \
+    static std::atomic<bool> logged;                                                     \
+    LogFirst(logged, #name ": behaviour unknown, nothing done, " #code " returned");     \
+    ctx.r3.u64 = code;                                                                   \
+  }
+#define ANY360_SYS_UNKNOWN_KEEP(name)                                                    \
+  ANY360_SYS_EXPORT(name) {                                                              \
+    static std::atomic<bool> logged;                                                     \
+    (void)ctx;                                                                           \
+    LogFirst(logged, #name ": behaviour unknown, nothing done, r3 left unchanged");      \
   }
 #define ANY360_UNKNOWN_CALL(name, code, family) ANY360_SYS_UNKNOWN(name, code)
+#define ANY360_UNKNOWN_KEEP(name, family) ANY360_SYS_UNKNOWN_KEEP(name)
 #include "any360/sys/unknown_calls.inc"
 #undef ANY360_UNKNOWN_CALL
+#undef ANY360_UNKNOWN_KEEP
 ANY360_SYS_EXPORT(XNetLogonGetMachineID) { ctx.r3.u64 = XamState().LogonGetMachineId({base}, ctx.r3.u32); }
 ANY360_SYS_EXPORT(Refresh) { ctx.r3.u64 = 0; }
 ANY360_SYS_EXPORT(XMsgSystemProcessCall) { ctx.r3.u64 = XamState().MsgSystemProcessCall({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
@@ -2381,8 +2390,10 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(NetDll_XNetQosGetListenStats),
     ANY360_SYS_ENTRY(NetDll_XNetGetOpt),
 #define ANY360_UNKNOWN_CALL(name, code, family) ANY360_SYS_ENTRY(name),
+#define ANY360_UNKNOWN_KEEP(name, family) ANY360_SYS_ENTRY(name),
 #include "any360/sys/unknown_calls.inc"
 #undef ANY360_UNKNOWN_CALL
+#undef ANY360_UNKNOWN_KEEP
     ANY360_SYS_ENTRY(XNetLogonGetMachineID),
     ANY360_SYS_ENTRY(Refresh),
     ANY360_SYS_ENTRY(XMsgSystemProcessCall),

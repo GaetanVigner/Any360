@@ -160,6 +160,93 @@ def jump_table():
                drive=['ctx.r11.u64 = ((state >> 8) & 7u) * bit;'], modes='table', expect='none')
 
 
+# The conditional, linked and absolute branch forms that have no row above: one for each id whose encodings leave BO or
+# BI's bit free, and one for each other code, whose time the remaining ids take (tools/cpu_tested.py timed_as).
+BRANCH_FORMS = (
+    ('bbf', 0x409A0010), ('bbfa', 0x409A0012), ('bbfl', 0x409A0011), ('bbfla', 0x409A0013), ('bbfr', 0x4C9A0020),
+    ('bbfrl', 0x4C9A0021), ('bbt', 0x419A0010), ('bbta', 0x419A0012), ('bbtl', 0x419A0011), ('bbtla', 0x419A0013),
+    ('bbtr', 0x4D9A0020), ('bbtrl', 0x4D9A0021), ('bc', 0x41190010), ('bca', 0x41190012), ('bcc', 0x4D980420),
+    ('bccl', 0x4D980421), ('bcctr', 0x4D980420), ('bcctrl', 0x4D980421), ('bcl', 0x41190011), ('bcla', 0x41190013),
+    ('bclr', 0x4D190020), ('bclrl', 0x4D190021), ('bcr', 0x4D190020), ('bcrl', 0x4D190021), ('bdnzfa', 0x401A0012),
+    ('bdnzfl', 0x401A0011), ('bdnzfla', 0x401A0013), ('bdnzflr', 0x4C1A0020), ('bdnzflrl', 0x4C1A0021),
+    ('bdnzta', 0x411A0012), ('bdnztl', 0x411A0011), ('bdnztla', 0x411A0013), ('bdnztlr', 0x4D1A0020),
+    ('bdnztlrl', 0x4D1A0021), ('bdzfa', 0x405A0012), ('bdzfl', 0x405A0011), ('bdzfla', 0x405A0013),
+    ('bdzflr', 0x4C5A0020), ('bdzflrl', 0x4C5A0021), ('bdzt', 0x415A0010), ('bdzta', 0x415A0012), ('bdztl', 0x415A0011),
+    ('bdztla', 0x415A0013), ('bdztlr', 0x4D5A0020), ('bdztlrl', 0x4D5A0021), ('bf', 0x409A0010), ('bfa', 0x409A0012),
+    ('bfctr', 0x4C9A0420), ('bfctrl', 0x4C9A0421), ('bfl', 0x409A0011), ('bfla', 0x409A0013), ('bflr', 0x4C9A0020),
+    ('bflrl', 0x4C9A0021), ('bt', 0x419A0010), ('bta', 0x419A0012), ('btctr', 0x4D9A0420), ('btctrl', 0x4D9A0421),
+    ('btl', 0x419A0011), ('btla', 0x419A0013), ('btlr', 0x4D9A0020), ('btlrl', 0x4D9A0021), ('bgel', 0x40980011),
+    ('blel', 0x40990011), ('bnel', 0x409A0011), ('bnsl', 0x409B0011), ('bltl', 0x41980011), ('bgtl', 0x41990011),
+    ('beql', 0x419A0011), ('bsol', 0x419B0011), ('bdnzl', 0x42000011), ('bdzl', 0x42400011), ('bla', 0x48000013),
+    ('bgelrl', 0x4C980021), ('bgectr', 0x4C980420), ('bgectrl', 0x4C980421), ('blelrl', 0x4C990021),
+    ('blectr', 0x4C990420), ('blectrl', 0x4C990421), ('bnelrl', 0x4C9A0021), ('bnectrl', 0x4C9A0421),
+    ('bnslrl', 0x4C9B0021), ('bnsctr', 0x4C9B0420), ('bnsctrl', 0x4C9B0421), ('bltlrl', 0x4D980021),
+    ('bltctr', 0x4D980420), ('bltctrl', 0x4D980421), ('bgtlrl', 0x4D990021), ('bgtctr', 0x4D990420),
+    ('bgtctrl', 0x4D990421), ('beqlrl', 0x4D9A0021), ('beqctr', 0x4D9A0420), ('beqctrl', 0x4D9A0421),
+    ('bsolrl', 0x4D9B0021), ('bsoctr', 0x4D9B0420), ('bsoctrl', 0x4D9B0421), ('bdnzlrl', 0x4E000021),
+    ('bdzlrl', 0x4E400021),)
+
+
+def branch_form(name, word):
+    """A row of BRANCH_FORMS. ReXGlue writes statements only for the unlinked relative forms it has a builder for."""
+    op, bo, bi, link = word >> 26, (word >> 21) & 31, (word >> 16) & 31, word & 1
+    xo = (word >> 1) & 0x3FF
+    instr = Instruction(ADDRESS, word)
+    ctr = None if op == 18 or bo & 4 else 'z' if bo & 2 else 'nz'
+    bit = None if op == 18 or bo & 16 else ('lt', 'gt', 'eq', 'so')[bi & 3]
+    sense = bool(bo & 8)
+    rexglue = hand = None
+    tails, drive = {}, []
+    if bit:
+        drive.append(f'ctx.cr{CR}.{bit} = uint8_t(bit ^ {0 if sense else 1}u);')
+        if ctr:
+            drive.append(f'ctx.ctr.u64 = {2 if ctr == "nz" else 1};')
+    elif ctr:
+        drive.append('ctx.ctr.u64 = 1u + bit;' if ctr == 'nz' else 'ctx.ctr.u64 = 2u - bit;')
+    cond = bool(bit or ctr)
+    if not link and op in (16, 19):
+        terms = [f'ctx.ctr.u32 {"!=" if ctr == "nz" else "=="} 0'] if ctr else []
+        terms += [f'{"" if sense else "!"}ctx.cr{CR}.{bit}'] if bit else []
+        condition = ' && '.join(terms)
+        counted = ['--ctx.ctr.u64;'] if ctr else []
+        if op == 19 and xo == 528:
+            if bo == 4 and bi & 3 == 2:  # bnectr
+                rexglue = [f'if ({condition}) {{', 'REX_CALL_INDIRECT_FUNC(ctx.ctr.u32);', 'return;', '}']
+            hand = [jcc(f'cmpb $0, %0\\n\\t{"jne" if sense else "je"}', f'"m"(ctx.cr{CR}.{bit})', 'call')]
+            tails = {'call': ['ANY360_CPU_CALL_INDIRECT(ctx, base, ctx.ctr.u32);']}
+        elif cond:
+            to_return = op == 19
+            label = 'leave' if to_return else f'loc_{instr.target:08X}'
+            hand = hand_condition(bit, sense, ctr, label)
+            tails = {label: ['return;'] if to_return else ['ANY360_TAKEN("taken");']}
+            if not word & 2 and not (to_return and ctr and bit) and not (ctr == 'z' and sense):
+                rexglue = counted + [f'if ({condition}) return;' if to_return else f'if ({condition}) goto {LABEL};']
+    expect = 'all' if link else 'bit' if cond else 'none'
+    return {'name': name, 'word': word, 'rexglue': rexglue, 'any360': instr.code, 'hand': hand, 'tails': tails,
+            'drive': drive, 'modes': 'conditional' if cond else 'single', 'expect': expect}
+
+
+def named_rows():
+    """The words cpu_tested knows by a name of their own that ReXGlue has no statement for: rotld, the CR simplified
+    mnemonics and the Xenon's delay hints (or rN,rN,rN)."""
+    def store(value, field):
+        return f'__asm__ volatile("movb {value}, %0" : "=m"({field}));'
+
+    cr_source = ['ctx.cr0.gt = uint8_t(state >> 9) & 1u;']
+    registers = ['ctx.r4.u64 = state;', 'ctx.r5.u64 = state >> 5;']
+    rotate = ['__asm__ volatile("movq %1, %%rax\\n\\trolq %%cl, %%rax\\n\\tmovq %%rax, %0" : "=m"(ctx.r3.u64) '
+              ': "m"(ctx.r4.u64), "c"(ctx.r5.u32) : "rax", "cc");']
+    copy = '__asm__ volatile("movb %1, %%al\\n{}\\tmovb %%al, %0" : "=m"(ctx.cr1.eq) : "m"(ctx.cr0.gt) : "rax", "cc");'
+    return [row('rotld', 0x78832810, None, rotate, drive=registers),
+            row('crclr', 0x4CC63182, None, [store('$0', 'ctx.cr1.eq')]),
+            row('crset', 0x4CC63242, None, [store('$1', 'ctx.cr1.eq')]),
+            row('crmove', 0x4CC10B82, None, [copy.format('')], drive=cr_source),
+            row('crnot', 0x4CC10842, None, [copy.format('\\txorb $1, %%al\\n')], drive=cr_source),
+            row('db8cyc', 0x7F9CE378, None),
+            row('db10cyc', 0x7FBDEB78, None),
+            row('db12cyc', 0x7FDEF378, None)]
+
+
 def rows():
     out = [
         row('b', 18 << 26 | (TARGET - ADDRESS), [f'goto {LABEL};'], expect='none'),
@@ -195,6 +282,10 @@ def rows():
             trap('tdllei', 0x08CA0000, 10, 64, 0), trap('tdlgei', 0x08ABFFFF, 11, 64, -1)]
 
     out += [any_trap(name) for name in TRAP_NAMES]
+    # The forms of tw and twi no extended name stands for: TO 3; and trap (tw 31, r0, r0).
+    out += [{**any_trap(form), 'name': name} for name, form in (('t', 'tw'), ('ti', 'twi'))]
+    # Its type is not 0 here only for the stand-in not to count it as a conditional trap taken.
+    out.append(row('trap', 0x7FE00008, ['ppc_trap(ctx, base, 22);'], any360=['ppc_trap(ctx, base, 22);']))
     out.append(row('mfctr', 0x7D2902A6, ['ctx.r9.u64 = ctx.ctr.u64;'],
                    ['__asm__ volatile("movq %1, %%rax\\n\\tmovq %%rax, %0" : "=m"(ctx.r9.u64) : "m"(ctx.ctr.u64) : "rax");']))
     out.append(conditional('bdnzlr', None, True, 'nz', to_return=True))
@@ -219,7 +310,11 @@ def rows():
     # The same word with the layer's time base on the processor's counter (the cvar any360_time_base_processor).
     out.append(row('mftb (processor)', 0x7D4C42E6, ['ctx.r10.u64 = REX_QUERY_TIMEBASE();'],
                    any360=['ctx.r10.u64 = CounterTimeBase();']))
-    return out
+    out += [branch_form(*form) for form in BRANCH_FORMS]
+    # VRSAVE: the reference recompiler has neither move, and the translation is the host's thread-local access.
+    written = ['any360::xdk::ppc_status::t_vrsave = state;']  # mfvrsave's path after a write
+    out += [row(name, word, None, drive=written) for name, word in (('mfvrsave', 0x7D4042A6), ('mtvrsave', 0x7D4043A6))]
+    return out + named_rows()
 
 
 def function(name, code, tails):
@@ -274,7 +369,7 @@ def main():
         code = code.replace('ANY360_CPU_CALL_INDIRECT(ctx, base, ', 'REX_CALL_INDIRECT_FUNC(')
         code = code.replace('ANY360_CPU_TRAP', 'ppc_trap').replace('case', ';case').replace('default', ';default')
         return re.sub(r'[\s;{}]', '', code)
-    same = [r['name'] for r in table if text(r['rexglue']) == text(r['any360'])]
+    same = [r['name'] for r in table if r['rexglue'] and text(r['rexglue']) == text(r['any360'])]
     print(f'flow_bench: {len(table)} rows, {sum(1 for r in table if r["hand"])} with a hand form, '
           f'{len(same)} where ReXGlue and Any360 are the same statements')
     print('flow_bench: the rows that differ: ' + ', '.join(r['name'] for r in table if r['name'] not in same))

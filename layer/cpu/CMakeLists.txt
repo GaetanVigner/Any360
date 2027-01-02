@@ -426,7 +426,7 @@ if(ANY360_REFERENCE_SDK AND WIN32)
     DEPENDS ${ANY360_ROOT}/tools/flow_bench.py ${ANY360_CPU_TRANSLATOR}
     VERBATIM)
   add_executable(cpu_flow_bench tests/cpu_flow_bench.cpp ${CPU_GENERATED}/cpu_flow_forms.h)
-  target_include_directories(cpu_flow_bench PRIVATE ${CPU_GENERATED})
+  target_include_directories(cpu_flow_bench PRIVATE ${CPU_GENERATED} ${ANY360_ROOT}/layer/xdk/include)
   target_link_libraries(cpu_flow_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                         "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
   target_compile_options(cpu_flow_bench PRIVATE -march=x86-64-v3 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter

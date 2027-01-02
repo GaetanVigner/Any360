@@ -1,0 +1,11 @@
+{
+ "Refresh_": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "Refresh_0": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "GetCodecVersion": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XRegisterThreadNotifyRoutine": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XMPRegisterCodec": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XTLGetLocaleV1": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "EnumerateMediaObjects_2": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "Refresh_1": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "Destroy": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]}
+}

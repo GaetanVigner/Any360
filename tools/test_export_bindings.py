@@ -1,8 +1,10 @@
 """Every system call any360::sys provides (ANY360_SYS_EXPORT in layer/sys/ppc/exports.cpp) reaches a title through one
 of the lists it includes: system_exports.inc, display_exports.inc, ANY360_REXGLUE_GRAPHICS_EXPORTS or VdSwap's own
-binding (rexglue.h), once; or it is in EXCEPTIONS with the reason. Guest DLL modules forward every list
+binding (rexglue.h), once; or it is in EXCEPTIONS with the reason. A call of unknown_calls.inc is in kExports, and in
+those lists only if a title imports it. Guest DLL modules forward every list
 (module_imports.inc). The generated lists match tools/gen_host_binding.py's output."""
 
+import json
 import pathlib
 import re
 import subprocess
@@ -12,7 +14,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
-from gen_host_binding import export_names  # noqa: E402
+from gen_host_binding import export_names, unknown_names  # noqa: E402
 
 HOST = ROOT / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' / 'host'
 # Exports no list binds, each with its reason.
@@ -32,11 +34,18 @@ def bound():
     return lists
 
 
+def imported():
+    """The calls a title imports."""
+    calls = json.loads((ROOT / 'db' / 'system_calls.json').read_text(encoding='utf-8'))
+    return {c['name'] for c in calls if c.get('titles')}
+
+
 class ExportBindings(unittest.TestCase):
     def test_every_export_bound_once_or_excepted(self):
         lists = bound()
         names = export_names()
-        unbound = [n for n in names if n not in lists and n not in EXCEPTIONS]
+        left_out = set(unknown_names()) - imported()
+        unbound = [n for n in names if n not in lists and n not in EXCEPTIONS and n not in left_out]
         self.assertEqual(unbound, [], 'exports no list binds (bind them, or add them to EXCEPTIONS with the reason)')
         twice = {n: l for n, l in lists.items() if len(l) > 1}
         self.assertEqual(twice, {}, 'exports bound by more than one list')
@@ -44,6 +53,32 @@ class ExportBindings(unittest.TestCase):
         stale = sorted(n for n in EXCEPTIONS if n in lists or n not in names)
         self.assertEqual(stale, [], 'exceptions now bound or naming no export')
         self.assertTrue(all(EXCEPTIONS.values()), 'an exception without its reason')
+
+    def test_unknown_calls_in_kexports(self):
+        text = (ROOT / 'layer' / 'sys' / 'ppc' / 'exports.cpp').read_text(encoding='utf-8')
+        table = text[text.index('const Export kExports[] = {'):text.index('const unsigned kExportCount')]
+        for line in ('#define ANY360_UNKNOWN_CALL(name, code, family) ANY360_SYS_ENTRY(name),',
+                     '#define ANY360_UNKNOWN_KEEP(name, family) ANY360_SYS_ENTRY(name),',
+                     '#include "any360/sys/unknown_calls.inc"'):
+            self.assertIn(line + '\n', table)
+
+    def test_imported_unknown_call_bound(self):
+        self.assertIn('NetDll_XNetSetOpt', imported())
+        self.assertEqual(bound().get('NetDll_XNetSetOpt'), ['system_exports.inc'])
+        self.assertEqual(sorted((set(unknown_names()) & imported()) - set(bound())), [])
+
+    def test_unimported_unknown_call_not_bound(self):
+        self.assertIn('XAudioRenderDriverLock', unknown_names())
+        self.assertNotIn('XAudioRenderDriverLock', imported())
+        self.assertNotIn('XAudioRenderDriverLock', bound())
+        self.assertEqual(sorted((set(unknown_names()) - imported()) & set(bound())), [])
+
+    def test_a_looked_up_unknown_call_stays_not_found(self):
+        # XexGetProcedureAddress answers with what an override registered.
+        calls = json.loads((ROOT / 'db' / 'system_calls.json').read_text(encoding='utf-8'))
+        looked_up = {c['name'] for c in calls if c.get('looked_up') and not c['titles']} & set(unknown_names())
+        self.assertIn('XInputdFFSetRumble', looked_up)
+        self.assertEqual(sorted(looked_up & set(bound())), [])
 
     def test_every_binding_skippable(self):
         for inc in ('system_exports.inc', 'display_exports.inc'):
@@ -65,7 +100,7 @@ class ExportBindings(unittest.TestCase):
         for line in ('#include "any360/host/system_exports.inc"', 'ANY360_REXGLUE_GRAPHICS_EXPORTS()',
                      'ANY360_REXGLUE_BIND_GRAPHICS(VdSwap)', '#include "any360/host/display_exports.inc"'):
             self.assertIn(line + '\n', text)
-        for macro in ('SYSTEM', 'HANDLE', 'HANDLE_AT', 'PATH', 'BOTH', 'GRAPHICS', 'DISPLAY'):
+        for macro in ('SYSTEM', 'HANDLE', 'HANDLE_AT', 'PATH', 'BOTH', 'TLS_GET', 'GRAPHICS', 'DISPLAY'):
             self.assertIn(f'#define ANY360_REXGLUE_BIND_{macro}(name', text)
 
     def test_modules_get_every_call_the_executable_gets(self):

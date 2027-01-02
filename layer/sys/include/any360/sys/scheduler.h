@@ -20,6 +20,7 @@
 #include "guest.h"
 #include "instance.h"
 #include "threading.h"
+#include "threading_inline.h"
 
 namespace any360::sys {
 
@@ -53,6 +54,8 @@ void ParkIfShuttingDown();
 
 class Scheduler {
  public:
+  // Publishes the default TLS layout's bound (published_tls_bytes).
+  Scheduler();
   void SetDispatcher(Dispatcher dispatcher, void* user);
   // How the host threads that run guest code (the threads, the DPC worker) run it.
   void SetThreadRunner(ThreadRunner runner, void* user);
@@ -75,6 +78,7 @@ class Scheduler {
     tls_data_size_ = slots ? (data_size + 3) & ~3u : 0;
     tls_image_ = slots ? image : 0;
     tls_image_size_ = slots ? std::min(image_size, tls_data_size_) : 0;
+    published_tls_bytes.store(tls_bytes(), std::memory_order_relaxed);
   }
   uint32_t tls_slots() const { return tls_slots_; }
   // The bytes a thread's KeTlsGetValue and KeTlsSetValue may reach from its slots: the whole block, as the console's

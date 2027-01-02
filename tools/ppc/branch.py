@@ -1,5 +1,5 @@
 """Branches, calls, returns and traps."""
-from ppc.common import BCTR, CR_BITS, Unsupported, s14, s16, s26
+from ppc.common import CR_BITS, Unsupported, s14, s16, s26
 
 
 def trap(to, a_signed, a_unsigned, b_signed, b_unsigned):
@@ -28,6 +28,10 @@ def branch_condition(bo, bi):
     return decrement, ' && '.join(parts) if parts else None
 
 
+def conditional(statement, condition):
+    return statement if condition is None else f'if ({condition}) {statement}'
+
+
 def decode(instr):
     w, op, rd, ra, rb, imm, rc = instr.fields
     a = instr.address
@@ -46,40 +50,51 @@ def decode(instr):
             return trap(rd, f'ctx.r{ra}.s{wide}', f'ctx.r{ra}.u{wide}', f'ctx.r{rb}.s{wide}', f'ctx.r{rb}.u{wide}')
     if op == 18:
         target = (s26(w) if w & 2 else a + s26(w)) & 0xFFFFFFFF
-        instr.target = target
         if w & 1:
+            lr = f'ctx.lr = 0x{a + 4:X};'
+            if target == a + 4:
+                return [lr]
+            instr.target = target
             instr.call = True
-            return [f'ctx.lr = 0x{a + 4:X};', f'sub_{target:08X}(ctx, base);']
+            return [lr, f'sub_{target:08X}(ctx, base);']
+        instr.target = target
         instr.ends = True
         return [f'goto loc_{target:08X};']
     if op == 16:
-        bo, bi = rd, ra
-        if w & 3:
-            raise Unsupported('bc with link or absolute')
-        target = (a + s14(w)) & 0xFFFFFFFF
+        target = (s14(w) if w & 2 else a + s14(w)) & 0xFFFFFFFF
+        decrement, condition = branch_condition(rd, ra)
+        if w & 1:
+            lr = f'ctx.lr = 0x{a + 4:X};'
+            if target == a + 4:
+                return decrement + [lr]
+            instr.target = target
+            instr.call = True
+            instr.conditional = condition is not None
+            return decrement + [lr, conditional(f'sub_{target:08X}(ctx, base);', condition)]
         instr.target = target
-        decrement, condition = branch_condition(bo, bi)
         if condition is None:
             instr.ends = True
             return [f'goto loc_{target:08X};']
         return decrement + [f'if ({condition}) goto loc_{target:08X};']
-    if w == 0x4E800421:
-        instr.indirect = True
-        return [f'ctx.lr = 0x{a + 4:X};', 'ANY360_CPU_CALL_INDIRECT(ctx, base, ctx.ctr.u32);']
-    if w == BCTR:
-        instr.ends = True
-        return ['ANY360_CPU_CALL_INDIRECT(ctx, base, ctx.ctr.u32);', 'return;']
-    if op == 19 and (w >> 1) & 0x3FF == 528 and not w & 1 and rd & 0x4:
+    xo = (w >> 1) & 0x3FF
+    if op == 19 and xo == 528 and rd & 0x4:
         _, condition = branch_condition(rd, ra)
+        if w & 1:
+            instr.indirect = True
+            instr.conditional = condition is not None
+            return [f'ctx.lr = 0x{a + 4:X};',
+                    conditional('ANY360_CPU_CALL_INDIRECT(ctx, base, ctx.ctr.u32);', condition)]
         if condition is None:
-            raise Unsupported('bcctr with BO 20 other than bctr')
+            instr.ends = True
+            return ['ANY360_CPU_CALL_INDIRECT(ctx, base, ctx.ctr.u32);', 'return;']
         return [f'if ({condition}) {{ ANY360_CPU_CALL_INDIRECT(ctx, base, ctx.ctr.u32); return; }}']
-    if w == 0x4E800021:
-        instr.indirect = True
-        return ['{ const uint32_t target = uint32_t(ctx.lr);', f'ctx.lr = 0x{a + 4:X};',
-                'ANY360_CPU_CALL_INDIRECT(ctx, base, target); }']
-    if op == 19 and (w >> 1) & 0x3FF == 16 and not w & 1:
+    if op == 19 and xo == 16:
         decrement, condition = branch_condition(rd, ra)
+        if w & 1:
+            instr.indirect = True
+            instr.conditional = condition is not None
+            call = conditional('ANY360_CPU_CALL_INDIRECT(ctx, base, target);', condition)
+            return decrement + ['{ const uint32_t target = uint32_t(ctx.lr);', f'ctx.lr = 0x{a + 4:X};', call + ' }']
         if condition is None:
             instr.ends = True
             return ['return;']

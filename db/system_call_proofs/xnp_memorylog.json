@@ -1,0 +1,4 @@
+{
+ "XnpGetXwppMemoryLogSnapshot": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XnpGetXwppRuntimeFilter": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]}
+}

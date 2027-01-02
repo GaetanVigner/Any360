@@ -24,8 +24,13 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gen_host_binding import export_names  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / 'db' / 'system_call_proofs'
+UNKNOWN = ROOT / 'layer' / 'sys' / 'include' / 'any360' / 'sys' / 'unknown_calls.inc'
+NATIVE = ROOT / 'layer' / 'sys' / 'native.json'
 STATES = ('game', 'unit', 'uncertain', 'unrecorded')
 FIELDS = {'contract', 'source', 'unknown', 'unit', 'game', 'note'}
 VERSION = re.compile(r'0\.1\.\d+')
@@ -94,7 +99,7 @@ def problems(rows, exports, tests, titles):
 def sources():
     """{test: source} of the tests of layer/sys: the executable's name is its source's. A test over the list of the
     calls no source describes names them through it."""
-    unknown = (ROOT / 'layer' / 'sys' / 'include' / 'any360' / 'sys' / 'unknown_calls.inc').read_text(encoding='utf-8')
+    unknown = UNKNOWN.read_text(encoding='utf-8')
     texts = {p.stem: p.read_text(encoding='utf-8', errors='replace') for p in (ROOT / 'layer' / 'sys' / 'tests').glob('*_tests.cpp')}
     return {test: text + unknown if '#include "any360/sys/unknown_calls.inc"' in text else text for test, text in texts.items()}
 
@@ -102,6 +107,8 @@ def sources():
 def main():
     calls = json.loads((ROOT / 'db' / 'system_calls.json').read_text(encoding='utf-8'))
     exports = {c['name'] for c in calls if c['any360'] in ('native', 'uncertain') or c['kind'] == 'message' and c['any360'] == 'stub'}
+    # What exports.cpp provides before the database is rebuilt, less what native.json calls a stub.
+    exports |= set(export_names()) - set(json.loads(NATIVE.read_text(encoding='utf-8'))['stub'])
     rows = load()
     wrong = problems(rows, exports, sources(), {p.name for p in (ROOT / 'titles').iterdir()})
     print('\n'.join(wrong + [f'system_call_proofs: {len(rows)} calls recorded, {len(wrong)} problems']))

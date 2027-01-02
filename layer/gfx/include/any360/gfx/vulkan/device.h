@@ -7,6 +7,8 @@
 #define VK_NO_PROTOTYPES
 #include <vulkan/vulkan.h>
 
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -39,6 +41,23 @@ struct DeviceOptions {
   bool binding_models = false;
 };
 
+// The destroy and free calls of buffers, images and views, and the waits for the locks taken around them.
+enum class DestroyCall : uint8_t { kNone, kBindingLogLock, kBuffer, kView, kImage, kHeldLock, kMemory };
+// A call and the bytes of its object in one value, 0 when none.
+inline uint64_t PackDestroy(DestroyCall call, uint64_t bytes) { return uint64_t(call) << 56 | (bytes & ~(0xFFull << 56)); }
+// The call a thread is in (WatchDestroys), for another thread to read.
+struct DestroyProbe {
+  std::atomic<uint64_t> call{0};  // PackDestroy
+  std::atomic<int64_t> since{0};  // steady_clock, ns
+};
+// The calling thread's destructions are shown in `probe` from now on (null: nowhere).
+void WatchDestroys(DestroyProbe* probe);
+// "vkDestroyImage (8192 KB)"; without the size when it is 0.
+std::string DestroyText(uint64_t call);
+// The log's line for a destruction of more than kSlowDestroy, and "" for a shorter one.
+inline constexpr std::chrono::milliseconds kSlowDestroy{100};
+std::string SlowDestroyLine(uint64_t call, std::chrono::nanoseconds took);
+
 class Device {
  public:
   Device() = default;
@@ -51,6 +70,12 @@ class Device {
   void Destroy();
 
   const Functions& fn() const { return fn_; }
+  // Where a destruction of more than kSlowDestroy on any thread is logged (null: nowhere).
+  void SetSlowDestroyLog(std::function<void(const std::string&)> log);
+  void NoteDestroy(uint64_t call, std::chrono::nanoseconds took) const;
+  // Tests only: the next `call` takes `delay` longer.
+  void DelayNextDestroyForTests(DestroyCall call, std::chrono::milliseconds delay);
+  void DelayDestroyIfAsked(DestroyCall call) const;
   // Tests only: the table, to wrap calls (gfx_submit_tests logs every vkCmd* through it).
   Functions& mutable_fn_for_tests() { return fn_; }
   VkInstance instance() const { return instance_; }
@@ -203,6 +228,10 @@ class Device {
   VkDevice device_ = VK_NULL_HANDLE;
   VkQueue queue_ = VK_NULL_HANDLE;
   mutable std::mutex queue_mutex_;
+  mutable std::mutex slow_destroy_mutex_;
+  std::function<void(const std::string&)> slow_destroy_log_;
+  mutable std::atomic<DestroyCall> delayed_call_{DestroyCall::kNone};
+  std::chrono::milliseconds destroy_delay_{0};
   VkSurfaceKHR surface_ = VK_NULL_HANDLE;
   VkDeviceSize host_pointer_alignment_ = 0;
   uint32_t bindless_images_ = 0, bindless_samplers_ = 0;
@@ -261,6 +290,8 @@ struct Buffer {
 bool CreateBuffer(const Device& d, VkDeviceSize size, VkBufferUsageFlags usage, bool host_visible, Buffer& out,
                   std::source_location where = std::source_location::current());
 void DestroyBuffer(const Device& d, Buffer& b);
+// `bytes`: the size of the view's image, for the log (0: not known).
+void DestroyImageView(const Device& d, VkImageView view, uint64_t bytes = 0);
 
 struct Image {
   VkImage image = VK_NULL_HANDLE;

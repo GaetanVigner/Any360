@@ -1,0 +1,100 @@
+xam_abi_bench: process affinity mask 0xFF
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+setup call
+setup call
+setup listeners
+setup call
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+setup network 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+setup network 1
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 56849
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000018 listen 0, event F800001C
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F8000010
+any360::sys: xam: message 0x000B0010 to app 0xFB: XSessionCreate: no source for the console's answer, kept as before
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+row (ABI floor)
+  (ABI floor)                          |       1.91 |       1.94       0.0    0.00 |      1.0x
+row (bound: clock read)
+  (bound: clock read)                  |      19.04 |      17.62       0.0    0.00 |      1.1x
+row (bound: lock + unlock)
+  (bound: lock + unlock)               |       6.84 |       6.84       0.0    0.00 |      1.0x
+row (bound: zero 4 KB)
+  (bound: zero 4 KB)                   |      28.23 |      28.19       0.0    0.00 |      1.0x
+row (bound: package exists)
+  (bound: package exists)              |    5069.46 |    5062.35       0.0    0.00 |      1.0x
+row (bound: exists + create folder)
+  (bound: exists + create folder)      |  250941.98 |  266319.77     176.0    1.00 |      0.9x
+row (bound: socket + no UDP reset + closesocket)
+  (bound: socket + no UDP reset + closesocket) |   11442.19 |   11463.80       0.0    0.00 |      1.0x
+row (bound: setsockopt)
+  (bound: setsockopt)                  |     367.23 |     381.95       0.0    0.00 |      1.0x
+row (bound: ioctlsocket)
+  (bound: ioctlsocket)                 |     414.44 |     388.83       0.0    0.00 |      1.1x
+row (bound: select)
+  (bound: select)                      |     923.80 |     931.49       0.0    0.00 |      1.0x
+row (bound: getsockname)
+  (bound: getsockname)                 |    1053.38 |    1073.21       0.0    0.00 |      1.0x
+row (bound: sendto + recvfrom)
+  (bound: sendto + recvfrom)           |    4866.76 |    4846.66       0.0    0.00 |      1.0x
+row (bound: connect)
+  (bound: connect)                     |    2101.46 |    2267.61       0.0    0.00 |      0.9x
+row XMsgInProcessCall XSessionSearchByID
+any360::sys: xam: message 0x000B001B to app 0xFB: XSessionSearchByID: no source for the console's answer, kept as before
+  XMsgInProcessCall XSessionSearchByID |       4.97 |      39.52       0.0    0.00 |      0.1x
+row XMsgInProcessCall XSessionSearchEx
+any360::sys: xam: message 0x000B001C to app 0xFB: XSessionSearchEx: no source for the console's answer, kept as before
+any360::sys: online: session search procedure 0 not applied, properties none, contexts none
+  XMsgInProcessCall XSessionSearchEx   |       4.97 |     133.77      60.0    3.00 |      0.0x
+row (bound: getsockopt)
+  (bound: getsockopt)                  |      27.68 |      27.84       0.0    0.00 |      1.0x
+row (bound: listen)
+  (bound: listen)                      |      23.09 |      23.75       0.0    0.00 |      1.0x
+row (bound: shutdown)
+  (bound: shutdown)                    |     381.36 |     372.56       0.0    0.00 |      1.0x
+row XSessionSearch (0xB0016)
+any360::sys: xam: message 0x000B0016 to app 0xFB: XSessionSearch: no source for the console's answer, kept as before
+  XSessionSearch (0xB0016)             |     100.56 |      26.41       0.0    0.00 |      3.8x
+row XSessionSearchByID (0xB001B)
+  XSessionSearchByID (0xB001B)         |     101.01 |      37.91       0.0    0.00 |      2.7x
+row XSessionSearchEx (0xB001C)
+  XSessionSearchEx (0xB001C)           |     102.26 |      25.21       0.0    0.00 |      4.1x
+row XSessionSearchEx (0xB001C), 0 results
+  XSessionSearchEx (0xB001C), 0 results |     101.02 |      63.50       0.0    0.00 |      1.6x
+row XSessionSearchEx (0xB001C), 1 result
+  XSessionSearchEx (0xB001C), 1 result |     100.88 |     130.25      60.0    3.00 |      0.8x
+row XSessionSearchEx (0xB001C), 50 results
+  XSessionSearchEx (0xB001C), 50 results |     100.91 |    3296.07    5240.0   62.00 |      0.0x
+xam_abi_bench: against the (ABI floor), 1.92 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       1.91 |       1.94 |     99 |      1.0x | =
+  (bound: clock read)                  |      19.04 |      17.62 |     11 |      9.9x | r3 D8FD8404/D8FD8594
+  (bound: lock + unlock)               |       6.84 |       6.84 |     28 |      3.6x | =
+  (bound: zero 4 KB)                   |      28.23 |      28.19 |      7 |     14.7x | =
+  (bound: package exists)              |    5069.46 |    5062.35 |      0 |   2634.2x | =
+  (bound: exists + create folder)      |  250941.98 |  266319.77 |      0 | 130393.3x | =
+  (bound: socket + no UDP reset + closesocket) |   11442.19 |   11463.80 |      0 |   5945.5x | =
+  (bound: setsockopt)                  |     367.23 |     381.95 |      1 |    190.8x | =
+  (bound: ioctlsocket)                 |     414.44 |     388.83 |      0 |    215.3x | =
+  (bound: select)                      |     923.80 |     931.49 |      0 |    480.0x | =
+  (bound: getsockname)                 |    1053.38 |    1073.21 |      0 |    547.4x | =
+  (bound: sendto + recvfrom)           |    4866.76 |    4846.66 |      0 |   2528.8x | =
+  (bound: connect)                     |    2101.46 |    2267.61 |      0 |   1092.0x | =
+  XMsgInProcessCall XSessionSearchByID |       4.97 |      39.52 |      5 |      2.6x | r3 80070490/0
+  XMsgInProcessCall XSessionSearchEx   |       4.97 |     133.77 |      1 |      2.6x | r3 80070490/0
+  (bound: getsockopt)                  |      27.68 |      27.84 |      7 |     14.4x | =
+  (bound: listen)                      |      23.09 |      23.75 |      8 |     12.0x | =
+  (bound: shutdown)                    |     381.36 |     372.56 |      1 |    198.2x | =
+  XSessionSearch (0xB0016)             |     100.56 |      26.41 |      7 |     52.3x | r3 80070057/0
+  XSessionSearchByID (0xB001B)         |     101.01 |      37.91 |      5 |     52.5x | r3 80070057/0
+  XSessionSearchEx (0xB001C)           |     102.26 |      25.21 |      8 |     53.1x | r3 80070057/0
+  XSessionSearchEx (0xB001C), 0 results |     101.02 |      63.50 |      3 |     52.5x | r3 80070057/0
+  XSessionSearchEx (0xB001C), 1 result |     100.88 |     130.25 |      1 |     52.4x | r3 80070057/0
+  XSessionSearchEx (0xB001C), 50 results |     100.91 |    3296.07 |      0 |     52.4x | r3 80070057/0
+xam_abi_bench: Any360 allocated per call 63.90 B in 0.9627 allocations over 1758060 timed calls
+xam_abi_bench: done

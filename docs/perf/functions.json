@@ -218,7 +218,7 @@
 "bound_archive":"2026-12-22-fable2-recognised",
 "ceiling":null,
 "of_bound":181.6,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"_isnan",
@@ -363,9 +363,9 @@
 "bound_measured_ns":2.38,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.1486486486486487,
+"ceiling":null,
 "of_bound":155.46218487394958,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"_stricmp",
@@ -382,9 +382,9 @@
 "bound_measured_ns":2.63,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.4525,
+"ceiling":null,
 "of_bound":152.0912547528517,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"_stricmp",
@@ -553,9 +553,9 @@
 "bound_measured_ns":3.42,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.66,
+"ceiling":null,
 "of_bound":116.95906432748538,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"_stricmp",
@@ -1658,9 +1658,9 @@
 "bound_measured_ns":12.31,
 "bound_basis":"dependency chain",
 "bound_archive":"2026-12-22-crt-pow",
-"ceiling":1.434045689019897,
+"ceiling":null,
 "of_bound":110.23558082859464,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"asin",
@@ -5222,9 +5222,9 @@
 "bound_basis":"a wait that does not spin blocks and wakes its thread once: the bare condition-variable block and wake on the same lane costs 5.47 us of processor (bare-wake, median of 6 runs; wake latency 6.25 us median); the native measures below it, so it sits at that floor. The 1 ms and 5 ms waits are 100x and more",
 "differs":"",
 "bound_archive":"2026-12-22-d3d-gpu-wait-all",
-"ceiling":18.393967093235833,
+"ceiling":null,
 "of_bound":138.30594184576486,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"D3dGpuWaitStep processor a wait, caller form (2005), GPU 1000 us",
@@ -5268,9 +5268,9 @@
 "bound_basis":"a wait that does not spin blocks and wakes its thread once: the bare condition-variable block and wake on the same lane costs 5.47 us of processor (bare-wake, median of 6 runs; wake latency 6.25 us median); the native measures below it, so it sits at that floor. The 1 ms and 5 ms waits are 100x and more",
 "differs":"",
 "bound_archive":"2026-12-22-d3d-gpu-wait-all",
-"ceiling":18.39579524680073,
+"ceiling":null,
 "of_bound":135.3960396039604,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"D3dGpuWaitStep processor a wait, retry form, GPU 1000 us",
@@ -5314,9 +5314,9 @@
 "bound_basis":"a wait that does not spin blocks and wakes its thread once: the bare condition-variable block and wake on the same lane costs 5.47 us of processor (bare-wake, median of 6 runs; wake latency 6.25 us median); the native measures below it, so it sits at that floor. The 1 ms and 5 ms waits are 100x and more",
 "differs":"",
 "bound_archive":"2026-12-22-d3d-gpu-wait-all",
-"ceiling":18.375685557586838,
+"ceiling":null,
 "of_bound":134.0686274509804,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"D3dGpuWaitStep processor a wait, stop form, GPU 1000 us",
@@ -5360,9 +5360,9 @@
 "bound_basis":"a wait that does not spin blocks and wakes its thread once: the bare condition-variable block and wake on the same lane costs 5.47 us of processor (bare-wake, median of 6 runs; wake latency 6.25 us median); the native measures below it, so it sits at that floor. The 1 ms and 5 ms waits are 100x and more",
 "differs":"",
 "bound_archive":"2026-12-22-d3d-gpu-wait-all",
-"ceiling":18.391224862888482,
+"ceiling":null,
 "of_bound":134.8951911220715,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"D3dGpuWaitStep processor a wait, word form, GPU 1000 us",
@@ -7250,7 +7250,7 @@
 "bound_archive":"2026-12-11-scalar-fp-group2",
 "ceiling":null,
 "of_bound":118.65942028985508,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"fdivs (translated instruction)",
@@ -9996,7 +9996,7 @@
 "bound_archive":"2026-12-10-scalar-fp",
 "ceiling":null,
 "of_bound":128.89561270801815,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"fmsubs (translated instruction)",
@@ -10136,7 +10136,7 @@
 "bound_archive":"2026-12-10-scalar-fp",
 "ceiling":null,
 "of_bound":118.64406779661019,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"fmuls (translated instruction)",
@@ -10729,7 +10729,7 @@
 "bound_archive":"2026-12-10-scalar-fp",
 "ceiling":null,
 "of_bound":121.97092084006462,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"fsub (translated instruction)",
@@ -14817,13 +14817,13 @@
 {
 "function":"lvlx (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":0.672,
+"ns":0.684,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"reference recompilation",
-"versus_ns":0.644,
-"speed":0.9583333333333333,
-"archive":"2026-12-30-cpu-console-results",
+"versus_ns":0.678,
+"speed":0.9912280701754386,
+"archive":"2027-01-01-cpu-fam-memory",
 "first":"2026-12-30-cpu-console-results",
 "bound_ns":0.197,
 "bound_measured_ns":0.672,
@@ -14831,7 +14831,7 @@
 "differs":"",
 "bound_archive":"2026-12-30-cpu-console-results",
 "ceiling":null,
-"of_bound":29.315476190476186,
+"of_bound":28.801169590643273,
 "limit":"open (slower than the reference recompilation)"
 },
 {
@@ -14855,6 +14855,19 @@
 "limit":"open (slower than the reference recompilation)"
 },
 {
+"function":"lvlxl (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":0.528,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2027-01-01-cpu-fam-memory",
+"first":"2027-01-01-cpu-fam-memory",
+"limit":""
+},
+{
 "function":"lvlxl128 (translated instruction)",
 "measure":"ns an instruction, registers in the context",
 "ns":0.525,
@@ -14870,13 +14883,13 @@
 {
 "function":"lvrx (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":0.6,
+"ns":0.606,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"reference recompilation",
-"versus_ns":0.591,
-"speed":0.985,
-"archive":"2026-12-30-cpu-console-results",
+"versus_ns":0.588,
+"speed":0.9702970297029703,
+"archive":"2027-01-01-cpu-fam-memory",
 "first":"2026-12-30-cpu-console-results",
 "bound_ns":0.197,
 "bound_measured_ns":0.6,
@@ -14884,7 +14897,7 @@
 "differs":"",
 "bound_archive":"2026-12-30-cpu-console-results",
 "ceiling":null,
-"of_bound":32.833333333333336,
+"of_bound":32.508250825082506,
 "limit":"open (slower than the reference recompilation)"
 },
 {
@@ -14906,6 +14919,19 @@
 "ceiling":null,
 "of_bound":32.189542483660134,
 "limit":"open (slower than the reference recompilation)"
+},
+{
+"function":"lvrxl (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":0.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2027-01-01-cpu-fam-memory",
+"first":"2027-01-01-cpu-fam-memory",
+"limit":""
 },
 {
 "function":"lvrxl128 (translated instruction)",
@@ -15322,13 +15348,13 @@
 {
 "function":"mcrfs (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":5.6,
+"ns":8.094,
 "bytes":0.0,
 "allocs":0.0,
 "versus":null,
 "versus_ns":null,
 "speed":null,
-"archive":"2026-12-31-cpu-missing-forms",
+"archive":"2027-01-01-cpu-fam-float",
 "first":"2026-12-31-cpu-missing-forms",
 "limit":""
 },
@@ -15982,9 +16008,9 @@
 "bound_measured_ns":4.28,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":7.1875,
+"ceiling":null,
 "of_bound":123.3644859813084,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memcpy (plain forward copy)",
@@ -16514,9 +16540,9 @@
 "bound_measured_ns":4.3,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":5.356363636363636,
+"ceiling":null,
 "of_bound":127.90697674418605,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memmove (destination above)",
@@ -16590,9 +16616,9 @@
 "bound_measured_ns":18.6,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":12.610667786644267,
+"ceiling":null,
 "of_bound":128.01075268817203,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memmove_s (destination above)",
@@ -16837,9 +16863,9 @@
 "bound_measured_ns":2.47,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.399497487437186,
+"ceiling":null,
 "of_bound":161.13360323886639,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memset",
@@ -16894,9 +16920,9 @@
 "bound_measured_ns":3.47,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":3.9572649572649574,
+"ceiling":null,
 "of_bound":168.5878962536023,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memset",
@@ -16913,9 +16939,9 @@
 "bound_measured_ns":2.36,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.2518337408312963,
+"ceiling":null,
 "of_bound":173.3050847457627,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memset",
@@ -16951,9 +16977,9 @@
 "bound_measured_ns":6.01,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":5.874626865671641,
+"ceiling":null,
 "of_bound":111.48086522462563,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memset",
@@ -16989,9 +17015,9 @@
 "bound_measured_ns":2.37,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.8108108108108105,
+"ceiling":null,
 "of_bound":171.72995780590716,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memset",
@@ -17008,9 +17034,9 @@
 "bound_measured_ns":2.3,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.982885085574572,
+"ceiling":null,
 "of_bound":177.82608695652175,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memset",
@@ -17046,9 +17072,9 @@
 "bound_measured_ns":2.75,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.7517857142857145,
+"ceiling":null,
 "of_bound":203.63636363636363,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"memset",
@@ -17084,9 +17110,9 @@
 "bound_measured_ns":2.36,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.0248756218905477,
+"ceiling":null,
 "of_bound":170.33898305084745,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"mfcr (translated instruction)",
@@ -17107,6 +17133,19 @@
 "ceiling":null,
 "of_bound":9.171322160148975,
 "limit":"open"
+},
+{
+"function":"mffs (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":6.141,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2027-01-01-cpu-fam-float",
+"first":"2027-01-01-cpu-fam-float",
+"limit":""
 },
 {
 "function":"mflr (translated instruction)",
@@ -17171,13 +17210,13 @@
 {
 "function":"mfvscr (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":0.294,
+"ns":0.2,
 "bytes":0.0,
 "allocs":0.0,
 "versus":null,
 "versus_ns":null,
 "speed":null,
-"archive":"2026-12-31-cpu-missing-forms",
+"archive":"2027-01-01-cpu-fam-float",
 "first":"2026-12-31-cpu-missing-forms",
 "limit":""
 },
@@ -17728,39 +17767,52 @@
 {
 "function":"mtfsb0 (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":9.516,
+"ns":10.141,
 "bytes":0.0,
 "allocs":0.0,
 "versus":null,
 "versus_ns":null,
 "speed":null,
-"archive":"2026-12-31-cpu-missing-forms",
+"archive":"2027-01-01-cpu-fam-float",
 "first":"2026-12-31-cpu-missing-forms",
 "limit":""
 },
 {
 "function":"mtfsb1 (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":9.503,
+"ns":10.215,
 "bytes":0.0,
 "allocs":0.0,
 "versus":null,
 "versus_ns":null,
 "speed":null,
-"archive":"2026-12-31-cpu-missing-forms",
+"archive":"2027-01-01-cpu-fam-float",
 "first":"2026-12-31-cpu-missing-forms",
+"limit":""
+},
+{
+"function":"mtfsf (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":1.781,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2027-01-01-cpu-fam-float",
+"first":"2027-01-01-cpu-fam-float",
 "limit":""
 },
 {
 "function":"mtfsfi (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":1.775,
+"ns":1.813,
 "bytes":0.0,
 "allocs":0.0,
 "versus":null,
 "versus_ns":null,
 "speed":null,
-"archive":"2026-12-31-cpu-missing-forms",
+"archive":"2027-01-01-cpu-fam-float",
 "first":"2026-12-31-cpu-missing-forms",
 "limit":""
 },
@@ -17800,13 +17852,13 @@
 {
 "function":"mtvscr (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":0.391,
+"ns":0.244,
 "bytes":0.0,
 "allocs":0.0,
 "versus":null,
 "versus_ns":null,
 "speed":null,
-"archive":"2026-12-31-cpu-missing-forms",
+"archive":"2027-01-01-cpu-fam-float",
 "first":"2026-12-31-cpu-missing-forms",
 "limit":""
 },
@@ -21134,7 +21186,7 @@
 "bound_basis":"the host's open, set and close of the file; the reference (34 ns) only stores the time in memory",
 "differs":"",
 "bound_archive":"2026-12-30-file-information",
-"ceiling":0.00039483394833948336,
+"ceiling":null,
 "of_bound":123.95626310746002,
 "limit":"open (slower than the original)"
 },
@@ -25217,7 +25269,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":145.5611390284757,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (cold, not found)",
@@ -25297,7 +25349,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":110.05692599620494,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (cold, not found)",
@@ -25337,7 +25389,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":122.14532871972318,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (found at the first byte)",
@@ -25357,7 +25409,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":150.17301038062283,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (found at the first byte)",
@@ -25377,7 +25429,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":136.33217993079583,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25397,7 +25449,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":179.45945945945945,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25417,7 +25469,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":186.24338624338625,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25477,7 +25529,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":152.45901639344262,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25497,7 +25549,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":159.1093117408907,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25557,7 +25609,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":123.50877192982456,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25577,7 +25629,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":128.02768166089965,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25597,7 +25649,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":199.0,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25657,7 +25709,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":174.52830188679243,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strchr (not found)",
@@ -25677,7 +25729,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":181.86046511627907,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strcmp (loop of bytes)",
@@ -25694,9 +25746,9 @@
 "bound_measured_ns":3.17,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":0.862796833773087,
+"ceiling":null,
 "of_bound":119.5583596214511,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strcmp (loop of bytes)",
@@ -25713,9 +25765,9 @@
 "bound_measured_ns":3.28,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.2838196286472148,
+"ceiling":null,
 "of_bound":114.93902439024392,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strcmp (loop of bytes)",
@@ -25770,9 +25822,9 @@
 "bound_measured_ns":3.2,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":10.215258855585832,
+"ceiling":null,
 "of_bound":114.6875,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strcmp (loop of bytes)",
@@ -25789,9 +25841,9 @@
 "bound_measured_ns":3.52,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":7.657289002557545,
+"ceiling":null,
 "of_bound":111.07954545454545,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strcmp (loop of bytes)",
@@ -25884,9 +25936,9 @@
 "bound_measured_ns":3.17,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.436868686868687,
+"ceiling":null,
 "of_bound":124.9211356466877,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strcmp (loop of bytes)",
@@ -25941,9 +25993,9 @@
 "bound_measured_ns":3.38,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":3.7763819095477387,
+"ceiling":null,
 "of_bound":117.75147928994083,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strcmp (loop of bytes)",
@@ -25960,9 +26012,9 @@
 "bound_measured_ns":3.44,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":4.157894736842105,
+"ceiling":null,
 "of_bound":115.98837209302326,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strlen (loop of bytes)",
@@ -25998,9 +26050,9 @@
 "bound_measured_ns":2.93,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":0.8994708994708995,
+"ceiling":null,
 "of_bound":129.0102389078498,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strlen (loop of bytes)",
@@ -26169,9 +26221,9 @@
 "bound_measured_ns":3.7,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.491686460807601,
+"ceiling":null,
 "of_bound":113.78378378378378,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strlen (loop of bytes)",
@@ -26267,7 +26319,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":114.43298969072164,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strlen (words)",
@@ -26287,7 +26339,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":119.19191919191918,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strlen (words)",
@@ -26849,9 +26901,9 @@
 "bound_measured_ns":2.88,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.5804597701149425,
+"ceiling":null,
 "of_bound":120.83333333333334,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strncmp (equal, count past the end)",
@@ -26868,9 +26920,9 @@
 "bound_measured_ns":3.31,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.84,
+"ceiling":null,
 "of_bound":120.84592145015105,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strncmp (equal, count past the end)",
@@ -27134,9 +27186,9 @@
 "bound_measured_ns":2.95,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.5195530726256985,
+"ceiling":null,
 "of_bound":121.35593220338983,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strncpy (count past the end)",
@@ -27153,9 +27205,9 @@
 "bound_measured_ns":3.1,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.9719887955182074,
+"ceiling":null,
 "of_bound":115.16129032258064,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strncpy (count past the end)",
@@ -27419,9 +27471,9 @@
 "bound_measured_ns":2.99,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-22-fable2-recognised",
-"ceiling":1.5397260273972604,
+"ceiling":null,
 "of_bound":122.07357859531771,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strncpy (count past the end) (Fable II)",
@@ -27438,9 +27490,9 @@
 "bound_measured_ns":3.18,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-22-fable2-recognised",
-"ceiling":1.9721448467966576,
+"ceiling":null,
 "of_bound":112.89308176100629,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strncpy (count past the end) (Fable II)",
@@ -27704,9 +27756,9 @@
 "bound_measured_ns":2.28,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.3353658536585367,
+"ceiling":null,
 "of_bound":143.85964912280704,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strrchr (not found)",
@@ -27723,9 +27775,9 @@
 "bound_measured_ns":2.07,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.4032258064516128,
+"ceiling":null,
 "of_bound":179.71014492753625,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strrchr (not found)",
@@ -27780,9 +27832,9 @@
 "bound_measured_ns":2.07,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":6.102702702702702,
+"ceiling":null,
 "of_bound":178.743961352657,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strrchr (not found)",
@@ -27799,9 +27851,9 @@
 "bound_measured_ns":2.45,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":7.946236559139784,
+"ceiling":null,
 "of_bound":151.83673469387753,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strrchr (not found)",
@@ -27856,9 +27908,9 @@
 "bound_measured_ns":2.53,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":14.540389972144848,
+"ceiling":null,
 "of_bound":141.89723320158103,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strrchr (not found)",
@@ -27894,9 +27946,9 @@
 "bound_measured_ns":2.16,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":3.923469387755102,
+"ceiling":null,
 "of_bound":181.48148148148147,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strrchr (not found)",
@@ -27951,9 +28003,9 @@
 "bound_measured_ns":2.12,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":3.657060518731988,
+"ceiling":null,
 "of_bound":163.67924528301887,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strrchr (not found)",
@@ -27970,9 +28022,9 @@
 "bound_measured_ns":2.11,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":3.7411444141689376,
+"ceiling":null,
 "of_bound":173.93364928909955,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strstr (not found)",
@@ -27989,9 +28041,9 @@
 "bound_measured_ns":2.24,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.3670520231213874,
+"ceiling":null,
 "of_bound":154.4642857142857,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"strstr (not found)",
@@ -28595,13 +28647,13 @@
 {
 "function":"stvlx (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":5.525,
+"ns":0.616,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"reference recompilation",
-"versus_ns":4.784,
-"speed":0.8658823529411763,
-"archive":"2026-12-30-cpu-console-results",
+"versus_ns":4.772,
+"speed":7.746753246753247,
+"archive":"2027-01-01-cpu-fam-memory",
 "first":"2026-12-30-cpu-console-results",
 "bound_ns":0.099,
 "bound_measured_ns":5.525,
@@ -28609,8 +28661,8 @@
 "differs":"",
 "bound_archive":"2026-12-30-cpu-console-results",
 "ceiling":null,
-"of_bound":1.7918552036199094,
-"limit":"open (slower than the reference recompilation)"
+"of_bound":16.071428571428573,
+"limit":"open"
 },
 {
 "function":"stvlx128 (translated instruction)",
@@ -28631,6 +28683,19 @@
 "ceiling":null,
 "of_bound":1.7879718258985011,
 "limit":"open (slower than the reference recompilation)"
+},
+{
+"function":"stvlxl (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":0.616,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2027-01-01-cpu-fam-memory",
+"first":"2027-01-01-cpu-fam-memory",
+"limit":""
 },
 {
 "function":"stvlxl128 (translated instruction)",
@@ -28655,13 +28720,13 @@
 {
 "function":"stvrx (translated instruction)",
 "measure":"ns an instruction, registers in the context",
-"ns":4.825,
+"ns":0.616,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"reference recompilation",
-"versus_ns":6.331,
-"speed":1.3121243523316062,
-"archive":"2026-12-30-cpu-console-results",
+"versus_ns":6.434,
+"speed":10.444805194805195,
+"archive":"2027-01-01-cpu-fam-memory",
 "first":"2026-12-30-cpu-console-results",
 "bound_ns":0.099,
 "bound_measured_ns":4.825,
@@ -28669,7 +28734,7 @@
 "differs":"",
 "bound_archive":"2026-12-30-cpu-console-results",
 "ceiling":null,
-"of_bound":2.051813471502591,
+"of_bound":16.071428571428573,
 "limit":"open"
 },
 {
@@ -28691,6 +28756,19 @@
 "ceiling":null,
 "of_bound":1.9569084799367464,
 "limit":"open"
+},
+{
+"function":"stvrxl (translated instruction)",
+"measure":"ns an instruction, registers in the context",
+"ns":0.616,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2027-01-01-cpu-fam-memory",
+"first":"2027-01-01-cpu-fam-memory",
+"limit":""
 },
 {
 "function":"stvrxl128 (translated instruction)",
@@ -29426,7 +29504,7 @@
 "bound_archive":"2026-12-18-crt-batch1",
 "ceiling":null,
 "of_bound":117.6470588235294,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"toupper",
@@ -34095,7 +34173,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":154.3859649122807,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcschr (not found)",
@@ -34115,7 +34193,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":150.98814229249012,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcschr (not found)",
@@ -34295,7 +34373,7 @@
 "bound_archive":"2026-12-22-crt-batch2",
 "ceiling":null,
 "of_bound":116.66666666666667,
-"limit":"open (its bound counts the console's form)"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcschr (not found)",
@@ -34392,9 +34470,9 @@
 "bound_measured_ns":2.34,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.0570719602977667,
+"ceiling":null,
 "of_bound":172.22222222222223,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcscmp",
@@ -34411,9 +34489,9 @@
 "bound_measured_ns":2.74,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.5528255528255528,
+"ceiling":null,
 "of_bound":148.54014598540144,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcscmp",
@@ -34582,9 +34660,9 @@
 "bound_measured_ns":3.43,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.383578431372549,
+"ceiling":null,
 "of_bound":237.9008746355685,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcscmp",
@@ -35260,9 +35338,9 @@
 "bound_measured_ns":1.65,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":0.7945205479452054,
+"ceiling":null,
 "of_bound":221.21212121212122,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcslen",
@@ -35279,9 +35357,9 @@
 "bound_measured_ns":1.86,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":0.9637305699481866,
+"ceiling":null,
 "of_bound":207.52688172043008,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcslen",
@@ -35450,9 +35528,9 @@
 "bound_measured_ns":2.11,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.5035971223021583,
+"ceiling":null,
 "of_bound":197.63033175355451,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcslen",
@@ -35507,9 +35585,9 @@
 "bound_measured_ns":2.48,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.148614609571788,
+"ceiling":null,
 "of_bound":160.08064516129033,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcslen",
@@ -35545,9 +35623,9 @@
 "bound_measured_ns":1.5,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-22-fable2-recognised",
-"ceiling":0.8362068965517242,
+"ceiling":null,
 "of_bound":232.0,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcslen (Fable II)",
@@ -35564,9 +35642,9 @@
 "bound_measured_ns":1.67,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-22-fable2-recognised",
-"ceiling":0.9465648854961832,
+"ceiling":null,
 "of_bound":235.32934131736528,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcslen (Fable II)",
@@ -35735,9 +35813,9 @@
 "bound_measured_ns":2.09,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-22-fable2-recognised",
-"ceiling":1.4940047961630696,
+"ceiling":null,
 "of_bound":199.52153110047848,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcslen (Fable II)",
@@ -35792,9 +35870,9 @@
 "bound_measured_ns":2.45,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-22-fable2-recognised",
-"ceiling":2.364864864864865,
+"ceiling":null,
 "of_bound":151.0204081632653,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcslen (Fable II)",
@@ -35830,9 +35908,9 @@
 "bound_measured_ns":3.47,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":1.2846347607052895,
+"ceiling":null,
 "of_bound":114.40922190201728,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"wcsncpy (count past the end)",
@@ -37160,7 +37238,7 @@
 "bound_archive":"2026-12-11-xam-open",
 "ceiling":null,
 "of_bound":349.50341817132346,
-"limit":"limit, no reference"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XamContentGetAttributesInternal",
@@ -37213,7 +37291,7 @@
 "bound_archive":"2026-12-11-xam-open",
 "ceiling":null,
 "of_bound":372.47228485802657,
-"limit":"limit, no reference"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XamContentGetDeviceData",
@@ -45095,9 +45173,9 @@
 "bound_measured_ns":3.29,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":11.277044854881266,
+"ceiling":null,
 "of_bound":115.19756838905775,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemCpy",
@@ -45133,9 +45211,9 @@
 "bound_measured_ns":7.29,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":11.206084396467125,
+"ceiling":null,
 "of_bound":139.78052126200274,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemCpy",
@@ -45171,9 +45249,9 @@
 "bound_measured_ns":3.37,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":12.512135922330096,
+"ceiling":null,
 "of_bound":122.25519287833828,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemCpy",
@@ -45327,9 +45405,9 @@
 "bound_basis":"the LZX decode itself: Any360's decoder alone over the same chunks, no context, no chunk walk",
 "differs":"",
 "bound_archive":"2027-01-01-xapi-rest",
-"ceiling":3.285090705218053,
+"ceiling":null,
 "of_bound":115.05782610698982,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemDecompress (fable2, repeats, 300000 bytes)",
@@ -45467,9 +45545,9 @@
 "bound_basis":"the LZX decoder alone: stream 1047.8 MB/s, decoder 1170.0 MB/s",
 "differs":"",
 "bound_archive":"2026-12-23-xmem-decompress-stream",
-"ceiling":4.194415681793838,
+"ceiling":null,
 "of_bound":110.2811466372657,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemDecompressStream (gta4, random, 70000 bytes)",
@@ -45507,9 +45585,9 @@
 "bound_basis":"the LZX decoder alone: stream 2271.4 MB/s, decoder 2161.0 MB/s",
 "differs":"",
 "bound_archive":"2026-12-23-xmem-decompress-stream",
-"ceiling":3.50918062308662,
+"ceiling":null,
 "of_bound":112.39525563696716,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemDecompressStream (gta4, small, 1000 bytes)",
@@ -45527,9 +45605,9 @@
 "bound_basis":"the LZX decoder alone: stream 256.5 MB/s, decoder 247.9 MB/s",
 "differs":"",
 "bound_archive":"2026-12-23-xmem-decompress-stream",
-"ceiling":3.284581060981656,
+"ceiling":null,
 "of_bound":110.49027663653793,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemDecompressStream (gta4, text, 200000 bytes)",
@@ -45586,9 +45664,9 @@
 "bound_measured_ns":3.09,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.3865336658354117,
+"ceiling":null,
 "of_bound":129.77346278317154,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemSet",
@@ -45643,9 +45721,9 @@
 "bound_measured_ns":5.13,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":8.329824561403507,
+"ceiling":null,
 "of_bound":111.11111111111111,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemSet",
@@ -45662,9 +45740,9 @@
 "bound_measured_ns":11.48,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":12.162918266593527,
+"ceiling":null,
 "of_bound":158.7979094076655,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemSet",
@@ -45681,9 +45759,9 @@
 "bound_measured_ns":3.2,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":7.828306264501161,
+"ceiling":null,
 "of_bound":134.68749999999997,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemSet",
@@ -45719,9 +45797,9 @@
 "bound_measured_ns":5.76,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":9.11791730474732,
+"ceiling":null,
 "of_bound":113.36805555555556,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemSet",
@@ -45757,9 +45835,9 @@
 "bound_measured_ns":3.24,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":2.6296296296296298,
+"ceiling":null,
 "of_bound":124.99999999999999,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemSet",
@@ -45795,9 +45873,9 @@
 "bound_measured_ns":4.71,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":7.208955223880596,
+"ceiling":null,
 "of_bound":113.8004246284501,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemSet",
@@ -45833,9 +45911,9 @@
 "bound_measured_ns":3.21,
 "bound_basis":"bandwidth",
 "bound_archive":"2026-12-18-crt-batch1",
-"ceiling":3.4797979797979797,
+"ceiling":null,
 "of_bound":123.36448598130842,
-"limit":"limit < 100x"
+"limit":"open (faster than its bound)"
 },
 {
 "function":"XMemSet, r5 64",

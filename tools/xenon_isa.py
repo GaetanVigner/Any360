@@ -166,13 +166,15 @@ def root(answers, ident):
 
 
 def samples(row, count=8):
-    """Words of a row: its operand fields filled in turn with bits of a fixed sequence, the ones its operands refuse and
-    the invalid update forms (rA 0, rA = rD) left out."""
+    """Words of a row: its operand fields filled in turn with bits of a fixed sequence, the ones its operands refuse, the
+    invalid update forms (rA 0, rA = rD) and the bcctr that decrement CTR left out."""
     out, state = [], 0x2545F491
     for _ in range(400):
         state = (state * 1664525 + 1013904223) & 0xFFFFFFFF
         word = row.opcode | (state ^ state >> 7) & ~row.mask & 0x03FFFFFF  # some masks leave out a primary opcode bit
         d, a, b = word >> 21 & 31, word >> 16 & 31, word >> 11 & 31
+        if word >> 26 == 19 and word >> 1 & 0x3FF == 528 and not d & 4:  # bcctr that decrements: invalid
+            continue
         if a in (0, d, b) and not row.mask >> 16 & 31 or any(
                 ppc_encodings.INVALID[o](word) for o in row.operands if o in ppc_encodings.INVALID and o != 'NSI'):
             continue

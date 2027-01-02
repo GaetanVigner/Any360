@@ -106,6 +106,13 @@ def main():
     row = label('Near', measure(10.0, versus_ns=950.0), {key: limit(9.0)})
     check(row['limit'] == 'at limit', f'within the factor, ceiling over 100: {row["limit"]}')
 
+    row = label('Near', measure(10.0), {key: limit(10.0 * perf_index.BEATEN_FACTOR)})
+    check(row['limit'] == 'limit < 100x', f'faster than its bound by the noise: {row["limit"]}')
+    for versus_ns in (100.0, None):
+        row = label('Near', measure(10.0, versus_ns=versus_ns), {key: limit(10.0 * perf_index.BEATEN_FACTOR * 1.01)})
+        check(row['limit'] == perf_index.BEATEN_STATUS and row['ceiling'] is None,
+              f'a bound the measure beats is no limit: {row["limit"]}, ceiling {row["ceiling"]}')
+
     row = label('Fast', measure(1.0, versus_ns=150.0), {('Fast', 'through the ABI'): limit(0.9)})
     check(row['limit'] == '100x', f'100x: {row["limit"]}')
     row = label('Plain', measure(10.0))

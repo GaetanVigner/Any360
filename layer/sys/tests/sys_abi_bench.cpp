@@ -39,6 +39,7 @@
 #include "any360/sys/scheduler.h"
 #include "any360/sys/spin_pacer.h"
 #include "any360/sys/xam.h"
+#include "any360/sys/xam_messages.h"
 #include "guest_memory.h"
 #if defined(_WIN32)
 #include "lzx_cab.h"
@@ -116,7 +117,7 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(NetDll_XHttpCrackUrl) X(NtYieldExecution) X(XeCryptBnQwNeRsaPrvCrypt) X(XeCryptBnQwNeRsaKeyGen)                \
   X(XeKeysQwNeRsaPrvCrypt) X(XamUserCreatePlayerEnumerator) X(XAudioGetDuckerAttackTime) X(XAudioGetDuckerHoldTime) \
   X(XAudioGetDuckerLevel) X(XAudioGetDuckerReleaseTime) X(XAudioGetDuckerThreshold) X(XeKeysAesCbc) X(XAudioSetSpeakerConfig) \
-  X(NetDll_XnpConfig)
+  X(NetDll_XnpConfig) X(XAudioRenderDriverLock)
 STEP12_CALLS(REFERENCE)
 
 namespace {
@@ -945,12 +946,29 @@ int main(int argc, char** argv) {
       {"NetDll_XNetSetSystemLinkPort", __imp__NetDll_XNetSetSystemLinkPort, Args({1, 1000}), 20000, nullptr, 0},
       {"NetDll_WSASendTo (64 bytes, + WSARecvFrom, both done at once)", nullptr, Args({}), 2000, OverlappedPair, 0},
       {"KeDelayExecutionThread (0, alertable)", nullptr, Args({1, 1, kDelayZero}), 20000, nullptr, 0},
-      {"NetDll_XnpConfig (ANY360_SYS_UNKNOWN)", __imp__NetDll_XnpConfig, Args({1, 0, 0, 0}), 20000, nullptr, 10045},
+      {"NetDll_XnpConfig (unknown, repeated)", __imp__NetDll_XnpConfig, Args({1, 0, 0, 0}), 20000, nullptr, 10045},
+      {"XAudioRenderDriverLock (unknown, repeated)", __imp__XAudioRenderDriverLock, Args({1, 0, 0, 0}), 20000, nullptr,
+       1},
   };
   std::printf("sys_abi_bench: ns a call through the PowerPC ABI (fastest of %u runs), hashes and ciphers on %u bytes; "
               "original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by "
               "the allocation meter; speed = original / Any360 (> 1: Any360 faster)\n",
               g_repeats, kBytes);
+  // Every listed unknown call has logged before the rows run: theirs are repeated calls.
+  any360::sys::xmsg::SetLog([](const std::string&) {});
+  static constexpr const char* kUnknownCalls[] = {
+#define ANY360_UNKNOWN_CALL(name, code, family) #name,
+#define ANY360_UNKNOWN_KEEP(name, family) #name,
+#include "any360/sys/unknown_calls.inc"
+#undef ANY360_UNKNOWN_CALL
+#undef ANY360_UNKNOWN_KEEP
+  };
+  for (const char* name : kUnknownCalls) {
+    PPCContext ctx{};
+    ctx.fpscr.InitHost();
+    Native(name)(ctx, g_base);
+  }
+  any360::sys::xmsg::SetLog(nullptr);
   const double floor_first = Time(&EmptyFunction, Arguments{}, 1000000, false).ns;
   std::printf("  %-36s | %10s | %10s %9s %7s | %9s\n", "call", "original", "Any360", "B/call", "allocs", "speed");
   for (const Row& row : rows) {

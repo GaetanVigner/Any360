@@ -4,7 +4,7 @@
 "mnemonic":"a",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -517,8 +517,9 @@
 "mnemonic":"ba",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
+"timed_as":"b",
 "titles":{}
 },
 {
@@ -535,7 +536,7 @@
 "mnemonic":"bbf",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{}
@@ -545,7 +546,7 @@
 "mnemonic":"bbfa",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
 "titles":{}
@@ -555,7 +556,7 @@
 "mnemonic":"bbfl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -565,7 +566,7 @@
 "mnemonic":"bbfla",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
 "titles":{}
@@ -575,7 +576,7 @@
 "mnemonic":"bbfr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -585,7 +586,7 @@
 "mnemonic":"bbfrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -604,7 +605,7 @@
 "mnemonic":"bbt",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{}
@@ -614,7 +615,7 @@
 "mnemonic":"bbta",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
 "titles":{}
@@ -624,7 +625,7 @@
 "mnemonic":"bbtl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -634,7 +635,7 @@
 "mnemonic":"bbtla",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
 "titles":{}
@@ -644,7 +645,7 @@
 "mnemonic":"bbtr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -654,7 +655,7 @@
 "mnemonic":"bbtrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -664,7 +665,7 @@
 "mnemonic":"bc-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -673,7 +674,7 @@
 "mnemonic":"bca-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -682,7 +683,7 @@
 "mnemonic":"bcc",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -692,7 +693,7 @@
 "mnemonic":"bccl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -702,7 +703,7 @@
 "mnemonic":"bcctr-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -729,7 +730,7 @@
 "mnemonic":"bcctrl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{}
 },
@@ -774,7 +775,7 @@
 "mnemonic":"bcl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{}
 },
@@ -783,7 +784,7 @@
 "mnemonic":"bcla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{}
 },
@@ -792,7 +793,7 @@
 "mnemonic":"bclr+",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -819,7 +820,7 @@
 "mnemonic":"bclrl+",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"instruction",
 "titles":{}
 },
@@ -828,7 +829,7 @@
 "mnemonic":"bcr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -838,7 +839,7 @@
 "mnemonic":"bcrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -898,9 +899,10 @@
 "mnemonic":"bdn",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bdnz-",
+"timed_as":"bdnz",
 "titles":{}
 },
 {
@@ -908,9 +910,10 @@
 "mnemonic":"bdna",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bdnz",
 "titles":{}
 },
 {
@@ -918,9 +921,10 @@
 "mnemonic":"bdnl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
+"timed_as":"bdnzl",
 "titles":{}
 },
 {
@@ -928,9 +932,10 @@
 "mnemonic":"bdnla",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bdnzl",
 "titles":{}
 },
 {
@@ -963,9 +968,10 @@
 "mnemonic":"bdnza-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bdnz",
 "titles":{}
 },
 {
@@ -998,7 +1004,7 @@
 "mnemonic":"bdnzfa-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
 "titles":{}
@@ -1008,7 +1014,7 @@
 "mnemonic":"bdnzfl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1018,7 +1024,7 @@
 "mnemonic":"bdnzfla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
 "titles":{}
@@ -1028,7 +1034,7 @@
 "mnemonic":"bdnzflr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -1038,7 +1044,7 @@
 "mnemonic":"bdnzflrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1048,7 +1054,7 @@
 "mnemonic":"bdnzl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1058,9 +1064,10 @@
 "mnemonic":"bdnzla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bdnzl",
 "titles":{}
 },
 {
@@ -1078,7 +1085,7 @@
 "mnemonic":"bdnzlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1107,7 +1114,7 @@
 "mnemonic":"bdnzta-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
 "titles":{}
@@ -1117,7 +1124,7 @@
 "mnemonic":"bdnztl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1127,7 +1134,7 @@
 "mnemonic":"bdnztla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
 "titles":{}
@@ -1137,7 +1144,7 @@
 "mnemonic":"bdnztlr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -1147,7 +1154,7 @@
 "mnemonic":"bdnztlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1182,9 +1189,10 @@
 "mnemonic":"bdza-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bdz",
 "titles":{}
 },
 {
@@ -1206,7 +1214,7 @@
 "mnemonic":"bdzfa-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
 "titles":{}
@@ -1216,7 +1224,7 @@
 "mnemonic":"bdzfl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1226,7 +1234,7 @@
 "mnemonic":"bdzfla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
 "titles":{}
@@ -1236,7 +1244,7 @@
 "mnemonic":"bdzflr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -1246,7 +1254,7 @@
 "mnemonic":"bdzflrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1256,7 +1264,7 @@
 "mnemonic":"bdzl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1266,9 +1274,10 @@
 "mnemonic":"bdzla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bdzl",
 "titles":{}
 },
 {
@@ -1301,7 +1310,7 @@
 "mnemonic":"bdzlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1311,7 +1320,7 @@
 "mnemonic":"bdzt-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{}
@@ -1321,7 +1330,7 @@
 "mnemonic":"bdzta-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
 "titles":{}
@@ -1331,7 +1340,7 @@
 "mnemonic":"bdztl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1341,7 +1350,7 @@
 "mnemonic":"bdztla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
 "titles":{}
@@ -1351,7 +1360,7 @@
 "mnemonic":"bdztlr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -1361,7 +1370,7 @@
 "mnemonic":"bdztlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1432,9 +1441,10 @@
 "mnemonic":"beqa-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bbt",
 "titles":{}
 },
 {
@@ -1442,7 +1452,7 @@
 "mnemonic":"beqctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -1452,7 +1462,7 @@
 "mnemonic":"beqctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -1462,7 +1472,7 @@
 "mnemonic":"beql-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1472,9 +1482,10 @@
 "mnemonic":"beqla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bbtl",
 "titles":{}
 },
 {
@@ -1507,7 +1518,7 @@
 "mnemonic":"beqlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1517,9 +1528,10 @@
 "mnemonic":"beqr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"beqlr",
+"timed_as":"bbtr",
 "titles":{}
 },
 {
@@ -1527,9 +1539,10 @@
 "mnemonic":"beqrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bbtrl",
 "titles":{}
 },
 {
@@ -1537,7 +1550,7 @@
 "mnemonic":"bf-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{}
@@ -1547,7 +1560,7 @@
 "mnemonic":"bfa-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
 "titles":{}
@@ -1557,7 +1570,7 @@
 "mnemonic":"bfctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -1567,7 +1580,7 @@
 "mnemonic":"bfctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -1577,7 +1590,7 @@
 "mnemonic":"bfl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1587,7 +1600,7 @@
 "mnemonic":"bfla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
 "titles":{}
@@ -1597,7 +1610,7 @@
 "mnemonic":"bflr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -1607,7 +1620,7 @@
 "mnemonic":"bflrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1642,9 +1655,10 @@
 "mnemonic":"bgea-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bge",
 "titles":{}
 },
 {
@@ -1652,7 +1666,7 @@
 "mnemonic":"bgectr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -1662,7 +1676,7 @@
 "mnemonic":"bgectrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -1672,7 +1686,7 @@
 "mnemonic":"bgel-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1682,9 +1696,10 @@
 "mnemonic":"bgela-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bgel",
 "titles":{}
 },
 {
@@ -1717,7 +1732,7 @@
 "mnemonic":"bgelrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1727,9 +1742,10 @@
 "mnemonic":"bger",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bgelr",
+"timed_as":"bgelr",
 "titles":{}
 },
 {
@@ -1737,9 +1753,10 @@
 "mnemonic":"bgerl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bgelrl",
 "titles":{}
 },
 {
@@ -1772,9 +1789,10 @@
 "mnemonic":"bgta-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bgt",
 "titles":{}
 },
 {
@@ -1782,7 +1800,7 @@
 "mnemonic":"bgtctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -1792,7 +1810,7 @@
 "mnemonic":"bgtctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -1802,7 +1820,7 @@
 "mnemonic":"bgtl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1812,9 +1830,10 @@
 "mnemonic":"bgtla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bgtl",
 "titles":{}
 },
 {
@@ -1847,7 +1866,7 @@
 "mnemonic":"bgtlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -1857,9 +1876,10 @@
 "mnemonic":"bgtr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bgtlr",
+"timed_as":"bgtlr",
 "titles":{}
 },
 {
@@ -1867,9 +1887,10 @@
 "mnemonic":"bgtrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bgtlrl",
 "titles":{}
 },
 {
@@ -1901,7 +1922,7 @@
 "mnemonic":"bla",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -1935,9 +1956,10 @@
 "mnemonic":"blea-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"ble",
 "titles":{}
 },
 {
@@ -1945,7 +1967,7 @@
 "mnemonic":"blectr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -1955,7 +1977,7 @@
 "mnemonic":"blectrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -1965,7 +1987,7 @@
 "mnemonic":"blel-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -1975,9 +1997,10 @@
 "mnemonic":"blela-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"blel",
 "titles":{}
 },
 {
@@ -2010,7 +2033,7 @@
 "mnemonic":"blelrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -2020,9 +2043,10 @@
 "mnemonic":"bler",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"blelr",
+"timed_as":"blelr",
 "titles":{}
 },
 {
@@ -2030,9 +2054,10 @@
 "mnemonic":"blerl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"blelrl",
 "titles":{}
 },
 {
@@ -2113,9 +2138,10 @@
 "mnemonic":"blta-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"blt",
 "titles":{}
 },
 {
@@ -2123,7 +2149,7 @@
 "mnemonic":"bltctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -2133,7 +2159,7 @@
 "mnemonic":"bltctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -2143,7 +2169,7 @@
 "mnemonic":"bltl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -2153,9 +2179,10 @@
 "mnemonic":"bltla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bltl",
 "titles":{}
 },
 {
@@ -2188,7 +2215,7 @@
 "mnemonic":"bltlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -2198,9 +2225,10 @@
 "mnemonic":"bltr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bltlr",
+"timed_as":"bltlr",
 "titles":{}
 },
 {
@@ -2208,9 +2236,10 @@
 "mnemonic":"bltrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bltlrl",
 "titles":{}
 },
 {
@@ -2243,9 +2272,10 @@
 "mnemonic":"bnea-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bbf",
 "titles":{}
 },
 {
@@ -2276,7 +2306,7 @@
 "mnemonic":"bnectrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -2286,7 +2316,7 @@
 "mnemonic":"bnel-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -2296,9 +2326,10 @@
 "mnemonic":"bnela-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bbfl",
 "titles":{}
 },
 {
@@ -2331,7 +2362,7 @@
 "mnemonic":"bnelrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -2341,9 +2372,10 @@
 "mnemonic":"bner",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bnelr",
+"timed_as":"bbfr",
 "titles":{}
 },
 {
@@ -2351,9 +2383,10 @@
 "mnemonic":"bnerl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bbfrl",
 "titles":{}
 },
 {
@@ -2361,9 +2394,10 @@
 "mnemonic":"bng-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"ble-",
+"timed_as":"ble",
 "titles":{}
 },
 {
@@ -2371,9 +2405,10 @@
 "mnemonic":"bnga-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"ble",
 "titles":{}
 },
 {
@@ -2381,9 +2416,10 @@
 "mnemonic":"bngctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
+"timed_as":"blectr",
 "titles":{}
 },
 {
@@ -2391,9 +2427,10 @@
 "mnemonic":"bngctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
+"timed_as":"blectrl",
 "titles":{}
 },
 {
@@ -2401,9 +2438,10 @@
 "mnemonic":"bngl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
+"timed_as":"blel",
 "titles":{}
 },
 {
@@ -2411,9 +2449,10 @@
 "mnemonic":"bngla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"blel",
 "titles":{}
 },
 {
@@ -2421,9 +2460,10 @@
 "mnemonic":"bnglr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"blelr",
+"timed_as":"blelr",
 "titles":{}
 },
 {
@@ -2431,9 +2471,10 @@
 "mnemonic":"bnglrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"blelrl",
 "titles":{}
 },
 {
@@ -2441,9 +2482,10 @@
 "mnemonic":"bngr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"blelr",
+"timed_as":"blelr",
 "titles":{}
 },
 {
@@ -2451,9 +2493,10 @@
 "mnemonic":"bngrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"blelrl",
 "titles":{}
 },
 {
@@ -2461,9 +2504,10 @@
 "mnemonic":"bnl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bge-",
+"timed_as":"bge",
 "titles":{}
 },
 {
@@ -2471,9 +2515,10 @@
 "mnemonic":"bnla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bge",
 "titles":{}
 },
 {
@@ -2481,9 +2526,10 @@
 "mnemonic":"bnlctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
+"timed_as":"bgectr",
 "titles":{}
 },
 {
@@ -2491,9 +2537,10 @@
 "mnemonic":"bnlctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
+"timed_as":"bgectrl",
 "titles":{}
 },
 {
@@ -2501,9 +2548,10 @@
 "mnemonic":"bnll-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
+"timed_as":"bgel",
 "titles":{}
 },
 {
@@ -2511,9 +2559,10 @@
 "mnemonic":"bnlla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bgel",
 "titles":{}
 },
 {
@@ -2521,9 +2570,10 @@
 "mnemonic":"bnllr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bgelr",
+"timed_as":"bgelr",
 "titles":{}
 },
 {
@@ -2531,9 +2581,10 @@
 "mnemonic":"bnllrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bgelrl",
 "titles":{}
 },
 {
@@ -2541,9 +2592,10 @@
 "mnemonic":"bnlr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bgelr",
+"timed_as":"bgelr",
 "titles":{}
 },
 {
@@ -2551,9 +2603,10 @@
 "mnemonic":"bnlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bgelrl",
 "titles":{}
 },
 {
@@ -2575,9 +2628,10 @@
 "mnemonic":"bnsa-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bns",
 "titles":{}
 },
 {
@@ -2585,7 +2639,7 @@
 "mnemonic":"bnsctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -2595,7 +2649,7 @@
 "mnemonic":"bnsctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -2605,7 +2659,7 @@
 "mnemonic":"bnsl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -2615,9 +2669,10 @@
 "mnemonic":"bnsla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bnsl",
 "titles":{}
 },
 {
@@ -2638,7 +2693,7 @@
 "mnemonic":"bnslrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -2648,9 +2703,10 @@
 "mnemonic":"bnsr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bnslr",
+"timed_as":"bnslr",
 "titles":{}
 },
 {
@@ -2658,9 +2714,10 @@
 "mnemonic":"bnsrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bnslrl",
 "titles":{}
 },
 {
@@ -2668,9 +2725,10 @@
 "mnemonic":"bnu-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bns-",
+"timed_as":"bns",
 "titles":{}
 },
 {
@@ -2678,9 +2736,10 @@
 "mnemonic":"bnua-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bns",
 "titles":{}
 },
 {
@@ -2688,9 +2747,10 @@
 "mnemonic":"bnuctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
+"timed_as":"bnsctr",
 "titles":{}
 },
 {
@@ -2698,9 +2758,10 @@
 "mnemonic":"bnuctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
+"timed_as":"bnsctrl",
 "titles":{}
 },
 {
@@ -2708,9 +2769,10 @@
 "mnemonic":"bnul-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
+"timed_as":"bnsl",
 "titles":{}
 },
 {
@@ -2718,9 +2780,10 @@
 "mnemonic":"bnula-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bnsl",
 "titles":{}
 },
 {
@@ -2728,9 +2791,10 @@
 "mnemonic":"bnulr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bnslr",
+"timed_as":"bnslr",
 "titles":{}
 },
 {
@@ -2738,9 +2802,10 @@
 "mnemonic":"bnulrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bnslrl",
 "titles":{}
 },
 {
@@ -2748,9 +2813,10 @@
 "mnemonic":"br",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"blr",
+"timed_as":"blr",
 "titles":{}
 },
 {
@@ -2767,9 +2833,10 @@
 "mnemonic":"brl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"blrl",
+"timed_as":"blrl",
 "titles":{}
 },
 {
@@ -2792,9 +2859,10 @@
 "mnemonic":"bsoa-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bso",
 "titles":{}
 },
 {
@@ -2802,7 +2870,7 @@
 "mnemonic":"bsoctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -2812,7 +2880,7 @@
 "mnemonic":"bsoctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -2822,7 +2890,7 @@
 "mnemonic":"bsol-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -2832,9 +2900,10 @@
 "mnemonic":"bsola-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bsol",
 "titles":{}
 },
 {
@@ -2855,7 +2924,7 @@
 "mnemonic":"bsolrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -2865,9 +2934,10 @@
 "mnemonic":"bsor",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bsolr",
+"timed_as":"bsolr",
 "titles":{}
 },
 {
@@ -2875,9 +2945,10 @@
 "mnemonic":"bsorl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bsolrl",
 "titles":{}
 },
 {
@@ -2885,7 +2956,7 @@
 "mnemonic":"bt-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bc-",
 "titles":{}
@@ -2895,7 +2966,7 @@
 "mnemonic":"bta-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
 "titles":{}
@@ -2905,7 +2976,7 @@
 "mnemonic":"btctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
 "titles":{}
@@ -2915,7 +2986,7 @@
 "mnemonic":"btctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
 "titles":{}
@@ -2925,7 +2996,7 @@
 "mnemonic":"btl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
 "titles":{}
@@ -2935,7 +3006,7 @@
 "mnemonic":"btla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
 "titles":{}
@@ -2945,7 +3016,7 @@
 "mnemonic":"btlr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bclr+",
 "titles":{}
@@ -2955,7 +3026,7 @@
 "mnemonic":"btlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
 "titles":{}
@@ -2965,9 +3036,10 @@
 "mnemonic":"bun-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bso-",
+"timed_as":"bso",
 "titles":{}
 },
 {
@@ -2975,9 +3047,10 @@
 "mnemonic":"buna-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bca-",
+"timed_as":"bso",
 "titles":{}
 },
 {
@@ -2985,9 +3058,10 @@
 "mnemonic":"bunctr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bcctr-",
+"timed_as":"bsoctr",
 "titles":{}
 },
 {
@@ -2995,9 +3069,10 @@
 "mnemonic":"bunctrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcctrl-",
+"timed_as":"bsoctrl",
 "titles":{}
 },
 {
@@ -3005,9 +3080,10 @@
 "mnemonic":"bunl-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcl-",
+"timed_as":"bsol",
 "titles":{}
 },
 {
@@ -3015,9 +3091,10 @@
 "mnemonic":"bunla-",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bcla-",
+"timed_as":"bsol",
 "titles":{}
 },
 {
@@ -3025,9 +3102,10 @@
 "mnemonic":"bunlr",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"bsolr",
+"timed_as":"bsolr",
 "titles":{}
 },
 {
@@ -3035,9 +3113,10 @@
 "mnemonic":"bunlrl",
 "family":"branch / trap",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"bclrl+",
+"timed_as":"bsolrl",
 "titles":{}
 },
 {
@@ -3195,7 +3274,7 @@
 "mnemonic":"cmp",
 "family":"compare / CR",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -3263,7 +3342,7 @@
 "mnemonic":"cmpi",
 "family":"compare / CR",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -3272,7 +3351,7 @@
 "mnemonic":"cmpl",
 "family":"compare / CR",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -3331,7 +3410,7 @@
 "mnemonic":"cmpli",
 "family":"compare / CR",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -3512,7 +3591,7 @@
 "mnemonic":"crclr",
 "family":"compare / CR",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -3530,7 +3609,7 @@
 "mnemonic":"crmove",
 "family":"compare / CR",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -3557,7 +3636,7 @@
 "mnemonic":"crnot",
 "family":"compare / CR",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -3592,7 +3671,7 @@
 "mnemonic":"crset",
 "family":"compare / CR",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -3628,7 +3707,7 @@
 "mnemonic":"db10cyc",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"mr",
 "titles":{}
@@ -3638,7 +3717,7 @@
 "mnemonic":"db12cyc",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"mr",
 "titles":{}
@@ -3668,7 +3747,7 @@
 "mnemonic":"db8cyc",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"mr",
 "titles":{}
@@ -3716,7 +3795,7 @@
 "mnemonic":"dcbfl",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"dcbf",
 "titles":{}
@@ -8157,7 +8236,7 @@
 "mnemonic":"icbi",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -8312,7 +8391,7 @@
 "mnemonic":"la",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -9225,7 +9304,7 @@
 "mnemonic":"lm",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"lmw",
 "titles":{}
@@ -9262,7 +9341,7 @@
 "mnemonic":"lsi",
 "family":"load / store / cache",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"lswi",
 "titles":{}
@@ -9415,7 +9494,7 @@
 "mnemonic":"lvlxl",
 "family":"VMX / VMX128",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"unknown",
 "titles":{}
 },
@@ -9475,7 +9554,7 @@
 "mnemonic":"lvrxl",
 "family":"VMX / VMX128",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"unknown",
 "titles":{}
 },
@@ -12368,7 +12447,7 @@
 "mnemonic":"mfvrsave",
 "family":"system",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"form",
 "of":"mfspr",
 "titles":{}
@@ -13215,7 +13294,7 @@
 "mnemonic":"mtfsb0",
 "family":"floating point",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -14316,7 +14395,7 @@
 "mnemonic":"mtvrsave",
 "family":"system",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"mtspr",
 "titles":{}
@@ -15283,7 +15362,7 @@
 "mnemonic":"rotld",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -16881,7 +16960,7 @@
 "mnemonic":"stvlxl",
 "family":"VMX / VMX128",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"unknown",
 "titles":{}
 },
@@ -16943,7 +17022,7 @@
 "mnemonic":"stvrxl",
 "family":"VMX / VMX128",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated_unknown",
 "xenon":"unknown",
 "titles":{}
 },
@@ -17247,7 +17326,7 @@
 "mnemonic":"sub",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -17256,7 +17335,7 @@
 "mnemonic":"subc",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -17492,7 +17571,7 @@
 "mnemonic":"subi",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -17501,7 +17580,7 @@
 "mnemonic":"subic",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"instruction",
 "titles":{}
 },
@@ -17592,7 +17671,7 @@
 "mnemonic":"t",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"tw",
 "titles":{}
@@ -18000,7 +18079,7 @@
 "mnemonic":"ti",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"twi",
 "titles":{}
@@ -18406,7 +18485,7 @@
 "mnemonic":"trap",
 "family":"integer",
 "reference":"missing",
-"any360":"todo",
+"any360":"translated",
 "xenon":"form",
 "of":"tw",
 "titles":{}

@@ -115,7 +115,7 @@ def decode_x(instr):
         return ['__asm__ volatile("lock orl $0, (%%rsp)" : : : "memory", "cc");']
     if xo in (598, 854) and not rc:  # lwsync, eieio: the host keeps their order, the compiler must too
         return ['__asm__ volatile("" ::: "memory");']
-    if xo in (86, 278) and not rc:
+    if (xo in (86, 278) or (xo == 982 and rd == 0)) and not rc:
         return []
     return None
 

@@ -77,15 +77,16 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `slw`, `srw`, `srawi` | X, opcode 31 | the low word shifted, 0 for amounts 32-63; `srawi` sets CA when a negative value loses one bits |
 | record forms (`.`) of the above | Rc = 1 | cr0 from the low word as a signed compare with 0, so from XER |
 | `sync` | X, opcode 31 | a full fence (a `lock or` of nothing on the stack): x86-64 alone lets a later load pass a store |
-| `dcbt`, `dcbf`, `dst`, `dstt`, `dstst`, `dststt`, `dss`, `dssall`, `lwsync`, `eieio`, `isync` | X, opcode 31 | nothing (cache and stream hints; for the barriers, `isync` included, x86-64's order covers them and a compiler barrier is emitted) |
+| `dcbt`, `dcbf`, `dcbfl`, `icbi`, `dst`, `dstt`, `dstst`, `dststt`, `dss`, `dssall`, `lwsync`, `eieio`, `isync` | X, opcode 31 | nothing (cache and stream hints; for the barriers, `isync` included, x86-64's order covers them and a compiler barrier is emitted) |
 | `fmr`, `fneg`, `fabs`, `frsp` | X, opcode 63 | the bits, the sign flipped or cleared; rounded to single |
 | `fcmpu` | X, opcode 63 xo 0 | lt / gt / eq, so set when unordered (a NaN) |
 | `fadds`, `fsubs`, `fmuls`, `fdivs`, `fadd`, `fsub`, `fmul`, `fdiv` | A, opcodes 59 / 63 | the double result, rounded to single for the `s` forms |
 | `fmadds`, `fmsubs`, `fnmsubs`, `fmadd`, `fmsub` | A, opcodes 59 / 63 | `std::fma` (one rounding to double), then rounded to single for the `s` forms |
 | `mflr`, `mtlr`, `mfctr`, `mtctr` | XFX, opcode 31 xo 339 / 467 | lr / ctr |
-| `b`, `bl` | I, opcode 18 | a jump inside the function; `bl` sets lr and calls the callee's translation |
-| `bc` forms (`beq`, `bne`, `blt` ..., `bdnz`, `bdz`, `bdnzf`, `bdnzt`, `bdzf` ...) | B, opcode 16 | the condition of BO / BI; when BO asks, ctr (64-bit) decremented first and its low word tested |
-| `bclr` forms (`blr`, `beqlr` ..., `bdzlr`) | XL, opcode 19 xo 16 | a return, conditional as above |
+| `b`, `bl`, `ba`, `bla` | I, opcode 18 | a jump inside the function (AA: to the sign-extended address itself); `bl` sets lr and calls the callee's translation, a `bl` to the next instruction only sets lr |
+| `bc` forms (`beq`, `bne`, `blt` ..., `bdnz`, `bdz`, `bdnzf`, `bdnzt`, `bdzf` ...), with `a` and `l` | B, opcode 16 | the condition of BO / BI (its ignored and hint bits left aside); when BO asks, ctr (64-bit) decremented first and its low word tested; with LK a conditional call, lr set whether it is taken or not |
+| `bclr` forms (`blr`, `beqlr` ..., `bdzlr`) | XL, opcode 19 xo 16 | a return, conditional as above; with LK (`blrl`, `beqlrl` ...) the old lr kept, lr set, then the indirect call under the condition |
+| `bcctr` forms (`beqctr`, `bnectrl` ...) that leave CTR alone | XL, opcode 19 xo 528 | the condition, then the tail call (LK 0) or, lr set, the call (LK 1); one that decrements CTR is an invalid form and leaves the function out |
 | `lbzu`, `lhzu`, `lhau`, `lwzu`, `ldu`, `stbu`, `sthu`, `stdu`, `lfsu`, `lfdu`, `stfsu`, `stfdu` | D / DS, opcodes 35, 41, 43, 33, 58, 39, 45, 62, 49, 51, 53, 55 | the access at rA + d, then that address into rA's low word (rA 0, and rA = rD for loads, left out as invalid forms) |
 | `lbzux`, `lhzux`, `lhaux`, `lwzux`, `lwaux`, `ldux`, `stbux`, `sthux`, `stwux`, `stdux`, `lfsux`, `lfdux`, `stfsux`, `stfdux` | X, opcode 31 | as the D forms, the address rA + rB |
 | `lha`, `lhax`, `lwa`, `lwax`, `ldx`, `stdx`, `lfdx`, `stfdx`, `stfiwx` | D / DS / X | the algebraic loads sign-extended; `stfiwx` stores frS's low word |
@@ -99,21 +100,20 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `mulhw`, `mulhwu`, `mulhd`, `mulhdu`, `mulld` | XO, opcode 31 | the high word sign- / zero-extended; the high doubleword of the 128-bit product |
 | `divw`, `divwu`, `divd`, `divdu` | XO, opcode 31 | the quotient (the word ones zero-extended); 0 for a zero divisor and for the most negative value by -1 |
 | `mcrf`, `crand`, `crandc`, `creqv`, `crnand`, `crnor`, `cror`, `crorc`, `crxor`, `mfcr`, `mfocrf`, `mtcrf` (`mtcr`), `mtxer` | XL opcode 19, XFX opcode 31 | the fields and bits of the condition register; `mfocrf` the first field FXM names, the other bits 0 |
-| `mffs`, `mtfsf` | X / XFL, opcode 63 | the rounding mode only: `mffs` reads the host's (MXCSR RC) as RN, every other FPSCR bit 0; `mtfsf 255` sets the host's from frB's RN |
+| `mffs`, `mtfsf` | X / XFL, opcode 63 | RN is the host's rounding mode (MXCSR RC); the other bits are kept per thread beside the context (`any360/xdk/ppc_status.h`) and only the FPSCR's moves read or write them, FEX and VX made when read |
 | `fcfid`, `fctiw`, `fctiwz`, `fctid`, `fctidz` | X, opcode 63 | the conversions; a NaN gives the most negative integer (as a 32-bit value zero-extended for the word ones), values over the largest integer it (over or equal for the word ones) |
 | `fsqrt`, `fsqrts`, `fres`, `frsqrte`, `fsel`, `fnabs`, `fnmadd`, `fnmadds`, `fnmsub` | A / X, opcodes 59 / 63 | `std::sqrt`; the reciprocal and reciprocal square root exact and rounded to single; frA >= 0 ? frC : frB; the sign set; `-std::fma` |
 | `bctrl` | XL, opcode 19 xo 528 | lr set, then `ANY360_CPU_CALL_INDIRECT(ctx, base, ctr)`: the title's function table in a title, a recorded handler in the tests |
 | `mfmsr` | X, opcode 31 xo 83 | a full fence, then rD = the msr's EE (0x8000), the thread's own; no lock |
 | `mtmsrd rS,1` | X, opcode 31 xo 178, L = 1 | a full fence, msr's bits 0x8020 from rS, then `ANY360_CPU_ENTER_GLOBAL_LOCK()` when rS is r13, else `ANY360_CPU_LEAVE_GLOBAL_LOCK()`; from r13 EE is cleared whatever r13 holds |
+| `mfvrsave`, `mtvrsave` | XFX, opcode 31 xo 339 / 467, SPR 256 | the host thread's copy of VRSAVE (`ppc_status::t_vrsave`): `mtvrsave` keeps rS's low word, `mfvrsave` zero-extends it; before any write, 0 and a line logged (the console's value for a new thread is unknown) |
 | `mftb`, `mftbu` | XFX, opcode 31 xo 371, TBR 268 / 269 | rD = `ANY360_CPU_QUERY_TIMEBASE()` (the guest's 50 MHz time base), its high word for `mftbu` |
 | `tw`, `twi`, `td`, `tdi` (`twllei`, `twlgei`, `tdllei`, `tdlgei` ...) | X opcode 31 xo 4 / 68, D opcodes 3 / 2 | `ANY360_CPU_TRAP(ctx, base, 0)` when one of the TO field's conditions holds (signed <, >, ==, unsigned <, >; the low words for `tw` / `twi`), nothing for TO 0, always for TO 31; `twi 31,r0,imm` passes imm as the trap's type |
 | `bctr` through a jump table | XL, opcode 19 xo 528 | `switch` on the table's index register, a `goto` to each entry's label, `__builtin_trap()` outside the table (see below) |
 | other `bctr` | XL, opcode 19 xo 528 | a tail call: `ANY360_CPU_CALL_INDIRECT(ctx, base, ctr)`, then a return |
-| `bnectr` (conditional `bcctr` without the count decrement) | XL, opcode 19 xo 528 | the condition of BO / BI, then the tail call above |
-| `blrl` | XL, opcode 19 xo 16, LK 1 | the old lr kept, lr set, then `ANY360_CPU_CALL_INDIRECT(ctx, base, old lr)` |
 | `lvx`, `stvx`, `lvx128`, `stvx128` | X opcode 31 xo 103 / 231; VX128_1 opcode 4 | the 16-byte block at (rA + rB) & ~15, its bytes reversed into the host register (`VectorMaskL`) |
-| `lvlx`, `lvrx`, `lvlx128`, `lvrx128`, `lvlxl128`, `lvrxl128` | X opcode 31 xo 519 / 551; VX128_1 | the bytes from the address to its block's end, then zeros (`lvlx`); zeros, then the bytes from the block's start up to the address (`lvrx`, all zeros when aligned) |
-| `stvewx`, `stvewx128`, `stvlx`, `stvlx128` | X opcode 31 xo 199 / 647; VX128_1 | the element the address selects, at the address & ~3; the first bytes up to the block's end |
+| `lvlx`, `lvrx`, `lvlxl`, `lvrxl`, `lvlx128`, `lvrx128`, `lvlxl128`, `lvrxl128` | X opcode 31 xo 519 / 551; VX128_1 | the bytes from the address to its block's end, then zeros (`lvlx`); zeros, then the bytes from the block's start up to the address (`lvrx`, all zeros when aligned) |
+| `stvewx`, `stvewx128`, `stvlx`, `stvlxl`, `stvlx128` | X opcode 31 xo 199 / 647; VX128_1 | the element the address selects, at the address & ~3; the first bytes up to the block's end |
 | `vaddfp`, `vsubfp`, `vaddfp128`, `vsubfp128`, `vmulfp128` | VX opcode 4; VX128 opcode 5 | per element, flush mode on |
 | `vmaddfp`, `vnmsubfp`, `vmaddfp128`, `vmaddcfp128`, `vnmsubfp128` | VA opcode 4; VX128 opcode 5 | per element, rounded once (`Vmaddfp`: FMA3, or its emulation rounded to odd); `vnmsubfp` the sign of `vA * vC - vB` flipped; the 128 forms accumulate in vD (`vmaddcfp128`: vA * vD + vB) |
 | `vmsum3fp128`, `vmsum4fp128` | VX128 opcode 5 | the products and sums in double ((x + z) + y, (x + z) + (y + w)) rounded once into every element; a single overflow gives the default NaN |
@@ -123,7 +123,7 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `vpermwi128`, `vrlimi128` | VX128_P / VX128_4 opcode 6 | elements picked by an 8-bit selector; vB rotated by whole elements and inserted where the 4-bit mask says |
 | `vsldoi`, `vsldoi128`, `vperm`, `vperm128` | VA opcode 4; VX128_5 opcode 4, VX128_2 opcode 5 | 16 bytes of vA then vB, from a byte offset or by a control vector (`PermEpi8`) |
 | `lvsl`, `lvsr` and their 128 forms | X opcode 31 xo 6 / 38; VX128_1 | the permute control for the address's low four bits (`VectorShiftTableL` / `R`) |
-| `stvrx`, `stvrx128`, `stvrxl128` | X opcode 31 xo 679; VX128_1 | the last bytes of vS, from the block's start up to the address (none when aligned) |
+| `stvrx`, `stvrxl`, `stvrx128`, `stvrxl128` | X opcode 31 xo 679; VX128_1 | the last bytes of vS, from the block's start up to the address (none when aligned) |
 | `vspltisb`, `vspltish` | VX opcode 4 | a sign-extended 5-bit value in every byte or halfword |
 | `vrefp`, `vrsqrtefp` and their 128 forms | VX opcode 4; VX128_3 opcode 6 | 1 / x rounded once; the vector unit's reciprocal square root estimate table (`Vrsqrtefp`) |
 | `vmaxfp`, `vminfp` and their 128 forms | VX opcode 4; VX128 opcode 6 | the host's `maxps` / `minps` |
@@ -136,8 +136,9 @@ vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics 
 | `vupkd3d128` | VX128_3 opcode 6 | the D3D vertex formats 0 (D3DCOLOR), 1 (two shorts), 2 (2:10:10:10), 3 (two halves), 5 (four halves) into x, y, z, w; formats 4 and 6 are left out |
 | `lmw`, `stmw` | D, opcodes 46 / 47 | rD / rS to r31, a word each, loads zero-extended; rA in the range loaded is not translated; an address not a multiple of 4 is accessed and logged once (console behaviour unknown) |
 | `lswi`, `stswi`, `lswx`, `stswx` | X, opcode 31 xo 597 / 725 / 533 / 661 | bytes from the left of each low word, r31 wrapping to r0, a partial last register zero-filled; NB 0 is 32; the X forms take the count `mtxer` kept (`t_xer_byte_count`, which `mfxer` returns; `--whole-title` with every other code module in `--module` drops `mtxer`'s store when no executable section has `lswx`, `stswx` or `mfxer`; a bind takes both from `code_modules` in the title's `pipeline.json`, and only a list marked complete, with every image there, drops it); `lswx` of 0 bytes keeps rD and logs once |
-| `mtfsb0`, `mtfsb1`, `mtfsfi`, `mcrfs` | X, opcode 63 xo 70 / 38 / 134 / 64 | the rounding mode only, as `mffs`: a write of another bit or field is nothing, `mcrfs` reads it as 0; the record forms are not translated |
-| `mfvscr`, `mtvscr` | VX opcode 4, 1540 / 1604 | `mfvscr` gives 0x00010000 (NJ set, SAT clear) in the low word; `mtvscr` changes nothing and logs once when it clears NJ |
+| `mtfsb0`, `mtfsb1`, `mtfsfi`, `mcrfs` | X, opcode 63 xo 70 / 38 / 134 / 64 | the same kept bits: `mtfsb1` sets FX with an exception bit that was clear, `mcrfs` clears the exception bits it copies; no arithmetic instruction sets them; the record forms are not translated |
+| `mfvscr`, `mtvscr` | VX opcode 4, 1540 / 1604 | VSCR kept per thread, NJ set at first; `mtvscr` writes it and logs once when it clears NJ (not applied), no saturating instruction sets SAT |
+| `rotld`, `crclr`, `crset`, `crmove`, `crnot`; `db8cyc`, `db10cyc`, `db12cyc` | MDS, XL, X | `rldcl` with mb 0, the one-operand forms of `crxor`, `creqv`, `cror`, `crnor`; the delay hints nothing. `a`, `sub`, `subc`, `subi`, `subic`, `cmp`, `cmpi`, `cmpl`, `cmpli` are the words of `addc`, `subf`, `subfc`, `addi`, `addic` and the word or doubleword compares. Not translated (`isa_differences.json`): `rfi` (differs), and as unknown `sc`, `svca`, `rfid`, `hrfid`, the SLB and TLB instructions, `attn`, `popcntb`, `rac` |
 
 Beside the instructions:
 
@@ -171,6 +172,11 @@ Beside the instructions:
   replaces calls to them with `ppc_setjmp` / `ppc_longjmp` from a per-title config.
 - Each `switch` case is a label of the function: a table entry outside it or on another function's start leaves the
   function out.
+
+- LK sets lr to the next address whether the branch is taken or not. Unknown for a branch not taken: the PEM's text on
+  bc, bclr and bcctr ("If LK = 1, ... is placed into the link register", LR affected if LK = 1) names no condition, its
+  pseudo-code sets LR inside the condition, and no other document is at hand (`isa_differences.json`, "unknown").
+- A conditional call to setjmp or longjmp leaves the function out.
 
 - A branch to another function's start (a tail call, `b` or a conditional branch) becomes that function's translation
   and a return. A branch to the function's own start is a loop.
@@ -216,6 +222,8 @@ Beside the instructions:
 `translated`) has no case in `isa_cases.txt`; `tools/cpu_e2e.py` stops it when a function the translator takes names an
 instruction that is not in that list, or when the two versions of a function differ in their steps or their
 flush-mode changes.
+
+The other special-register moves are not translated, and `isa_differences.json` lists each under `unknown` with its reason: the supervisor SPRs (the titles' code contains `mfmsr` / `mtmsrd`, which are supervisor-level, but no document at hand says whether titles run privileged or lists the SPRs of the console's processor), the SPR names of other processors, the segment register moves and `mtmsr`.
 
 ### The console's results
 
@@ -269,9 +277,12 @@ ReXGlue as expected only when a reference written apart from both (`float_refere
   the titles' paths; a table without one (10 in each title) ends, as the recompilation's, at its first entry past the
   function's end, so an index the title's own logic keeps in a longer table would trap. An entry on a word 0 /
   0xFFFFFFFF traps too, as the recompilation; the ISA runs that word.
-- `mffs` keeps only RN (`mtfsf 255` of 0xF9, then `mffs`: 1; the ISA 0xF9).
-- `stwcx.` / `stdcx.` store whenever the word holds the value in `ctx.reserved`, reservation or not (no `lwarx` before
-  it, or one to another address); the ISA stores only while the reservation holds.
+- No floating-point arithmetic instruction sets an FPSCR status bit (FX, the exception bits, FPRF, FR, FI), and no
+  saturating vector instruction sets VSCR[SAT]: `mffs`, `mcrfs` and `mfvscr` read what the moves wrote. The exception
+  enables, NI and a cleared VSCR[NJ] are kept and not applied.
+- `stwcx.` / `stdcx.` take "no other processor has stored there" from a compare and swap with the value loaded
+  (`any360/xdk/ppc_reservation.h`): a store of the same value back by another thread does not end the reservation,
+  and the thread's own store of another value there does.
 - A section run without the global lock keeps that rule: between its `lwarx` and `stwcx.` another core can change
   the word and put the old value back, and the store then succeeds where the console's fails (ABA). It matters only
   where the word's value is not the whole state the update depends on, such as the head of a lock-free list whose

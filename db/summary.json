@@ -235,13 +235,13 @@
   "used": 518,
   "any360": {
    "native": 943,
-   "uncertain": 36,
-   "todo": 1923,
-   "stub": 55
+   "uncertain": 1497,
+   "todo": 476,
+   "stub": 41
   },
   "proof": {
    "unrecorded": 941,
-   "uncertain": 36
+   "uncertain": 1497
   },
   "reference": {
    "implemented": 517,
@@ -259,10 +259,10 @@
   "total": 1842,
   "used": 400,
   "any360": {
-   "todo": 416,
+   "translated": 689,
    "not_xenon": 761,
-   "translated": 587,
-   "translated_unknown": 78
+   "todo": 208,
+   "translated_unknown": 184
   },
   "reference": {
    "missing": 1345,

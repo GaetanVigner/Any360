@@ -10,10 +10,16 @@
   instruction benchmarks measured statements that gave ReXGlue's results where the console's are others; or a table of
   cpu_flow_bench archived there (cpu_flow_bench*.txt) has a row of its own name with Any360's time: such a row counts
   for that instruction alone, neither for the one it is a form of nor for its forms, except that an alias takes the
-  time of the row that runs its code (`timed_as`): the traps and the time base, when the encoding fixes their TO or TBR
-  field and the translator writes the same statements for both once the operands are the same;
+  time of the row that runs its code (`timed_as`): the traps, the time base and the branches, when the encoding fixes
+  what chooses the code (TO, TBR; LK, BO and BI's bit) and the translator writes the same statements for both once the
+  operands are the same;
 - an id that is another's words under an old or a shorter name (tools/xenon_isa.py, `form`) has what its instruction has
   (a cpu_flow_bench row excepted), once sampled words of it are ones the translator takes;
+- an instruction with the opcode and mask of one the encoding table lists before it, which no word is therefore
+  named by, has what that one has (`shadowed`);
+- the words of lmw and lswi with rA among the registers loaded, invalid forms, are not among a form's samples;
+- an instruction of the manuals none of whose words is named by it (a POWER name or a simplified mnemonic: `sub`, `cmp`)
+  lacks what the ids its words are named as lack (`renamed`);
 - layer/cpu/tests/isa_differences.json lists it neither under "differs" (the translation does not give the console's
   result) nor under "unknown" (no document at hand settles the console's result for some operands).
 
@@ -75,9 +81,31 @@ def differences(text, ids):
                  for part in ('differs', 'unknown'))
 
 
+def loads_base(word):
+    """Whether the word is lmw or lswi with rA among the registers it loads, an invalid form (PEM, chapter 8)."""
+    d, a, b = word >> 21 & 31, word >> 16 & 31, word >> 11 & 31
+    if word >> 26 == 46:
+        return a >= d
+    return word >> 26 == 31 and (word >> 1) & 0x3FF == 597 and (a - d) % 32 < ((b or 32) + 3) // 4 and a != 0
+
+
+def shadowed(rows, ids, processor):
+    """{id: id}: a simplified mnemonic or old name the table lists after an instruction of the same opcode and mask, so
+    that no word is ever named by it."""
+    first, out = {}, {}
+    for row in rows:
+        first.setdefault(row.id, row)
+    for ident, row in first.items():
+        names = {getattr(ppc_encodings.find(rows, w, processor), 'id', None) for w in xenon_isa.samples(row)}
+        other = names.pop() if len(names) == 1 else None
+        if ident in ids and other not in (None, ident) and (first[other].opcode, first[other].mask) == (row.opcode, row.mask):
+            out[ident] = other
+    return out
+
+
 def decodes(row):
     """Whether the translator takes the row's sampled words."""
-    words = xenon_isa.samples(row)
+    words = [w for w in xenon_isa.samples(row) if not loads_base(w)]
     try:
         return bool(words) and all(not illegal(w) and Instruction(0x82000000, w).code for w in words)
     except Unsupported:
@@ -95,10 +123,27 @@ def has_bench(ident, form, instruction_rows, flow_rows):
     return form.get(ident, ident) in instruction_rows or ident in flow_rows
 
 
+def branch_shape(word):
+    """shape() of b, bc, bclr and bcctr: the code is chosen by LK, the BO bits that are not ignored or hints (PEM,
+    BO Operand Encodings) and, when BO tests the CR, the bit of BI within its field; the target, absolute or not, and
+    the CR field are operands."""
+    primary, xo = word >> 26, (word >> 1) & 0x3FF
+    if primary == 18:
+        return primary << 26 | 16 | word & 1, 3
+    bo, bi = (word >> 21) & 31, (word >> 16) & 31
+    kept = 0x14 if bo & 0x14 == 0x14 else 0x16 if bo & 0x10 else 0x1C if bo & 4 else 0x1E
+    tests = not bo & 0x10
+    canonical = primary << 26 | (bo & kept) << 21 | (24 + (bi & 3) if tests else 0) << 16
+    canonical |= (16 if primary == 16 else xo << 1) | word & 1
+    return canonical, kept << 21 | (3 << 16 if tests else 0) | (3 if primary == 16 else 1)
+
+
 def shape(word):
     """(the word's code with its operands replaced by fixed ones, the field that must be fixed for an alias), for the
-    traps and mftb; None for the others, and for the trap on r0, whose immediate is a code."""
+    traps, mftb and branches; None for the others, and for the trap on r0, whose immediate is a code."""
     primary, xo = word >> 26, (word >> 1) & 0x3FF
+    if primary in (16, 18) or primary == 19 and xo in (16, 528):
+        return branch_shape(word)
     if primary in (2, 3):
         return (None if (word >> 16) & 31 == 0 else word & 0xFFE00000 | 3 << 16 | 5), 0x03E00000
     if primary == 31 and xo in (4, 68):
@@ -153,6 +198,20 @@ def flow_times(sdk):
     return flow, timed_as(alias_rows(sdk), ids, flow, words)
 
 
+def renamed(rows, encodings, processor, answers):
+    """{id: the ids its words are named as}, for an instruction of the manuals none of whose words is named by it.
+    `rows` are the ids' own encodings (alias_rows), `encodings` the whole table."""
+    words = {}
+    for row in rows:
+        words.setdefault(row.id, []).extend(xenon_isa.samples(row, 64))
+    out = {}
+    for ident, own in words.items():
+        named = [ppc_encodings.find(encodings, w, processor) for w in own if answers[ident]['answer'] == 'instruction']
+        if named and all(named) and ident not in {row.id for row in named}:
+            out[ident] = {row.id for row in named}
+    return out
+
+
 def lacks(sdk):
     """{id: what keeps it out of the state}, a tuple of 'test', 'bench', 'difference' and 'document'; () for an id in it."""
     ids, _ = coverage.sdk_instructions(sdk)
@@ -171,11 +230,18 @@ def lacks(sdk):
         first.setdefault(row.id, row)
     form = {i: xenon_isa.root(answers, i) for i in set(ids.values())
             if answers[i]['answer'] == 'form' and i not in tested and decodes(first[i])}
-    return {i: tuple(what for what, missing in (('test', form.get(i, i) not in tested),
+    form.update({i: root for i, root in shadowed(rows, {i for i in ids.values() if answers[i]['answer'] == 'instruction'}, processor).items()
+                 if i not in tested})
+    out = {i: tuple(what for what, missing in (('test', form.get(i, i) not in tested),
                                                 ('bench', not (has_bench(i, form, benched, flow) or i in aliases)),
                                                 ('difference', form.get(i, i) in differ),
                                                 ('document', form.get(i, i) in unknown)) if missing)
             for i in set(ids.values())}
+    for i, targets in renamed(alias_rows(sdk), rows, processor, answers).items():
+        own = tuple(what for what in out[i] if what in ('difference', 'document'))
+        found = set(own).union(*(out[t] for t in targets))
+        out[i] = tuple(what for what in ('test', 'bench', 'difference', 'document') if what in found)
+    return out
 
 
 def state_of(missing):

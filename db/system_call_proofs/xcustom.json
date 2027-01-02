@@ -1,0 +1,9 @@
+{
+ "XCustomGetBannerImage": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XCustomSetDynamicActions": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XCustomBroadcastActionEvent": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XCustomGetLastActionPressEx": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XCustomUnregisterDynamicActions": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XCustomGetCurrentGamercard": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XCustomBroadcastGamercardEvent": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]}
+}

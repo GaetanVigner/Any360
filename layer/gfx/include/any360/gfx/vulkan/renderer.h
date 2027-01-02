@@ -258,6 +258,11 @@ Fsr1Constants Fsr1Setup(uint32_t frame_width, uint32_t frame_height, uint32_t im
 
 struct RendererProbe;  // tests: the renderer's private state and functions
 
+// The stall line's words for FinishBatch's step (1 to 11; "" for none): the step, and for the steps that destroy or
+// take a lock the item it is at (from 0) of `items`, and the destroy call in progress (PackDestroy, 0: none) and for
+// how long.
+std::string FinishStepText(uint32_t step, uint32_t item, uint32_t items, uint64_t call, std::chrono::nanoseconds in_call);
+
 class VulkanRenderer : public gfx::Renderer {
   friend struct RendererProbe;
 
@@ -632,7 +637,11 @@ class VulkanRenderer : public gfx::Renderer {
   // (TakeAuditLog, any thread). `what`: the writing path.
   void SetAuditWrites(bool on) { audit_writes_ = on; }
   // Diagnostics: told where the renderer's threads are when a wait for a batch lasts more than 5 s (once a wait).
-  void SetStallLog(std::function<void(const std::string&)> log) { stall_log_ = std::move(log); }
+  // Also where a destruction of more than kSlowDestroy is logged.
+  void SetStallLog(std::function<void(const std::string&)> log) {
+    device_.SetSlowDestroyLog(log);
+    stall_log_ = std::move(log);
+  }
   void AuditWrite(const char* what, uint32_t begin, uint32_t end);
   std::vector<std::string> TakeAuditLog();
   uint32_t ResolveFormatAt(uint32_t base) const {
@@ -1168,7 +1177,11 @@ class VulkanRenderer : public gfx::Renderer {
   std::atomic<uint32_t> finish_step_{0};
   std::atomic<int64_t> complete_since_{0};
   std::atomic<uint64_t> batches_finished_{0};
-  void CompleteAt(uint32_t phase, uint32_t step = 0);
+  // The item of the step now running (retired images, views) and their number, and the destroy or free call the
+  // completion thread is in.
+  std::atomic<uint32_t> finish_item_{0}, finish_items_{0};
+  DestroyProbe destroys_;
+  void CompleteAt(uint32_t phase, uint32_t step = 0, size_t items = 0);
   // guest_watch_, timed: its total, and when the call or Flush's loop of calls running now began (0: none). It takes
   // the runtime's lock.
   void WatchGuest(uint32_t begin, uint32_t end);

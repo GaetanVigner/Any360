@@ -68,9 +68,6 @@ std::vector<uint8_t> XdbfTitleImage(const uint8_t* data, size_t size) {
   return std::vector<uint8_t>(data + image.at, data + image.at + image.size);
 }
 
-namespace {
-
-// The SPA of the executable loaded at `xex_header`: the resource named after `title_id` (address, size), or {0, 0}.
 std::pair<uint32_t, uint32_t> XexSpa(Guest g, uint32_t xex_header, uint32_t title_id) {
   if (!g.base || !xex_header || !title_id) return {};
   // XEX2: the optional headers at +0x18 as (key, value) pairs, their count at +0x14; XEX_HEADER_RESOURCE_INFO
@@ -102,8 +99,6 @@ std::pair<uint32_t, uint32_t> XexSpa(Guest g, uint32_t xex_header, uint32_t titl
   }
   return {};
 }
-
-}  // namespace
 
 std::string XexTitleName(Guest g, uint32_t xex_header, uint32_t title_id) {
   const auto [address, size] = XexSpa(g, xex_header, title_id);

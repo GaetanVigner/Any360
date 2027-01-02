@@ -142,6 +142,11 @@ def unused_words(named):
     return out
 
 
+# The reference recompiler's statements for the words status_words times that it has a builder for.
+REFERENCE_FPSCR = {'mffs': ['ctx.f1.u64 = ctx.fpscr.loadFromHost();'],
+                   'mtfsf': ['ctx.fpscr.storeFromGuest(ctx.f1.u32);']}
+
+
 def status_words():
     """[(mnemonic, word, base registers)]: the multiple and string forms (r29 on, 12 bytes at r4, or r4 + r6), and the
     FPSCR and VSCR forms, the
@@ -151,11 +156,14 @@ def status_words():
     return [('lmw', 0xBBA40000, at), ('stmw', 0xBFA40000, at), ('lswi', 0x7FA464AA, at), ('stswi', 0x7FA465AA, at),
             ('lswx', 0x7E84342A, indexed), ('stswx', 0x7E84352A, indexed), ('mtfsb0', 0xFFC0008C, []),
             ('mtfsb1', 0xFFE0004C, []), ('mtfsfi', 0xFF80210C, []), ('mcrfs', 0xFC9C0080, []),
+            ('mffs', 0xFC20048E, []), ('mtfsf', 0xFDFE0D8E, []),
             ('mfvscr', 0x10600604, []), ('mtvscr', 0x10001E44, []),
             ('dst', 0x7C2432AC, []), ('dstt', 0x7E4432AC, []), ('dstst', 0x7C2432EC, []), ('dststt', 0x7E4432EC, []),
             ('dss', 0x7C20066C, []), ('dssall', 0x7E00066C, []), ('isync', 0x4C00012C, []),
             ('lvlxl128', 0x10C4360B, middle), ('lvrxl128', 0x10A4364F, middle), ('stvrxl128', 0x1344374B, middle),
-            ('stvxl128', 0x13E433CF, indexed), ('lvsl128', 0x10C4300B, middle), ('lvsr128', 0x1084304F, middle)]
+            ('stvxl128', 0x13E433CF, indexed), ('lvsl128', 0x10C4300B, middle), ('lvsr128', 0x1084304F, middle),
+            ('lvlxl', 0x7C84360E, middle), ('lvrxl', 0x7CA4364E, middle), ('stvlxl', 0x7D24370E, middle),
+            ('stvrxl', 0x7C64374E, middle), ('dcbfl', 0x7C2430AC, middle), ('icbi', 0x7C0437AC, middle)]
 
 
 def ours(word):
@@ -222,7 +230,7 @@ def rows():
     for mnemonic, word in unused_words(named):
         out.append((mnemonic, word, [], {'rexglue': None, 'any360': ours(word), 'hand': hand(mnemonic, word)}))
     for mnemonic, word, bases in status_words():
-        out.append((mnemonic, word, bases, {'rexglue': None, 'any360': ours(word), 'hand': None}))
+        out.append((mnemonic, word, bases, {'rexglue': REFERENCE_FPSCR.get(mnemonic), 'any360': ours(word), 'hand': None}))
     return out
 
 

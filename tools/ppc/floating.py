@@ -4,6 +4,8 @@ mode's moves (mffs, mtfsf). Where ReXGlue's result is not the console's, the sta
 from ppc import common
 from ppc.common import Unsupported, ea, eax, s16, update
 
+STATUS = 'any360::xdk::ppc_status'
+
 # (primary opcode, extended opcode): the function of any360/xdk/ppc_console.h and its operands.
 CONSOLE = {
     (63, 21): ('Fadd', 'ab'), (63, 20): ('Fsub', 'ab'), (63, 25): ('Fmul', 'ac'), (63, 18): ('Fdiv', 'ab'),
@@ -61,15 +63,22 @@ def decode(instr):
         instr.fpu = True
         return update(ra, rd, ea(ra, s16(imm)), FLOAT_UPDATES[op].format(f=rd, ea='ea', single=stored_single(rd)), False)
     if op == 63 and (w >> 1) & 0x3FF == 583 and not rc and not w & 0x001FF800:
-        return [f'ctx.f{rd}.u64 = ctx.fpscr.loadFromHost();']
+        if common.REFERENCE_RULES:
+            return [f'ctx.f{rd}.u64 = ctx.fpscr.loadFromHost();']
+        return [f'ctx.f{rd}.u64 = {STATUS}::ReadFpscr(ctx.fpscr.loadFromHost());']
     if op == 63 and (w >> 1) & 0x3FF == 711 and not rc and not w & 0x02010000:
         fields = (w >> 17) & 0xFF
         if fields == 0xFF:
-            return [f'ctx.fpscr.storeFromGuest(ctx.f{rb}.u32);']
+            if common.REFERENCE_RULES:
+                return [f'ctx.fpscr.storeFromGuest(ctx.f{rb}.u32);']
+            return [f'ctx.fpscr.storeFromGuest({STATUS}::WriteFpscr(0u, ctx.f{rb}.u32, 0xFFFFFFFFu));']
         # FM's bit i (from the left) is the word's 4-bit field i; ReXGlue reads FM from the other end.
         mask = sum(0xF << (4 * j) for j in range(8) if fields & (1 << (7 - j if common.REFERENCE_RULES else j)))
-        return [f'ctx.fpscr.storeFromGuest((ctx.fpscr.loadFromHost() & 0x{~mask & 0xFFFFFFFF:08X}u) | '
-                f'(ctx.f{rb}.u32 & 0x{mask:08X}u));']
+        if common.REFERENCE_RULES:
+            return [f'ctx.fpscr.storeFromGuest((ctx.fpscr.loadFromHost() & 0x{~mask & 0xFFFFFFFF:08X}u) | '
+                    f'(ctx.f{rb}.u32 & 0x{mask:08X}u));']
+        return [f'ctx.fpscr.storeFromGuest({STATUS}::WriteFpscr(ctx.fpscr.loadFromHost(), ctx.f{rb}.u32, '
+                f'0x{mask:08X}u));']
     if op == 59 and not rc:
         code = decode_rest(instr, rd, ra, rb, (w >> 6) & 31, (w >> 1) & 31, True)
         if code is not None:

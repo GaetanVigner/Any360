@@ -2,6 +2,7 @@
 
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/threading_inline.h"
 #include "any360/sys/time_base.h"
 
 #include <algorithm>
@@ -25,9 +26,8 @@ namespace any360::sys {
 
 namespace {
 
-constexpr uint32_t kPcrIrql = 0x18, kPcrDpcProcessType = 0xC, kPrcbCurrentThread = 0x100,
-                   kPrcbDpcActive = 0x100 + 0x50;
-constexpr uint32_t kThreadTls = 0x68, kThreadProcessType = 0x73, kThreadProcess = 0x84, kThreadApcDisable = 0xB0;
+constexpr uint32_t kPcrIrql = 0x18, kPcrDpcProcessType = 0xC, kPrcbDpcActive = 0x100 + 0x50;
+constexpr uint32_t kThreadProcessType = 0x73, kThreadProcess = 0x84, kThreadApcDisable = 0xB0;
 constexpr uint32_t kProcessType = 0x2F, kProcessTlsBitmap = 0x30;
 constexpr uint32_t kCsLockCount = 0x10, kCsRecursion = 0x14, kCsOwner = 0x18;
 constexpr uint8_t kIrqlDispatch = 2;
@@ -41,7 +41,7 @@ std::atomic<int32_t>& LockCount(Guest g, uint32_t cs) {
   return *reinterpret_cast<std::atomic<int32_t>*>(g.host(cs + kCsLockCount));
 }
 
-uint32_t CurrentThread(Guest g, uint32_t pcr) { return g.Load32(pcr + kPrcbCurrentThread); }
+uint32_t CurrentThread(Guest g, uint32_t pcr) { return g.Load32(pcr + kPcrCurrentThread); }
 
 uint32_t BigEndian(uint32_t v) { return std::byteswap(v); }
 
@@ -258,13 +258,12 @@ uint32_t KeTlsFree(Guest g, uint32_t pcr, uint32_t slot) {
 }
 
 uint32_t KeTlsGetValue(Guest g, uint32_t pcr, uint32_t slot) {
-  if (slot * 4 > Threads().tls_bytes()) return 0;
-  return g.Load32(g.Load32(CurrentThread(g, pcr) + kThreadTls) + slot * 4);
+  return ReadTlsSlot(g, pcr, slot, Threads().tls_bytes());
 }
 
 uint32_t KeTlsSetValue(Guest g, uint32_t pcr, uint32_t slot, uint32_t value) {
   if (slot * 4 >= Threads().tls_bytes()) return 0;
-  g.Store32(g.Load32(CurrentThread(g, pcr) + kThreadTls) + slot * 4, value);
+  g.Store32(g.Load32(CurrentThread(g, pcr) + kKthreadTlsSlots) + slot * 4, value);
   return 1;
 }
 
@@ -392,7 +391,7 @@ void ExAcquireReadWriteLockExclusive(Guest g, uint32_t pcr, uint32_t lock) {
   }
   Add(g, lock + kRwWritersWaiting, 1);
   KfReleaseSpinLock(g, pcr, lock + kRwSpinLock, irql);
-  Objects().WaitForObject(g, lock + kRwWriterEvent, g.Load32(pcr + kPrcbCurrentThread), nullptr);
+  Objects().WaitForObject(g, lock + kRwWriterEvent, g.Load32(pcr + kPcrCurrentThread), nullptr);
 }
 
 uint32_t ExTryToAcquireReadWriteLockExclusive(Guest g, uint32_t pcr, uint32_t lock) {
@@ -414,7 +413,7 @@ void ExAcquireReadWriteLockShared(Guest g, uint32_t pcr, uint32_t lock) {
   }
   Add(g, lock + kRwReadersWaiting, 1);
   KfReleaseSpinLock(g, pcr, lock + kRwSpinLock, irql);
-  Objects().WaitForObject(g, lock + kRwReaderSemaphore, g.Load32(pcr + kPrcbCurrentThread), nullptr);
+  Objects().WaitForObject(g, lock + kRwReaderSemaphore, g.Load32(pcr + kPcrCurrentThread), nullptr);
 }
 
 uint32_t ExTryToAcquireReadWriteLockShared(Guest g, uint32_t pcr, uint32_t lock) {

@@ -1,0 +1,86 @@
+xam_abi_bench: process affinity mask 0xFF
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+setup call
+setup call
+setup listeners
+setup call
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+setup network 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+setup network 1
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 56845
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000018 listen 0, event F800001C
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F8000010
+any360::sys: xam: message 0x000B0010 to app 0xFB: XSessionCreate: no source for the console's answer, kept as before
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+row (ABI floor)
+  (ABI floor)                          |       1.65 |       1.66       0.0    0.00 |      1.0x
+row (bound: clock read)
+  (bound: clock read)                  |      18.02 |      17.62       0.0    0.00 |      1.0x
+row (bound: lock + unlock)
+  (bound: lock + unlock)               |       6.84 |       6.84       0.0    0.00 |      1.0x
+row (bound: zero 4 KB)
+  (bound: zero 4 KB)                   |      28.18 |      28.25       0.0    0.00 |      1.0x
+row (bound: package exists)
+  (bound: package exists)              |    5059.90 |    5209.33       0.0    0.00 |      1.0x
+row (bound: exists + create folder)
+  (bound: exists + create folder)      |  252927.42 |  248954.76     176.0    1.00 |      1.0x
+row (bound: socket + no UDP reset + closesocket)
+  (bound: socket + no UDP reset + closesocket) |   11683.93 |   11346.52       0.0    0.00 |      1.0x
+row (bound: setsockopt)
+  (bound: setsockopt)                  |     379.25 |     375.34       0.0    0.00 |      1.0x
+row (bound: ioctlsocket)
+  (bound: ioctlsocket)                 |     406.36 |     410.78       0.0    0.00 |      1.0x
+row (bound: select)
+  (bound: select)                      |     979.52 |     952.29       0.0    0.00 |      1.0x
+row (bound: getsockname)
+  (bound: getsockname)                 |    1088.84 |    1088.06       0.0    0.00 |      1.0x
+row (bound: sendto + recvfrom)
+  (bound: sendto + recvfrom)           |    4946.72 |    4803.90       0.0    0.00 |      1.0x
+row (bound: connect)
+  (bound: connect)                     |    2077.72 |    2099.97       0.0    0.00 |      1.0x
+row XMsgInProcessCall XFriendsCreateEnumerator
+any360::sys: xam: message 0x00058020 to app 0xFC: XFriendsCreateEnumerator: no source for the console's answer, kept as before
+  XMsgInProcessCall XFriendsCreateEnumerator |       4.97 |       7.86       0.0    0.00 |      0.6x
+row (bound: getsockopt)
+  (bound: getsockopt)                  |      27.66 |      27.95       0.0    0.00 |      1.0x
+row (bound: listen)
+  (bound: listen)                      |      23.16 |      24.73       0.0    0.00 |      0.9x
+row (bound: shutdown)
+  (bound: shutdown)                    |     400.64 |     405.02       0.0    0.00 |      1.0x
+row XFriendsCreateEnumerator (0x58020)
+  XFriendsCreateEnumerator (0x58020)   |       4.97 |       7.91       0.0    0.00 |      0.6x
+row XFriendsCreateEnumerator (0x58020), 0 friends
+any360::sys: xam: XFriendsCreateEnumerator with no friend to list: an enumerator of no friend
+  XFriendsCreateEnumerator (0x58020), 0 friends |          - |      91.41       0.0    0.00 |         -
+row XFriendsCreateEnumerator (0x58020), 50 friends + close
+  XFriendsCreateEnumerator (0x58020), 50 friends + close |          - |    2478.95   17160.0   62.00 |         -
+xam_abi_bench: against the (ABI floor), 1.45 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       1.65 |       1.66 |     88 |      1.1x | =
+  (bound: clock read)                  |      18.02 |      17.62 |      8 |     12.4x | r3 7887288C/78872AE4
+  (bound: lock + unlock)               |       6.84 |       6.84 |     21 |      4.7x | =
+  (bound: zero 4 KB)                   |      28.18 |      28.25 |      5 |     19.4x | =
+  (bound: package exists)              |    5059.90 |    5209.33 |      0 |   3487.2x | =
+  (bound: exists + create folder)      |  252927.42 |  248954.76 |      0 | 174312.5x | =
+  (bound: socket + no UDP reset + closesocket) |   11683.93 |   11346.52 |      0 |   8052.3x | =
+  (bound: setsockopt)                  |     379.25 |     375.34 |      0 |    261.4x | =
+  (bound: ioctlsocket)                 |     406.36 |     410.78 |      0 |    280.1x | =
+  (bound: select)                      |     979.52 |     952.29 |      0 |    675.1x | =
+  (bound: getsockname)                 |    1088.84 |    1088.06 |      0 |    750.4x | =
+  (bound: sendto + recvfrom)           |    4946.72 |    4803.90 |      0 |   3409.2x | =
+  (bound: connect)                     |    2077.72 |    2099.97 |      0 |   1431.9x | =
+  XMsgInProcessCall XFriendsCreateEnumerator |       4.97 |       7.86 |     18 |      3.4x | r3 80070490/80004005
+  (bound: getsockopt)                  |      27.66 |      27.95 |      5 |     19.1x | =
+  (bound: listen)                      |      23.16 |      24.73 |      6 |     16.0x | =
+  (bound: shutdown)                    |     400.64 |     405.02 |      0 |    276.1x | =
+  XFriendsCreateEnumerator (0x58020)   |       4.97 |       7.91 |     18 |      3.4x | r3 80070490/80004005
+  XFriendsCreateEnumerator (0x58020), 0 friends |       0.00 |      91.41 |      2 |      0.0x | -
+  XFriendsCreateEnumerator (0x58020), 50 friends + close |       0.00 |    2478.95 |      0 |      0.0x | -
+xam_abi_bench: Any360 allocated per call 120.30 B in 0.4348 allocations over 1308700 timed calls
+xam_abi_bench: done

@@ -1,0 +1,8 @@
+{
+ "NetDll_XHttpOpenRequestUsingMemory": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; returns 0 (a null handle, as WinHTTP request handles fail; no console source), nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "NetDll_XHttpCrackUrlW": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; returns 0 (FALSE, as the WinHTTP call of the same name fails; no console source), nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "NetDll_XHttpCreateUrl": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; returns 0 (FALSE, as the WinHTTP call of the same name fails; no console source), nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "NetDll_XHttpCreateUrlW": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; returns 0 (FALSE, as the WinHTTP call of the same name fails; no console source), nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "NetDll_XHttpResetPerfCounters": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "NetDll_XHttpGetPerfCounters": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]}
+}

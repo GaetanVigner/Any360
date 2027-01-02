@@ -866,14 +866,14 @@ set(HOST_XMEM_CONTEXT_BUILDS "gta4 829A4490 829A4440 0x8218BF20 0x8218C018")
     # Guest DLL modules' imports (module_imports.h): a stand-in module library with the forwarders, and a stand-in
     # title exporting the table; every name lands on the executable's, and what a forwarded call costs.
     add_library(host_module_imports_module SHARED tests/host_module_imports_module.cpp src/module_forward.cpp)
-    target_include_directories(host_module_imports_module PRIVATE include)
+    target_include_directories(host_module_imports_module PRIVATE include ../../sys/include)
     target_include_directories(host_module_imports_module SYSTEM PRIVATE
                                $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_INCLUDE_DIRECTORIES>)
     target_link_libraries(host_module_imports_module PRIVATE "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib")
     target_compile_options(host_module_imports_module PRIVATE -Wall -Wextra)
     target_compile_definitions(host_module_imports_module PRIVATE $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_COMPILE_DEFINITIONS>)
     add_executable(host_module_imports_tests tests/host_module_imports_tests.cpp src/module_exports.cpp)
-    target_include_directories(host_module_imports_tests PRIVATE include)
+    target_include_directories(host_module_imports_tests PRIVATE include ../../sys/include)
     target_include_directories(host_module_imports_tests SYSTEM PRIVATE
                                $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_INCLUDE_DIRECTORIES>)
     set_target_properties(host_module_imports_tests PROPERTIES ENABLE_EXPORTS ON)

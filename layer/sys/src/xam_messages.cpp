@@ -4,11 +4,17 @@
 #include <atomic>
 #include <cstdio>
 #include <iterator>
+#include <map>
 #include <mutex>
 #include <vector>
 
+#include "any360/sys/online.h"
+#include "any360/sys/online_friends.h"
 #include "any360/sys/online_search.h"
+#include "any360/sys/online_stats.h"
 #include "any360/sys/sessions.h"
+#include "any360/sys/title_name.h"
+#include "any360/sys/xam.h"
 
 namespace any360::sys::xmsg {
 namespace {
@@ -17,6 +23,12 @@ namespace {
 template <uint32_t (Sessions::*call)(Guest, uint32_t, uint32_t)>
 uint32_t Session(Guest g, uint32_t buffer, uint32_t length) {
   return (LocalSessions().*call)(g, buffer, length);
+}
+
+// A session search: the online directory's adverts of the running title (online_search.h).
+template <uint32_t (*call)(Guest, uint32_t, uint32_t, const online::Directory&, uint32_t)>
+uint32_t Matchmaking(Guest g, uint32_t buffer, uint32_t length) {
+  return call(g, buffer, length, *online::Online().directory, XamState().TitleId(g));
 }
 
 // Named XUserMuteListQuery from the shape of its arguments alone (user, XUID and the BOOL the answer goes to, which
@@ -45,9 +57,9 @@ uint32_t NoRegistrants(Guest g, uint32_t buffer, uint32_t length) {
   return kHrSuccess;
 }
 
-// XUserReadStats, 28 bytes: the specs' count at +12 and address at +16 (136 bytes each, the view id first), the
-// results' size at +20 and address at +24. Each view asked for is answered with no rows: XUSER_STATS_READ_RESULTS {count,
-// views}, the views (16 bytes: id, total rows, rows, row address) after it.
+// XUserReadStats with no stats store, 28 bytes: the specs' count at +12 and address at +16 (136 bytes each, the view id
+// first), the results' size at +20 and address at +24. Each view asked for is answered with no rows:
+// XUSER_STATS_READ_RESULTS {count, views}, the views (16 bytes: id, total rows, rows, row address) after it.
 uint32_t NoStats(Guest g, uint32_t buffer, uint32_t length) {
   if (!buffer || length != 28) return kHrSuccess;
   const uint32_t count = g.Load32(buffer + 12), specs = g.Load32(buffer + 16), size = g.Load32(buffer + 20),
@@ -69,6 +81,63 @@ uint32_t NoStats(Guest g, uint32_t buffer, uint32_t length) {
     for (uint32_t at = 4; at < 16; at += 4) g.Store32(view + at, 0);
   }
   return kHrSuccess;
+}
+
+// The running title and the local profile.
+online::StatsConsole Console(Guest g) {
+  const TitleSettings& title = XamState().title();
+  return {XamState().TitleId(g), title.xuid, title.gamertag};
+}
+
+// The stats views of a title's SPA, parsed once the title's SPA is found; empty (not kept) while it is not.
+online::StatsViews TitleViews(Guest g, uint32_t title_id) {
+  static std::mutex mutex;
+  static std::map<uint32_t, online::StatsViews> parsed;
+  {
+    std::lock_guard lock(mutex);
+    if (const auto found = parsed.find(title_id); found != parsed.end()) return found->second;
+  }
+  const auto [address, size] = XexSpa(g, XamState().title().xex_header, title_id);
+  if (!size) return {};
+  online::StatsViews views = online::ParseStatsViews(g.host(address), size);
+  std::lock_guard lock(mutex);
+  return parsed.try_emplace(title_id, std::move(views)).first->second;
+}
+
+// The statistics messages over the console's stats store (online_stats.h); with none, the answers of a console that
+// keeps no stats: no rows, the rest accepted.
+uint32_t ReadStats(Guest g, uint32_t buffer, uint32_t length) {
+  online::Stats* stats = online::Online().stats;
+  return stats ? online::ReadStats(g, buffer, length, *stats, Console(g)) : NoStats(g, buffer, length);
+}
+uint32_t WriteStats(Guest g, uint32_t buffer, uint32_t length) {
+  online::Stats* stats = online::Online().stats;
+  if (!stats) return kHrSuccess;
+  const online::StatsConsole console = Console(g);
+  return online::WriteStats(g, buffer, length, *stats, TitleViews(g, console.title_id), console);
+}
+uint32_t ResetStatsView(Guest g, uint32_t buffer, uint32_t length) {
+  online::Stats* stats = online::Online().stats;
+  return stats ? online::ResetStatsView(g, buffer, length, *stats, Console(g)) : kHrSuccess;
+}
+uint32_t ModifySkill(Guest g, uint32_t buffer, uint32_t length) {
+  return online::Online().stats ? online::ModifySkill(g, buffer, length) : kHrSuccess;
+}
+
+// The friends and invite messages over the console's friends source (online_friends.h); with none, E_FAIL.
+uint32_t FriendsEnumerator(Guest g, uint32_t buffer, uint32_t length) {
+  const online::Friends* friends = online::Online().friends;
+  if (!friends) return Fail(g, buffer, length);
+  return online::FriendsCreateEnumerator(
+      g, buffer, length, *friends,
+      [](Guest guest, uint32_t item_size, uint32_t per_call, std::vector<std::vector<uint8_t>> items) {
+        return XamState().CreateEnumerator(guest, item_size, per_call, std::move(items));
+      });
+}
+uint32_t AcceptedInvite(Guest g, uint32_t buffer, uint32_t length) {
+  online::Friends* friends = online::Online().friends;
+  return friends ? online::InviteGetAcceptedInfo(g, buffer, length, *friends, XamState().title().xuid)
+                 : Fail(g, buffer, length);
 }
 
 }  // namespace
@@ -106,18 +175,18 @@ constexpr Message kXgi[] = {
     {0xB0013, Session<&Sessions::Leave>, "XSessionLeave"},
     {0xB0014, Session<&Sessions::Start>, "XSessionStart"},
     {0xB0015, Session<&Sessions::End>, "XSessionEnd"},
-    {0xB0016, Accept, "XSessionSearch"},
+    {0xB0016, Matchmaking<online::Search>, "XSessionSearch"},
     {0xB0018, Session<&Sessions::Modify>, "XSessionModify"},
     {0xB0019, Accept, "XSessionGetInvitationData"},
     {0xB001A, NoRegistrants, "XSessionArbitrationRegister"},
-    {0xB001B, online::EmptySearchById, "XSessionSearchByID"},
-    {0xB001C, online::EmptySearchEx, "XSessionSearchEx"},
+    {0xB001B, Matchmaking<online::SearchById>, "XSessionSearchByID"},
+    {0xB001C, Matchmaking<online::SearchEx>, "XSessionSearchEx"},
     {0xB001D, Session<&Sessions::GetDetails>, "XSessionGetDetails"},
     {0xB001E, Session<&Sessions::MigrateHost>, "XSessionMigrateHost"},
-    {0xB001F, Accept, "XSessionModifySkill"},
-    {0xB0020, Accept, "XUserResetStatsView"},
-    {0xB0021, NoStats, "XUserReadStats"},
-    {0xB0025, Accept, "XSessionWriteStats"},
+    {0xB001F, ModifySkill, "XSessionModifySkill"},
+    {0xB0020, ResetStatsView, "XUserResetStatsView"},
+    {0xB0021, ReadStats, "XUserReadStats"},
+    {0xB0025, WriteStats, "XSessionWriteStats"},
     {0xB0026, Accept, "XSessionFlushStats"},
     {0xB003D, Accept, "XUserGetANID"},
     {0xB0060, Accept, "XSessionSearchByIds"},
@@ -130,8 +199,8 @@ constexpr Message kLiveBase[] = {
     {0x58006, WriteOne, "XOnlineGetNatType"},  // 1: XONLINE_NAT_OPEN
     {0x58007, ConnectionInvalid, "XOnlineGetServiceInfo"},
     {0x5800E, NotMuted, "XUserMuteListQuery"},
-    {0x58020, Fail, "XFriendsCreateEnumerator"},
-    {0x58023, Fail, "XInviteGetAcceptedInfo"},
+    {0x58020, FriendsEnumerator, "XFriendsCreateEnumerator"},
+    {0x58023, AcceptedInvite, "XInviteGetAcceptedInfo"},
     {0x58037, Accept, "XPresenceInitialize"},
     {0x58046, Accept, "XLiveBase 0x58046"},
 };

@@ -55,6 +55,9 @@ def decode_x(instr):
         return [f'ctx.r{rd}.u64 = ANY360_CPU_QUERY_TIMEBASE(){" >> 32" if tbr == 269 else ""};']
     if xo in (339, 467):
         spr = ((w >> 16) & 31) | (((w >> 11) & 31) << 5)
+        if spr == 256:  # VRSAVE
+            return [f'ctx.r{rd}.u64 = any360::xdk::ppc_status::ReadVrsave();' if xo == 339 else
+                    f'any360::xdk::ppc_status::t_vrsave = ctx.r{rd}.u32;']
         name = {8: 'lr', 9: 'ctr'}.get(spr)
         if not name:
             raise Unsupported(f'spr {spr}')

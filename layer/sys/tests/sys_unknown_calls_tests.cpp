@@ -1,4 +1,4 @@
-// Every call of unknown_calls.inc through its PowerPC adapter: the value it returns, no guest page touched (read or
+// Every call of unknown_calls.inc through its PowerPC adapter: the value it returns or r3 left as passed, no guest page touched (read or
 // written), one log line a run naming it, and no host allocation once that line is written. The reference runtime is not
 // run, only linked for the context's type.
 #include <rex/ppc.h>
@@ -32,13 +32,16 @@ int g_failures = 0;
 
 struct Unknown {
   const char* name;
+  bool keeps;  // r3 is left as passed; `code` is unused
   uint32_t code;
 };
 
 const Unknown kCalls[] = {
-#define ANY360_UNKNOWN_CALL(name, code, family) {#name, code},
+#define ANY360_UNKNOWN_CALL(name, code, family) {#name, false, code},
+#define ANY360_UNKNOWN_KEEP(name, family) {#name, true, 0},
 #include "any360/sys/unknown_calls.inc"
 #undef ANY360_UNKNOWN_CALL
+#undef ANY360_UNKNOWN_KEEP
 };
 
 // Guest addresses nothing else touches: the arguments point into [kArguments, kArguments + kWatched), the stack pointer
@@ -56,7 +59,7 @@ Function Export(const char* name) {
   return nullptr;
 }
 
-uint32_t Call(Function f, std::initializer_list<uint64_t> args) {
+uint64_t Call(Function f, std::initializer_list<uint64_t> args) {
   PPCContext ctx{};
   ctx.fpscr.InitHost();
   PPCRegister* regs[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
@@ -64,7 +67,7 @@ uint32_t Call(Function f, std::initializer_list<uint64_t> args) {
   for (const uint64_t a : args) regs[i++]->u64 = a;
   ctx.r1.u64 = kArguments + 0x8000;
   f(ctx, g_base);
-  return ctx.r3.u32;
+  return ctx.r3.u64;
 }
 
 // A guest page no load or store has reached: the test's guest memory commits a page on its first touch.
@@ -91,17 +94,18 @@ int main() {
     const Function f = Export(call.name);
     CHECK(f != nullptr, call.name);
     if (!f) continue;
+    const auto expected = [&call](uint64_t r3) -> uint64_t { return call.keeps ? r3 : call.code; };
     lines.clear();
-    CHECK(Call(f, {1, p, p + 0x100, p + 0x200, p + 0x300, p + 0x400, p + 0x500, p + 0x600}) == call.code, call.name);
-    CHECK(Call(f, {0, 0, 0, 0, 0, 0, 0, 0}) == call.code, call.name);
+    CHECK(Call(f, {1, p, p + 0x100, p + 0x200, p + 0x300, p + 0x400, p + 0x500, p + 0x600}) == expected(1), call.name);
+    CHECK(Call(f, {0, 0, 0, 0, 0, 0, 0, 0}) == expected(0), call.name);
     CHECK(Call(f, {~0ull, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF}) ==
-              call.code,
+              expected(~0ull),
           call.name);
     CHECK(lines.size() == 1, call.name);
     CHECK(lines.size() == 1 && lines[0].rfind(std::string(call.name) + ": behaviour unknown, nothing done, ", 0) == 0,
           call.name);
     const any360::sys::AllocCounts before = any360::sys::ThreadAllocations();
-    CHECK(Call(f, {1, p, 4}) == call.code, call.name);
+    CHECK(Call(f, {1, p, 4}) == expected(1), call.name);
     CHECK(any360::sys::ThreadAllocations().count == before.count, call.name);
   }
   CHECK(Untouched(kArguments, kWatched), "arguments");

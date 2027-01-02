@@ -453,6 +453,11 @@ any360::gfx and on ReXGlue's own Vulkan backend alike, never on its Direct3D 12 
   derivatives did, and the change held 10 minutes where six runs before had frozen in 1 to 5.
 - **Shared memory addresses are taken modulo 512 MB** (a vertex fetch or memexport past the buffer is undefined in
   Vulkan; Direct3D reads 0).
+- **Stall line and slow destructions**: a wait of more than 5 s for a batch logs where the completion thread is. In
+  `FinishBatch` the step after the write-backs is split into staging, retired images, retired views, sample pool and
+  actions' queue; the line gives the image or view it is at, and the destroy or free call in progress (or a wait for a
+  lock around it) with its object's size and how long it has run. A destroy or free call of a buffer, image or view that
+  takes more than 100 ms, on any thread, is logged with its size and duration. The renderer's and the cache's teardown views are not covered.
 - **Diagnostic**: `ANY360_GPU_CHECKPOINTS=1` marks every draw for the GPU (`VK_NV_device_diagnostic_checkpoints`,
   else `VK_AMD_buffer_marker`: the marker written at the top and the bottom of the pipe into uncached host memory,
   `VK_AMD_device_coherent_memory` where offered); after a lost device, and as soon as a batch is not finished after

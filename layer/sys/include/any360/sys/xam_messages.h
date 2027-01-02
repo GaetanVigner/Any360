@@ -3,10 +3,11 @@
 // per app, one row per message id. A row's handler writes the message's outputs and returns its X_HRESULT.
 //
 // - XSessionCreate, Delete, Join, Leave, Start, End, Modify and GetDetails: the local session table (sessions.h).
-// - XSessionSearchByID and XSessionSearchEx: an empty result (online_search.h).
-// - Accept: success, nothing written (XSessionSearch, arbitration, stats, contexts, the music player, presence).
-// - XLiveBaseGetLogonId and XOnlineGetNatType write 1 at the buffer; XOnlineGetServiceInfo answers 0x80151802;
-//   XFriendsCreateEnumerator and XInviteGetAcceptedInfo answer E_FAIL.
+// - XSessionSearch, SearchEx and SearchByID: the online directory's sessions of the running title (online_search.h).
+// - Accept: success, nothing written (arbitration, stats, contexts, the music player, presence).
+// - XLiveBaseGetLogonId and XOnlineGetNatType write 1 at the buffer; XOnlineGetServiceInfo answers 0x80151802.
+// - XFriendsCreateEnumerator and XInviteGetAcceptedInfo: the console's friends source (online_friends.h); E_FAIL while
+//   there is none.
 // - Where no source gives the console's answer to an XSession, XUser, XLive, XOnline, XFriends or XInvite row, one log
 //   line for the app and id says so.
 // - An id no row names, of a known app: E_FAIL, and one log line for the app and id.

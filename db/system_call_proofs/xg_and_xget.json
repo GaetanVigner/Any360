@@ -1,0 +1,9 @@
+{
+ "XGetOverlappedResult": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XGetDisplaySize": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XGetSSLCertBypassEnabled": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XGSetTextureHeader": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XGGetTextureDesc": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XGOffsetResourceAddress": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "XGSetTextureHeaderEx": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]}
+}

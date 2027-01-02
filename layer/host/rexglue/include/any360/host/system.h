@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "any360/host/rexglue.h"
+#include "any360/sys/threading_inline.h"
 
 namespace rex::runtime {
 class FunctionDispatcher;
@@ -183,6 +184,25 @@ uint32_t BoundExportThunk(::rex::runtime::FunctionDispatcher& dispatcher, const 
     ::any360::host::rexglue::CallSystemExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
                                               ctx, base);                                                                \
   }                                                                                                                \
+  ANY360_REXGLUE_REGISTER_EXPORT(name)
+
+// KeTlsGetValue (ctx.r13 the PCR, ctx.r3 the slot and the result): with its group called directly and the TLS bound
+// published, the override reads the slot itself (threading_inline.h); any360_<name> is its route otherwise.
+#define ANY360_REXGLUE_BIND_TLS_GET(name, group)                                                                    \
+  extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                    \
+  extern "C" void __imp__##name(PPCContext& __restrict ctx, uint8_t* base) {                                        \
+    if (::any360::host::rexglue::DirectCall(::any360::host::rexglue::SysGroup::group)) [[likely]] {                 \
+      const uint32_t tls_bytes = ::any360::sys::published_tls_bytes.load(std::memory_order_relaxed);                \
+      if (tls_bytes != ::any360::sys::kTlsBytesUnpublished) [[likely]] {                                            \
+        ctx.r3.u64 = ::any360::sys::ReadTlsSlot({base}, ctx.r13.u32, ctx.r3.u32, tls_bytes);                       \
+        return;                                                                                                     \
+      }                                                                                                             \
+    }                                                                                                               \
+    static const ::any360::host::rexglue::GuestFunction reference =                                                 \
+        ::any360::host::rexglue::ReferenceExport("__imp__" #name);                                                  \
+    ::any360::host::rexglue::CallSystemExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
+                                              ctx, base);                                                           \
+  }                                                                                                                 \
   ANY360_REXGLUE_REGISTER_EXPORT(name)
 
 // The title's own mftb: its recompiled code calls the runtime's guest clock (REX_QUERY_TIMEBASE), which this definition

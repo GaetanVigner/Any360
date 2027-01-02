@@ -1,0 +1,8 @@
+cpu_instruction_bench: ns an instruction, registers in the context, x86-64-v3, 101 interleaved runs; median (lowest); speed = ReXGlue / Any360, medians
+  instruction            |          ReXGlue |           Any360 |             hand |   speed | Any360 bytes / allocations a 128 000
+  mtfsb0 (one)           |                - |    9.725 (9.613) |                - |   0.00x | 0 / 0
+  mtfsb1 (one)           |                - |    9.868 (9.731) |                - |   0.00x | 0 / 0
+  mtfsfi (one)           |                - |    1.772 (1.751) |                - |   0.00x | 0 / 0
+  mcrfs (one)            |                - |    7.944 (7.859) |                - |   0.00x | 0 / 0
+  mffs (one)             |                - |    5.906 (5.853) |                - |   0.00x | 0 / 0
+  mtfsf (one)            |                - |    1.784 (1.747) |                - |   0.00x | 0 / 0

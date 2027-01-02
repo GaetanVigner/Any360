@@ -5,6 +5,7 @@
 //   - an Any360 adapter called directly (any360_<name>), and the same call through the title's override
 //     (`__imp__<name>` of system_exports.inc) with its group on: the override's own cost is the difference;
 //   - the runtime's export (ReXGlue's `__imp__<name>`), and the override with the group off (the runtime through it);
+//   - KeTlsGetValue: the export reached through DirectCall, and the override that reads the slot itself;
 //   - a translated function's import call (any360::cpu::CallImport), against its export called directly.
 // Each row prints nanoseconds and core cycles a call (fastest of the runs; cycles from a calibrated chain of dependent
 // adds) and the host heap a call (bytes, allocations).
@@ -38,6 +39,7 @@
 #include "any360/host/system.h"
 #include "any360/sys/alloc_meter.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/threading_inline.h"
 #include "any360/host/system_exports.inc"
 
 extern "C" void any360_KeQueryPerformanceFrequency(PPCContext& ctx, uint8_t* base);
@@ -76,6 +78,12 @@ int CheckPin() {
 [[gnu::noinline]] void Empty(PPCContext&, uint8_t*) { asm volatile(""); }
 
 Function g_reference_frequency = nullptr;
+
+// The shape of an ANY360_REXGLUE_BIND_SYSTEM override with its group on: DirectCall, then the export.
+[[gnu::noinline]] void ExportedTlsGet(PPCContext& ctx, uint8_t* base) {
+  if (DirectCall(SysGroup::kThreads)) [[likely]] return any360_KeTlsGetValue(ctx, base);
+  std::abort();
+}
 
 // A `bl` to an import thunk as each side's translated code makes it: the link register set, then the call. The
 // recompilation calls the thunk's function, which calls the runtime's export through the import table; Any360's
@@ -207,6 +215,25 @@ void Entry(PPCContext& ctx, uint8_t* base) {
     }
   } else {
     std::printf("host_abi_bench: the runtime has no __imp__KeQueryPerformanceFrequency\n");
+  }
+  const uint64_t tls_slot[8] = {5};
+  if (any360::sys::published_tls_bytes.load() == any360::sys::kTlsBytesUnpublished) {
+    std::printf("host_abi_bench: the TLS bound is not published\n");
+    g_status = 1;
+  }
+  PPCContext exported = ctx, overridden = ctx;
+  exported.r3.u64 = overridden.r3.u64 = tls_slot[0];
+  any360_KeTlsGetValue(exported, g_base);
+  __imp__KeTlsGetValue(overridden, g_base);
+  if (exported.r3.u64 != overridden.r3.u64) {
+    std::printf("host_abi_bench: the two KeTlsGetValue paths differ: r3 %llx / %llx\n",
+                (unsigned long long)exported.r3.u64, (unsigned long long)overridden.r3.u64);
+    g_status = 1;
+  }
+  Print("KeTlsGetValue, DirectCall then any360_ (export)", Time(&ExportedTlsGet, ctx, tls_slot), &floor);
+  Print("__imp__KeTlsGetValue, override, inline read", Time(&__imp__KeTlsGetValue, ctx, tls_slot), &floor);
+  if (const Function reference_tls = ReferenceExport("__imp__KeTlsGetValue")) {
+    Print("ReXGlue __imp__KeTlsGetValue", Time(reference_tls, ctx, tls_slot), &floor);
   }
   if (reference_stub) Print("ReXGlue __imp__XamAvatarSetMocks (a stub)", Time(reference_stub, ctx, none), &floor);
   EnableSystemGroup(SysGroup::kThreads, false);

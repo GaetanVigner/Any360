@@ -407,7 +407,7 @@ def main():
     # ANY360_SYS_VARIABLE(name) of its variable table (verified by sys_io_tests and sys_object_tests).
     for path in (ROOT / 'layer' / 'sys' / 'ppc').glob('*.cpp'):
         native.setdefault('system_calls', []).extend(re.findall(r'ANY360_SYS_(?:EXPORT|VARIABLE)\((\w+)\)', path.read_text(encoding='utf-8')))
-    native['system_calls'].extend(re.findall(r'^ANY360_UNKNOWN_CALL\((\w+),', UNKNOWN.read_text(encoding='utf-8'), re.M))
+    native['system_calls'].extend(re.findall(r'^ANY360_UNKNOWN_(?:CALL|KEEP)\((\w+),', UNKNOWN.read_text(encoding='utf-8'), re.M))
     calls = build_system_calls(sdk, known, native)
     sites = call_sites(known)
     for r in calls:

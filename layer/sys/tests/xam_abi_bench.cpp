@@ -42,6 +42,7 @@
 #include "any360/sys/exports.h"
 #include "any360/sys/memory.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/online.h"
 #include "any360/sys/xam.h"
 
 using Function = void (*)(PPCContext& ctx, uint8_t* base);
@@ -244,6 +245,17 @@ void ListenerClose(int side, PPCContext& ctx, uint8_t* base) {
 void ListenerCloseReference(PPCContext& ctx, uint8_t* base) { ListenerClose(0, ctx, base); }
 void ListenerCloseNative(PPCContext& ctx, uint8_t* base) { ListenerClose(1, ctx, base); }
 void NativeClose(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = any360::sys::Objects().Close(ctx.r3.u32); }
+any360::sys::online::MemoryFriends* g_friends[2] = {};
+Function g_friends_call;
+uint32_t g_friends_handle = 0;
+template <int store>
+void FriendsListed(PPCContext& ctx, uint8_t* base) {
+  any360::sys::online::Online().friends = g_friends[store];
+  Store32(g_friends_handle, 0);
+  g_friends_call(ctx, base);
+  any360::sys::online::Online().friends = nullptr;
+  if (const uint32_t handle = Load32(g_friends_handle)) any360::sys::Objects().Close(handle);
+}
 Function g_session[2], g_content_open, g_content_close;
 uint32_t g_root = 0;
 void SessionClose(int side, PPCContext& ctx, uint8_t* base) {
@@ -433,7 +445,7 @@ void Entry(PPCContext& entry, uint8_t* base) {
   Store32(user, 0);
   for (uint32_t i = 0; i < 16; ++i) base[g_in + 0x80 + i] = uint8_t(i);
   // XSessionSearchByID's and XSessionSearchEx's buffers as their XDK wrappers build them, the results in g_out.
-  const uint32_t by_id = g_in + 0x100, search_ex = g_in + 0x140;
+  const uint32_t by_id = g_in + 0xE00, search_ex = g_in + 0xE40;
   Store32(by_id, 0), Store64(by_id + 4, 0x0102030405060708ull), Store32(by_id + 12, 1334), Store32(by_id + 16, g_out + 0x800);
   for (uint32_t at = 0; at < 24; at += 4) Store32(search_ex + at, at == 8 ? 1 : 0);
   Store32(search_ex + 24, 1334), Store32(search_ex + 28, g_out + 0x800), Store32(search_ex + 32, 1);
@@ -577,8 +589,8 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   add("XMsgInProcessCall XInviteGetAcceptedInfo", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x58023, g_in + 0x80, 16}));
   add("XMsgInProcessCall unknown Live id 0x5800E", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x5800E, g_in + 0x80, g_out}));
   add("XMsgInProcessCall unknown app 0xF4", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xF4, 0x50001F, g_in + 0x80, 0}));
-  add("XMsgInProcessCall XSessionSearchByID", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFB, 0xB001B, g_in + 0x100, 20}));
-  add("XMsgInProcessCall XSessionSearchEx", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFB, 0xB001C, g_in + 0x140, 36}));
+  add("XMsgInProcessCall XSessionSearchByID", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFB, 0xB001B, g_in + 0xE00, 20}));
+  add("XMsgInProcessCall XSessionSearchEx", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFB, 0xB001C, g_in + 0xE40, 36}));
   add("XMsgStartIORequest XSessionStart, unknown session", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0014, 0, g_in + 0x80, 16}));
   add("XMsgStartIORequest XSessionLeave, unknown session", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0013, 0, g_in + 0x80, 16}));
   add("XMsgStartIORequest unknown Live id 0x58017", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFC, 0x58017, 0, g_in + 0x80, 16}));
@@ -790,6 +802,85 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
         add(m.name, __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, m.id, 0, m.buffer, m.length}));
       }
     }
+  }
+  // XSessionSearchEx over 50 advertised sessions of this title: no result (more users than any has open slots), 1, 50.
+  {
+    namespace online = any360::sys::online;
+    for (uint32_t i = 0; i < 50; ++i) {
+      online::Advert advert;
+      advert.title_id = any360::sys::XamState().TitleId(any360::sys::Guest{base});
+      advert.info[0] = uint8_t(i + 1);
+      advert.open_public = 4, advert.filled_public = 4;
+      advert.properties = {{0x1000000E, {online::kUserDataInt32, uint64_t(i) << 32, {}}},
+                           {0x40008109, {online::kUserDataUnicode, 0, {0, 'h', 0, 'o', 0, 's', 0, 't', 0, 0}}}};
+      advert.contexts = {{0x0000800B, 0}};
+      online::Online().directory->Publish(advert);
+    }
+    constexpr uint32_t kSize = 50 * 1326 + 8;
+    const uint32_t results = runtime->memory()->SystemHeapAlloc(0x20000, 0x1000);
+    const struct {
+      const char* name;
+      uint32_t at, count, users;
+    } searches[] = {{"XSessionSearchEx (0xB001C), 0 results", 0xC00, 50, 0xFFFFFFFF},
+                    {"XSessionSearchEx (0xB001C), 1 result", 0xC40, 1, 1},
+                    {"XSessionSearchEx (0xB001C), 50 results", 0xC80, 50, 1}};
+    for (const auto& s : searches) {
+      const uint32_t at = g_in + s.at;
+      for (uint32_t word = 0; word < 36; word += 4) Store32(at + word, 0);
+      Store32(at + 8, s.count), Store32(at + 24, kSize), Store32(at + 28, results), Store32(at + 32, s.users);
+      add(s.name, __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB001C, 0, at, 36}));
+    }
+  }
+  // XUserReadStats over 8 kept rows of 4 columns, with an in-memory stats store set: 1 row, 8 rows.
+  {
+    namespace online = any360::sys::online;
+    const uint32_t title = any360::sys::XamState().TitleId(any360::sys::Guest{base});
+    const uint32_t xuids = g_in + 0xD00, spec = g_in + 0xD40;
+    static online::MemoryStats store;
+    online::Online().stats = &store;
+    for (uint32_t i = 0; i < 8; ++i) {
+      online::StatsRow row;
+      row.xuid = 0x0009000000000001ull + i;
+      for (uint16_t id = 1; id <= 4; ++id) row.columns.push_back({id, {online::kUserDataInt32, uint64_t(i) << 32, {}}});
+      store.Write(title, 1, row);
+      Store32(xuids + 8 * i, uint32_t(row.xuid >> 32)), Store32(xuids + 8 * i + 4, uint32_t(row.xuid));
+    }
+    Store32(spec, 1), Store32(spec + 4, 4), Store32(spec + 8, 0x00010002), Store32(spec + 12, 0x00030004);
+    const uint32_t results = runtime->memory()->SystemHeapAlloc(0x10000, 0x1000);
+    const struct {
+      const char* name;
+      uint32_t at, rows;
+    } reads[] = {{"XUserReadStats (0xB0021), 1 row", 0xE80, 1}, {"XUserReadStats (0xB0021), 8 rows", 0xEC0, 8}};
+    for (const auto& r : reads) {
+      const uint32_t at = g_in + r.at;
+      Store32(at, 0), Store32(at + 4, r.rows), Store32(at + 8, xuids), Store32(at + 12, 1), Store32(at + 16, spec);
+      Store32(at + 20, 0x10000), Store32(at + 24, results);
+      add(r.name, __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0021, 0, at, 28}));
+    }
+  }
+  // XFriendsCreateEnumerator with a friends source set for the call alone: no friend, then 50 and the handle's close.
+  {
+    namespace online = any360::sys::online;
+    static online::MemoryFriends none, fifty;
+    for (uint32_t i = 0; i < 50; ++i) {
+      online::Friend f;
+      f.xuid = 0x0009000000000001ull + i;
+      f.gamertag = "Friend" + std::to_string(i);
+      fifty.Add(0, f);
+    }
+    g_friends[0] = &none, g_friends[1] = &fifty;
+    g_friends_call = Native("XMsgInProcessCall");
+    const uint32_t list = g_in + 0x2000, numbers = g_in + 0x2240;
+    g_friends_handle = g_in + 0x2260;
+    Store32(numbers, 0), Store32(numbers + 4, 0), Store32(numbers + 8, 100);
+    const uint32_t arguments[] = {numbers, numbers + 4, numbers + 8, g_in + 0x2250, g_friends_handle};
+    for (uint32_t i = 0; i < 5; ++i) {
+      Store32(list + 16 * i, 4), Store32(list + 16 * i + 8, 0xFFFFFFFF), Store32(list + 16 * i + 12, arguments[i]);
+    }
+    Store32(list + 512, 5);
+    const Arguments call = Args({0xFC, 0x58020, 0, list});
+    own("XFriendsCreateEnumerator (0x58020), 0 friends", nullptr, FriendsListed<0>, call, call);
+    own("XFriendsCreateEnumerator (0x58020), 50 friends + close", nullptr, FriendsListed<1>, call, call);
   }
 #undef ROW
 #undef OWN

@@ -1,0 +1,8 @@
+cpu_instruction_bench: ns an instruction, registers in the context, x86-64-v3, 15 interleaved runs; median (lowest); speed = ReXGlue / Any360, medians
+  instruction            |          ReXGlue |           Any360 |             hand |   speed | Any360 bytes / allocations a 128 000
+  stvlx (one)            |    4.900 (4.859) |    0.622 (0.488) |                - |   7.88x | 0 / 0
+  stvlx128 (one)         |    4.863 (4.831) |    0.625 (0.622) |                - |   7.78x | 0 / 0
+  stvlxl128 (one)        |    4.828 (4.819) |    0.619 (0.619) |                - |   7.80x | 0 / 0
+  stvrx (one)            |    6.459 (6.453) |    0.622 (0.619) |                - |  10.39x | 0 / 0
+  stvrx128 (one)         |    6.444 (6.431) |    0.622 (0.619) |                - |  10.36x | 0 / 0
+  stvrxl128 (one)        |                - |    0.619 (0.619) |                - |   0.00x | 0 / 0

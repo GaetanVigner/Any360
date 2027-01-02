@@ -1328,6 +1328,7 @@ void TlsTests() {
   constexpr uint32_t kImage = 0x5000, kImageSize = 0x180C, kSlots = 64;
   for (uint32_t i = 0; i < kImageSize; ++i) gm.Store8(kImage + i, uint8_t(i * 7 + 3));
   Threads().SetTls(kSlots, kImage, kImageSize, kImageSize);
+  CHECK(published_tls_bytes.load() == Threads().tls_bytes());
   GuestContext a{}, b{};
   CHECK(Threads().CreateContext(gm, 0x4000, a) == 0 && Threads().CreateContext(gm, 0x4000, b) == 0);
   const uint32_t data = gm.Load32(a.pcr), slots = gm.Load32(a.kthread + 0x68);
@@ -1347,6 +1348,7 @@ void TlsTests() {
 
   Threads().SetTls(0, 0, 0, 0);
   CHECK(Threads().tls_slots() == kTlsSlots);
+  CHECK(published_tls_bytes.load() == kTlsSlots * 4);
   GuestContext c{};
   CHECK(Threads().CreateContext(gm, 0x4000, c) == 0);
   CHECK(gm.Load32(c.kthread + 0x68) == gm.Load32(c.pcr));

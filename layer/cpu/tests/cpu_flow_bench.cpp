@@ -23,6 +23,7 @@
 //   cpu_flow_bench [runs] [processor mask] [row name ...]
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -43,6 +44,7 @@
 
 #include "any360/sys/alloc_meter.h"
 #include "any360/sys/time_base.h"
+#include "any360/xdk/ppc_status.h"
 
 namespace {
 
@@ -129,6 +131,7 @@ alignas(64) uint8_t g_memory[64];
 [[gnu::noinline]] void Baseline(PPCContext& __restrict ctx, uint8_t*) { ANY360_FALL; }
 
 [[gnu::noinline]] void sub_82000010(PPCContext& __restrict ctx, uint8_t*) { ANY360_TAKEN("callee"); }
+[[gnu::noinline]] void sub_00000010(PPCContext& __restrict ctx, uint8_t*) { ANY360_TAKEN("absolute"); }
 
 // ns a call. The pointer is read through a volatile, so every form is called the same way.
 template <auto Drive>

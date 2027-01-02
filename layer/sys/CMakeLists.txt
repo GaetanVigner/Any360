@@ -20,7 +20,7 @@ function(any360_copy_glyphs target)
     VERBATIM)
 endfunction()
 
-add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/online_search.cpp src/unknown_calls.cpp src/xhttp.cpp
+add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/online.cpp src/online_friends.cpp src/online_search.cpp src/online_stats.cpp src/xhttp.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/frame_pacer.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/xam_messages.cpp src/sessions.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp src/crypt_more.cpp src/crypt_sched.cpp src/rtl_strings.cpp src/object_queries.cpp src/xmem.cpp src/file_delete.cpp src/xam_win32.cpp src/misc_calls.cpp src/time_zone.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/time_base.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
@@ -61,6 +61,16 @@ add_executable(sys_online_search_tests tests/sys_online_search_tests.cpp)
 target_link_libraries(sys_online_search_tests PRIVATE any360_sys)
 target_compile_options(sys_online_search_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_online_search_tests COMMAND sys_online_search_tests)
+
+add_executable(sys_online_stats_tests tests/sys_online_stats_tests.cpp)
+target_link_libraries(sys_online_stats_tests PRIVATE any360_sys)
+target_compile_options(sys_online_stats_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_online_stats_tests COMMAND sys_online_stats_tests)
+
+add_executable(sys_online_friends_tests tests/sys_online_friends_tests.cpp)
+target_link_libraries(sys_online_friends_tests PRIVATE any360_sys)
+target_compile_options(sys_online_friends_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_online_friends_tests COMMAND sys_online_friends_tests)
 
 add_executable(sys_object_tests tests/sys_object_tests.cpp tests/watched_memory.cpp)
 target_link_libraries(sys_object_tests PRIVATE any360_sys)

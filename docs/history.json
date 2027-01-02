@@ -1169,8 +1169,8 @@
   },
   "instructions": {
    "native": 0,
-   "translated": 587,
-   "translated_unknown": 78,
+   "translated": 689,
+   "translated_unknown": 184,
    "reference": 7,
    "total": 1842
   },
@@ -1190,7 +1190,7 @@
    "total": 80793,
    "ported": 1386,
    "100x": 5,
-   "limit": 109,
+   "limit": 45,
    "waiting": 44
   },
   "toolkit_done": 7

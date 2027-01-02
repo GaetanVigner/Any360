@@ -102,6 +102,9 @@ void ParkIfShuttingDown() {
   for (;;) std::this_thread::sleep_for(std::chrono::hours(1));
 }
 
+std::atomic<uint32_t> published_tls_bytes{kTlsBytesUnpublished};
+
+Scheduler::Scheduler() { published_tls_bytes.store(tls_bytes(), std::memory_order_relaxed); }
 
 void Scheduler::SetDispatcher(Dispatcher dispatcher, void* user) {
   dispatcher_ = dispatcher;

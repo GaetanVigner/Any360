@@ -9469,6 +9469,32 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: resolves at a tiled offset of a kept image: 64 wide at x 64 row 64 %s, 128 wide at x 128 %s\n",
                 inside_own ? "apart" : "JOINED", right_own ? "APART" : "joined");
     CHECK(inside_own && !right_own);
+    {
+      // A taller resolve to the same base retires the image: its destruction, held 5.5 s, is named by the stall line
+      // and then logged as slow.
+      renderer.Flush();
+      renderer.WaitIdle();
+      std::mutex lines_mutex;
+      std::string stall, slow;
+      renderer.SetStallLog([&](const std::string& line) {
+        std::lock_guard lock(lines_mutex);
+        if (line.find("renderer stalled") != std::string::npos) stall = line;
+        if (line.find("slow destruction") != std::string::npos) slow = line;
+      });
+      device.DelayNextDestroyForTests(vk::DestroyCall::kImage, std::chrono::milliseconds(5500));
+      resolve(image, kWide, kTall + 32);
+      renderer.Flush();
+      renderer.WaitIdle();
+      renderer.SetStallLog([](const std::string& line) {
+        std::printf("gfx_render_tests: %s\n", line.c_str());
+        std::fflush(stdout);
+      });
+      std::printf("gfx_render_tests: %s\ngfx_render_tests: %s\n", stall.c_str(), slow.c_str());
+      CHECK(stall.find("completion thread finishing the batch (retired images; image 1 of ") != std::string::npos);
+      CHECK(stall.find("; in vkDestroyImage (") != std::string::npos);
+      CHECK(slow.find("Any360: slow destruction: vkDestroyImage (") == 0);
+      CHECK(slow.find(" KB) took 5") != std::string::npos);
+    }
     SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
     SetBig(rect + 8 * 2, Bits(float(kSize)));
     SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));

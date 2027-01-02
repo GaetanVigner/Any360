@@ -1,0 +1,12 @@
+cpu_flow_bench: ns an instruction over a marked empty function, x86-64-v3, 15 interleaved runs of 100000 calls; median (lowest)
+cpu_flow_bench: Any360's time base: computed as the runtime's clock counts; the clock of mftb (processor) reads the processor's counter
+  instruction          branch       |    empty |          ReXGlue |           Any360 |             hand | bytes / allocations a call: ReXGlue, Any360, hand
+  rotld                -            |    2.257 |                - |    0.206 (0.088) |    0.298 (0.180) | -, 6.08e-05 / 1.07e-06, 6.08e-05 / 1.07e-06
+  crclr                -            |    2.052 |                - |    0.231 (0.099) |    0.228 (0.100) | -, 6.08e-05 / 1.07e-06, 6.08e-05 / 1.07e-06
+  crset                -            |    2.295 |                - |    0.140 (0.025) |    0.081 (0.025) | -, 6.08e-05 / 1.07e-06, 6.08e-05 / 1.07e-06
+  crmove               -            |    2.482 |                - |    0.205 (0.107) |    0.320 (0.302) | -, 6.08e-05 / 1.07e-06, 6.08e-05 / 1.07e-06
+  crnot                -            |    2.370 |                - |    0.259 (0.198) |    0.362 (0.144) | -, 6.08e-05 / 1.07e-06, 6.08e-05 / 1.07e-06
+  db8cyc               -            |    2.163 |                - |   0.066 (-0.065) |                - | -, 6.08e-05 / 1.07e-06, -
+  db10cyc              -            |    2.067 |                - |   0.071 (-0.049) |                - | -, 6.08e-05 / 1.07e-06, -
+  db12cyc              -            |    2.197 |                - |   0.067 (-0.024) |                - | -, 6.08e-05 / 1.07e-06, -
+cpu_flow_bench: every path as drawn, 0 lines not measured

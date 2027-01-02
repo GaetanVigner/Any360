@@ -475,6 +475,7 @@ VulkanRenderer::~VulkanRenderer() {
       DestroyImage(device_, s.small);
     }
   }
+  device_.SetSlowDestroyLog({});
 }
 
 bool VulkanRenderer::Fail(const std::string& why) {
@@ -2816,7 +2817,7 @@ void VulkanRenderer::FreeSpareSamples(bool all) {
       ++i;
       continue;
     }
-    if (spare.bits) device_.fn().vkDestroyImageView(device_.device(), spare.bits, nullptr);
+    DestroyImageView(device_, spare.bits);
     DestroyImage(device_, spare.ms);
     sample_pool_[i] = sample_pool_.back();
     sample_pool_.pop_back();
@@ -6221,7 +6222,9 @@ int64_t SteadyNs() {
 }
 }  // namespace
 
-void VulkanRenderer::CompleteAt(uint32_t phase, uint32_t step) {
+void VulkanRenderer::CompleteAt(uint32_t phase, uint32_t step, size_t items) {
+  finish_item_ = 0;
+  finish_items_ = uint32_t(items);
   finish_step_ = step;
   complete_phase_ = phase;
   complete_since_ = SteadyNs();
@@ -6798,6 +6801,27 @@ void VulkanRenderer::SignalGiven(Signal signal, bool held) {
   });
 }
 
+std::string FinishStepText(uint32_t step, uint32_t item, uint32_t items, uint64_t call, std::chrono::nanoseconds in_call) {
+  static const char* const kSteps[] = {"", "queries", "time stamps", "memexport logs", "write-backs", "staging",
+                                       "progress listener", "fences and interrupts", "retired images", "retired views",
+                                       "sample pool", "actions' queue"};
+  if (!step || step >= std::size(kSteps)) return {};
+  std::string text = std::string(" (") + kSteps[step];
+  if (step == 5) text += "; " + std::to_string(items) + " buffers";
+  if ((step == 8 || step == 9) && items) {
+    text += std::string(step == 8 ? "; image " : "; view ") + std::to_string(std::min(item + 1, items)) + " of " +
+            std::to_string(items);
+  }
+  if (call) {
+    char age[32];
+    std::snprintf(age, sizeof age, " for %.1f s", double(in_call.count()) / 1e9);
+    text += "; in " + DestroyText(call) + age;
+  } else if (step == 5 || step >= 8) {
+    text += "; no destruction call in progress";
+  }
+  return text + ")";
+}
+
 void VulkanRenderer::WaitBatch(uint32_t index, sys::WaitCause cause) {
   std::unique_lock lock(done_mutex_);
   if (batches_[index].done) return;
@@ -6822,18 +6846,19 @@ void VulkanRenderer::WaitBatch(uint32_t index, sys::WaitCause cause) {
                                                   "waiting for the fence", "finishing the batch", "running actions",
                                                   "running released actions"};
     static const char* const kSubmitPhases[] = {"idle", "waiting for work", "waiting for recording threads", "submitting"};
-    static const char* const kFinishSteps[] = {"", " (queries)", " (time stamps)", " (memexport logs)", " (write-backs)",
-                                               " (images and samples)", " (progress listener)",
-                                               " (fences and interrupts)"};
     const uint32_t cp = complete_phase_.load(), sp = submit_phase_.load(), step = finish_step_.load();
     const int64_t now = SteadyNs(), watching = watching_since_.load();
+    const uint64_t destroying = destroys_.call.load(std::memory_order_acquire);
+    const std::string step_text =
+        FinishStepText(step, finish_item_.load(), finish_items_.load(), destroying,
+                       std::chrono::nanoseconds(destroying ? now - destroys_.since.load() : 0));
     char times[160];
     std::snprintf(times, sizeof times,
                   "; %.1f s in it, %llu batches finished in the last 5 s; page watches %.0f ms of them, a loop or call running for %.1f s",
                   double(now - complete_since_.load()) / 1e9, (unsigned long long)finished_since, double(watched_since) / 1e6,
                   watching ? double(now - watching) / 1e9 : 0.0);
     stall_log_("Any360: renderer stalled 5 s waiting for batch " + std::to_string(index) + "; in flight:" + in_flight +
-               "; completion thread " + (cp < 7 ? kCompletePhases[cp] : "?") + (step < 8 ? kFinishSteps[step] : "") +
+               "; completion thread " + (cp < 7 ? kCompletePhases[cp] : "?") + step_text +
                " (batch " + std::to_string(complete_batch_.load()) + ")" + times + "; submitter " + (sp < 4 ? kSubmitPhases[sp] : "?") + " (batch " +
                std::to_string(submit_batch_.load()) + ")" +
                (actions_waiting_ ? "; waiting for actions another thread runs" : running_actions_ ? "; an action running" : "") +
@@ -6880,6 +6905,7 @@ void VulkanRenderer::ReportCheckpoints() const {
 }
 
 void VulkanRenderer::Complete() {
+  WatchDestroys(&destroys_);
   for (;;) {
     uint32_t index;
     {
@@ -7146,7 +7172,7 @@ void VulkanRenderer::FinishBatch(Batch& b) {
   FinishMemExportLogs(b);
   CompleteAt(4, 4);
   FinishWriteBacks(b);
-  CompleteAt(4, 5);
+  CompleteAt(4, 5, b.staging.size());
   written_serial_.store(b.serial, std::memory_order_release);
   if (textures_) {
     textures_->RecycleStaging(b.staging);  // for later uploads
@@ -7154,10 +7180,19 @@ void VulkanRenderer::FinishBatch(Batch& b) {
     for (Buffer& staging : b.staging) DestroyBuffer(device_, staging);
     b.staging.clear();
   }
-  for (Image& image : b.retired) DestroyImage(device_, image);
+  CompleteAt(4, 8, b.retired.size());
+  for (Image& image : b.retired) {
+    DestroyImage(device_, image);
+    finish_item_.fetch_add(1, std::memory_order_relaxed);
+  }
   b.retired.clear();
-  for (VkImageView view : b.retired_views) device_.fn().vkDestroyImageView(device_.device(), view, nullptr);
+  CompleteAt(4, 9, b.retired_views.size());
+  for (VkImageView view : b.retired_views) {
+    DestroyImageView(device_, view);
+    finish_item_.fetch_add(1, std::memory_order_relaxed);
+  }
   b.retired_views.clear();
+  CompleteAt(4, 10);
   if (!b.spare_samples.empty()) {
     const auto now = std::chrono::steady_clock::now();
     std::lock_guard lock(sample_pool_mutex_);
@@ -7167,6 +7202,7 @@ void VulkanRenderer::FinishBatch(Batch& b) {
     }
     b.spare_samples.clear();
   }
+  CompleteAt(4, 11);
   {
     std::lock_guard lock(done_mutex_);
     QueueActions(b.actions);

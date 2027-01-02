@@ -2,6 +2,7 @@
 // tool mode), with no call tracing: each call must reach the side CallSystemExport / CallHandleExport would pick.
 // Calls whose answers differ on the two sides tell them apart (XeCryptRandom: 0xFD bytes in the runtime, random in
 // Any360; XamUserIsOnlineEnabled: 1 in the runtime, 0 offline in Any360).
+// KeTlsGetValue's inline override is compared with any360_KeTlsGetValue and any360::sys::KeTlsGetValue.
 //   host_direct_calls_tests          groups switched on go straight to any360::sys
 //   host_direct_calls_tests kept     XamUserIsOnlineEnabled kept on the runtime: no group goes straight, handles do
 #include <rex/ppc.h>
@@ -25,6 +26,7 @@
 #include "any360/sys/files.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/threading.h"
 #include "any360/host/system_exports.inc"
 
 namespace {
@@ -136,6 +138,117 @@ void InputCallsOneAtATime(const PPCContext& ctx, uint8_t* base) {
   CHECK(g_calls.load() == 2);
 }
 
+// The three paths of KeTlsGetValue on the thread of `pcr`: the export through the ABI, any360::sys's C++ function and
+// the title's override. The two ABI calls must leave identical contexts. Returns the number of differences.
+int TlsPathsDiffer(const PPCContext& ctx, uint8_t* base, uint32_t pcr, uint32_t slot) {
+  PPCContext start, exported, overridden;
+  std::memcpy(&start, &ctx, sizeof start);
+  start.r3.u64 = 0xDEADBEEF00000000ull | slot;
+  start.r13.u64 = 0xFEEDFACE00000000ull | pcr;
+  std::memcpy(&exported, &start, sizeof start);
+  std::memcpy(&overridden, &start, sizeof start);
+  any360_KeTlsGetValue(exported, base);
+  __imp__KeTlsGetValue(overridden, base);
+  const uint32_t direct = any360::sys::KeTlsGetValue(any360::sys::Guest{base}, pcr, slot);
+  return int(std::memcmp(&exported, &overridden, sizeof exported) != 0) + int(exported.r3.u64 != direct);
+}
+
+uint64_t TlsGet(const PPCContext& ctx, uint8_t* base, uint32_t pcr, uint32_t slot) {
+  PPCContext call = ctx;
+  call.r3.u64 = slot;
+  call.r13.u64 = pcr;
+  __imp__KeTlsGetValue(call, base);
+  return call.r3.u64;
+}
+
+// Every slot of interest, a thread's slots filled with `tag` | slot: the valid ones, the bound's own (slot * 4 ==
+// tls_bytes, which the bound's check lets through), the first rejected one, and large ones whose slot * 4 wraps.
+void CheckTlsSlots(const PPCContext& ctx, uint8_t* base, uint32_t pcr, uint32_t tag) {
+  const any360::sys::Guest g{base};
+  const uint32_t bytes = any360::sys::Threads().tls_bytes(), slots = bytes / 4;
+  for (uint32_t slot = 0; slot < slots; ++slot) {
+    CHECK(TlsPathsDiffer(ctx, base, pcr, slot) == 0);
+    CHECK(TlsGet(ctx, base, pcr, slot) == (tag | slot));
+  }
+  for (const uint32_t slot : {slots, slots + 1, slots + 2, 0x3FFFFFFFu, 0x40000000u, 0x40000001u, 0x40000000u + slots,
+                              0x40000001u + slots, 0x80000005u, 0xC0000003u, 0xFFFFFFFFu}) {
+    CHECK(TlsPathsDiffer(ctx, base, pcr, slot) == 0);
+    if (slot * 4 > bytes) CHECK(TlsGet(ctx, base, pcr, slot) == 0);
+  }
+  CHECK(TlsGet(ctx, base, pcr, 0x40000001u) == (tag | 1));
+  CHECK(g.Load32(g.Load32(pcr + any360::sys::kPcrCurrentThread) + any360::sys::kKthreadTlsSlots) != 0);
+}
+
+any360::sys::GuestContext TlsThread(uint8_t* base, uint32_t tag) {
+  const any360::sys::Guest g{base};
+  any360::sys::GuestContext context{};
+  CHECK(any360::sys::Threads().CreateContext(g, 0x4000, context) == 0);
+  for (uint32_t slot = 0; slot < any360::sys::Threads().tls_slots(); ++slot) {
+    any360::sys::KeTlsSetValue(g, context.pcr, slot, tag | slot);
+  }
+  return context;
+}
+
+void TlsGetValue(const PPCContext& ctx, uint8_t* base) {
+  using any360::sys::published_tls_bytes;
+  constexpr uint32_t kFirst = 0xA5000000, kSecond = 0x5A000000, kSlots = 64;
+  any360::sys::Threads().SetTls(kSlots, 0, 0, 0);
+  CHECK(published_tls_bytes.load() == kSlots * 4);
+  const any360::sys::GuestContext small = TlsThread(base, kFirst);
+  EnableSystemGroup(SysGroup::kThreads, true);
+  CHECK(DirectCall(SysGroup::kThreads) == !g_kept);
+  CheckTlsSlots(ctx, base, small.pcr, kFirst);
+  any360::sys::Threads().SetTls(0, 0, 0, 0);
+  CHECK(published_tls_bytes.load() == any360::sys::kTlsSlots * 4);
+  const any360::sys::GuestContext first = TlsThread(base, kFirst), second = TlsThread(base, kSecond);
+  CheckTlsSlots(ctx, base, first.pcr, kFirst);
+
+  // Two threads, each its own values, at once.
+  std::thread other([&] { CheckTlsSlots(ctx, base, second.pcr, kSecond); });
+  CheckTlsSlots(ctx, base, first.pcr, kFirst);
+  other.join();
+
+  // The override reads against the published bound while its group is called directly, and only then.
+  published_tls_bytes.store(8);
+  CHECK(TlsGet(ctx, base, first.pcr, 5) == (g_kept ? kFirst | 5 : 0u));
+  CHECK(TlsGet(ctx, base, first.pcr, 2) == (kFirst | 2));
+
+  // Unpublished: the export's answers, the rejected slots' 0 included.
+  published_tls_bytes.store(any360::sys::kTlsBytesUnpublished);
+  CheckTlsSlots(ctx, base, first.pcr, kFirst);
+  published_tls_bytes.store(any360::sys::Threads().tls_bytes());
+
+  // Group off: the runtime's export, whatever the bound. The tag goes in a slot other than 0, which a read against a
+  // bound of 0 answers with 0.
+  EnableSystemGroup(SysGroup::kThreads, false);
+  const auto call = [&](GuestFunction function, uint32_t r3, uint32_t r4) {
+    PPCContext own = ctx;
+    own.r3.u64 = r3;
+    own.r4.u64 = r4;
+    function(own, base);
+    return own.r3.u32;
+  };
+  constexpr uint32_t kRuntimeTag = 0x12345678;
+  // A fixed slot: the runtime's KeTlsAlloc has no free slot in a process with no XEX loaded.
+  constexpr uint32_t kSlot = 5;
+  call(&__imp__KeTlsSetValue, kSlot, kRuntimeTag);
+  published_tls_bytes.store(0);
+  CHECK(call(&__imp__KeTlsGetValue, kSlot, 0) == kRuntimeTag);
+  const GuestFunction reference = ReferenceExport("__imp__KeTlsGetValue");
+  CHECK(reference != nullptr);
+  for (const uint32_t slot : {0u, kSlot}) {
+    if (!reference) break;
+    PPCContext theirs, overridden;
+    std::memcpy(&theirs, &ctx, sizeof theirs);
+    theirs.r3.u64 = slot;
+    std::memcpy(&overridden, &theirs, sizeof theirs);
+    reference(theirs, base);
+    __imp__KeTlsGetValue(overridden, base);
+    CHECK(std::memcmp(&theirs, &overridden, sizeof theirs) == 0);
+  }
+  published_tls_bytes.store(any360::sys::Threads().tls_bytes());
+}
+
 void Entry(PPCContext& ctx, uint8_t* base) {
   const uint32_t buffer = g_runtime->memory()->SystemHeapAlloc(64);
   CHECK(direct_calls.load() == 0);
@@ -207,6 +320,8 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   call.r3.u64 = strings;
   __imp__ObDeleteSymbolicLink(call, base);
   CHECK(call.r3.u32 == 0 && !any360::sys::Files().HasLink("fxabi:"));
+
+  TlsGetValue(ctx, base);
 
   any360::sys::BeginShutdown();
   CHECK(direct_calls.load() == 0);

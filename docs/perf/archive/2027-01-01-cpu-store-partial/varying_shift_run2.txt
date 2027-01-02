@@ -1,0 +1,4 @@
+fixed 8 shift, loop: 4.032 ns a call (lowest of 15)
+fixed 8 shift, sized: 1.172 ns a call (lowest of 15)
+random shift, loop: 3.901 ns a call (lowest of 15)
+random shift, sized: 1.893 ns a call (lowest of 15)

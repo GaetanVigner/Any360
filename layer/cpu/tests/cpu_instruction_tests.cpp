@@ -389,7 +389,7 @@ int main(int argc, char** argv) {
     const Row& row = kTable[i];
     const std::string name = row.name;
     // Rows of the table for the bench only: cpu_isa_tests has their results (isa_cases.txt).
-    if (std::string_view(" lmw stmw lswi stswi lswx stswx mtfsb0 mtfsb1 mtfsfi mcrfs mfvscr mtvscr dst dstt dstst dststt dss dssall isync ")
+    if (std::string_view(" lmw stmw lswi stswi lswx stswx mtfsb0 mtfsb1 mtfsfi mcrfs mffs mtfsf mfvscr mtvscr dst dstt dstst dststt dss dssall isync dcbfl icbi ")
             .find(" " + name + " ") != std::string_view::npos)
       continue;
     const Fields f(row.word);

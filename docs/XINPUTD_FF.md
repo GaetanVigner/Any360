@@ -1,6 +1,7 @@
 # Wheel force feedback: xboxkrnl 642-649 (XInputdFF*)
 
-Not written: nothing reports a wheel (docs/SYS_BINDING.md, "Exports looked up by ordinal"). This is what Forza 2's and
+Not written: nothing reports a wheel (docs/SYS_BINDING.md, "Exports looked up by ordinal"). The eight are listed in
+`unknown_calls.inc`, unbound: the lookup answers "not found". This is what Forza 2's and
 Burnout Paradise's callers show, read statically (2026-12-31), for the day a force-feedback wheel is supported; the
 export names per ordinal are in db/system_calls.json.
 

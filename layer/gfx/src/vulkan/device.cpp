@@ -9,6 +9,7 @@
 #include <mutex>
 #include <set>
 #include <string_view>
+#include <thread>
 #include <tuple>
 #include <unordered_map>
 
@@ -842,6 +843,82 @@ bool Device::EndOneTime(OneTime* one) {
 }
 
 namespace {
+thread_local DestroyProbe* t_destroys = nullptr;
+
+// One destroy or free call, or a wait for a lock around them: shown in the thread's probe while it runs and logged
+// when it takes more than kSlowDestroy.
+class Destroying {
+ public:
+  Destroying(const Device& d, DestroyCall call, uint64_t bytes)
+      : d_(d), call_(PackDestroy(call, bytes)), start_(std::chrono::steady_clock::now()) {
+    if (t_destroys) {
+      t_destroys->since.store(std::chrono::duration_cast<std::chrono::nanoseconds>(start_.time_since_epoch()).count(),
+                              std::memory_order_relaxed);
+      t_destroys->call.store(call_, std::memory_order_release);
+    }
+    d_.DelayDestroyIfAsked(call);
+  }
+  ~Destroying() {
+    const auto took = std::chrono::steady_clock::now() - start_;
+    if (t_destroys) t_destroys->call.store(0, std::memory_order_release);
+    if (took > kSlowDestroy) d_.NoteDestroy(call_, took);
+  }
+  Destroying(const Destroying&) = delete;
+  Destroying& operator=(const Destroying&) = delete;
+
+ private:
+  const Device& d_;
+  const uint64_t call_;
+  const std::chrono::steady_clock::time_point start_;
+};
+}  // namespace
+
+void WatchDestroys(DestroyProbe* probe) { t_destroys = probe; }
+
+std::string DestroyText(uint64_t call) {
+  static const char* const kNames[] = {"no destruction call",
+                                       "the buffer binding log's lock",
+                                       "vkDestroyBuffer",
+                                       "vkDestroyImageView",
+                                       "vkDestroyImage",
+                                       "the allocation table's lock",
+                                       "vkFreeMemory"};
+  const uint32_t name = uint32_t(call >> 56);
+  std::string text = name < std::size(kNames) ? kNames[name] : "?";
+  if (const uint64_t bytes = call & ~(0xFFull << 56)) text += " (" + std::to_string(bytes >> 10) + " KB)";
+  return text;
+}
+
+std::string SlowDestroyLine(uint64_t call, std::chrono::nanoseconds took) {
+  if (took <= kSlowDestroy) return {};
+  return "Any360: slow destruction: " + DestroyText(call) + " took " +
+         std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(took).count()) + " ms";
+}
+
+void Device::SetSlowDestroyLog(std::function<void(const std::string&)> log) {
+  std::lock_guard lock(slow_destroy_mutex_);
+  slow_destroy_log_ = std::move(log);
+}
+
+void Device::NoteDestroy(uint64_t call, std::chrono::nanoseconds took) const {
+  const std::string line = SlowDestroyLine(call, took);
+  if (line.empty()) return;
+  std::lock_guard lock(slow_destroy_mutex_);
+  if (slow_destroy_log_) slow_destroy_log_(line);
+}
+
+void Device::DelayNextDestroyForTests(DestroyCall call, std::chrono::milliseconds delay) {
+  destroy_delay_ = delay;
+  delayed_call_.store(call, std::memory_order_release);
+}
+
+void Device::DelayDestroyIfAsked(DestroyCall call) const {
+  if (delayed_call_.load(std::memory_order_acquire) != call) return;
+  DestroyCall expected = call;
+  if (delayed_call_.compare_exchange_strong(expected, DestroyCall::kNone)) std::this_thread::sleep_for(destroy_delay_);
+}
+
+namespace {
 std::atomic<uint64_t> g_buffers{0}, g_images{0}, g_bytes{0};
 std::mutex g_allocation_log_mutex;
 std::function<void(const std::string&)> g_allocation_log;
@@ -906,13 +983,17 @@ VkResult AllocateGpuMemory(const Device& d, const VkMemoryAllocateInfo& info, bo
 
 void FreeGpuMemory(const Device& d, VkDeviceMemory memory) {
   if (!memory) return;
+  uint64_t bytes = 0;
   {
+    const Destroying waiting(d, DestroyCall::kHeldLock, 0);
     std::lock_guard lock(g_held_mutex);
     if (const auto it = g_held.find(uint64_t(memory)); it != g_held.end()) {
-      g_held_bytes -= it->second.bytes;
+      bytes = it->second.bytes;
+      g_held_bytes -= bytes;
       g_held.erase(it);
     }
   }
+  const Destroying freeing(d, DestroyCall::kMemory, bytes);
   d.fn().vkFreeMemory(d.device(), memory, nullptr);
 }
 
@@ -996,8 +1077,14 @@ bool CreateBuffer(const Device& d, VkDeviceSize size, VkBufferUsageFlags usage, 
 }
 
 void DestroyBuffer(const Device& d, Buffer& b) {
-  d.ForgetBuffer(b.buffer);
-  if (b.buffer) d.fn().vkDestroyBuffer(d.device(), b.buffer, nullptr);
+  {
+    const Destroying waiting(d, DestroyCall::kBindingLogLock, b.size);
+    d.ForgetBuffer(b.buffer);
+  }
+  if (b.buffer) {
+    const Destroying destroying(d, DestroyCall::kBuffer, b.size);
+    d.fn().vkDestroyBuffer(d.device(), b.buffer, nullptr);
+  }
   FreeGpuMemory(d, b.memory);
   b = {};
 }
@@ -1080,9 +1167,24 @@ bool CreateImage2DArray(const Device& d, uint32_t width, uint32_t height, uint32
                            VK_FORMAT_UNDEFINED, where);
 }
 
+void DestroyImageView(const Device& d, VkImageView view, uint64_t bytes) {
+  if (!view) return;
+  const Destroying destroying(d, DestroyCall::kView, bytes);
+  d.fn().vkDestroyImageView(d.device(), view, nullptr);
+}
+
 void DestroyImage(const Device& d, Image& i) {
-  if (i.view) d.fn().vkDestroyImageView(d.device(), i.view, nullptr);
-  if (i.image) d.fn().vkDestroyImage(d.device(), i.image, nullptr);
+  uint64_t bytes = 0;
+  if (i.memory) {
+    const Destroying waiting(d, DestroyCall::kHeldLock, 0);
+    std::lock_guard lock(g_held_mutex);
+    if (const auto it = g_held.find(uint64_t(i.memory)); it != g_held.end()) bytes = it->second.bytes;
+  }
+  DestroyImageView(d, i.view, bytes);
+  if (i.image) {
+    const Destroying destroying(d, DestroyCall::kImage, bytes);
+    d.fn().vkDestroyImage(d.device(), i.image, nullptr);
+  }
   FreeGpuMemory(d, i.memory);
   i = {};
 }

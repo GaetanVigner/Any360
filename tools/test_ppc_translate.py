@@ -157,8 +157,26 @@ def saturation():
     t.common.REFERENCE_RULES = False
 
 
+def fpscr_moves():
+    """mffs and mtfsf keep ReXGlue's statements under REFERENCE_RULES; the kept FPSCR bits otherwise."""
+    from ppc.instruction import Instruction
+
+    def statements(word):
+        return chr(10).join(Instruction(t.IMAGE_BASE, word).code)
+
+    for word, reference in ((0xFC00048E, 'ctx.f0.u64 = ctx.fpscr.loadFromHost();'),
+                            (0xFDFE0D8E, 'ctx.fpscr.storeFromGuest(ctx.f1.u32);'),
+                            (0xFC020D8E, 'ctx.fpscr.storeFromGuest((ctx.fpscr.loadFromHost() & 0x0FFFFFFFu) | '
+                                         '(ctx.f1.u32 & 0xF0000000u));')):
+        t.common.REFERENCE_RULES = True
+        check(statements(word) == reference, f"{word:08X} is ReXGlue's statement under REFERENCE_RULES")
+        t.common.REFERENCE_RULES = False
+        check('ppc_status::' in statements(word), f'{word:08X} reads or writes the kept bits')
+
+
 def main():
     byte_count()
+    fpscr_moves()
     saturation()
     a, b, c, missing = t.IMAGE_BASE, t.IMAGE_BASE + 0x100, t.IMAGE_BASE + 0x200, t.IMAGE_BASE + 0x300
     # A calls C (a leaf), then B, then an address no function starts at; B calls A.

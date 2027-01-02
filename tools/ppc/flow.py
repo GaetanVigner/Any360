@@ -5,7 +5,7 @@ import re
 import struct
 from pathlib import Path
 
-from ppc.common import BCTR, IMAGE_BASE, Unsupported, s14, s16, s26
+from ppc.common import BCTR, IMAGE_BASE, Unsupported, is_bctr, s14, s16, s26
 from ppc.instruction import Instruction
 from ppc.memory import mark_mmio
 
@@ -24,7 +24,7 @@ def decode_at(image, addresses, image_base=IMAGE_BASE):
             raise Unsupported(f'r1 saved to or loaded from memory off the stack at {a:08X} (setjmp / longjmp)')
     instructions = [Instruction(a, w) for a, w in zip(addresses, words)]
     for i in instructions:
-        if i.word == BCTR:
+        if is_bctr(i.word):
             table = jump_table(image, image_base, i.address, addresses[0])
             if table:
                 i.set_table(*table)
@@ -121,7 +121,7 @@ def discover(image, starts, entry):
             visited.add(address)
             op, xo = w >> 26, (w >> 1) & 0x3FF
             if op in (16, 18) or (op == 19 and xo in (16, 528)):
-                conditional = (op == 16 and (w >> 21) & 0x14 != 0x14) or (op == 19 and (w >> 21) & 31 != 20)
+                conditional = op in (16, 19) and (w >> 21) & 0x14 != 0x14
                 target = branch_target(w, address)
                 if w & 1 or (op == 19 and conditional):
                     pass
@@ -169,7 +169,7 @@ def unconditional_end(w):
     if op in (3, 17, 18):
         return True
     if op == 19 and (w >> 1) & 0x3FF in (16, 528):
-        return (w >> 21) & 31 == 20
+        return (w >> 21) & 0x14 == 0x14
     return op == 31 and (w >> 1) & 0x3FF == 4
 
 
@@ -570,6 +570,8 @@ def function_body(name, instructions, starts=frozenset(), helpers=None, imports=
         elif i.call and i.target in imports:
             i.code = [c.replace(f'sub_{i.target:08X}(ctx, base)', import_call(imports[i.target])) for c in i.code]
         elif i.call and i.target in jumps:
+            if i.word >> 26 != 18:
+                raise Unsupported(f'conditional call to {jumps[i.target]} at {i.address:08X}')
             i.code = jump_call(jumps[i.target], i.address)
     targets = {i.target for i in instructions if i.target is not None and not i.call and i not in tails}
     begin = instructions[0].address
@@ -582,7 +584,7 @@ def function_body(name, instructions, starts=frozenset(), helpers=None, imports=
     for i, following in zip(instructions, instructions[1:] + [None]):
         if i.ends or (following is not None and following.address == i.address + 4):
             continue
-        if following is None and (i.call or i.indirect):
+        if following is None and (i.call or i.indirect) and not i.conditional:
             continue
         raise Unsupported('falls off its end' if following is None else f'falls off a block at {i.address:08X}')
     lines = [f'inline void {name}(Ctx& ctx, const Memory& base) {{']

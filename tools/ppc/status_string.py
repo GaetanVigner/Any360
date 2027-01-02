@@ -1,6 +1,6 @@
 """Load and store multiple and string, XER's moves with its byte count, the FPSCR bit, field and move forms, and the
-VSCR moves. Of the FPSCR the contexts keep RN only (the host's rounding mode), of the VSCR nothing
-(layer/cpu/tests/isa_differences.json)."""
+VSCR moves. RN is the host's rounding mode; the other FPSCR bits and VSCR are kept beside the context
+(any360/xdk/ppc_status.h) for these moves alone (layer/cpu/tests/isa_differences.json)."""
 import struct
 
 from ppc import common, system
@@ -8,7 +8,6 @@ from ppc.common import Unsupported, ea, eax, s16
 
 STATUS = 'any360::xdk::ppc_status'
 BYTE_COUNT = f'{STATUS}::t_xer_byte_count'
-VSCR_NJ = 0x00010000
 
 MISSED_READER = ("ppc: this code reads XER's byte count, which --whole-title found no reader of: an image of the title "
                  'was not given')
@@ -55,9 +54,9 @@ def decode(instr):
     if op == 47:
         return multiple(ea(ra, s16(imm))) + [f'Store32(base, ea + {4 * (r - rd)}u, ctx.r{r}.u32);' for r in range(rd, 32)]
     if op == 4 and w & 0x7FF == 1540 and not w & 0x001FF800:
-        return [f'ctx.v{rd}.u64[0] = 0x{VSCR_NJ:X}u;', f'ctx.v{rd}.u64[1] = 0;']
+        return [f'ctx.v{rd}.u64[0] = {STATUS}::t_vscr;', f'ctx.v{rd}.u64[1] = 0;']
     if op == 4 and w & 0x7FF == 1604 and not w & 0x03FF0000:
-        return [f'if (!(ctx.v{rb}.u32[0] & 0x{VSCR_NJ:X}u)) {STATUS}::NoteJavaMode(ctx.v{rb}.u32[0]);']
+        return [f'{STATUS}::WriteVscr(ctx.v{rb}.u32[0]);']
     if op == 31:
         return decode_x(instr)
     if op == 63:
@@ -137,18 +136,22 @@ def decode_fpscr(instr):
     w, _, rd, _, _, _, rc = instr.fields
     xo = (w >> 1) & 0x3FF
     if xo in (38, 70) and not rc and not w & 0x001FF800:  # mtfsb1, mtfsb0: rd is crbD
-        if rd < 30:
+        if rd in (1, 2):  # FEX and VX
             return []
-        bit = 1 << (31 - rd)
-        change = f'| {bit}u' if xo == 38 else f'& {3 ^ bit}u'
-        return [f'ctx.fpscr.storeFromGuest(ctx.fpscr.loadFromHost() {change});']
+        bit = f'0x{1 << (31 - rd):08X}u'
+        if rd < 30:
+            return [f'{STATUS}::SetFpscrBit(0u, {bit});' if xo == 38 else f'{STATUS}::WriteFpscr(0u, 0u, {bit});']
+        change = f'SetFpscrBit(ctx.fpscr.loadFromHost(), {bit})' if xo == 38 else \
+            f'WriteFpscr(ctx.fpscr.loadFromHost(), 0u, {bit})'
+        return [f'ctx.fpscr.storeFromGuest({STATUS}::{change});']
     if xo == 134 and not rc and not w & 0x007F0800:  # mtfsfi
-        return [f'ctx.fpscr.storeFromGuest({(w >> 12) & 3}u);'] if w >> 23 & 7 == 7 else []
+        field, imm = w >> 23 & 7, (w >> 12) & 0xF
+        shift = 28 - 4 * field
+        write = f'{STATUS}::WriteFpscr(0u, 0x{imm << shift:08X}u, 0x{0xF << shift:08X}u)'
+        return [f'ctx.fpscr.storeFromGuest({write});' if field == 7 else f'{write};']
     if xo == 64 and not w & 0x0063F801:  # mcrfs
         to, source = (w >> 23) & 7, (w >> 18) & 7
-        zero = [f'ctx.cr{to}.lt = 0;', f'ctx.cr{to}.gt = 0;']
-        if source != 7:
-            return zero + [f'ctx.cr{to}.eq = 0;', f'ctx.cr{to}.so = 0;']
-        return ['{ const uint32_t rn = ctx.fpscr.loadFromHost();'] + zero + [f'ctx.cr{to}.eq = rn >> 1;',
-                                                                            f'ctx.cr{to}.so = rn & 1;', '}']
+        rn = 'ctx.fpscr.loadFromHost()' if source == 7 else '0u'
+        return [f'{{ const uint32_t field = {STATUS}::MoveFpscrField({rn}, {source}u);'] + \
+               [f'ctx.cr{to}.{name} = (field >> {3 - i}) & 1;' for i, name in enumerate(('lt', 'gt', 'eq', 'so'))] + ['}']
     return None

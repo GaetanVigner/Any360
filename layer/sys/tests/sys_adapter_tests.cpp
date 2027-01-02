@@ -34,6 +34,7 @@
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/time_zone.h"
 #include "any360/sys/win32.h"
 #include "any360/sys/xam.h"
 #include "any360/sys/xam_messages.h"
@@ -89,6 +90,42 @@ void FreshOverlapped() {
 }
 bool Completed(uint32_t result, uint32_t extended) {
   return G().Load32(kOv) == result && G().Load32(kOv + 4) == 0 && G().Load32(kOv + 0x18) == extended;
+}
+
+void Win32AnswerAdapters() {
+  Memory().Reset({{0x48000000, 0x100000, 0x1000, false}});
+  G().Store32(kOut, 0), G().Store32(kOut + 4, 0x1000);
+  CHECK(Memory().AllocateVirtual(G(), kOut, kOut + 4, kMemReserve | kMemCommit, kPageReadWrite, 0) == 0);
+  const uint32_t page = G().Load32(kOut);
+  CHECK(Call("IsBadReadPtr", {page, 0x1000}) == 0 && Call("IsBadWritePtr", {page, 0x1000}) == 0);
+  CHECK(Call("IsBadReadPtr", {0, 1}) == 1 && Call("IsBadWritePtr", {0, 1}) == 1);
+  Memory().SetProtect(page, 0x1000, kPageReadOnly);
+  CHECK(Call("IsBadReadPtr", {page, 4}) == 0 && Call("IsBadWritePtr", {page, 4}) == 1);
+  CHECK(Call("IsBadReadPtr", {0x70000000, 4}) == 0x70000000);
+
+  std::memcpy(g_base + kData, "Ab", 3);
+  std::memset(g_base + kOut, 0xAA, 16);
+  CHECK(Call("MultiByteToWideChar", {0, 0, kData, 0xFFFFFFFF, kOut, 8}) == 3);
+  CHECK(G().Load16(kOut) == 'A' && G().Load16(kOut + 2) == 'b' && G().Load16(kOut + 4) == 0 && g_base[kOut + 6] == 0xAA);
+  std::memset(g_base + kData, 0xAA, 8);
+  CHECK(Call("WideCharToMultiByte", {0, 0, kOut, 0xFFFFFFFF, kData, 8, 0, 0}) == 3);
+  CHECK(std::memcmp(g_base + kData, "Ab", 3) == 0 && g_base[kData + 3] == 0xAA);
+
+  std::memset(g_base + kOut, 0xAA, 32);
+  Call("GetLocalTime", {kOut});
+  CHECK(G().Load16(kOut) >= 2020 && G().Load16(kOut + 2) >= 1 && G().Load16(kOut + 2) <= 12 && g_base[kOut + 16] == 0xAA);
+  const uint64_t time = 133000000000000000ull;
+  G().Store64(kData, time);
+  CHECK(Call("FileTimeToLocalFileTime", {kData, kOut}) == 1);
+  CHECK(G().Load64(kOut) == time + uint64_t(LocalTimeOffset(SystemTime())));
+  CHECK(Call("FileTimeToLocalFileTime", {0, kOut}) == 0);
+
+  G().Store32(kOv, 0), G().Store32(kOv + 4, 12), G().Store32(kOut, 0);
+  CHECK(Call("GetOverlappedResult", {0, kOv, kOut, 0}) == 1 && G().Load32(kOut) == 12);
+  G().Store32(kOv, 0x103);
+  CHECK(Call("GetOverlappedResult", {0, kOv, kOut, 0}) == 0);
+  CHECK(Call("GetOverlappedResult", {0, 0, kOut, 0}) == 0);
+  Memory().Reset({{0x48000000, 0x1000000, 0x1000, false}, {0x49000000, 0x1000000, 0x1000, true}});
 }
 
 void AvatarAdapters() {
@@ -1661,6 +1698,7 @@ int main() {
   std::filesystem::remove_all(root, error);
   XamState().title().content_root = root / "content";
   XamState().title().profile_root = root / "profile";
+  Win32AnswerAdapters();
   AvatarAdapters();
   Win32FileAdapters();
   MediaAdapters();

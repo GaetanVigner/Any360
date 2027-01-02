@@ -489,6 +489,24 @@ def unpack_d3d(vd, vb, form):
     raise Unsupported(f'vupkd3d128 format {form}')
 
 
+def store_partial(v, left):
+    """stvlx: the vector's first bytes from ea to its block's end; stvrx: its last bytes from the block's start to ea.
+    Exactly those bytes, by two overlapping stores of the largest size they hold."""
+    code = [f'{{ const auto lanes = {v};', 'const uint32_t n = ' + ('16 - (ea & 0xF);' if left else 'ea & 0xF;')]
+    first = 'ea' if left else 'ea - n'
+    for size, bits in ((8, 64), (4, 32), (2, 16)):
+        far = '16 - n' if left else f'n - {size}'
+        near = f'lanes.u{bits}[{128 // bits - 1 if left else 0}]'
+        copy = f'uint{bits}_t part; __builtin_memcpy(&part, lanes.u8 + {far}, {size});'
+        if left:
+            stores = f'Store{bits}(base, ea, {near}); Store{bits}(base, ea + n - {size}, part);'
+        else:
+            stores = f'Store{bits}(base, {first}, part); Store{bits}(base, ea - {size}, {near});'
+        code.append(f'{"" if size == 8 else "else "}if (n >= {size}) {{ {copy} {stores} }}')
+    code.append(f'else if (n) Store8(base, {first}, lanes.u8[{15 if left else 0}]); }}')
+    return code
+
+
 def vector_memory(mnemonic, vd, ra, rb):
     """A vector load or store: lvx / stvx at the 16-byte block, lvlx / lvrx the bytes before and after an unaligned
     address, stvewx one word, stvlx the bytes up to the block's end."""
@@ -521,12 +539,8 @@ def vector_memory(mnemonic, vd, ra, rb):
         return [f'ea = {index};', f'Store8(base, ea, {v}.u8[15 - (ea & 0xF)]);']
     if name == 'stvehx':
         return [f'ea = ({index}) & ~0x1;', f'Store16(base, ea, {v}.u16[7 - ((ea & 0xF) >> 1)]);']
-    if name == 'stvlx':
-        return [f'ea = {index};', f'{{ const auto lanes = {v};',
-                'for (size_t i = 0; i < (16 - (ea & 0xF)); i++) Store8(base, ea + i, lanes.u8[15 - i]); }']
-    if name == 'stvrx':
-        return [f'ea = {index};', f'{{ const auto lanes = {v};',
-                'for (size_t i = 0; i < (ea & 0xF); i++) Store8(base, ea - i - 1, lanes.u8[i]); }']
+    if name in ('stvlx', 'stvrx'):
+        return [f'ea = {index};', *store_partial(v, name == 'stvlx')]
     if name in ('lvsl', 'lvsr'):
         table = 'VectorShiftTableL' if name == 'lvsl' else 'VectorShiftTableR'
         return [f'ea = {index};', f'_mm_store_si128((__m128i*){v}.u8, _mm_load_si128((__m128i*)&{table}[(ea & 0xF) * 16]));']

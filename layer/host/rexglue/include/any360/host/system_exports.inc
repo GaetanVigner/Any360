@@ -175,7 +175,7 @@ ANY360_REXGLUE_BIND_SYSTEM(KeTlsAlloc, kThreads)
 ANY360_REXGLUE_BIND_SYSTEM(KeTlsFree, kThreads)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_KeTlsGetValue
-ANY360_REXGLUE_BIND_SYSTEM(KeTlsGetValue, kThreads)
+ANY360_REXGLUE_BIND_TLS_GET(KeTlsGetValue, kThreads)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_KeTlsSetValue
 ANY360_REXGLUE_BIND_SYSTEM(KeTlsSetValue, kThreads)

@@ -1,0 +1,8 @@
+{
+ "NtCreateSymbolicLinkObject": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; returns 0xC0000002 (STATUS_NOT_IMPLEMENTED), nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "NtQueryDirectoryObject": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; returns 0xC0000002 (STATUS_NOT_IMPLEMENTED), nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "NtSetSystemTime": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; returns 0xC0000061 (STATUS_PRIVILEGE_NOT_HELD), nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "ObGetWaitableObject": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "ObTranslateSymbolicLink": {"contract": "uncertain", "unknown": "no source gives the behaviour: arguments, return type, structures and errors are unknown; r3 is left as the title passed it, nothing read or written", "unit": ["sys_unknown_calls_tests"]},
+ "NtDeleteFile": {"contract": "uncertain", "unknown": "signature after nxdk; no public source read confirms its DIRECTORY_NOT_EMPTY, CANNOT_DELETE and ACCESS_DENIED answers", "unit": ["sys_rtl_mem_io_tests"]}
+}

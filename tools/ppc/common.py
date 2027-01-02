@@ -12,6 +12,11 @@ REFERENCE_RULES = False
 KEEP_BYTE_COUNT = True
 
 
+def is_bctr(w):
+    """bcctr that branches always and sets no lr: bctr under any BI and ignored bits."""
+    return w >> 26 == 19 and (w >> 1) & 0x3FF == 528 and not w & 1 and (w >> 21) & 0x14 == 0x14
+
+
 class Unsupported(Exception):
     pass
 

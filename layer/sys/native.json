@@ -90,22 +90,7 @@
   "XeKeysAesCbc": "nothing done, r3 as it was: the console's keys are not on a host",
   "XAudioSetSpeakerConfig": "nothing done, r3 as it was: what the console changes and returns is not known"
  },
- "stub": {
-  "IsBadReadPtr": "the title image and the memory manager's pages answer; an address outside them is left to the caller's r3; not checked against a console",
-  "IsBadWritePtr": "the title image and the memory manager's pages answer; an address outside them is left to the caller's r3; not checked against a console",
-  "MultiByteToWideChar": "the console's ANSI code page (CP_ACP) is not sourced: each byte is taken as its code unit",
-  "WideCharToMultiByte": "the console's ANSI code page (CP_ACP) is not sourced: each code unit below 256 is taken as its byte",
-  "GetLocalTime": "the console's zone settings of config.h answer (filled from the host's zone at a title's start), with the daylight saving of now; not checked against a console",
-  "FileTimeToLocalFileTime": "the console's zone settings of config.h answer (filled from the host's zone at a title's start), with the daylight saving of now; not checked against a console",
-  "GetOverlappedResult": "Win32 OVERLAPPED answered; whether the console's export takes it or the XOVERLAPPED layout is not sourced",
-  "XeCryptHmacMd5": "feeds 16 bytes of the inner digest to the outer hash (RFC 2104); ExCrypt feeds 20: unknown, as XeCryptHmacMd5Final",
-  "XMemCpy": "written as memmove: no public source for its parameters or return was found",
-  "XMemCpyStreaming": "written as memmove: no public source for its parameters or return was found",
-  "XMemSet": "written as memset: no public source for its parameters or return was found",
-  "RtlCompareUnicodeString": "sign follows NT; the value for an equal prefix is unknown: Wine answers a difference in characters, ReactOS in bytes",
-  "NtDeleteFile": "signature after nxdk; no public source read confirms its DIRECTORY_NOT_EMPTY, CANNOT_DELETE and ACCESS_DENIED answers",
-  "XeCryptHmacMd5Final": "feeds 16 bytes of the inner digest to the outer hash (RFC 2104); ExCrypt feeds 20: unknown"
- },
+ "stub": {},
  "xdk": [
   "memcpy",
   "memcpy (plain forward copy)",
